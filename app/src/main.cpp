@@ -2036,6 +2036,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->parans
                               ->parans_text
                         : std::string{}));
+    add_state("state.paran_latitude_bands", "Parans 纬度带",
+              store(views.western != nullptr &&
+                            views.western->paran_latitude
+                        ? views.western->paran_latitude
+                              ->bands_text
+                        : std::string{}));
+    add_state("state.paran_latitude_proximities",
+              "Parans 纬度带出生地筛选",
+              store(views.western != nullptr &&
+                            views.western->paran_latitude
+                        ? views.western->paran_latitude
+                              ->proximities_text
+                        : std::string{}));
     add_state("state.firdaria", "法达当前周期",
               store(views.firdaria != nullptr
                         ? views.firdaria->summary
@@ -3219,6 +3232,19 @@ int main(int argc, char** argv) {
         } else {
             western_result->parans = std::move(*parans);
         }
+        const auto paran_latitude =
+            qizheng::app::
+                make_western_paran_latitude_view_model(
+                    western_result->chart,
+                    {western_result->chart.request.location});
+        if (!paran_latitude) {
+            std::fprintf(stderr,
+                         "Parans 纬度带视图失败: %s\n",
+                         paran_latitude.error().c_str());
+        } else {
+            western_result->paran_latitude =
+                std::move(*paran_latitude);
+        }
         western_view = std::move(*western_result);
     }
     std::optional<qizheng::app::WesternFirdariaViewModel>
@@ -3706,6 +3732,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->parans =
                     std::move(*parans);
+            }
+            const auto paran_latitude =
+                qizheng::app::
+                    make_western_paran_latitude_view_model(
+                        next_western_result->chart,
+                        {next_western_result->chart.request
+                             .location});
+            if (!paran_latitude) {
+                std::fprintf(stderr,
+                             "Parans 纬度带视图失败: %s\n",
+                             paran_latitude.error().c_str());
+            } else {
+                next_western_result->paran_latitude =
+                    std::move(*paran_latitude);
             }
             next_western_view = std::move(*next_western_result);
         } else {

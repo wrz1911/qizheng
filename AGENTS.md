@@ -1557,6 +1557,21 @@ ctest --test-dir build-app --output-on-failure
   只读 `state.parans`；不改变页面、盘种、布局、绘制或截图；app 测试
   覆盖逐条/汇总与非法纬度上限错误；真实 LAP 读取 270 条；见
   [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)；
+- 已实现应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态：新增
+  `WesternParanLatitudeViewModel` 与
+  `make_western_paran_latitude_view_model(chart, places, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用
+  `paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条
+  与经度无关的纬度带文本（`土星 天底 × 海王星 下降 纬度 -88.544°`）与
+  出生地匹配文本（`地点 纬度 … 经度 … · 星体 角型 × 星体 角型 纬度 … ·
+  距离 …° · 最近点 纬度 … 经度 …`）；`WesternViewModel` 追加可选
+  `paran_latitude`，主程序在本命视图初始与每次重建后以本命地点填充；
+  LAP 新增只读 `state.paran_latitude_bands` 与
+  `state.paran_latitude_proximities`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖 270 条纬度带、默认空匹配、`orb_deg=90°` 全 270 条
+  匹配、空地点与非法纬度上限错误；真实 LAP 读取 270 条纬度带与空匹配；
+  见 [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2785,9 +2800,10 @@ ctest --test-dir build-app --output-on-failure
   提供（应用 Parans 视图与只读 LAP 语义状态由 ADR-0332 接入，不改变
   视觉），与经度无关的 Parans 纬度带由 ADR-0261 的
   `paran_latitude_bands` 提供
-  （只读 RA/δ、不读 GAST、不返回经度），Parans 纬度带出生地筛选由
-  ADR-0263 的 `paran_latitude_proximities` 提供（地点纬度差 <= 容差，
-  默认 1°、边界包含）；不读取宫头、上升/中天、速度与相位，不调用星历、
+  （只读 RA/δ、不读 GAST、不返回经度；应用 Parans 纬度带与出生地筛选
+  视图及只读 LAP 语义状态由 ADR-0333 接入，不改变视觉），Parans 纬度带
+  出生地筛选由 ADR-0263 的 `paran_latitude_proximities` 提供（地点
+  纬度差 <= 容差，默认 1°、边界包含）；不读取宫头、上升/中天、速度与相位，不调用星历、
   不修改 `Chart`；地点到地理线的最近距离另由 ADR-0253 的
   `astrocartography_proximities` 提供，本地成角时间窗由 ADR-0299 的
   `astrocartography_time_windows` 提供（十曜到四角的精确时刻与
@@ -3214,6 +3230,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态（2026-12-27，已实现）**：
+  缺口第 23 域 ACG 的纬度带与出生地筛选（领域 API 由 ADR-0261/0263 提供）
+  仍未接入应用或 LAP。本轮沿用 ADR-0319 至 ADR-0332 的做法只做语义接入：
+  新增 `WesternParanLatitudeViewModel` 与
+  `make_western_paran_latitude_view_model(chart, places, options)`，以默认
+  `ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用
+  `paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条
+  与经度无关的纬度带文本与本命地点匹配文本；`WesternViewModel` 追加可选
+  `paran_latitude`，`main.cpp` 在本命视图初始与每次重建后填充；LAP 新增
+  只读 `state.paran_latitude_bands` 与 `state.paran_latitude_proximities`；
+  不改页面、盘种或布局。验证：app 测试核对 270 条纬度带逐条文本/
+  `bands_text`、默认容差下空匹配、`orb_deg=90°` 全 270 条匹配文本、
+  空地点列表与非法纬度上限错误；真实 LAP 读取
+  `state.paran_latitude_bands` 270 条（首条 `土星 天底 × 海王星 下降
+  纬度 -88.544°`）与空的 `state.paran_latitude_proximities`（0°/0°、
+  默认 1° 容差内无匹配）。见
+  [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)。
 - **应用 Parans 视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 23 域 ACG 的 Parans（领域 API 由 ADR-0214 提供）仍未接入
   应用或 LAP。本轮沿用 ADR-0319 至 ADR-0331 的做法只做语义接入：新增

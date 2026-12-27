@@ -175,6 +175,22 @@ struct WesternParanViewModel {
     std::string parans_text;
 };
 
+/// 应用 Parans 纬度带与出生地筛选语义视图。
+///
+/// `bands` 按 `paran_latitude_bands` 顺序保存每条文本：
+/// `土星 天底 × 海王星 下降 纬度 -88.544°`（星体中文名、角型中文名与
+/// 纬度三位小数）；`bands_text` 以 ` · ` 连接（默认满组合 270 条）。
+/// `proximities` 按 `paran_latitude_proximities` 的地点与匹配顺序保存：
+/// `地点 纬度 0.000° 经度 0.000° · 土星 天底 × 海王星 下降 纬度
+/// -88.544° · 距离 88.544° · 最近点 纬度 -88.544° 经度 0.000°`；
+/// `proximities_text` 以 ` · ` 连接；`places` 为空时 proximities 为空。
+struct WesternParanLatitudeViewModel {
+    std::vector<std::string> bands;
+    std::string bands_text;
+    std::vector<std::string> proximities;
+    std::string proximities_text;
+};
+
 /// 应用法达语义视图：目标时刻所在的法达主/子周期与主周期表。
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
@@ -429,6 +445,9 @@ struct WesternViewModel {
     std::optional<WesternLocalSpaceViewModel> local_space;
     /// Parans 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternParanViewModel> parans;
+    /// Parans 纬度带与出生地筛选语义汇总；仅本命视图由主程序填充，
+    /// 其他盘种或失败时为空。
+    std::optional<WesternParanLatitudeViewModel> paran_latitude;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -536,6 +555,21 @@ make_western_local_space_view_model(
 make_western_paran_view_model(
     const western::Chart& chart,
     const western::ParanOptions& options = {});
+
+/// 由已建本命盘与地点列表构建 Parans 纬度带与出生地筛选语义视图。
+///
+/// 以 `options`（默认 `ParanLatitudeProximityOptions`：纬度带上限 89°、
+/// 地点纬度容差 1°）调用 `paran_latitude_bands(chart, options.bands)` 与
+/// `paran_latitude_proximities(chart, places, options)`，生成纬度带文本
+/// 与地点匹配文本；`places` 为空时 proximities 为空、bands 仍全量；
+/// 计算失败时返回带 `paran latitude view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含 Parans
+/// 经度交点、城市库、地图投影或页面。
+[[nodiscard]] std::expected<WesternParanLatitudeViewModel, std::string>
+make_western_paran_latitude_view_model(
+    const western::Chart& chart,
+    const std::vector<GeoLocation>& places,
+    const western::ParanLatitudeProximityOptions& options = {});
 
 /// 由已建本命盘与目标时刻构建法达语义视图。
 ///

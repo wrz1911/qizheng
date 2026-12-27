@@ -1752,6 +1752,220 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const std::vector<qizheng::GeoLocation> places = {
+            chart.request.location};
+        const auto band_domain =
+            qizheng::western::paran_latitude_bands(chart);
+        const auto prox_domain =
+            qizheng::western::
+                paran_latitude_proximities(chart, places);
+        const auto view =
+            qizheng::app::
+                make_western_paran_latitude_view_model(
+                    chart, places);
+        if (!band_domain || !prox_domain || !view) {
+            std::fprintf(
+                stderr, "paran latitude view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!band_domain
+                           ? band_domain.error().c_str()
+                           : prox_domain.error().c_str()));
+            ++failures;
+        } else if (view->bands.size() !=
+                       band_domain->bands.size() ||
+                   prox_domain->places.size() != 1 ||
+                   view->proximities.size() !=
+                       prox_domain->places[0]
+                           .matches.size()) {
+            std::puts("paran latitude view count mismatch");
+            ++failures;
+        } else {
+            const auto fixed3 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.3f", value);
+                return std::string{buffer};
+            };
+            const auto body_text =
+                [&](qizheng::Body body) {
+                    for (const auto& row :
+                         western_view->bodies) {
+                        if (row.body == body) {
+                            return row.name;
+                        }
+                    }
+                    return std::string{};
+                };
+            const auto band_text =
+                [&](const qizheng::western::
+                        ParanLatitudeBand& band) {
+                    return body_text(band.first_body) + " " +
+                           std::string{qizheng::western::
+                                           astrocartography_line_kind_name(
+                                               band.first_kind)} +
+                           " × " +
+                           body_text(band.second_body) + " " +
+                           std::string{qizheng::western::
+                                           astrocartography_line_kind_name(
+                                               band.second_kind)} +
+                           " 纬度 " +
+                           fixed3(band.latitude_deg) + "°";
+                };
+            std::string expected_bands;
+            for (std::size_t index = 0;
+                 index < band_domain->bands.size(); ++index) {
+                const auto expected =
+                    band_text(band_domain->bands[index]);
+                if (view->bands[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "paran latitude band text mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_bands += " · ";
+                }
+                expected_bands += expected;
+            }
+            if (view->bands_text != expected_bands) {
+                std::puts(
+                    "paran latitude bands join mismatch");
+                ++failures;
+            }
+            const auto& place = prox_domain->places[0];
+            std::string expected_proximities;
+            for (std::size_t index = 0;
+                 index < place.matches.size(); ++index) {
+                const auto& match = place.matches[index];
+                const std::string expected =
+                    "地点 纬度 " +
+                    fixed3(place.location.latitude_deg) +
+                    "° 经度 " +
+                    fixed3(place.location.longitude_deg) +
+                    "° · " + band_text(match.band) +
+                    " · 距离 " +
+                    fixed3(match.distance_deg) +
+                    "° · 最近点 纬度 " +
+                    fixed3(match.nearest_point.latitude_deg) +
+                    "° 经度 " +
+                    fixed3(match.nearest_point.longitude_deg) +
+                    "°";
+                if (view->proximities[index] != expected) {
+                    std::fprintf(
+                        stderr,
+                        "paran latitude proximity mismatch %zu\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_proximities += " · ";
+                }
+                expected_proximities += expected;
+            }
+            if (view->proximities_text !=
+                expected_proximities) {
+                std::puts(
+                    "paran latitude proximities join mismatch");
+                ++failures;
+            }
+            qizheng::western::ParanLatitudeProximityOptions
+                wide_options;
+            wide_options.orb_deg = 90.0;
+            const auto wide_domain =
+                qizheng::western::
+                    paran_latitude_proximities(
+                        chart, places, wide_options);
+            const auto wide_view =
+                qizheng::app::
+                    make_western_paran_latitude_view_model(
+                        chart, places, wide_options);
+            if (!wide_domain || !wide_view ||
+                wide_domain->places.size() != 1 ||
+                wide_view->proximities.size() !=
+                    wide_domain->places[0]
+                        .matches.size() ||
+                wide_view->proximities.empty()) {
+                std::puts(
+                    "paran latitude wide view mismatch");
+                ++failures;
+            } else {
+                std::string expected_wide;
+                const auto& location =
+                    wide_domain->places[0].location;
+                for (std::size_t index = 0;
+                     index < wide_view->proximities.size();
+                     ++index) {
+                    const auto& match =
+                        wide_domain->places[0]
+                            .matches[index];
+                    const std::string expected =
+                        "地点 纬度 " +
+                        fixed3(location.latitude_deg) +
+                        "° 经度 " +
+                        fixed3(location.longitude_deg) +
+                        "° · " + band_text(match.band) +
+                        " · 距离 " +
+                        fixed3(match.distance_deg) +
+                        "° · 最近点 纬度 " +
+                        fixed3(match.nearest_point
+                                   .latitude_deg) +
+                        "° 经度 " +
+                        fixed3(match.nearest_point
+                                   .longitude_deg) +
+                        "°";
+                    if (wide_view->proximities[index] !=
+                        expected) {
+                        std::fprintf(
+                            stderr,
+                            "paran latitude wide proximity "
+                            "mismatch %zu\n",
+                            index);
+                        ++failures;
+                    }
+                    if (index != 0) {
+                        expected_wide += " · ";
+                    }
+                    expected_wide += expected;
+                }
+                if (wide_view->proximities_text !=
+                    expected_wide) {
+                    std::puts(
+                        "paran latitude wide proximities "
+                        "join mismatch");
+                    ++failures;
+                }
+            }
+        }
+        const auto empty_view =
+            qizheng::app::
+                make_western_paran_latitude_view_model(
+                    chart, {});
+        if (!empty_view ||
+            !empty_view->proximities.empty() ||
+            !empty_view->proximities_text.empty() ||
+            !band_domain ||
+            empty_view->bands.size() !=
+                band_domain->bands.size()) {
+            std::puts(
+                "paran latitude empty places mismatch");
+            ++failures;
+        }
+        qizheng::western::ParanLatitudeProximityOptions
+            bad_options;
+        bad_options.bands.max_abs_latitude_deg = 0.0;
+        if (qizheng::app::
+                make_western_paran_latitude_view_model(
+                    chart, places, bad_options)) {
+            std::puts(
+                "paran latitude view accepted invalid "
+                "latitude");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

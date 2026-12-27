@@ -1704,6 +1704,15 @@ options)`，生成英文常用名与日期真黄道/真赤道视位置文本（�
 最多 270 条）；主程序在本命视图初始构建与每次重建后写入
 `WesternViewModel::parans`，只供只读 LAP 语义状态与测试使用，不改变
 页面、盘种或布局；不含纬度带、出生地筛选、城市库或页面；
+`make_western_paran_latitude_view_model` 以默认
+`ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用
+`paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条与
+经度无关的纬度带文本（`土星 天底 × 海王星 下降 纬度 -88.544°`）与
+出生地匹配文本（`地点 纬度 … 经度 … · 星体 角型 × 星体 角型 纬度 … ·
+距离 …° · 最近点 纬度 … 经度 …`）；`places` 为空时 proximities 为空、
+bands 仍全量；主程序在本命视图初始与每次重建后以本命地点填充
+`WesternViewModel::paran_latitude`，只供只读 LAP 语义状态与测试使用，
+不改变页面、盘种或布局；不含 Parans 经度交点、城市库、地图投影或页面；
 `make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
 `firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
 （目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
@@ -1981,6 +1990,12 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   与 `parans_text` 同领域 `parans` 独立拼装一致、非法纬度上限返回错误；
   真实 LAP 读取 `state.parans`（270 条，首条 `土星 天底 × 海王星 下降
   纬度 -88.544° 经度 116.303°`）；
+- 同一测试核对 Parans 纬度带与出生地筛选视图：270 条纬度带逐条文本与
+  `bands_text`、默认容差下本命地点匹配（0°/0° 为空）与 `orb_deg=90°`
+  全 270 条匹配文本/`proximities_text`、空地点列表（bands 仍全量）、
+  非法纬度上限错误；真实 LAP 读取 `state.paran_latitude_bands`（270 条，
+  首条 `土星 天底 × 海王星 下降 纬度 -88.544°`）与空的
+  `state.paran_latitude_proximities`；
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期

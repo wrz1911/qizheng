@@ -81,8 +81,8 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 地图投影（等距圆柱/墨卡托）领域 API（未接入盘面）、
 > 地方空间线领域 API（未接入盘面；应用地方空间线视图与只读 LAP 语义状态见 ADR-0331）、
 > Parans（同时成角）领域 API（未接入盘面；应用 Parans 视图与只读 LAP 语义状态见 ADR-0332）、
-> Parans 纬度带（与经度无关）领域 API（未接入盘面）、
-> Parans 纬度带出生地筛选领域 API（未接入盘面）、
+> Parans 纬度带（与经度无关）领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
+> Parans 纬度带出生地筛选领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
 > 辅助点（宿命点/反宿命点/东升点/西降点）领域 API（未接入盘面）、
 > 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri）领域 API（未接入盘面）、
 > Chart 恒星黄道化领域 API（未接入盘面）、
@@ -214,6 +214,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用固定恒星视位置视图与 LAP 语义状态：新增 `WesternFixedStarViewModel` 与 `make_western_fixed_star_view_model(provider, chart, options)`，以默认 `FixedStarPositionOptions`（太阳引力偏折开启）对 60 颗 BSC5 子集恒星调用 `fixed_star_position`，生成英文常用名与日期真黄道/真赤道视位置文本（`Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬 -57.107°`）与汇总 `60 颗固定恒星：…`；`WesternViewModel` 追加可选 `fixed_stars`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.fixed_stars`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 60 颗逐条/汇总与非有限时刻错误；真实 LAP 读取 60 颗；见 [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)；
 - [x] 应用地方空间线视图与 LAP 语义状态：新增 `WesternLocalSpaceViewModel` 与 `make_western_local_space_view_model(chart, options)`，以默认 `LocalSpaceOptions`（整圈 360°、步长 1°）调用 `local_space_lines`，生成十曜出生地方位角/高度与采样数文本（`太阳 方位 170.298° 高度 -69.781° 采样 361`）与 `lines_text`；`WesternViewModel` 追加可选 `local_space`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.local_space_lines`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 10 条逐条/汇总与出生纬度 90° 错误；真实 LAP 读取 10 条；见 [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)；
 - [x] 应用 Parans 视图与 LAP 语义状态：新增 `WesternParanViewModel` 与 `make_western_paran_view_model(chart, options)`，以默认 `ParanOptions`（纬度上限 89°）调用 `parans`，生成十曜地平角×子午角与地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度 67.890°`）与 `parans_text`（默认最多 270 条）；`WesternViewModel` 追加可选 `parans`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.parans`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/汇总与非法纬度上限错误；真实 LAP 读取 `state.parans` 270 条；见 [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)；
+- [x] 应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态：新增 `WesternParanLatitudeViewModel` 与 `make_western_paran_latitude_view_model(chart, places, options)`，以默认 `ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用 `paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条与经度无关的纬度带文本（`土星 天底 × 海王星 下降 纬度 -88.544°`）与本命地点匹配文本（`地点 纬度 … 经度 … · 星体 角型 × 星体 角型 纬度 … · 距离 …° · 最近点 纬度 … 经度 …`）；`WesternViewModel` 追加可选 `paran_latitude`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.paran_latitude_bands` 与 `state.paran_latitude_proximities`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 270 条纬度带、默认空匹配、`orb_deg=90°` 全 270 条匹配、空地点与非法纬度上限错误；真实 LAP 读取 270 条纬度带（首条 `土星 天底 × 海王星 下降 纬度 -88.544°`）与空出生地匹配；见 [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
 - [x] 十二人事宫宫名与由命宫起十二宫（`House` / `house_of` /
   `branch_of_house`）；
@@ -1375,6 +1376,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)：应用固定恒星视位置视图与只读 LAP 语义状态
 - [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)：应用地方空间线视图与只读 LAP 语义状态
 - [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)：应用 Parans 视图与只读 LAP 语义状态
+- [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)：应用 Parans 纬度带与出生地筛选视图及只读 LAP 语义状态
 - [ADR-0311](docs/adr/0311-app-tertiary-progression-view-lap-state.md)：三限推运 T I 接入应用视图模型与 LAP 语义状态
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
