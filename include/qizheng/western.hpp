@@ -1272,6 +1272,43 @@ struct AspectPatternSet {
 aspect_patterns(const Chart& chart,
                 const AspectPatternOptions& options = {});
 
+/// 含角点的相位格局：十曜（按 `kBodyOrder`）与上升、中天共 12 个点。
+struct AspectPatternWithAngles {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<ChartPoint> points;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 含角点的相位格局结果。
+///
+/// `point_count` 固定为 12；`patterns` 按 `AspectPatternKind` 枚举序、
+/// 同类型中星群按星座、其余按 `points` 字典序排列。成员中十曜与
+/// 上升/中天使用 `ChartPoint` 枚举（与 `Chart::bodies` 及
+/// `Chart::angles` 对应）。
+struct AspectPatternWithAnglesSet {
+    AspectPatternOptions options{};
+    std::size_t point_count = 0;
+    std::vector<AspectPatternWithAngles> patterns;
+};
+
+/// 由本命盘十曜与上升、中天检测西方相位格局（角点参与）。
+///
+/// 点位与 `aspect_patterns` 相同，但把 `chart.angles.ascendant_deg` 与
+/// `midheaven_deg` 作为额外两个点加入（共 12 点）；不读取 `Chart::aspects`、
+/// 宫头、虚点、阿拉伯点或中点。判定沿用 `aspect_patterns` 的几何与
+/// `AspectPatternOptions`（各相位容许度独立；`min_stellium_bodies` 对
+/// 本入口允许 3..12，默认 3；星群按 12 个点的同星座分组）。每颗成员
+/// 使用 `ChartPoint` 标识；同一组点不会重复报告；仍报告所有可行子格局。
+/// 角点参与后，十曜单独可成的格局与 `aspect_patterns` 一致（成员映射
+/// 为对应 `ChartPoint`）。
+///
+/// 任一十曜黄经、上升或中天非有限，`min_stellium_bodies` 不在 3..12，
+/// 或任一容许度非有限/为负时返回错误；不调用星历、不修改 `Chart`。
+/// 不包含虚点、阿拉伯点、中点、宫头或恒星参与，也不输出解释文本。
+[[nodiscard]] std::expected<AspectPatternWithAnglesSet, std::string>
+aspect_patterns_with_angles(const Chart& chart,
+                            const AspectPatternOptions& options = {});
+
 /// 相位格局名称（大三角、T 三角、大十字、Yod、风筝、神秘矩形、星群、
 /// 摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）；未知枚举
 /// 值为空。

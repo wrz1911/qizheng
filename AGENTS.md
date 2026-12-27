@@ -1461,6 +1461,21 @@ ctest --test-dir build-app --output-on-failure
   0/72/144/216/288 默认不报、1.0° 恰 1 条、偏移盘 0/73/144/216/288 在
   0.5° 不报、负/NaN 错误、名称表 15 项；见
   [ADR-0288](docs/adr/0288-western-grand-quintile-pattern.md)；
+- 已实现西洋相位格局角点参与（十曜 + 上升/中天）：新增
+  `AspectPatternWithAngles`（`kind`/`points` ChartPoint/`sign`）、
+  `AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart,
+  options)`；12 点 = 十曜（`kBodyOrder`）+ 上升/中天，几何与
+  `AspectPatternOptions` 沿用 `aspect_patterns`（`min_stellium_bodies`
+  允许 3..12，星群按全部 12 点分组，默认 3），成员角点排在十曜之后、
+  结果去重并按类型/星座/`points` 排序；实现以 66 个 10 点子集复用
+  `aspect_patterns` 并对非星群结果映射 `Body`→`ChartPoint`，星群在
+  12 点上单独计算；只读取十曜黄经与 `chart.angles`，不读取
+  `Chart::aspects`/宫头/虚点/中点/恒星，不调用星历、不修改 `Chart`、
+  既有格局、界面或 LAP；桩测试 `western_test`：十曜结果与
+  `aspect_patterns` 一致、上升参与的大三角/星群、12 点星群与
+  `min_stellium_bodies=12`、错误路径（min 2/13、负/非有限容许度、
+  非有限星体/上升/中天）；见
+  [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)；
 - 已实现太阳出没与行星时领域：新增 `qizheng/planetary_hours.hpp` 与
   `src/ephemeris/planetary_hours.cpp`（加入 `qizheng_ephemeris` 目标）；
   新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、
@@ -2371,11 +2386,12 @@ ctest --test-dir build-app --output-on-failure
   盘面或 LAP；不包含宗派光体受克自动改用另一光体、其他起算规则、重复
   129 天周期变体、民用历月/太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、
-  神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、
-  雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空不检测），各相位
-  容许度独立（补八分相默认 2°）；尚未接入 `Chart`、相位表、盘面或 LAP；
-  不包含 Group、其他次相位/谐波格局、角点/虚点/中点参与或解释文本；
+  ADR-0186、ADR-0288、ADR-0293）：十曜黄经上的大三角、T 三角、大十字、
+  Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、
+  回旋镖 Yod、雷神之锤与大五分相（可选，`quintile_orb_deg` 默认空不检测），
+  以及含上升/中天的 12 点角点参与（`aspect_patterns_with_angles`）；
+  各相位容许度独立（补八分相默认 2°）；尚未接入 `Chart`、相位表、盘面
+  或 LAP；不包含 Group、其他次相位/谐波格局、虚点/中点参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面或 LAP；月升落与其他星体升落/中天
@@ -4297,6 +4313,15 @@ ctest --test-dir build-app --output-on-failure
   决定见 [ADR-0187](docs/adr/0187-western-besiegement.md) 与
   `docs/WESTERN.md`。三套构建零警告、CTest（18/18、19/19、19/19）与
   全部 29 条 LAP 通过。
+- **相位格局角点参与（十曜 + 上升/中天）（2026-12-28，已实现）**：
+  缺口第 19 域格局仍列角点/虚点/中点参与未实现。新增
+  `aspect_patterns_with_angles`，把上升/中天作为额外两个 `ChartPoint`
+  加入十曜并沿用既有几何与选项（`min_stellium_bodies` 3..12、星群按
+  12 点分组），通过 66 个 10 点子集复用 `aspect_patterns` 后映射/去重，
+  星群独立计算；默认行为与既有 `aspect_patterns` 不变。验证：桩盘十曜
+  结果一致性、Asc 参与大三角/星群、12 点星群与错误路径；三套构建零
+  告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)。
 - **相位格局大五分相（Grand Quintile）（2026-12-28，已实现）**：
   缺口第 19 域“格局”仍列其他次相位/谐波格局未实现。公开格局资料把
   大五分相描述为五颗星曜沿黄经约每 72° 一颗、构成闭合五条五分相

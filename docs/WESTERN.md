@@ -872,6 +872,23 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   [ADR-0186](adr/0186-western-aspect-pattern-supplement.md)、
   [ADR-0288](adr/0288-western-grand-quintile-pattern.md)。
 
+`western::aspect_patterns_with_angles(chart, options)` 把上升与中天作为
+额外两个点加入十曜，做 12 点（十曜 + Ascendant + Midheaven，`ChartPoint`
+标识）的“角点参与”格局：
+
+- 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同（各相位容许度
+  独立、`quintile_orb_deg` 默认空不检测大五分相）；成员使用
+  `ChartPoint`（十曜沿用 `Body` 顺序，随后 `Ascendant`、`Midheaven`），
+  成员顺序沿用既有格局语义、角点排在十曜之后；仍报告所有可行子格局、
+  同组成员去重，结果按类型枚举序、星群按星座、其余按 `points` 字典序；
+- 星群在全部 12 点上按归一化黄经每 30° 分组；`min_stellium_bodies`
+  对本入口允许 3..12（默认 3），`point_count = 12`；
+- 十曜单独可成的格局结果与 `aspect_patterns` 一致（成员映射为对应
+  `ChartPoint`）；不读取 `Chart::aspects`、宫头、虚点、阿拉伯点、中点
+  或恒星，不调用星历、不修改 `Chart`；不包含虚点/中点/宫头/恒星参与，
+  也不包含 Group、其他次相位/谐波格局或解释文本；见
+  [ADR-0293](adr/0293-western-aspect-patterns-with-angles.md)。
+
 ### 月球交点、莉莉丝与近地点（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -3955,6 +3972,13 @@ const qizheng::western::Chart marks_a =
     Venus, Mars}`（Body 枚举序）；偏移盘 0/73/144/216/288 在 0.5° 不报；
     负/NaN 五分相容许度返回错误；名称表扩展为 15 项；既有格局测试
     继续通过。
+  - 角点参与（ADR-0293）：桩盘 10 条子集结果与 `aspect_patterns` 一致
+    （映射到 `ChartPoint` 后每条存在、纯十曜条目数相同、`point_count
+    = 12`）；`Ascendant` 参与的 0/120/240 大三角检出 `{Sun, Moon,
+    Ascendant}`；`Ascendant` 参与的 Aries 星群检出 `{Sun, Moon,
+    Ascendant}`；12 点同星座且 `min_stellium_bodies = 12` 时检出 12 成员
+    星群；错误路径覆盖最小值 2/13、负/非有限容许度、非有限星体/上升/
+    中天黄经。
 - 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
   - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
     日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
@@ -4892,11 +4916,12 @@ const qizheng::western::Chart marks_a =
   `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
   不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186、
-  ADR-0288）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、神秘矩形、
-  同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神
-  之锤与大五分相（可选），各相位容许度独立（补八分相默认 2°；五分相
-  `quintile_orb_deg` 默认空不检测）；尚未进入 `Chart`、相位表、盘面或
-  LAP；不包含 Group、其他次相位/谐波格局、角点/虚点/中点参与或解释
+  ADR-0288、ADR-0293）：十曜黄经上的大三角、T 三角、大十字、Yod、风筝、
+  神秘矩形、同星座星群、摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、
+  雷神之锤与大五分相（可选），以及含上升/中天的 12 点角点参与
+  （`aspect_patterns_with_angles`），各相位容许度独立（补八分相默认 2°；
+  五分相 `quintile_orb_deg` 默认空不检测）；尚未进入 `Chart`、相位表、
+  盘面或 LAP；不包含 Group、其他次相位/谐波格局、虚点/中点参与或解释
   文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；

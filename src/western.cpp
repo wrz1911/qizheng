@@ -11859,6 +11859,217 @@ aspect_patterns(const Chart& chart,
     return result;
 }
 
+namespace {
+
+[[nodiscard]] AspectPatternWithAngles
+with_angle_points(const AspectPattern& pattern,
+                  const std::array<std::size_t, kBodyCount>& selected) {
+    AspectPatternWithAngles mapped;
+    mapped.kind = pattern.kind;
+    mapped.sign = pattern.sign;
+    mapped.points.reserve(pattern.bodies.size());
+    for (const Body body : pattern.bodies) {
+        std::size_t slot = 0;
+        while (slot < kBodyCount && kBodyOrder[slot] != body) {
+            ++slot;
+        }
+        if (slot < kBodyCount) {
+            mapped.points.push_back(
+                static_cast<ChartPoint>(selected[slot]));
+        }
+    }
+    return mapped;
+}
+
+void append_angle_pattern(
+    std::vector<AspectPatternWithAngles>& collected,
+    AspectPatternWithAngles pattern) {
+    const auto less_point = [](ChartPoint left, ChartPoint right) {
+        return static_cast<unsigned>(left) <
+               static_cast<unsigned>(right);
+    };
+    for (const auto& existing : collected) {
+        if (existing.kind != pattern.kind ||
+            existing.sign != pattern.sign ||
+            existing.points.size() != pattern.points.size()) {
+            continue;
+        }
+        auto left = existing.points;
+        auto right = pattern.points;
+        std::sort(left.begin(), left.end(), less_point);
+        std::sort(right.begin(), right.end(), less_point);
+        if (left == right) {
+            return;
+        }
+    }
+    collected.push_back(std::move(pattern));
+}
+
+}  // namespace
+
+std::expected<AspectPatternWithAnglesSet, std::string>
+aspect_patterns_with_angles(
+    const Chart& chart,
+    const AspectPatternOptions& options) {
+    const auto valid_orb = [](double orb) {
+        return std::isfinite(orb) && orb >= 0.0;
+    };
+    if (!valid_orb(options.sextile_orb_deg) ||
+        !valid_orb(options.square_orb_deg) ||
+        !valid_orb(options.trine_orb_deg) ||
+        !valid_orb(options.opposition_orb_deg) ||
+        !valid_orb(options.quincunx_orb_deg) ||
+        !valid_orb(options.sesquiquadrate_orb_deg) ||
+        (options.quintile_orb_deg &&
+         !valid_orb(*options.quintile_orb_deg))) {
+        return std::unexpected(
+            "aspect patterns with angles: orbs must be "
+            "finite and non-negative");
+    }
+    if (options.min_stellium_bodies < 3 ||
+        options.min_stellium_bodies > kChartPointCount) {
+        return std::unexpected(
+            "aspect patterns with angles: "
+            "min_stellium_bodies must be between 3 and "
+            "12");
+    }
+    std::array<double, kChartPointCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with angles require "
+                "finite body longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "aspect patterns with angles require finite "
+            "ascendant and midheaven");
+    }
+    const double ascendant =
+        normalize_degrees(chart.angles.ascendant_deg);
+    const double midheaven =
+        normalize_degrees(chart.angles.midheaven_deg);
+    longitudes[kBodyCount] =
+        ascendant >= 360.0 ? 0.0 : ascendant;
+    longitudes[kBodyCount + 1] =
+        midheaven >= 360.0 ? 0.0 : midheaven;
+
+    AspectPatternWithAnglesSet result;
+    result.options = options;
+    result.point_count = kChartPointCount;
+    std::vector<AspectPatternWithAngles> collected;
+    AspectPatternOptions subset_options = options;
+    subset_options.min_stellium_bodies = 10;
+    for (std::size_t first_removed = 0;
+         first_removed < kChartPointCount; ++first_removed) {
+        for (std::size_t second_removed =
+                 first_removed + 1;
+             second_removed < kChartPointCount;
+             ++second_removed) {
+            std::array<std::size_t, kBodyCount> selected{};
+            std::size_t count = 0;
+            for (std::size_t index = 0;
+                 index < kChartPointCount; ++index) {
+                if (index == first_removed ||
+                    index == second_removed) {
+                    continue;
+                }
+                selected[count++] = index;
+            }
+            Chart synthetic{
+                ChartRequest{0.0, 0.0, 0.0,
+                             GeoLocation{0.0, 0.0}},
+                EarthOrientation{}, Angles{}, HouseCusps{},
+                {}, {}};
+            for (std::size_t slot = 0;
+                 slot < kBodyCount; ++slot) {
+                synthetic.bodies[slot].body =
+                    kBodyOrder[slot];
+                synthetic.bodies[slot].ecliptic
+                    .longitude_deg =
+                    longitudes[selected[slot]];
+            }
+            const auto found =
+                aspect_patterns(synthetic, subset_options);
+            if (!found) {
+                return std::unexpected(
+                    "aspect patterns with angles: " +
+                    found.error());
+            }
+            for (const auto& pattern :
+                 found->patterns) {
+                if (pattern.kind ==
+                    AspectPatternKind::Stellium) {
+                    continue;
+                }
+                append_angle_pattern(
+                    collected,
+                    with_angle_points(pattern,
+                                      selected));
+            }
+        }
+    }
+    std::array<std::vector<std::size_t>, 12>
+        sign_groups{};
+    for (std::size_t index = 0;
+         index < kChartPointCount; ++index) {
+        const std::size_t sign =
+            static_cast<std::size_t>(
+                longitudes[index] / 30.0);
+        if (sign < sign_groups.size()) {
+            sign_groups[sign].push_back(index);
+        }
+    }
+    for (std::size_t sign = 0;
+         sign < sign_groups.size(); ++sign) {
+        auto& group = sign_groups[sign];
+        if (group.size() <
+            options.min_stellium_bodies) {
+            continue;
+        }
+        std::sort(group.begin(), group.end());
+        AspectPatternWithAngles pattern;
+        pattern.kind = AspectPatternKind::Stellium;
+        pattern.sign =
+            static_cast<ZodiacSign>(sign);
+        for (const std::size_t index : group) {
+            pattern.points.push_back(
+                static_cast<ChartPoint>(index));
+        }
+        append_angle_pattern(collected,
+                             std::move(pattern));
+    }
+    std::sort(
+        collected.begin(), collected.end(),
+        [](const AspectPatternWithAngles& left,
+           const AspectPatternWithAngles& right) {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.sign != right.sign) {
+                return left.sign < right.sign;
+            }
+            return std::lexicographical_compare(
+                left.points.begin(),
+                left.points.end(),
+                right.points.begin(),
+                right.points.end(),
+                [](ChartPoint a, ChartPoint b) {
+                    return static_cast<unsigned>(a) <
+                           static_cast<unsigned>(b);
+                });
+        });
+    result.patterns = std::move(collected);
+    return result;
+}
+
 std::expected<LunarPointSet, std::string> lunar_point_positions(
     const EphemerisProvider& provider, double jd_tdb,
     const HouseCusps& houses, NodeModel node_model) {

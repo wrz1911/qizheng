@@ -16750,6 +16750,241 @@ int main() {
                 aspect_only));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectPatternKind;
+        using qizheng::western::AspectPatternOptions;
+        using qizheng::western::ChartPoint;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        constexpr std::array<Body, 10> kBodies = {
+            Body::Sun,     Body::Moon,   Body::Mercury,
+            Body::Venus,   Body::Mars,   Body::Jupiter,
+            Body::Saturn,  Body::Uranus, Body::Neptune,
+            Body::Pluto,
+        };
+        const auto make_chart =
+            [&](const std::array<double, 10>& body_lons,
+                double asc, double mc) {
+                qizheng::western::Chart chart{
+                    request, qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t i = 0; i < 10; ++i) {
+                    chart.bodies[i].body = kBodies[i];
+                    chart.bodies[i].ecliptic.longitude_deg =
+                        body_lons[i];
+                }
+                chart.angles.ascendant_deg = asc;
+                chart.angles.midheaven_deg = mc;
+                return chart;
+            };
+        const auto has_points =
+            [](const auto& set, AspectPatternKind kind,
+               const std::vector<ChartPoint>& points) {
+                if (!set) {
+                    return false;
+                }
+                for (const auto& pattern : set->patterns) {
+                    if (pattern.kind == kind &&
+                        pattern.points == points) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        const std::array<double, 10> kGrandTrineBodies = {
+            0.0, 120.0, 240.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        const auto body_only_chart =
+            make_chart(kGrandTrineBodies, 50.0, 230.0);
+        const auto body_only_plain =
+            qizheng::western::aspect_patterns(
+                body_only_chart);
+        const auto body_only_angles =
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    body_only_chart);
+        bool body_consistency = body_only_plain &&
+                                body_only_angles;
+        std::size_t plain_count = 0;
+        if (body_consistency) {
+            for (const auto& pattern :
+                 body_only_plain->patterns) {
+                ++plain_count;
+                std::vector<ChartPoint> points;
+                for (const Body body : pattern.bodies) {
+                    points.push_back(
+                        static_cast<ChartPoint>(
+                            static_cast<unsigned>(body)));
+                }
+                if (!has_points(body_only_angles,
+                                pattern.kind, points)) {
+                    body_consistency = false;
+                }
+            }
+            std::size_t body_keyed = 0;
+            for (const auto& pattern :
+                 body_only_angles->patterns) {
+                bool all_bodies = true;
+                for (const ChartPoint point :
+                     pattern.points) {
+                    if (static_cast<unsigned>(point) >=
+                        10U) {
+                        all_bodies = false;
+                    }
+                }
+                if (all_bodies) {
+                    ++body_keyed;
+                }
+            }
+            if (body_keyed != plain_count ||
+                body_only_angles->point_count != 12) {
+                body_consistency = false;
+            }
+        }
+        if (!body_consistency) {
+            std::puts(
+                "aspect patterns with angles body "
+                "consistency mismatch");
+            ++failures;
+        }
+
+        AspectPatternOptions no_stellium;
+        no_stellium.min_stellium_bodies = 10;
+        const std::array<double, 10> kAngleTrine = {
+            0.0, 120.0, 45.0, 45.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto angle_trine =
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    make_chart(kAngleTrine, 240.0, 45.0),
+                    no_stellium);
+        if (!has_points(
+                angle_trine,
+                AspectPatternKind::GrandTrine,
+                {ChartPoint::Sun, ChartPoint::Moon,
+                 ChartPoint::Ascendant})) {
+            std::puts(
+                "aspect patterns with angles grand "
+                "trine mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10> kAngleStellium = {
+            0.0, 10.0, 45.0, 45.0, 45.0,
+            45.0, 45.0, 45.0, 45.0, 45.0,
+        };
+        const auto angle_stellium =
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    make_chart(kAngleStellium, 20.0,
+                               200.0));
+        if (!has_points(
+                angle_stellium,
+                AspectPatternKind::Stellium,
+                {ChartPoint::Sun, ChartPoint::Moon,
+                 ChartPoint::Ascendant})) {
+            std::puts(
+                "aspect patterns with angles "
+                "stellium mismatch");
+            ++failures;
+        }
+
+        const std::array<double, 10> kAllSameSign = {
+            5.0, 5.0, 5.0, 5.0, 5.0, 5.0,
+            5.0, 5.0, 5.0, 5.0,
+        };
+        AspectPatternOptions twelve_stellium;
+        twelve_stellium.min_stellium_bodies = 12;
+        const auto all_twelve =
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    make_chart(kAllSameSign, 6.0,
+                               7.0),
+                    twelve_stellium);
+        bool twelve_found = false;
+        if (all_twelve) {
+            for (const auto& pattern :
+                 all_twelve->patterns) {
+                if (pattern.kind ==
+                        AspectPatternKind::Stellium &&
+                    pattern.points.size() == 12) {
+                    twelve_found = true;
+                }
+            }
+        }
+        if (!twelve_found) {
+            std::puts(
+                "aspect patterns with angles "
+                "twelve stellium mismatch");
+            ++failures;
+        }
+
+        AspectPatternOptions too_small;
+        too_small.min_stellium_bodies = 2;
+        failures += expect_error(
+            "aspect patterns with angles small "
+            "stellium minimum",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    body_only_chart, too_small));
+        AspectPatternOptions too_large;
+        too_large.min_stellium_bodies = 13;
+        failures += expect_error(
+            "aspect patterns with angles large "
+            "stellium minimum",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    body_only_chart, too_large));
+        AspectPatternOptions negative_orb;
+        negative_orb.trine_orb_deg = -0.1;
+        failures += expect_error(
+            "aspect patterns with angles negative "
+            "orb",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    body_only_chart, negative_orb));
+        AspectPatternOptions non_finite_orb;
+        non_finite_orb.sextile_orb_deg = std::nan("");
+        failures += expect_error(
+            "aspect patterns with angles non-finite "
+            "orb",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    body_only_chart, non_finite_orb));
+        auto non_finite_body = body_only_chart;
+        non_finite_body.bodies[4].ecliptic
+            .longitude_deg = std::nan("");
+        failures += expect_error(
+            "aspect patterns with angles non-finite "
+            "body",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    non_finite_body));
+        auto non_finite_asc = body_only_chart;
+        non_finite_asc.angles.ascendant_deg =
+            std::nan("");
+        failures += expect_error(
+            "aspect patterns with angles non-finite "
+            "ascendant",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    non_finite_asc));
+        auto non_finite_mc = body_only_chart;
+        non_finite_mc.angles.midheaven_deg =
+            std::nan("");
+        failures += expect_error(
+            "aspect patterns with angles non-finite "
+            "midheaven",
+            qizheng::western::
+                aspect_patterns_with_angles(
+                    non_finite_mc));
+    }
+
     for (const auto& reference : kOrientationReference) {
         const auto orientation =
             qizheng::earth_orientation(reference.jd_ut1, reference.jd_tt);
