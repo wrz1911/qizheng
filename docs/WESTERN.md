@@ -45,8 +45,8 @@
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
 本地真太阳时（ADR-0273）、平太阳时/均时差（ADR-0274）与显式时区/
-夏令时规则（ADR-0277，`qizheng/local_time.hpp`）领域 API 已实现，
-尚未接入界面或 LAP。
+夏令时规则（ADR-0277，`qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0
+的 `tyme::time`）领域 API 已实现，尚未接入界面或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
 
@@ -77,7 +77,9 @@
 
 `qizheng::local_time_to_utc` 与 `qizheng::utc_to_local_time`
 （`qizheng/local_time.hpp`，ADR-0277）以调用方给出的显式规则换算本地
-民用时与 UTC 民用时，不内置 IANA 时区数据库：
+民用时与 UTC 民用时，不内置 IANA 时区数据库（实现位于 tyme4cpp 1.4.0
+的 `tyme::time`，见 `tyme/time/local_time.h`；本仓库只保留公共头与转换
+适配层）：
 
 - `MonthWeekday` 描述每年重复的切换点：`month`（1..12）、`week`
   （1..4 为该月第 N 个，5 为该月最后一个）、`weekday`（0=周日..6=周六）、

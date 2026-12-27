@@ -144,7 +144,8 @@ ctest --test-dir build-app --output-on-failure
   输入、既有时间 API、`Chart`、应用或 LAP；测试在 `tests/time_test.cpp`
   （`qizheng.time`）：固定偏移正逆与跨日、1582 日界、北美 2024 年 3 月/
   11 月切换（重复/缺失/正逆）、南半球 2024 年跨年规则（重复/缺失/正逆）
-  与错误路径；见
+  与错误路径；实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`
+  （`tyme/time/local_time.h`），qizheng 只保留公共头与转换适配层；见
   [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
 - 已实现授时历二十八宿黄道宿度：`qizheng::Mansion`、`locate_mansion`、
   `mansion_start_longitudes_deg`，输出 360 度制入宿度与古度；宿制选择通过
@@ -2049,7 +2050,7 @@ ctest --test-dir build-app --output-on-failure
   行限、输入完善；
   星盘时刻与四柱用时仍为独立输入，统一到带时区/夏令时/真太阳时的单一
   本地出生时间也是后续工作。
-- 构建依赖 tyme4cpp CMake 包（≥ 1.3.0，含 `tyme::time`）；本地通过
+- 构建依赖 tyme4cpp CMake 包（≥ 1.4.0，含 `tyme::time` 与本地时区/夏令时规则）；本地通过
   `CMAKE_PREFIX_PATH` 指向其安装前缀；
   应用还依赖 libliui 的 agency/agency_host/canvas_agency、nlohmann_json 与
   xkbcommon（均只进入应用构建）；
@@ -2360,11 +2361,11 @@ ctest --test-dir build-app --output-on-failure
   尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此相位、宫头
   之间赤纬关系、特殊度等；
 - 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
-  `qizheng/local_time.hpp`）：`local_time_to_utc`/`utc_to_local_time` 按
-  显式标准/夏令时偏移与每年重复的月周星期几切换规则换算本地与 UTC 民用
-  时；重复本地时（Reject/Earlier/Later）与缺失（Reject/ShiftForward）
-  显式处理；不内置时区数据库、历史变更、城市库或闰秒；尚未接入界面或
-  LAP；
+  `qizheng/local_time.hpp`；实现位于 tyme4cpp 1.4.0 的 `tyme::time`）：
+  `local_time_to_utc`/`utc_to_local_time` 按显式标准/夏令时偏移与每年
+  重复的月周星期几切换规则换算本地与 UTC 民用时；重复本地时（Reject/
+  Earlier/Later）与缺失（Reject/ShiftForward）显式处理；不内置时区
+  数据库、历史变更、城市库或闰秒；尚未接入界面或 LAP；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
@@ -2454,6 +2455,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **本地时区/夏令时规则下沉 tyme4cpp 1.4.0（2026-12-27，已实现）**：
+  将 qizheng 的本地时区/夏令时规则实现（MonthWeekday、LocalTimeRule、
+  LocalTimeAmbiguity、LocalTimeGap、LocalTimeOptions、LocalTimeConversion、
+  local_time_to_utc、utc_to_local_time 及民用日期算术）下沉到 tyme4cpp
+  1.4.0 的 `tyme/time/local_time.h/.cpp`；tyme4cpp 版本 1.3.0→1.4.0，
+  聚合头、sources.cmake、测试（含本地时间测试与 ABI 布局断言）、
+  README/FORK/CHANGELOG/COMPATIBILITY/TIME-SCALES/AGENTS 同步；qizheng
+  保留原公共头与转换适配层（`src/local_time.cpp` 只做类型转换），API、
+  错误与数值行为不变；tyme4cpp 4/4 测试与 qizheng 测试均通过；见
+  qizheng [ADR-0277](docs/adr/0277-local-time-rule-conversion.md) 与
+  tyme4cpp `docs/TIME-SCALES.md`。
 - **西洋 APC 宫制（2026-12-27，已实现）**：
   缺口清单宫制项仍有少见宫制；APC 有公开几何定义（上升点赤纬平行圈
   分六段，经地平南/北点位置圈投影到黄道），按自研向量实现。边界：

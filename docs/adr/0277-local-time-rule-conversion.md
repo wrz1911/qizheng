@@ -3,6 +3,8 @@
 - 状态：已接受（2026-12-27）
 - 实现状态（2026-12-27）：新增 `include/qizheng/local_time.hpp`、
   `src/local_time.cpp`（加入 `qizheng_core`）与 `tests/time_test.cpp` 测试块；
+  后续（2026-12-27）：实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`
+  （`tyme/time/local_time.h`），qizheng 保留公共头与转换适配层；
   新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、
   `LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、
   `local_time_to_utc` 与 `utc_to_local_time`；不修改 `Chart`、既有时间

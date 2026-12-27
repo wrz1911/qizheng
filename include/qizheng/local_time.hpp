@@ -1,5 +1,8 @@
 #pragma once
 
+// 实现、时区/夏令时规则与民用日历算术位于 tyme4cpp 1.4.0 的
+// tyme::time（tyme/time/local_time.h）；本头保留 qizheng 公共 API。
+
 #include <cstdint>
 #include <expected>
 #include <string>

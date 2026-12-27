@@ -193,7 +193,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 民用时/UTC 到 TT/TDB、UTC 到 UT1 的时间尺度（UTC 闰秒、UT1 的 ΔT、
   TDB−TT 级数与民用历法校验；实现与数据由 tyme4cpp 1.3.0 的 `tyme::time`
   提供）；
-- [x] 显式时区/夏令时规则的本地 ↔ UTC 民用时换算：新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、`LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、`local_time_to_utc` 与 `utc_to_local_time`（`qizheng/local_time.hpp`）；标准/夏令时偏移（分钟，[-720,840]）与每年重复的月周星期几切换规则；重复本地时按 Reject/Earlier/Later 消歧，缺失本地时按 Reject/ShiftForward 处理；不内置时区数据库、历史变更、闰秒、城市库或页面；见 [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
+- [x] 显式时区/夏令时规则的本地 ↔ UTC 民用时换算：新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、`LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、`local_time_to_utc` 与 `utc_to_local_time`（`qizheng/local_time.hpp`）；标准/夏令时偏移（分钟，[-720,840]）与每年重复的月周星期几切换规则；重复本地时按 Reject/Earlier/Later 消歧，缺失本地时按 Reject/ShiftForward 处理；不内置时区数据库、历史变更、闰秒、城市库或页面；实现已下沉到 tyme4cpp 1.4.0 的 `tyme::time`（`tyme/time/local_time.h`），本仓库只保留公共头与转换适配层；见 [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
@@ -449,7 +449,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `tdb_jd_from_ut1(...)` 由 UT1 求 TT/TDB（离线 ΔT 年表，年份 1..3000）；
 - `qizheng::local_time_to_utc(...)` / `utc_to_local_time(...)`：按显式
   时区/夏令时规则把本地民用时换算为 UTC 民用时（含重复/缺失消歧），
-  不内置时区数据库；见 [docs/WESTERN.md](docs/WESTERN.md)；
+  不内置时区数据库；实现位于 tyme4cpp 1.4.0 的 `tyme::time`；见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::earth_orientation(jd_ut1, jd_tt)`：返回格林尼治平/视恒星时与
   真黄赤交角；`qizheng::local_apparent_sidereal_time_deg(...)` 由东经求
   地方视恒星时；
@@ -975,7 +976,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 要求 C++26 编译器（本机构建使用 GCC 16.2.1 / libstdc++）与 CMake 3.25+；
-依赖 tyme4cpp ≥ 1.3.0（安装后通过 `find_package` 引入）；当前包含
+依赖 tyme4cpp ≥ 1.4.0（含 `tyme::time` 与本地时区/夏令时规则；安装后
+通过 `find_package` 引入）；当前包含
 `Qizheng::Core`、`Qizheng::Ephemeris` 与组合目标 `Qizheng::Full`。
 
 可选应用：
