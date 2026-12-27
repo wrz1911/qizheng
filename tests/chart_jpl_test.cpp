@@ -22798,6 +22798,147 @@ int main() {
                 failing_star_provider,
                 FixedStar::Regulus, 2451545.0));
     }
+
+    {
+        using qizheng::Body;
+        using qizheng::western::FixedStar;
+        using qizheng::western::FixedStarPositionOptions;
+        const auto separation_deg =
+            [](double lon1, double lat1,
+               double lon2, double lat2) {
+                const double dlon =
+                    std::remainder(lon1 - lon2, 360.0) *
+                    std::numbers::pi / 180.0;
+                const double b1 =
+                    lat1 * std::numbers::pi / 180.0;
+                const double b2 =
+                    lat2 * std::numbers::pi / 180.0;
+                const double half_dlon =
+                    dlon * 0.5;
+                const double half_dlat =
+                    (b1 - b2) * 0.5;
+                const double a =
+                    std::sin(half_dlat) *
+                        std::sin(half_dlat) +
+                    std::cos(b1) * std::cos(b2) *
+                        std::sin(half_dlon) *
+                        std::sin(half_dlon);
+                return 2.0 *
+                       std::asin(std::sqrt(std::min(
+                           1.0, std::max(0.0, a)))) *
+                       180.0 / std::numbers::pi;
+            };
+        FixedStarPositionOptions no_deflection;
+        no_deflection.solar_deflection = false;
+        const auto sirius_deflected =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Sirius, kJd);
+        const auto sirius_default =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Sirius, kJd,
+                FixedStarPositionOptions{});
+        const auto sirius_natural =
+            qizheng::western::fixed_star_position(
+                *ephemeris, FixedStar::Sirius, kJd,
+                no_deflection);
+        const double far_difference =
+            sirius_deflected && sirius_natural
+                ? separation_deg(
+                      sirius_deflected
+                          ->ecliptic_longitude_deg,
+                      sirius_deflected
+                          ->ecliptic_latitude_deg,
+                      sirius_natural
+                          ->ecliptic_longitude_deg,
+                      sirius_natural
+                          ->ecliptic_latitude_deg)
+                : 1.0;
+        if (!sirius_deflected || !sirius_default ||
+            !sirius_natural ||
+            sirius_default->ecliptic_longitude_deg !=
+                sirius_deflected
+                    ->ecliptic_longitude_deg ||
+            !(far_difference > 0.0) ||
+            !(far_difference < 1e-4)) {
+            std::fprintf(
+                stderr,
+                "fixed star solar deflection far "
+                "mismatch diff=%.12f deg\n",
+                far_difference);
+            ++failures;
+        }
+        const auto conjunctions =
+            qizheng::western::heliacal_conjunctions(
+                *ephemeris, FixedStar::Regulus,
+                kJd, kJd + 366.0);
+        if (!conjunctions ||
+            conjunctions->events.size() != 1) {
+            std::puts(
+                "fixed star solar deflection fixture "
+                "conjunction failed");
+            ++failures;
+        } else {
+            const double jd =
+                conjunctions->events[0].jd_tdb;
+            const auto deflected =
+                qizheng::western::fixed_star_position(
+                    *ephemeris, FixedStar::Regulus, jd);
+            const auto natural =
+                qizheng::western::fixed_star_position(
+                    *ephemeris, FixedStar::Regulus, jd,
+                    no_deflection);
+            const auto sun =
+                ephemeris->apparent_geocentric_ecliptic(
+                    Body::Sun, jd);
+            if (!deflected || !natural || !sun) {
+                std::puts(
+                    "fixed star solar deflection near "
+                    "fixture failed");
+                ++failures;
+            } else {
+                const double near_natural =
+                    separation_deg(
+                        natural
+                            ->ecliptic_longitude_deg,
+                        natural
+                            ->ecliptic_latitude_deg,
+                        sun->longitude_deg,
+                        sun->latitude_deg);
+                const double near_deflected =
+                    separation_deg(
+                        deflected
+                            ->ecliptic_longitude_deg,
+                        deflected
+                            ->ecliptic_latitude_deg,
+                        sun->longitude_deg,
+                        sun->latitude_deg);
+                const double near_difference =
+                    separation_deg(
+                        deflected
+                            ->ecliptic_longitude_deg,
+                        deflected
+                            ->ecliptic_latitude_deg,
+                        natural
+                            ->ecliptic_longitude_deg,
+                        natural
+                            ->ecliptic_latitude_deg);
+                if (!(near_deflected > near_natural) ||
+                    !(near_difference >
+                      0.1 / 3600.0) ||
+                    !(near_difference < 0.01)) {
+                    std::fprintf(
+                        stderr,
+                        "fixed star solar deflection "
+                        "near mismatch natural=%.9f "
+                        "deflected=%.9f diff=%.9f\n",
+                        near_natural, near_deflected,
+                        near_difference);
+                    ++failures;
+                }
+            }
+        }
+    }
+
     {
         using qizheng::Body;
         using qizheng::western::ChartPoint;

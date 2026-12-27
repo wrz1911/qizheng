@@ -182,7 +182,8 @@ fixed_star_designation(FixedStar star) noexcept {
 
 std::expected<FixedStarPosition, std::string>
 fixed_star_position(const EphemerisProvider& provider,
-                    FixedStar star, double jd_tdb) {
+                    FixedStar star, double jd_tdb,
+                    const FixedStarPositionOptions& options) {
     const std::size_t index =
         static_cast<std::size_t>(star);
     if (index >= kFixedStarTable.size()) {
@@ -229,7 +230,8 @@ fixed_star_position(const EphemerisProvider& provider,
     });
     const auto place =
         detail::apparent_star_of_date(
-            provider, icrs, jd_tdb);
+            provider, icrs, jd_tdb,
+            options.solar_deflection);
     if (!place) {
         return std::unexpected(
             "fixed star position: " +

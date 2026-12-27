@@ -1661,6 +1661,19 @@ ctest --test-dir build-app --output-on-failure
   视黄经差 ≤1e-6°、±10 天窗口同一条、+10..+20 天窗口为空；错误路径
   覆盖非法恒星、非有限起止、倒置/367 天窗口与 provider 失败；见
   [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)；
+- 已实现西洋固定恒星视位置太阳引力偏折：新增 `FixedStarPositionOptions`
+  （`solar_deflection = true` 默认）与 `fixed_star_position(provider, star,
+  jd_tdb, options)`（位于 `qizheng_ephemeris`）；内部
+  `detail::apparent_star_of_date` 增加 `solar_deflection` 参数，按无穷远
+  源口径 `q = normalize(direction)` 套用与行星 `deflect_by_sun` 相同的
+  紧凑偏折公式（在周年光行差之前）；关闭选项复现旧口径；恒星位置及
+  下游恒星相位/升落/偕日/入相出相自动采用新口径；仍不做光行时、周年
+  视差（目录无距离/视差数据）与径向速度透视加速；不修改 `Chart`、盘种、
+  界面或 LAP；`include/qizheng/ephemeris.hpp` 中过时的“不含太阳引力偏折”
+  注释一并修正；真实 DE440s 在 `kJd` 对 Sirius 核对默认与关闭偏折的
+  角距差（haversine，>0 且 <1e-4°），并以 Regulus 年度合相时刻（太阳与
+  恒星角距约 0.47°）核对含偏折角距更大、前后差在 0.1″ 到 0.01° 之间；
+  见 [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)；
 - 已实现西洋固定恒星入相/出相：新增 `FixedStarPhasedAspectOptions`、
   `FixedStarPhasedAspect`、`FixedStarPhasedAspectSet` 与
   `fixed_star_phased_aspects(provider, chart, options)`（位于
@@ -2441,14 +2454,14 @@ ctest --test-dir build-app --output-on-failure
   （hours/degrees/minutes）；尚未接入界面或 LAP；不包含时区、夏令时、
   民用日期、城市库或页面；
 - 西洋固定恒星已有独立领域 API（ADR-0192、ADR-0206、ADR-0207、ADR-0208、
-  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285，位于
-  `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、视位置
-  （线性自行+周年光行差+岁差/章动）、十曜/上升/中天黄经相位与合相接触、
-  恒星之间黄经相位、恒星—十曜入相/出相、十曜/上升/中天赤纬平行/
-  反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星
-  之间的黄纬平行/反平行、每日升落/上下中天、偕日升/偕日没（显式太阳
-  高度与时角判据）与偕日合；尚未接入盘面、恒星环或 LAP；不包含更多
-  恒星、上升/中天入相出相、视差/引力偏折、透视加速或解释文本；
+  ADR-0269、ADR-0270、ADR-0279、ADR-0283、ADR-0284、ADR-0285、ADR-0286，
+  位于 `qizheng_ephemeris`）：60 颗 BSC5 子集的目录、名称/Bayer 缩写、
+  视位置（线性自行+太阳引力偏折+周年光行差+岁差/章动）、十曜/上升/中天
+  黄经相位与合相接触、恒星之间黄经相位、恒星—十曜入相/出相、十曜/
+  上升/中天赤纬平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与
+  恒星之间及恒星之间的黄纬平行/反平行、每日升落/上下中天、偕日升/
+  偕日没（显式太阳高度与时角判据）与偕日合；尚未接入盘面、恒星环或
+  LAP；不包含更多恒星、上升/中天入相出相、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；尚未接入盘面或 LAP；不包含主限、
@@ -2543,6 +2556,14 @@ ctest --test-dir build-app --output-on-failure
   旧 `profection_at` 在 +1 天仍日序号 0；错误路径；三套构建零告警、
   CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
   [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)。
+- **西洋固定恒星视位置太阳引力偏折（2026-12-27，已实现）**：
+  缺口清单恒星“更多归约修正”；周年视差与透视加速需距离/径向速度数据
+  （60 颗 BSC5 子集无），太阳引力偏折仅需 provider 的太阳/地球状态，
+  故新增 `FixedStarPositionOptions` 与无穷远源偏折（与行星同公式，在
+  周年光行差前），默认开启可关闭；验证：真实 DE440s Sirius 远端差值
+  毫角秒级、Regulus 年度合相（|β|≈0.47°）约 1″ 且偏折远离太阳；三套
+  构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。
+  见 [ADR-0286](docs/adr/0286-western-fixed-star-solar-deflection.md)。
 - **西洋固定恒星入相/出相（2026-12-27，已实现）**：
   缺口清单恒星仍缺入相/出相；相位匹配沿用 `fixed_star_aspects`，恒星
   视黄经速度以 ±0.5 天中心差分取得，入相/出相与 `phased_aspects` 共用

@@ -133,18 +133,27 @@ struct FixedStarPosition {
     double ecliptic_latitude_deg = 0.0;
 };
 
+/// 固定恒星视位置选项。
+struct FixedStarPositionOptions {
+    /// 是否计入太阳引力偏折（默认开启）。关闭后与旧口径（不含偏折）一致。
+    bool solar_deflection = true;
+};
+
 /// 由 provider 求固定恒星在 `jd_tdb` 的视位置。
 ///
-/// 从 BSC5 的 J2000 位置出发，按线性自行运动到目标时刻，再应用周年
-/// 光行差（使用 provider 的地球速度与日地距离）、IAU 2006 岁差与
-/// IAU 2000B 章动，换算到日期真赤道/真黄道。恒星视为无穷远，不做
-/// 光行时、视差或太阳引力偏折；自行运动为线性，不含径向速度引起的
-/// 透视加速。`star` 非法、`jd_tdb` 非有限、provider 状态失败或方向
-/// 退化时返回错误。需要 `Qizheng::Ephemeris`；只链接 `Qizheng::Core`
-/// 时不可用。
+/// 从 BSC5 的 J2000 位置出发，按线性自行运动到目标时刻，先按无穷远源
+/// 口径应用太阳引力偏折（与行星视位置同一紧凑公式，取源方向作为太阳
+/// 到源的方向），再应用周年光行差（使用 provider 的地球速度与日地
+/// 距离）、IAU 2006 岁差与 IAU 2000B 章动，换算到日期真赤道/真黄道。
+/// 偏折可由 `options.solar_deflection` 关闭；恒星视为无穷远，不做光行
+/// 时或周年视差（目录无距离/视差数据），自行运动为线性，不含径向速度
+/// 引起的透视加速。`star` 非法、`jd_tdb` 非有限、provider 状态失败或
+/// 方向退化时返回错误。需要 `Qizheng::Ephemeris`；只链接
+/// `Qizheng::Core` 时不可用。
 [[nodiscard]] std::expected<FixedStarPosition, std::string>
 fixed_star_position(const EphemerisProvider& provider,
-                    FixedStar star, double jd_tdb);
+                    FixedStar star, double jd_tdb,
+                    const FixedStarPositionOptions& options = {});
 
 /// 固定恒星合相接触选项。
 ///
@@ -623,7 +632,7 @@ struct FixedStarRiseSetResult {
 /// 下中天。
 ///
 /// 恒星位置取 `fixed_star_position` 的日期真赤道 RA/Dec；恒星视为无穷远，
-/// 不做视差、光行时、视半径或太阳引力偏折。地方视恒星时与高度沿用
+/// 不做视差、光行时或视半径（恒星位置已含太阳引力偏折）。地方视恒星时与高度沿用
 /// `rise_set_events` 的口径；默认升落阈值 -0.5667°（仅标准折射，与太阳、
 /// 月球之外的其他星体一致），可用 `RiseSetOptions::rise_altitude_deg` 覆盖。
 /// 窗口须为正且不超过 32 天；采样 0.01 天、二分 60 次、上下中天补查、

@@ -247,6 +247,26 @@ struct PrecessionAngles {
     return normalize(add(direction, scale(correction, weight)));
 }
 
+/// 无穷远源（固定恒星）的太阳引力偏折：取源方向本身作为太阳到源的
+/// 方向，其余与 `deflect_by_sun` 相同。
+[[nodiscard]] Vec3 deflect_star_by_sun(const Vec3& direction,
+                                        const Vec3& sun,
+                                        const Vec3& earth) {
+    const Vec3 e = normalize(subtract(earth, sun));
+    const double distance_au = norm(subtract(earth, sun)) / kAuKm;
+    if (!(distance_au > 0.0) || !std::isfinite(distance_au)) {
+        return direction;
+    }
+    const double em2 = std::max(1.0, distance_au * distance_au);
+    const double dlim = 1e-6 / em2;
+    const Vec3 q = normalize(direction);
+    const Vec3 qpe = add(q, e);
+    const double qdqpe = std::max(dot(q, qpe), dlim);
+    const double weight = kSrs / distance_au / qdqpe;
+    const Vec3 correction = cross(direction, cross(e, q));
+    return normalize(add(direction, scale(correction, weight)));
+}
+
 }  // namespace
 
 Vec3 icrs_to_true_equator_of_date(const Vec3& direction, double jd_tdb) {
@@ -258,7 +278,8 @@ Vec3 icrs_to_true_equator_of_date(const Vec3& direction, double jd_tdb) {
 
 std::expected<ApparentStarPlace, std::string>
 apparent_star_of_date(const EphemerisProvider& provider,
-                      const Vec3& icrs_direction, double jd_tdb) {
+                      const Vec3& icrs_direction, double jd_tdb,
+                      bool solar_deflection) {
     if (!std::isfinite(jd_tdb)) {
         return std::unexpected(
             "apparent star jd_tdb must be finite");
@@ -288,9 +309,13 @@ apparent_star_of_date(const EphemerisProvider& provider,
         return std::unexpected(
             "invalid Sun-observer distance");
     }
-    const Vec3 proper = aberrate(
-        normalize(icrs_direction), earth->velocity,
-        sun_distance_au);
+    Vec3 natural = normalize(icrs_direction);
+    if (solar_deflection) {
+        natural = deflect_star_by_sun(
+            natural, sun->position, earth->position);
+    }
+    const Vec3 proper =
+        aberrate(natural, earth->velocity, sun_distance_au);
     const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
     double true_eps = 0.0;
     const Matrix3 matrix =

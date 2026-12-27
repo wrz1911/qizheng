@@ -18,8 +18,8 @@ public:
     barycentric_state(Body body, double jd_tdb) const = 0;
 
     /// 地心视位置：TDB 输入，返回视黄道经度/纬度/距离。
-    /// 当前实现采用 IAU 2006 岁差 + IAU 2000B 章动、光行时与周年光行差；
-    /// 不含太阳引力偏折与行星中心修正（后续提交补齐）。
+    /// 当前实现采用 IAU 2006 岁差 + IAU 2000B 章动、光行时、周年光行差
+    /// 与太阳引力偏折（太阳自身除外）；不含行星中心修正。
     [[nodiscard]] virtual std::expected<EclipticPosition, std::string>
     apparent_geocentric_ecliptic(Body body, double jd_tdb) const = 0;
 
