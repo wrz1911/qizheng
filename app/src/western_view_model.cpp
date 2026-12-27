@@ -3473,6 +3473,49 @@ make_western_planetary_joy_view_model(
     return view;
 }
 
+std::expected<WesternDignityScoreViewModel, std::string>
+make_western_dignity_score_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options) {
+    const auto set = western::dignity_scores(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "dignity score view: " + set.error());
+    }
+    WesternDignityScoreViewModel view;
+    view.day_chart = set->day_chart;
+    const western::DignityScore* best = nullptr;
+    view.bodies.reserve(set->bodies.size());
+    for (const auto& item : set->bodies) {
+        if (best == nullptr || item.score > best->score) {
+            best = &item;
+        }
+        std::string text{
+            western::classical_ruler_name(item.ruler)};
+        text += ' ';
+        text += std::to_string(item.score);
+        text += " 分 ";
+        text += item.peregrine ? "游走" : "非游走";
+        view.bodies.push_back(std::move(text));
+    }
+    if (best != nullptr) {
+        view.summary =
+            std::string{set->day_chart ? "昼盘" : "夜盘"} +
+            " · 最高 " +
+            std::string{
+                western::classical_ruler_name(best->ruler)} +
+            " " + std::to_string(best->score) + " 分";
+    }
+    for (std::size_t index = 0;
+         index < view.bodies.size(); ++index) {
+        if (index != 0) {
+            view.bodies_text += " · ";
+        }
+        view.bodies_text += view.bodies[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

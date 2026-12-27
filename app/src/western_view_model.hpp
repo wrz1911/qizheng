@@ -358,6 +358,20 @@ struct WesternPlanetaryJoyViewModel {
     std::string bodies_text;
 };
 
+/// 应用古典行星必然尊贵评分语义视图。
+///
+/// `day_chart` 沿用领域 `DignityScoreSet::day_chart`；`summary` 含昼夜与
+/// 最高分行星（并列取枚举序先者），如 `夜盘 · 最高 木星 6 分`；`bodies`
+/// 按日、月、水、金、火、木、土顺序保存每条 `太阳 -5 分 游走` 或
+/// `金星 -5 分 非游走`（星体中文名、Lilly 必然尊贵总分与是否游走）；
+/// `bodies_text` 以 ` · ` 连接。
+struct WesternDignityScoreViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> bodies;
+    std::string bodies_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -799,6 +813,8 @@ struct WesternViewModel {
     std::optional<WesternHouseAlmutenViewModel> house_almutens;
     /// 行星喜乐宫语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPlanetaryJoyViewModel> planetary_joys;
+    /// 古典行星必然尊贵评分语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternDignityScoreViewModel> dignity_scores;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1212,6 +1228,20 @@ make_western_house_almuten_view_model(
 [[nodiscard]] std::expected<WesternPlanetaryJoyViewModel, std::string>
 make_western_planetary_joy_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建古典行星必然尊贵评分语义视图。
+///
+/// 以 `options`（默认 `DignityOptions{}`：多罗修斯三分、埃及界、不把
+/// 参与主星计入三分）调用 `dignity_scores(chart, options)`，生成七古典
+/// 行星（日、月、水、金、火、木、土）的 Lilly 必然尊贵总分与游走标志
+/// 文本，以及昼夜与最高分摘要；计算失败时返回带 `dignity score view`
+/// 上下文的错误。不依赖星历 provider、不修改 `Chart`、不改变界面视觉
+/// 或既有视图字段；不含偶然尊贵、宫位/日主/时主、宫神星、互容加分或
+/// 页面。
+[[nodiscard]] std::expected<WesternDignityScoreViewModel, std::string>
+make_western_dignity_score_view_model(
+    const western::Chart& chart,
+    const western::DignityOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

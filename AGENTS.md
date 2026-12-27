@@ -1640,6 +1640,18 @@ ctest --test-dir build-app --output-on-failure
   盘种、布局、绘制或截图；app 测试覆盖 7 条星体/汇总文本与宫头 NaN
   错误；真实 LAP 读取 7 条喜乐宫状态；见
   [ADR-0355](docs/adr/0355-app-planetary-joy-view-lap-state.md)；
+- 已实现应用古典行星必然尊贵评分视图及 LAP 语义状态：新增
+  `WesternDignityScoreViewModel` 与
+  `make_western_dignity_score_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`，默认 `DignityOptions{}`），
+  调用 `dignity_scores(chart, options)`，生成七古典行星（日、月、水、
+  金、火、木、土）的 Lilly 必然尊贵总分与游走标志文本；
+  `WesternViewModel` 追加可选 `dignity_scores`，主程序在本命视图初始与
+  每次重建后填充；LAP 新增只读 `state.dignity_scores` 与
+  `state.dignity_scores_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试覆盖逐条/汇总文本与非法三分体系错误；真实 LAP 读取 7 条
+  尊贵评分；见
+  [ADR-0356](docs/adr/0356-app-dignity-score-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2679,7 +2691,8 @@ ctest --test-dir build-app --output-on-failure
   `AlmutenPlace`、`AlmutenFigurisSet` 与 `almuten_figuris`；实现
   Lilly 尊贵评分、出生前朔望搜索，以及太阳、月亮、上升、福点、朔望
   五处宫神星；朔望采用月亮黄经；不要求宫头、其他五颗行星；不修改
-  `Chart`、既有相位表、盘种、界面或 LAP；不包含偶然尊贵、宫位/日主/
+  `Chart`、既有相位表、盘种或界面；Lilly 必然尊贵评分视图与只读 LAP
+  语义状态由 ADR-0356 接入（不改变视觉）；不包含偶然尊贵、宫位/日主/
   时主、中天宫神星、特殊度或宫神星加重；见
   [ADR-0167](docs/adr/0167-western-dignity-scores-almuten.md)；
 - 已实现西洋映点与赤纬领域：新增 `ChartPoint`（`MidpointAnchor` 的
@@ -3363,8 +3376,9 @@ ctest --test-dir build-app --output-on-failure
   其他点或解释/评分；
 - 西洋尊贵评分与宫神星已有独立领域 API（ADR-0167）：Lilly 评分、
   出生前朔望搜索与太阳/月亮/上升/福点/朔望五处宫神星；应用十二宫宫头
-  宫神星视图与只读 LAP 语义状态已由 ADR-0354 接入（不改变视觉），尚未
-  接入 `Chart`、现有相位表或盘面；不包含偶然尊贵、宫位/日主/时主、
+  宫神星视图与只读 LAP 语义状态已由 ADR-0354 接入（不改变视觉），Lilly
+  必然尊贵评分视图与只读 LAP 语义状态已由 ADR-0356 接入（不改变视觉），
+  尚未接入 `Chart`、现有相位表或盘面；不包含偶然尊贵、宫位/日主/时主、
   中天宫神星或宫神星加重；特殊度数另见 ADR-0190；
 - 西洋接纳已有独立领域 API（ADR-0166）：七古典行星之间按五类尊贵的
   有向接纳与互惠接纳，默认不要求相位，可显式开启并接受 `AspectOrbs`；
@@ -3540,6 +3554,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用古典行星必然尊贵评分视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“尊贵评分与宫神星”节记 Lilly 权重评分已有独立领域 API（ADR-0167）
+  而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternDignityScoreViewModel` 与
+  `make_western_dignity_score_view_model(chart, options)`（默认
+  `DignityOptions{}`），调用 `dignity_scores(chart, options)`，生成七古典
+  行星（日、月、水、金、火、木、土）的 Lilly 必然尊贵总分与游走标志
+  文本；`WesternViewModel` 追加可选 `dignity_scores`，`main.cpp` 在本命
+  视图初始与每次重建后填充；LAP 新增只读 `state.dignity_scores` 与
+  `state.dignity_scores_list`；不改页面、盘种或布局。验证：app 测试以
+  本命盘独立调用 `dignity_scores`，核对摘要、`day_chart`、7 条星体文本
+  与 `bodies_text`、非法三分体系枚举错误；真实 LAP 读取
+  `state.dignity_scores`（`夜盘 · 最高 木星 6 分`）与
+  `state.dignity_scores_list`（7 条，首条 `太阳 -5 分 游走`，金星 -5 分
+  非游走、木星 6 分非游走），启动到读取约 7.67 秒。见
+  [ADR-0356](docs/adr/0356-app-dignity-score-view-lap-state.md)。
 - **应用行星喜乐宫视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典尊贵”节记喜乐宫与昼夜宗派已有独立领域 API（ADR-0219）而未
   接入应用。本轮沿用既有做法只做语义接入：新增

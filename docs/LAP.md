@@ -291,6 +291,8 @@ host 的 grant 提供：
 | `state.house_almutens_list` | 十二宫宫头宫神星（`第N宫 星座 度数 宫神星`，并列以 `、` 连接，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_joys` | 行星喜乐宫摘要（`7 古典行星 · K 颗在喜乐宫`）；视图不可用时为空 |
 | `state.planetary_joys_list` | 七古典行星喜乐宫（`星体 喜乐宫 N宫 实际 M宫 在喜乐宫/不在喜乐宫`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.dignity_scores` | 必然尊贵评分摘要（`昼盘/夜盘 · 最高 行星 N 分`）；视图不可用时为空 |
+| `state.dignity_scores_list` | 七古典行星必然尊贵评分（`星体 分数 分 游走/非游走`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planetary_hours` | 太阳出没与行星时摘要（地点、日出/日落/下一次日出/上中天 UT1、星期与日主、当前行星时）；视图不可用时为空 |
 | `state.planetary_hours_list` | 24 行星时（`第01时 昼 木星 …–… UT1`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.lunar_phases` | 月相时刻摘要（`窗口 UT1 起–止 UT1 · N 条月相时刻`）；视图不可用时为空 |
@@ -632,6 +634,13 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 `太阳 喜乐宫 9宫 实际 3宫 不在喜乐宫`，木星为 `木星 喜乐宫 11宫 实际
 11宫 在喜乐宫`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种
 或视觉。
+
+`state.dignity_scores` 对应应用古典行星必然尊贵评分语义视图：以默认
+`DignityOptions{}` 调用 `dignity_scores(chart, options)`，生成七古典
+行星（日、月、水、金、火、木、土）的 Lilly 必然尊贵总分与游走标志
+文本。摘要如 `夜盘 · 最高 木星 6 分`；`state.dignity_scores_list` 为
+7 条（首条 `太阳 -5 分 游走`，`金星 -5 分 非游走`、`木星 6 分 非游走`）。
+只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.planetary_hours` 对应应用太阳出没与 24 行星时语义视图：以默认
 `SolarTimesOptions`（日出/日落高度 -0.8333°）调用 `solar_day_times`，

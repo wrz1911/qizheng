@@ -2121,6 +2121,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->planetary_joys
                               ->bodies_text
                         : std::string{}));
+    add_state("state.dignity_scores", "必然尊贵评分",
+              store(views.western != nullptr &&
+                            views.western->dignity_scores
+                        ? views.western->dignity_scores->summary
+                        : std::string{}));
+    add_state("state.dignity_scores_list", "尊贵评分列表",
+              store(views.western != nullptr &&
+                            views.western->dignity_scores
+                        ? views.western->dignity_scores
+                              ->bodies_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3566,6 +3577,18 @@ int main(int argc, char** argv) {
             western_result->planetary_joys =
                 std::move(*planetary_joys);
         }
+        const auto dignity_scores =
+            qizheng::app::
+                make_western_dignity_score_view_model(
+                    western_result->chart);
+        if (!dignity_scores) {
+            std::fprintf(stderr,
+                         "尊贵评分视图失败: %s\n",
+                         dignity_scores.error().c_str());
+        } else {
+            western_result->dignity_scores =
+                std::move(*dignity_scores);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4352,6 +4375,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->planetary_joys =
                     std::move(*planetary_joys);
+            }
+            const auto dignity_scores =
+                qizheng::app::
+                    make_western_dignity_score_view_model(
+                        next_western_result->chart);
+            if (!dignity_scores) {
+                std::fprintf(
+                    stderr, "尊贵评分视图失败: %s\n",
+                    dignity_scores.error().c_str());
+            } else {
+                next_western_result->dignity_scores =
+                    std::move(*dignity_scores);
             }
             const auto fixed_stars =
                 qizheng::app::

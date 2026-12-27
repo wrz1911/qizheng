@@ -4473,6 +4473,88 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::dignity_scores(chart);
+        const auto view =
+            qizheng::app::
+                make_western_dignity_score_view_model(
+                    chart);
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "dignity score view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            const qizheng::western::DignityScore* best =
+                nullptr;
+            std::vector<std::string> expected;
+            for (const auto& item : set->bodies) {
+                if (best == nullptr ||
+                    item.score > best->score) {
+                    best = &item;
+                }
+                std::string text{
+                    qizheng::western::
+                        classical_ruler_name(item.ruler)};
+                text += ' ';
+                text += std::to_string(item.score);
+                text += " 分 ";
+                text += item.peregrine ? "游走"
+                                       : "非游走";
+                expected.push_back(std::move(text));
+            }
+            if (view->bodies != expected) {
+                std::puts(
+                    "dignity score bodies mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->bodies_text != expected_text) {
+                std::puts(
+                    "dignity score join mismatch");
+                ++failures;
+            }
+            if (best != nullptr) {
+                const std::string expected_summary =
+                    std::string{
+                        set->day_chart ? "昼盘" : "夜盘"} +
+                    " · 最高 " +
+                    std::string{
+                        qizheng::western::
+                            classical_ruler_name(
+                                best->ruler)} +
+                    " " +
+                    std::to_string(best->score) + " 分";
+                if (view->summary != expected_summary ||
+                    view->day_chart != set->day_chart) {
+                    std::puts(
+                        "dignity score summary mismatch");
+                    ++failures;
+                }
+            }
+        }
+        qizheng::western::DignityOptions bad_options;
+        bad_options.triplicity_system =
+            static_cast<qizheng::western::TriplicitySystem>(
+                99);
+        if (qizheng::app::
+                make_western_dignity_score_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "dignity score view accepted invalid system");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);
