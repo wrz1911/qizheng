@@ -37,6 +37,7 @@ enum class HouseSystem : std::uint8_t {
     Meridian,
     PullenSD,
     PullenSR,
+    Sripati,
 };
 
 /// 上升与中天的黄经。
@@ -58,7 +59,9 @@ struct Angles {
 /// 真上升重合，且不依赖地理纬度；PullenSD 与 PullenSR 在上升/中天
 /// 之间的黄道象限内按正弦宫宽律分配三宫宽度（较小象限压缩、较大
 /// 象限扩张，宫宽分别为等差或等比），宫头 1/4/7/10 仍取上升、天底、
-/// 下降与中天。
+/// 下降与中天；Sripati 以 Porphyry 宫头为各宫中心、相邻 Porphyry 宫头的
+/// 中点为宫头，因此宫头 1/10 不保证与上升/中天重合，而上升与中天分别
+/// 落在第 1、10 宫内部。
 struct HouseCusps {
     std::array<double, kHouseCount> cusp_longitudes_deg{};
 };

@@ -99,7 +99,7 @@
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持十五种宫制：
+目前支持十六种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -162,6 +162,13 @@
   `q·r³(2+r)/(2r+1) = 180°−q` 的 `r ≥ 1`；压缩象限宽 `rx, x, rx`，
   扩张象限宽 `xr³, xr⁴, xr³`；`q→0°` 时以 `(0,0,0)` 与 `(0,180°,0)`
   为极限。宫头 1/4/7/10 仍取上升、天底、下降与中天。
+- **Sripati**：以 Porphyry 宫头 `P_1..P_12` 为基准（`P_1` 上升、
+  `P_10` 中天），令 `P_0 = P_12`；Sripati 宫头
+  `S_i = P_{i-1} + ((P_i − P_{i-1}) mod 360°)/2`（沿顺行黄道弧取相邻
+  Porphyry 宫头的中点，模 360°）。上升与中天分别落在第 1、10 宫内部，
+  宫头 1/10 不等于上升/中天；四角点不满足有序黄道象限
+  （`normalize(I−A) + normalize(D−I) ≠ 180°`，1e-9° 容差）时返回错误
+  `Sripati house cusps require ordered ecliptic quadrants`。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
@@ -173,10 +180,12 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 中天/天底，以及两者在 89°N 的可计算性。PullenSD 与 PullenSR 以等宫
 退化（`q=90°`）、宽度不变量（宫宽和、对宫相等、象限和、SD 差值与
 `q<30°` 零宽修正、SR 比值与定义方程）及 89°N 可计算性核对；上升/天底/
-下降/中天不按黄道顺序时两套宫制均返回错误。所有宫制共用 LAST、真黄赤
-交角与纬度的输入校验；不静默改用其他宫制。
+下降/中天不按黄道顺序时两套宫制均返回错误。Sripati 在六个参考地点与
+0°/65°N/89°N 核对相邻 Porphyry 宫头中点、宫宽和为 360° 及上升/中天
+分别落入第 1/10 宫；四角点顺序退化（如 240°/70°N）返回错误。所有宫制
+共用 LAST、真黄赤交角与纬度的输入校验；不静默改用其他宫制。
 
-领域 `HouseSystem` 枚举已包含以上十五种值；应用输入面板的宫制选择器
+领域 `HouseSystem` 枚举已包含以上十六种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -188,6 +197,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 新增 Pullen SD/SR 的决定与验证见
 [ADR-0242](adr/0242-western-pullen-sinusoidal-house-systems.md)。
+
+新增 Sripati 的决定与验证见
+[ADR-0265](adr/0265-western-sripati-house-system.md)。
 
 ### 恒星黄道与 ayanamsa
 

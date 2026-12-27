@@ -852,6 +852,43 @@ pullen_house_cusps(
     return result;
 }
 
+[[nodiscard]] HouseCusps porphyry_house_cusps(
+    const DegreeAngles& angles_deg) noexcept {
+    HouseCusps result;
+    const double ascendant = angles_deg.ascendant;
+    const double midheaven = angles_deg.midheaven;
+    const double imum_coeli =
+        normalize_degrees(midheaven + 180.0);
+    const double descendant =
+        normalize_degrees(ascendant + 180.0);
+    const auto trisect = [](double from, double to,
+                            double fraction) noexcept {
+        return normalize_degrees(
+            from + normalize_degrees(to - from) * fraction);
+    };
+    result.cusp_longitudes_deg[0] = ascendant;
+    result.cusp_longitudes_deg[1] =
+        trisect(ascendant, imum_coeli, 1.0 / 3.0);
+    result.cusp_longitudes_deg[2] =
+        trisect(ascendant, imum_coeli, 2.0 / 3.0);
+    result.cusp_longitudes_deg[3] = imum_coeli;
+    result.cusp_longitudes_deg[4] =
+        trisect(imum_coeli, descendant, 1.0 / 3.0);
+    result.cusp_longitudes_deg[5] =
+        trisect(imum_coeli, descendant, 2.0 / 3.0);
+    result.cusp_longitudes_deg[6] = descendant;
+    result.cusp_longitudes_deg[7] =
+        trisect(descendant, midheaven, 1.0 / 3.0);
+    result.cusp_longitudes_deg[8] =
+        trisect(descendant, midheaven, 2.0 / 3.0);
+    result.cusp_longitudes_deg[9] = midheaven;
+    result.cusp_longitudes_deg[10] =
+        trisect(midheaven, ascendant, 1.0 / 3.0);
+    result.cusp_longitudes_deg[11] =
+        trisect(midheaven, ascendant, 2.0 / 3.0);
+    return result;
+}
+
 }  // namespace
 
 std::string_view zodiac_sign_name(ZodiacSign sign) noexcept {
@@ -2283,40 +2320,47 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             return pullen_house_cusps(angles_deg, true);
         }
         case HouseSystem::Porphyry: {
-            const DegreeAngles angles_deg =
+            return porphyry_house_cusps(
                 degree_angles(local_apparent_sidereal_time_deg,
-                              true_obliquity_deg, latitude_deg);
+                              true_obliquity_deg, latitude_deg));
+        }
+        case HouseSystem::Sripati: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
             const double ascendant = angles_deg.ascendant;
             const double midheaven = angles_deg.midheaven;
             const double imum_coeli =
                 normalize_degrees(midheaven + 180.0);
             const double descendant =
                 normalize_degrees(ascendant + 180.0);
-            const auto trisect = [](double from, double to,
-                                    double fraction) noexcept {
-                return normalize_degrees(
-                    from + normalize_degrees(to - from) * fraction);
-            };
-            result.cusp_longitudes_deg[0] = ascendant;
-            result.cusp_longitudes_deg[1] =
-                trisect(ascendant, imum_coeli, 1.0 / 3.0);
-            result.cusp_longitudes_deg[2] =
-                trisect(ascendant, imum_coeli, 2.0 / 3.0);
-            result.cusp_longitudes_deg[3] = imum_coeli;
-            result.cusp_longitudes_deg[4] =
-                trisect(imum_coeli, descendant, 1.0 / 3.0);
-            result.cusp_longitudes_deg[5] =
-                trisect(imum_coeli, descendant, 2.0 / 3.0);
-            result.cusp_longitudes_deg[6] = descendant;
-            result.cusp_longitudes_deg[7] =
-                trisect(descendant, midheaven, 1.0 / 3.0);
-            result.cusp_longitudes_deg[8] =
-                trisect(descendant, midheaven, 2.0 / 3.0);
-            result.cusp_longitudes_deg[9] = midheaven;
-            result.cusp_longitudes_deg[10] =
-                trisect(midheaven, ascendant, 1.0 / 3.0);
-            result.cusp_longitudes_deg[11] =
-                trisect(midheaven, ascendant, 2.0 / 3.0);
+            const double quadrant_one =
+                normalize_degrees(imum_coeli - ascendant);
+            const double quadrant_two =
+                normalize_degrees(descendant - imum_coeli);
+            if (std::abs(quadrant_one + quadrant_two - 180.0) >
+                1e-9) {
+                return std::unexpected(
+                    "Sripati house cusps require ordered "
+                    "ecliptic quadrants");
+            }
+            const HouseCusps porphyry =
+                porphyry_house_cusps(angles_deg);
+            for (std::size_t house = 0;
+                 house < kHouseCount; ++house) {
+                const std::size_t previous =
+                    (house + kHouseCount - 1) %
+                    kHouseCount;
+                const double from =
+                    porphyry.cusp_longitudes_deg[previous];
+                const double to =
+                    porphyry.cusp_longitudes_deg[house];
+                result.cusp_longitudes_deg[house] =
+                    normalize_degrees(
+                        from +
+                        normalize_degrees(to - from) * 0.5);
+            }
             return result;
         }
         case HouseSystem::Equal: {

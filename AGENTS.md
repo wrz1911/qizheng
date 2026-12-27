@@ -536,7 +536,7 @@ ctest --test-dir build-app --output-on-failure
   `western::house_cusps`
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
-  Pullen SD、Pullen SR 十五种宫制；应用输入面板目前仍只提供
+  Pullen SD、Pullen SR、Sripati 十六种宫制；应用输入面板目前仍只提供
   Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
@@ -1140,6 +1140,19 @@ ctest --test-dir build-app --output-on-failure
   地点/黄赤交角错误、极圈/天球极、半天弧退化或 `MD` 越界报错；桩与
   真实 DE440s 测试；见
   [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)；
+- 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
+  `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
+  顺行黄道弧的中点作为 Sripati 宫头
+  （`S_i = mid(P_{i-1}, P_i)`，`P_0 = P_12`）；上升 `P_1` 与中天
+  `P_10` 分别落在第 1/10 宫内部，宫头 1/10 不等于上升/中天；四角点
+  不满足有序黄道象限（`normalize(I−A) + normalize(D−I) ≠ 180°`，
+  1e-9° 容差）时返回错误
+  `Sripati house cusps require ordered ecliptic quadrants`；既有 Porphyry
+  结果、其他 15 种宫制、`Chart` 与 `house_of_longitude` 不变；应用仅
+  增加 "Sripati" 名称映射，选择器仍只提供 Placidus/整宫制，无界面/
+  LAP 变化；桩盘六个参考地点与 0°/65°N/89°N 核对中点/宫宽/落宫，
+  240°/70°N 报错；三套构建、CTest 与 LAP 通过；见
+  [ADR-0265](docs/adr/0265-western-sripati-house-system.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -1836,11 +1849,11 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 15 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 16 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
-  Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）与
-  Pullen SD、Pullen SR（ADR-0242）；应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
+  Pullen SD、Pullen SR（ADR-0242）与 Sripati（ADR-0265）；应用输入面板的
+  宫制选择器仍只有 Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
@@ -2195,6 +2208,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制 Sripati（2026-12-27，已实现）**：
+  缺口清单“宫制”仍记更多少见宫制未实现。公开资料把 Sripati 描述为
+  传统印度 bhāva-cakra 宫制：先按 Porphyry 宫头 `P_1..P_12`，再取
+  相邻 Porphyry 宫头沿顺行黄道弧的中点
+  `S_i = P_{i-1} + ((P_i − P_{i-1}) mod 360°)/2`（`P_0 = P_12`）。
+  本轮在 `HouseSystem` 末尾追加 `Sripati`，复用内部 Porphyry 辅助求
+  `P` 后计算 `S`；上升与中天分别落在第 1/10 宫内部，宫头 1/10 不等于
+  上升/中天；四角点不满足有序象限（`normalize(I−A) +
+  normalize(D−I) ≠ 180°`，1e-9° 容差）时返回错误，不静默回退。边界：
+  仅领域层；应用只增加 "Sripati" 名称映射，选择器仍只提供
+  Placidus/整宫制，不新增页面/LAP；其他 15 种宫制、Porphyry 结果与
+  `Chart` 不变。验证：六个参考地点的期望宫头由 Porphyry 参考宫头中点
+  独立算出（`kAdditionalHouseReference`，1e-4° 容差），另核对 0°/65°N/
+  89°N 的中点、宫宽和 360°、上升/中天落宫，以及 240°/70°N 顺序退化
+  报错；三套构建零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接
+  无缺失。见
+  [ADR-0265](docs/adr/0265-western-sripati-house-system.md)。
 - **西洋主限行星至行星（Placidus 比例半日弧）（2026-12-27，已实现）**：
   缺口第 24 域记“仍无行星至行星主限、半日弧/极球法”。ADR-0202/0255
   只求十曜至四角点的日周弧。公开资料给出 Placidus 比例半日弧规则：

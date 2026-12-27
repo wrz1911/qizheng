@@ -150,6 +150,33 @@ constexpr AdditionalHouseReference kAdditionalHouseReference[] = {
           22.642165597240, 57.740106096413, 92.838046595587,
           127.935987094760, 152.838046595587, 177.740106096413},
      }}},
+    {qizheng::western::HouseSystem::Sripati, "Sripati",
+     {{
+         {6.844199901760, 36.844199901760, 61.951502338261,
+          87.058804774763, 117.058804774763, 151.951502338261,
+          186.844199901761, 216.844199901761, 241.951502338261,
+          267.058804774763, 297.058804774763, 331.951502338262},
+         {309.991511174245, 339.991511174245, 15.392592345762,
+          50.793673517278, 80.793673517278, 105.392592345762,
+          129.991511174245, 159.991511174245, 195.392592345762,
+          230.793673517278, 260.793673517279, 285.392592345762},
+         {206.988936894731, 236.988936894731, 265.367756974743,
+          293.746577054754, 323.746577054754, 355.367756974743,
+          26.988936894731, 56.988936894731, 85.367756974743,
+          113.746577054754, 143.746577054755, 175.367756974743},
+         {185.409757052928, 215.409757052928, 248.544265774178,
+          281.678774495429, 311.678774495429, 338.544265774178,
+          5.409757052928, 35.409757052928, 68.544265774178,
+          101.678774495430, 131.678774495430, 158.544265774178},
+         {354.899185488293, 24.899185488293, 55.191107646701,
+          85.483029805109, 115.483029805109, 145.191107646701,
+          174.899185488293, 204.899185488293, 235.191107646701,
+          265.483029805109, 295.483029805109, 325.191107646701},
+         {190.191135846827, 220.191135846827, 255.289076346000,
+          290.387016845173, 320.387016845173, 345.289076346000,
+          10.191135846827, 40.191135846826, 75.289076346000,
+          110.387016845173, 140.387016845173, 165.289076346000},
+     }}},
     {qizheng::western::HouseSystem::Equal, "Equal",
      {{
          {24.290548683510, 54.290548683510, 84.290548683510,
@@ -15900,6 +15927,121 @@ int main() {
             "Pullen SR unordered quadrants",
             qizheng::western::house_cusps(
                 HouseSystem::PullenSR, 240.0,
+                23.4, 70.0));
+    }
+
+    {
+        using qizheng::western::HouseSystem;
+        const auto check_sripati =
+            [&](double last, double obliquity,
+                double latitude) -> bool {
+            const auto angles =
+                qizheng::western::angles(
+                    last, obliquity, latitude);
+            const auto porphyry =
+                qizheng::western::house_cusps(
+                    HouseSystem::Porphyry, last,
+                    obliquity, latitude);
+            const auto sripati =
+                qizheng::western::house_cusps(
+                    HouseSystem::Sripati, last,
+                    obliquity, latitude);
+            if (!angles || !porphyry || !sripati) {
+                return false;
+            }
+            double total = 0.0;
+            for (std::size_t index = 0;
+                 index < qizheng::western::
+                             kHouseCount;
+                 ++index) {
+                const std::size_t previous =
+                    (index +
+                     qizheng::western::
+                             kHouseCount -
+                     1) %
+                    qizheng::western::kHouseCount;
+                const double from =
+                    porphyry->cusp_longitudes_deg
+                        [previous];
+                const double to =
+                    porphyry->cusp_longitudes_deg
+                        [index];
+                const double expected =
+                    normalize_degrees(
+                        from +
+                        normalize_degrees(to - from) *
+                            0.5);
+                if (!near_angle(
+                        sripati->cusp_longitudes_deg
+                            [index],
+                        expected, 1e-9)) {
+                    return false;
+                }
+                total += normalize_degrees(
+                    sripati->cusp_longitudes_deg
+                        [(index + 1) %
+                         qizheng::western::
+                             kHouseCount] -
+                    sripati->cusp_longitudes_deg
+                        [index]);
+            }
+            if (!near_abs(total, 360.0, 1e-9)) {
+                return false;
+            }
+            const auto asc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *sripati,
+                        angles->ascendant_deg);
+            const auto mc_house =
+                qizheng::western::
+                    house_of_longitude(
+                        *sripati,
+                        angles->midheaven_deg);
+            if (!asc_house || *asc_house != 1 ||
+                !mc_house || *mc_house != 10) {
+                return false;
+            }
+            return true;
+        };
+        bool sripati_ok =
+            check_sripati(0.0, 23.4, 0.0) &&
+            check_sripati(130.3508698927974,
+                          23.438422495570826, 65.0) &&
+            check_sripati(0.0, 23.4, 89.0);
+        for (const auto& reference :
+             kHouseReference) {
+            const auto orientation =
+                qizheng::earth_orientation(
+                    reference.jd_ut1,
+                    reference.jd_tt);
+            if (!orientation) {
+                sripati_ok = false;
+                continue;
+            }
+            const double last =
+                qizheng::local_apparent_sidereal_time_deg(
+                    orientation->gast_deg,
+                    qizheng::GeoLocation{
+                        reference.latitude_deg,
+                        reference.longitude_deg});
+            sripati_ok =
+                sripati_ok &&
+                check_sripati(
+                    last,
+                    orientation
+                        ->true_obliquity_deg,
+                    reference.latitude_deg);
+        }
+        if (!sripati_ok) {
+            std::puts(
+                "Sripati house cusps mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "Sripati unordered quadrants",
+            qizheng::western::house_cusps(
+                HouseSystem::Sripati, 240.0,
                 23.4, 70.0));
     }
 
