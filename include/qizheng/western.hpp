@@ -5706,4 +5706,65 @@ primary_directions_zodiacal_parallels(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个宫头的主限弧。
+///
+/// `cusp` 为宫头编号 1..12（1 = 上升、4 = 天底、7 = 下降、10 = 中天）。
+/// 四角宫头沿用 `primary_directions` 的 RA/OA/OD 目标法，结果与
+/// `primary_directions` 同一星体同一角点一致；其余八个宫头
+/// （2、3、5、6、8、9、11、12）按
+/// `chart.houses.cusp_longitudes_deg[cusp-1]`（黄纬视为 0）作为受推点，
+/// 用与 `PrimaryDirectionBetween` 相同的 Placidus 比例半日弧求
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`。四角宫头的弧在
+/// `[0,360)`，非零时 `direct + converse = 360°`；其余宫头的正逆弧在
+/// `[0,180]` 且通常不互补。1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionCusp {
+    Body body = Body::Sun;
+    /// 宫头编号 1..12。
+    std::uint8_t cusp = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至十二宫头的主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按宫头编号 1..12
+/// 排列，固定 120 条；`ramc_deg` 为地方视恒星时；`frame` 回显采用的
+/// 坐标口径。
+struct PrimaryDirectionCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionCusp> directions;
+};
+
+/// 由本命盘求十曜至十二宫头的主限弧。
+///
+/// 四角宫头（1/4/7/10）直接沿用 `primary_directions` 的对应结果
+/// （1=上升、4=天底、7=下降、10=中天），不读取 `houses` 中这四个宫头的
+/// 黄经；其余八个宫头读取 `houses.cusp_longitudes_deg` 的黄经并视为
+/// 黄纬 0，按 Placidus 比例半日弧求正逆弧。`options.frame` 决定星体自身
+/// 坐标的口径（`InMundo` 用视黄纬、`InZodiaco` 黄纬视为 0），宫头坐标
+/// 始终是黄道上的度数。
+///
+/// 需要 `primary_directions` 的全部前提（选项、本命时刻、GAST、真黄赤
+/// 交角、地理位置、十曜坐标与可升落条件等）；八个非角宫头的黄经须
+/// 有限且其半天弧/子午距可计算；任一条不满足时返回带
+/// `primary directions to house cusps` 上下文的错误。四角宫头以外的
+/// 宫头黄经非有限、非有限结果同样报错。不包含行星至行星、平行/反平行、
+/// 其他方向点（恒星、虚点、中点、阿拉伯点）、其他时间键、解释文本、
+/// 页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面。
+/// 见 [ADR-0310](../../docs/adr/0310-western-primary-direction-house-cusps.md)。
+[[nodiscard]] std::expected<PrimaryDirectionCuspSet, std::string>
+primary_directions_to_house_cusps(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western

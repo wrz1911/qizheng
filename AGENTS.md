@@ -1265,6 +1265,20 @@ ctest --test-dir build-app --output-on-failure
   体系、恒星或虚点参与、其他时间键、页面或 LAP；不修改 `Chart`、既有
   主限 API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0309](docs/adr/0309-western-primary-direction-zodiacal-parallels.md)；
+- 已实现西洋主限十曜至十二宫头：新增 `PrimaryDirectionCusp`、
+  `PrimaryDirectionCuspSet` 与
+  `primary_directions_to_house_cusps(chart, options)`，复用
+  `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）；
+  四角宫头（1 上升、4 天底、7 下降、10 中天）直接沿用
+  `primary_directions` 对应条目（弧/年数/TDB 一致，不读取 `houses` 中
+  这四个宫头）；其余八个宫头读取 `houses.cusp_longitudes_deg`
+  （黄纬 0），视为受推点按 Placidus 比例半日弧求正逆弧；固定 120 条
+  （十曜按 `kBodyOrder`、每曜按宫头 1..12）；八个非角宫头须有限且可
+  升落，否则带 `primary directions to house cusps` 上下文报错；四角
+  宫头黄经即使非有限也不读取；`InZodiaco` 忽略十曜黄纬；不含行星至
+  行星、平行/反平行、其他方向点、其他时间键、页面或 LAP；不调用星历、
+  不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；
+  见 [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -2499,18 +2513,20 @@ ctest --test-dir build-app --output-on-failure
   `orb_deg` 时间窗，需 `qizheng_ephemeris`）；尚未接入盘面或 LAP，仍不含
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
   `PrimaryDirectionFrame` 选择实际黄纬或黄道投影（黄纬视为 0）；另有
   行星至行星的 Placidus 比例半日弧（`primary_directions_between_bodies`，
-  90 个有序对、正逆弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/
+  90 个有序对、正逆弧 [0,180]、支持 InMundo/InZodiaco）、黄道平行/
   反平行（`primary_directions_zodiacal_parallels`，等赤纬黄道点，每个
-  有序对/类型至多两条、支持两种 frame）；不读取宫头、上升/中天、速度、
-  相位与 GMST，不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含
-  世界平行（Placidian mundane parallel）/rapt parallel、Regiomontanus
-  极球法或其他半日弧体系、其他方向点；
+  有序对/类型至多两条、支持两种 frame）与十曜至十二宫头
+  （`primary_directions_to_house_cusps`，固定 120 条；四角沿用角点法、
+  八个非角宫头读取宫头黄经按比例半日弧）；不读取宫头（十二宫头 API
+  除外）、上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；
+  尚未接入盘面或 LAP，不含世界平行（Placidian mundane parallel）/rapt
+  parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -2879,6 +2895,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至十二宫头（2026-12-27，已实现）**：
+  缺口第 24 域仍记“其他方向点未实现”。公开主限资料把 MC/IC 按 RA、
+  ASC/DSC 按 OA/OD、非角点按 Placidus 比例半日弧分类；本轮把目标点
+  扩展到十二宫头：四角（1/4/7/10）直接复用 `primary_directions` 的
+  既有条目，八个非角宫头读取 `houses.cusp_longitudes_deg`（黄纬 0），
+  按比例半日弧求正逆弧。新增 `PrimaryDirectionCusp`、
+  `PrimaryDirectionCuspSet` 与 `primary_directions_to_house_cusps`，
+  固定 120 条；四角宫头黄经不读取，非角宫头须有限且可升落。
+  验证：桩盘与真实 DE440s 逐条独立重算、四角与既有 API 一致、
+  InMundo/InZodiaco 与错误路径；三套构建零告警、CTest 19/19、
+  20/20、20/20、LAP 通过、文档链接无缺失。见
+  [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)。
 - **西洋主限黄道平行族（2026-12-27，已实现）**：
   缺口第 24 域仍记“平行/反平行未实现”。公开资料把 Zodiacal parallel
   定义为引导星体到与源星同赤纬的黄道度数，世界平行（Mundane parallel）

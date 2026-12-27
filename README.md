@@ -98,7 +98,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面）、
-> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行）领域 API（未接入盘面）、
+> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头）领域 API（未接入盘面）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面）、
@@ -351,6 +351,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋主限黄道投影（in zodiaco）：新增 `PrimaryDirectionFrame`（`InMundo`/`InZodiaco`）与 `primary_direction_frame_name`；`PrimaryDirectionOptions` 与 `PrimaryDirectionSet` 末尾追加 `frame`（默认 `InMundo`）；`InZodiaco` 只取视黄经、黄纬视为 0 后按同一公式求四角点弧，黄纬置非有限值不影响结果，in-mundo 仍要求黄纬有效；默认 in-mundo 结果与语义不变；不修改 `Chart`、既有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0255](docs/adr/0255-western-primary-direction-in-zodiaco.md)；
 - [x] 西洋主限行星至行星：新增 `PrimaryDirectionBetween`、`PrimaryDirectionBetweenSet` 与 `primary_directions_between_bodies(chart, options)`；复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）；每颗星按所在半球的半日弧 `SA` 与到该半球子午线的赤道距离 `MD`，正向弧 `|MD_p − SA_p × MD_s / SA_s|`、逆向弧交换两星；两弧在 `[0,180]`、不互补；`direct_years` 非负、`converse_years` 非正；`directions` 按 `kBodyOrder` 排 significator/promissor 跳过同一星体，固定 90 条；`InZodiaco` 黄纬视为 0（可非有限），`InMundo` 需要有效黄纬；极圈/天球极/半天弧退化/`MD` 越界报错；不读取宫头/角度/速度/相位/GMST，不调用星历、不修改 `Chart`、盘种/界面/LAP；桩与真实 DE440s 测试；见 [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)；
 - [x] 西洋主限黄道平行/反平行（Ptolemaic 等赤纬黄道点）：新增 `PrimaryDirectionParallelKind`（`Parallel`/`ContraParallel`）、`primary_direction_parallel_kind_name`、`PrimaryDirectionParallel`、`PrimaryDirectionParallelSet` 与 `primary_directions_zodiacal_parallels(chart, options)`；复用 `PrimaryDirectionOptions`；源星赤纬保留/反射后按 `sin δ = sin ε · sin λ` 求等效黄道度数（两个解、至点合并），以该点为受推点按 Placidus 比例半日弧求正逆弧；结果按源→目标→类型→黄经排序，每个有序对/类型最多两条；不含世界平行/rapt parallel/其他极球体系、页面或 LAP；不修改 `Chart`、既有主限 API 或界面；桩与真实 DE440s 测试；见 [ADR-0309](docs/adr/0309-western-primary-direction-zodiacal-parallels.md)；
+- [x] 西洋主限十曜至十二宫头：新增 `PrimaryDirectionCusp`、`PrimaryDirectionCuspSet` 与 `primary_directions_to_house_cusps(chart, options)`；复用 `PrimaryDirectionOptions`；四角宫头（1/4/7/10）直接沿用 `primary_directions` 对应结果，其余八个宫头读取 `houses.cusp_longitudes_deg`（黄纬 0）按 Placidus 比例半日弧求正逆弧；固定 120 条；四角宫头黄经不读取，非角宫头须有限且可升落；不修改 `Chart`、既有主限 API、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)；
 - [x] 西洋宫制补齐：`HouseSystem` 追加 Koch、Equal(MC)、Morinus、Topocentric；Koch 以中天半日弧三分并求各偏移上升点，极圈返回错误；Equal(MC) 以中天为第 10 宫头每 30° 一宫；Morinus 将天赤道 30° 分点投影到黄道且不依赖纬度；Topocentric 按 Polich–Page 极因子公式计算；领域测试以六组地点核对四种宫制全部 12 宫头（阈值 `1e-4°`），并核对 Koch 66°N 成功、67°N 报错；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0157](docs/adr/0157-western-house-systems-completion.md)；
 - [x] 西洋宫制 Vehlow 与 Meridian：`HouseSystem` 追加 Vehlow 与 Meridian；Vehlow 为等宫变体（宫头 1 = 上升 − 15°，每宫 30°，上升点位于第一宫中间）；Meridian 以天赤道每 30° 分点经时圈投影到黄道（宫头 1 为赤道上升点、宫头 10 为中天、不依赖地理纬度）；以六组参考地点核对两套宫制全部 12 宫头与性质，并核对 89°N 可计算；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0241](docs/adr/0241-western-vehlow-meridian-house-systems.md)；
 - [x] 西洋宫制 Pullen SD/SR：`HouseSystem` 追加 `PullenSD` 与 `PullenSR`；在上升/中天的黄道象限内按较小象限压缩、较大象限扩张分配三宫宽度；SD 用等差宫宽 `x+n,x,x+n` / `x+3n,x+4n,x+3n`（`q<30°` 压缩改用 `q/2,0,q/2`），SR 数值解 `q·r³(2+r)/(2r+1)=180°−q` 后用 `rx,x,rx` / `xr³,xr⁴,xr³`；宫头 1/4/7/10 仍为上升/天底/下降/中天，象限顺序不成立时返回错误；测试以等宫退化、宽度不变量与 89°N 核对；应用仅补名称映射，界面选择器、LAP 与截图不变；见 [ADR-0242](docs/adr/0242-western-pullen-sinusoidal-house-systems.md)；
@@ -649,6 +650,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   options)`：求十曜两两之间的黄道平行/反平行主限（等赤纬黄道点）；
   复用 `PrimaryDirectionOptions`，返回源星、类型、目标黄经/赤纬与正逆
   弧；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::primary_directions_to_house_cusps(chart, options)`：
+  求十曜至十二宫头的主限（固定 120 条）；四角宫头沿用
+  `primary_directions`，其余八个宫头按 Placidus 比例半日弧；不写入
+  `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::aspect_patterns(chart, options)`：由本命十曜黄经
   检测大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、
   大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
@@ -1290,6 +1295,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0307](docs/adr/0307-western-huber-aspect-patterns.md)：西洋相位格局的 Huber 格局族（可选）
 - [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)：西洋太阳返照年小限的等分月制（十二/十三等分）
 - [ADR-0309](docs/adr/0309-western-primary-direction-zodiacal-parallels.md)：西洋主限黄道平行族（等赤纬黄道点）
+- [ADR-0310](docs/adr/0310-western-primary-direction-house-cusps.md)：西洋主限十曜至十二宫头
 - [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)：西洋相位格局的月球虚点参与
 - [ADR-0171](docs/adr/0171-western-aspect-patterns.md)：西洋相位格局基础
 - [ADR-0172](docs/adr/0172-western-planetary-hours.md)：太阳出没与行星时

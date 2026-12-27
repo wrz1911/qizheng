@@ -2737,8 +2737,9 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   上升/中天、宫位、速度或 `Chart::aspects`，不读取 GMST、不调用星历、
   不修改 `Chart`；非法 `frame` 枚举值返回错误；
 - 不包含行星至行星主限（另见下节 `primary_directions_between_bodies`）、
-  恒星黄道主限的方向、平行/反平行、其他半日弧/极球法体系、其他主限
-  时间键、其他方向点、解释文本或页面/LAP。见
+  黄道平行/反平行（见 ADR-0309）、十曜至十二宫头（见 ADR-0310）、
+  恒星黄道主限的方向、其他半日弧/极球法体系、其他主限时间键、其他
+  方向点、解释文本或页面/LAP。见
   [ADR-0202](adr/0202-western-primary-direction-arcs.md) 与
   [ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)。
 
@@ -2815,6 +2816,35 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   解释文本或页面/LAP；不读取宫头/本命上升/中天/速度/`Chart::aspects`/
   GMST，不调用星历、不修改 `Chart`；见
   [ADR-0309](adr/0309-western-primary-direction-zodiacal-parallels.md)。
+
+### 主限：十曜至十二宫头
+
+`western::primary_directions_to_house_cusps(chart, options)` 求十曜到
+十二宫头的主限弧，复用 `PrimaryDirectionOptions`（默认 1°/年、
+365.2422 天/年、`InMundo`），固定 120 条（十曜按 `kBodyOrder`，每曜
+内按宫头编号 1..12）：
+
+- 四角宫头（1 上升、4 天底、7 下降、10 中天）直接取
+  `primary_directions(chart, options)` 的对应条目，弧/年数/TDB 一致，
+  不读取 `houses` 中这四个宫头的黄经；
+- 其余八个宫头（2、3、5、6、8、9、11、12）的黄经取
+  `chart.houses.cusp_longitudes_deg[cusp-1]`，黄纬视为 0，按与
+  `primary_directions_between_bodies` 相同的 Placidus 比例半日弧求
+  `direct_arc_deg`、`converse_arc_deg`；星体坐标按 `options.frame`
+  （`InMundo` 实际黄纬、`InZodiaco` 黄纬视为 0）；
+- `PrimaryDirectionCusp` 保存 `body`/`cusp`/正逆弧/年数/TDB，
+  `PrimaryDirectionCuspSet` 保存本命 TDB、`ramc_deg`、选项、`frame`
+  与 `directions`；四角弧在 `[0,360)` 且正逆互补，非角弧在 `[0,180]`；
+  1e-9° 内视为 0；
+- 八个非角宫头的黄经须有限且其半天弧/子午距可计算；
+  `primary_directions` 的前提或升落错误原样带
+  `primary directions to house cusps` 上下文返回；四角宫头黄经即使
+  非有限也不读取；
+- 不包含行星至行星、平行/反平行、其他方向点（恒星、虚点、中点、
+  阿拉伯点）、其他时间键、解释文本或页面/LAP；不调用星历、不修改
+  `Chart`、既有主限 API、盘种或界面；四角采用角点子法则、非角采用
+  比例半日弧子法则，是本仓库显式口径。见
+  [ADR-0310](adr/0310-western-primary-direction-house-cusps.md)。
 
 ### 关系盘（relationship/合盘）
 
@@ -3604,6 +3634,10 @@ const auto between_bodies =
 const auto parallels =
     *qizheng::western::primary_directions_zodiacal_parallels(chart);
 // 每个有序对/类型最多两条（两个等效黄道度数），按源→目标→类型→黄经排。
+// 十曜至十二宫头主限：四角沿用 primary_directions，八个非角宫头按比例半日弧。
+const auto cusp_directions =
+    *qizheng::western::primary_directions_to_house_cusps(chart);
+// 固定 120 条（十曜 × 12 宫头）。
 
 // 太阳出没与行星时（需 Qizheng::Ephemeris 目标）；day_weekday 为起始
 // 日出所在民用星期。
@@ -4044,6 +4078,12 @@ const qizheng::western::Chart marks_a =
     黄纬、`InMundo` 对非有限黄纬报错；
   - 错误路径覆盖零速率/年长、非法 `frame`、缺曜、非有限黄经与高纬度；
   - 真实 DE440s 逐条独立重算并核对 `InMundo`/`InZodiaco` 两套结果。
+- 主限十二宫头（ADR-0310）：
+  - 桩盘固定 120 条、星体/宫头顺序；四角与 `primary_directions` 对应
+    条目一致；非角宫头独立重算正逆弧/年数；四角宫头 NaN 忽略、非角
+    宫头 NaN 报错；
+  - `InZodiaco` 忽略十曜黄纬、`InMundo` 报错；错误路径含零速率与缺曜；
+  - 真实 DE440s 同样逐条核对。
 - 重置盘（ADR-0176）：
   - 桩盘以同一时刻、自定义 Equal 宫制与六合容许度、北京地点构建本命，
     换到纽约后核对请求时刻/宫制/容许度保持不变、星体与相位不变，
@@ -5460,14 +5500,16 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
-  黄道点，十曜两两、正逆弧、InMundo/InZodiaco），默认 1°/年
-  （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
+  黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
+  （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条），默认
+  1°/年（Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、世界平行（Placidian mundane parallel）/
-  rapt parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点；
+  rapt parallel、Regiomontanus 极球法或其他半日弧体系、其他方向点
+  （十二宫头之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
@@ -5596,6 +5638,12 @@ const qizheng::western::Chart marks_a =
   只采用“源星赤纬保留/反射 → 求等赤纬黄道度数 → 按 Placidus 比例
   半日弧度量”的公开数学关系，自行实现；本仓库未采用世界平行/rapt
   parallel 的公式分支。不复制其代码、表格、示例或字符串。
+- 主限十二宫头的子法则分类（MC/IC 按 RA、ASC/DSC 按 OA/OD、非角点
+  按比例半日弧）参考公开主限研究整理
+  [Primary Directions Parallel Family Matrix](https://raw.githubusercontent.com/wiki/TheDaniel166/moira/primary_directions_parallel_family_matrix.md)
+  与 Heaven Astrolabe 对 rapt parallel 的比例说明；本仓库只采用
+  “非角点按比例半日弧”的公开数学关系并应用到宫头黄经（黄纬 0），
+  自行实现与验证，不复制其代码、表格或字符串。
 - Placidus 与整宫制的几何定义按上述半日弧/星座起点公式实现，不复制
   Swiss Ephemeris 或 Moira 的源码、数据或 GPL 资源。
 - Porphyry、Equal、Alcabitius、Campanus、Regiomontanus 的几何定义参考
