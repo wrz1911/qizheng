@@ -2417,6 +2417,65 @@ make_western_extended_midpoint_view_model(
     return view;
 }
 
+std::expected<WesternExtendedMidpointAspectViewModel,
+             std::string>
+make_western_extended_midpoint_aspect_view_model(
+    const western::Chart& chart,
+    const western::MidpointAspectOptions& options) {
+    const auto set =
+        western::midpoint_aspects_extended(chart, options);
+    if (!set) {
+        return std::unexpected(
+            "extended midpoint aspect view: " +
+            set.error());
+    }
+    WesternExtendedMidpointAspectViewModel view;
+    view.entries.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::extended_midpoint_anchor_name(
+                aspect.first)};
+        text += '/';
+        text += western::extended_midpoint_anchor_name(
+            aspect.second);
+        text += ' ';
+        text += western::aspect_name(aspect.kind);
+        text += ' ';
+        text += western::extended_midpoint_anchor_name(
+            aspect.trigger);
+        text += ' ';
+        text +=
+            aspect.pole ==
+                    western::MidpointPole::Direct
+                ? "直接"
+                : "对点";
+        text += " 中点 ";
+        text += fixed(
+            aspect.midpoint_longitude_deg, 3);
+        text += "° 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "° 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "扩展中点相位 " +
+        std::to_string(view.entries.size()) +
+        " 条 · 容许 " +
+        fixed(set->allowed_orb_deg, 3) + "°";
+    if (set->include_opposite) {
+        view.summary += " · 含对点";
+    }
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
     const western::Chart& chart,

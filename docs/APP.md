@@ -2326,6 +2326,18 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其�
 `WesternViewModel::extended_midpoints`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含扩展中点相位、中点相位、中点与中点相位、
 90°盘/折叠盘/中点树或页面；
+`make_western_extended_midpoint_aspect_view_model(chart, options)` 以默认
+`MidpointAspectOptions`（`orb_deg=1.5`、`include_opposite=false`）调用
+`midpoint_aspects_extended(chart, options)`，经
+`extended_midpoint_anchor_name`、`aspect_name` 生成组成锚点、相位名、
+触发锚点、极点标记、中点黄经、分离角与容许度文本；`summary` 如 `扩展
+中点相位 222 条 · 容许 1.500°`（`include_opposite=true` 时追加 ` · 含
+对点`），`entries` 按领域顺序保存每条 `太阳/月亮 六合 冥王星 直接 中点
+242.811° 分离 58.895° 容许 1.105°`，`entries_text` 以 ` · ` 连接；主
+程序在本命视图初始与每次重建后写入
+`WesternViewModel::extended_midpoint_aspects`，只供只读 LAP 语义状态与
+测试使用，不改变页面、盘种或布局；不含中点与中点相位、宫头触发、
+次相位、90°盘/折叠盘/中点树或页面；
 `make_western_zodiacal_releasing_view_model` 以固定 211 年（一完整 L1
 循环）调用 `zodiacal_releasing_from_chart`，默认从福点起运（可显式传
 精神点），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期；`summary` 如
@@ -2954,6 +2966,14 @@ L1 主周期（默认 `max_level=2`、`year_days=360`、起算规则宗派光体
   对 · 19 锚点`）与 `state.extended_midpoints_list`（171 条，首条
   `太阳/月亮 直接 242.811° 射手 2°48′ 4宫 对点 62.811° 双子 2°48′
   10宫`）；
+- 同一测试独立调用 `midpoint_aspects_extended(chart)` 核对扩展中点相位
+  视图：按 `extended_midpoint_anchor_name`、`aspect_name`、极点标记与
+  三位小数逐条拼期望，比较 `entries`、`entries_text` 与 `summary`；
+  以 `include_opposite=true` 核对对点条目与 ` · 含对点` 摘要；负容许度
+  与上升黄经 NaN 返回错误；真实 LAP 读取
+  `state.extended_midpoint_aspects`（`扩展中点相位 222 条 · 容许
+  1.500°`）与 `state.extended_midpoint_aspects_list`（222 条，首条
+  `太阳/月亮 六合 冥王星 直接 中点 242.811° 分离 58.895° 容许 1.105°`）；
 - 同一测试核对黄道释放应用视图：出生目标的 `current` 与
   `zodiacal_releasing_from_chart` 周期树独立遍历结果逐层一致（含 LB/
   角宫/峰值字段）、`summary` 与 12 个 L1 表独立拼装一致；1 年目标

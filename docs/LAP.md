@@ -380,6 +380,8 @@ host 的 grant 提供：
 | `state.midpoint_aspects_list` | 中点相位（`锚点/锚点 相位名 触发锚点 直接/对点 中点 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.extended_midpoints` | 扩展中点表摘要（`扩展中点表 171 对 · 19 锚点`）；视图不可用时为空 |
 | `state.extended_midpoints_list` | 扩展中点表 171 对中点轴（`锚点/锚点 直接 N.NNN° 星座 度°分′ 宫 对点 N.NNN° 星座 度°分′ 宫`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.extended_midpoint_aspects` | 扩展中点相位摘要（`扩展中点相位 N 条 · 容许 1.500°`）；视图不可用时为空 |
+| `state.extended_midpoint_aspects_list` | 扩展中点相位（`锚点/锚点 相位名 触发锚点 直接/对点 中点 N.NNN° 分离 N.NNN° 容许 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -1093,6 +1095,16 @@ NodeModel::TrueNode)`，读取节点黄经与平移后的十曜、上升/中天�
 `state.extended_midpoints_list` 为 171 条（首条 `太阳/月亮 直接 242.811°
 射手 2°48′ 4宫 对点 62.811° 双子 2°48′ 10宫`，末条 `胜利点/复仇点
 直接 275.956° 摩羯 5°57′ 5宫 对点 95.956° 巨蟹 5°57′ 11宫`）。
+只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.extended_midpoint_aspects` 对应应用扩展中点相位语义视图：以默认
+`MidpointAspectOptions`（`orb_deg=1.5`、`include_opposite=false`）调用
+`midpoint_aspects_extended(chart, options)`，求 171 个独立扩展中点对第三
+扩展锚点的五个主相位，经 `extended_midpoint_anchor_name`、`aspect_name`
+生成文本。摘要如 `扩展中点相位 222 条 · 容许 1.500°`；
+`state.extended_midpoint_aspects_list` 为 222 条（首条 `太阳/月亮 六合
+冥王星 直接 中点 242.811° 分离 58.895° 容许 1.105°`，末条 `胜利点/
+复仇点 拱相 精神点 直接 中点 275.956° 分离 120.098° 容许 0.098°`）。
 只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
