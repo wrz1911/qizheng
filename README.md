@@ -107,7 +107,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 月相照明领域 API（ADR-0409：相位角、照亮比例与日月距离；应用视图与只读 LAP 语义状态见 ADR-0410）、
 > 月食几何领域 API（ADR-0411：月食状态、最大食搜索与食分；应用视图与只读 LAP 语义状态见 ADR-0412）、
 > 月食接触时刻领域 API（ADR-0413：P1/U1/U2/U3/U4/P4；应用视图与只读 LAP 语义状态见 ADR-0414）、
-> 日食几何领域 API（ADR-0417：状态、最大食搜索、类型与 gamma；未接入应用/LAP）、
+> 日食几何领域 API（ADR-0417：状态、最大食搜索、类型与 gamma；应用视图与只读 LAP 语义状态见 ADR-0418）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0338）、
 > 重置盘领域 API（未接入盘面；应用重置盘视图与只读 LAP 语义状态见 ADR-0402）、
 > 戴维森时空盘领域 API（位于星历目标，未接入盘面）、
@@ -385,6 +385,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋月食几何领域：新增 `LunarEclipseKind`、`LunarEclipseState`、`LunarEclipseEvent`、`lunar_eclipse_name`、`lunar_eclipse_state` 与 `find_lunar_eclipses`；按球体影锥几何（地球赤道半径 6378.137 km、太阳半径 695700 km、月球半径 1737.4 km）求本影/半影角半径、月心-地影轴角距与食分（可为负），按半影/偏/全分类；最大食搜索复用 `lunar_phase_times` 的满月并在 ±1 天粗扫+黄金分割；窗口 ≤400 天；无 Danjon 放大、日食、接触时刻或可见性；位于 `qizheng_core`，不修改 `Chart` 等；桩与真实 DE440s（NASA 2025/2026 月食对照）测试；见 [ADR-0411](docs/adr/0411-western-lunar-eclipse.md)；
 - [x] 西洋月食接触时刻领域：新增 `LunarEclipseContacts`（`kind`、`maximum_jd_tdb` 与 `p1_jd_tdb`/`u1_jd_tdb`/`u2_jd_tdb`/`u3_jd_tdb`/`u4_jd_tdb`/`p4_jd_tdb` 可选）与 `lunar_eclipse_contacts(provider, maximum_jd_tdb)`；在最大食 ±0.5 天内以 0.02 天步长扫描 + 60 次二分求 `d−(ρ_p+ρ_m)`/`d−(ρ_u+ρ_m)`/`d−(ρ_u−ρ_m)` 接触根；半影仅 P1/P4、偏食 P1/U1/U4/P4、全食六项；输入须为最大食时刻、不重新搜索；返回 TDB；位于 `qizheng_core`，不修改 `Chart` 等；桩与真实 DE440s（NASA 持续期对照，容差 5 分钟）测试；见 [ADR-0413](docs/adr/0413-western-lunar-eclipse-contacts.md)；
 - [x] 西洋日食几何领域：新增 `SolarEclipseKind`（无日食/日偏食/日环食/日全食/全环食）、`SolarEclipseState`、`SolarEclipseEvent`、`solar_eclipse_name`、`solar_eclipse_state` 与 `find_solar_eclipses`；按日月地心视位置与球体影轴几何（地球赤道半径 6378.137 km、太阳半径 695700 km、月球半径 1737.4 km）求影轴地心距、带符号 gamma（北侧为正）、基本平面本影/半影半径、日月角距与视半直径，按半影不触地/偏食/环食/全食/全环食分类；最大食取影轴最接近地心的时刻，用新月 ±1 天 0.05 天粗扫 + 60 次黄金分割；错误带 `solar eclipse`/`solar eclipse search` 上下文；不依赖地点、地球定向或 UT1/TT，不含可见性、局部食分、接触时刻或椭球地球；桩盘与真实 DE440s 测试（NASA 目录 8 次事件对照）；见 [ADR-0417](docs/adr/0417-western-solar-eclipse.md)；
+- [x] 应用日食视图及 LAP 语义状态：新增 `WesternSolarEclipseViewModel` 与 `make_western_solar_eclipse_view_model(provider, jd_tdb)`，以 `solar_eclipse_state` 取当前状态、`find_solar_eclipses` 搜索前后各 180 天事件，固定 8 行与事件文本（`日全食 2024-04-08 18:17:20 UT1 · gamma 0.343 · 轴距 2188.6 km`）；`WesternViewModel` 追加可选 `solar_eclipse`，主程序在初始与每次重建后填充；LAP 新增只读 `state.solar_eclipse`/`state.solar_eclipse_list`/`state.solar_eclipse_events`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖桩盘与真实 LAP；见 [ADR-0418](docs/adr/0418-app-solar-eclipse-view-lap-state.md)；
 - [x] 星体升落与中天领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `RiseSetEventKind`、`RiseSetEvent`、`RiseSetOptions`、`RiseSetWindowState`、`RiseSetResult` 与 `rise_set_events`；实现太阳、月球与水星至冥王星的升起/落下/上中天/下中天，默认阈值按太阳 -0.8333°、月球 0.7275π−0.5667°、其他星体 -0.5667°，可覆盖；窗口不超过 32 天，按 0.01 天采样并对上下中天补查掠地升落；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0174](docs/adr/0174-western-rise-set-transits.md)；
 - [x] 西洋重置盘领域：新增 `build_relocation_chart(provider, natal, new_location)`；以本命请求的同一 TDB/UT1/TT 与 `ChartOptions`、仅替换地点重建盘；星体位置/速度与相位不变，上升/中天、十二宫头与落宫按新地点重算；不修改本命盘、`Chart` 已有字段、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0176](docs/adr/0176-western-relocation-chart.md)；
 - [x] 西洋戴维森时空盘领域：在 `qizheng/davison.hpp`（`qizheng_ephemeris` 目标）新增 `DavisonBirth`、`DavisonOptions` 与 `build_davison_chart`；时间取两侧显式 UT1 平均并由新增 `tt_jd_from_ut1`/`tdb_jd_from_ut1` 反算，空间取纬度算术平均与经度较短弧平均，按 `ChartOptions` 重建真实中点星盘；不改 `Chart`、组合盘/关系盘、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0177](docs/adr/0177-western-davison-chart.md)；
@@ -1558,6 +1559,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0411](docs/adr/0411-western-lunar-eclipse.md)：西洋月食几何（状态、最大食搜索与食分）
 - [ADR-0413](docs/adr/0413-western-lunar-eclipse-contacts.md)：西洋月食接触时刻（P1/U1/U2/U3/U4/P4）
 - [ADR-0417](docs/adr/0417-western-solar-eclipse.md)：西洋日食几何（状态、最大食搜索、类型与 gamma）
+- [ADR-0418](docs/adr/0418-app-solar-eclipse-view-lap-state.md)：应用日食视图及只读 LAP 语义状态
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)：西洋星体升落与中天
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)：西洋三限推运时间键（T I）
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)：西洋重置盘

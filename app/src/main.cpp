@@ -3306,6 +3306,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_eclipse
                               ->contact_events_text
                         : std::string{}));
+    add_state("state.solar_eclipse", "日食",
+              store(views.western != nullptr &&
+                            views.western->solar_eclipse
+                        ? views.western->solar_eclipse
+                              ->summary
+                        : std::string{}));
+    add_state("state.solar_eclipse_list", "日食状态",
+              store(views.western != nullptr &&
+                            views.western->solar_eclipse
+                        ? views.western->solar_eclipse
+                              ->rows_text
+                        : std::string{}));
+    add_state("state.solar_eclipse_events", "日食事件",
+              store(views.western != nullptr &&
+                            views.western->solar_eclipse
+                        ? views.western->solar_eclipse
+                              ->events_text
+                        : std::string{}));
     add_state("state.rise_set", "星体升落与中天",
               store(views.western != nullptr &&
                             views.western->rise_set
@@ -5537,6 +5555,18 @@ int main(int argc, char** argv) {
             western_result->lunar_eclipse =
                 std::move(*lunar_eclipse);
         }
+        const auto solar_eclipse =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb);
+        if (!solar_eclipse) {
+            std::fprintf(stderr, "日食视图失败: %s\n",
+                         solar_eclipse.error().c_str());
+        } else {
+            western_result->solar_eclipse =
+                std::move(*solar_eclipse);
+        }
         const auto rise_set =
             qizheng::app::make_western_rise_set_view_model(
                 *ephemeris,
@@ -7212,6 +7242,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_eclipse =
                     std::move(*lunar_eclipse);
+            }
+            const auto solar_eclipse =
+                qizheng::app::
+                    make_western_solar_eclipse_view_model(
+                        *ephemeris,
+                        next_western_result->chart
+                            .request.jd_tdb);
+            if (!solar_eclipse) {
+                std::fprintf(stderr,
+                             "日食视图失败: %s\n",
+                             solar_eclipse.error().c_str());
+            } else {
+                next_western_result->solar_eclipse =
+                    std::move(*solar_eclipse);
             }
             const auto rise_set =
                 qizheng::app::make_western_rise_set_view_model(

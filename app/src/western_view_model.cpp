@@ -7523,6 +7523,102 @@ make_western_lunar_eclipse_view_model(
     return view;
 }
 
+std::expected<WesternSolarEclipseViewModel, std::string>
+make_western_solar_eclipse_view_model(
+    const EphemerisProvider& provider, double jd_tdb) {
+    const auto state =
+        western::solar_eclipse_state(provider, jd_tdb);
+    if (!state) {
+        return std::unexpected(
+            "solar eclipse view: " + state.error());
+    }
+    constexpr double kHalfWindowDays = 180.0;
+    const auto domain_events =
+        western::find_solar_eclipses(
+            provider, jd_tdb - kHalfWindowDays,
+            jd_tdb + kHalfWindowDays);
+    if (!domain_events) {
+        return std::unexpected(
+            "solar eclipse view: " +
+            domain_events.error());
+    }
+    WesternSolarEclipseViewModel view;
+    view.kind = state->kind;
+    view.separation_deg = state->separation_deg;
+    view.sun_radius_deg = state->sun_radius_deg;
+    view.moon_radius_deg = state->moon_radius_deg;
+    view.gamma = state->gamma;
+    view.axis_distance_km = state->axis_distance_km;
+    view.umbral_radius_km = state->umbral_radius_km;
+    view.penumbral_radius_km =
+        state->penumbral_radius_km;
+    const std::string kind_label{
+        western::solar_eclipse_name(view.kind)};
+    view.summary =
+        "当前 " + kind_label + " · 前后 180 天 " +
+        std::to_string(domain_events->size()) +
+        " 次日食";
+    view.rows = {
+        WesternRow{"类型", kind_label},
+        WesternRow{"日月角距",
+                   fixed(view.separation_deg, 3) + "°"},
+        WesternRow{"太阳角半径",
+                   fixed(view.sun_radius_deg, 3) + "°"},
+        WesternRow{"月球角半径",
+                   fixed(view.moon_radius_deg, 3) + "°"},
+        WesternRow{"gamma", fixed(view.gamma, 3)},
+        WesternRow{"影轴距",
+                   fixed(view.axis_distance_km, 1) +
+                       " km"},
+        WesternRow{"本影半径",
+                   fixed(view.umbral_radius_km, 1) +
+                       " km"},
+        WesternRow{"半影半径",
+                   fixed(view.penumbral_radius_km, 1) +
+                       " km"},
+    };
+    for (std::size_t index = 0;
+         index < view.rows.size(); ++index) {
+        if (index != 0) {
+            view.rows_text += " · ";
+        }
+        view.rows_text += view.rows[index].label;
+        view.rows_text += " ";
+        view.rows_text += view.rows[index].value;
+    }
+    view.events.reserve(domain_events->size());
+    for (const auto& event : *domain_events) {
+        const auto ut1 = ut1_jd_from_tdb(
+            event.maximum_jd_tdb);
+        if (!ut1) {
+            return std::unexpected(
+                "solar eclipse view: " + ut1.error());
+        }
+        const auto civil = civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(
+                "solar eclipse view: " +
+                civil.error());
+        }
+        std::string text{
+            western::solar_eclipse_name(event.kind)};
+        text += " " + format_civil_time(*civil) +
+                " UT1 · gamma " +
+                fixed(event.gamma, 3) + " · 轴距 " +
+                fixed(event.axis_distance_km, 1) +
+                " km";
+        view.events.push_back(std::move(text));
+    }
+    for (std::size_t index = 0;
+         index < view.events.size(); ++index) {
+        if (index != 0) {
+            view.events_text += " · ";
+        }
+        view.events_text += view.events[index];
+    }
+    return view;
+}
+
 std::expected<WesternRiseSetViewModel, std::string>
 make_western_rise_set_view_model(
     const EphemerisProvider& provider,

@@ -2935,6 +2935,238 @@ int main() {
         }
     }
     {
+        using qizheng::western::SolarEclipseKind;
+
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto fixed1 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.1f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        const double jd =
+            western_view->chart.request.jd_tdb;
+        const double moon_shift =
+            238.92189723742902 -
+            246.70085386380748;
+        StubProvider solar_stub(moon_shift);
+        solar_stub.sun_distance_km = 149597870.7;
+        solar_stub.moon_distance_km = 384400.0;
+        solar_stub.moon_latitude_deg = 0.2;
+        const auto state =
+            qizheng::western::solar_eclipse_state(
+                solar_stub, jd);
+        const auto domain_events =
+            qizheng::western::find_solar_eclipses(
+                solar_stub, jd - 180.0, jd + 180.0);
+        const auto view =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_stub, jd);
+        if (!state || !domain_events || !view) {
+            std::fprintf(
+                stderr, "solar eclipse view: %s\n",
+                !state
+                    ? state.error().c_str()
+                    : (!domain_events
+                           ? domain_events.error().c_str()
+                           : view.error().c_str()));
+            ++failures;
+        } else {
+            if (state->kind !=
+                    SolarEclipseKind::Annular ||
+                view->kind != state->kind ||
+                view->separation_deg !=
+                    state->separation_deg ||
+                view->sun_radius_deg !=
+                    state->sun_radius_deg ||
+                view->moon_radius_deg !=
+                    state->moon_radius_deg ||
+                view->gamma != state->gamma ||
+                view->axis_distance_km !=
+                    state->axis_distance_km ||
+                view->umbral_radius_km !=
+                    state->umbral_radius_km ||
+                view->penumbral_radius_km !=
+                    state->penumbral_radius_km) {
+                std::puts(
+                    "solar eclipse view mismatch");
+                ++failures;
+            }
+            const std::string kind_text{
+                qizheng::western::
+                    solar_eclipse_name(state->kind)};
+            const std::array<std::string, 8>
+                expected_labels = {
+                    "类型", "日月角距", "太阳角半径",
+                    "月球角半径", "gamma", "影轴距",
+                    "本影半径", "半影半径",
+                };
+            const std::array<std::string, 8>
+                expected_values = {
+                    kind_text,
+                    fixed3(state->separation_deg) + "°",
+                    fixed3(state->sun_radius_deg) + "°",
+                    fixed3(state->moon_radius_deg) + "°",
+                    fixed3(state->gamma),
+                    fixed1(state->axis_distance_km) +
+                        " km",
+                    fixed1(state->umbral_radius_km) +
+                        " km",
+                    fixed1(state->penumbral_radius_km) +
+                        " km",
+                };
+            if (view->rows.size() != 8) {
+                std::puts(
+                    "solar eclipse row count mismatch");
+                ++failures;
+            }
+            std::string expected_rows_text;
+            for (std::size_t index = 0;
+                 index < 8; ++index) {
+                if (view->rows[index].label !=
+                        expected_labels[index] ||
+                    view->rows[index].value !=
+                        expected_values[index]) {
+                    std::fprintf(
+                        stderr,
+                        "solar eclipse row %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_rows_text += " · ";
+                }
+                expected_rows_text +=
+                    expected_labels[index] + " " +
+                    expected_values[index];
+            }
+            if (view->rows_text !=
+                expected_rows_text) {
+                std::puts(
+                    "solar eclipse rows join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "当前 " + kind_text +
+                    " · 前后 180 天 " +
+                    std::to_string(
+                        domain_events->size()) +
+                    " 次日食") {
+                std::puts(
+                    "solar eclipse summary mismatch");
+                ++failures;
+            }
+            if (view->events.size() !=
+                domain_events->size()) {
+                std::puts(
+                    "solar eclipse event count mismatch");
+                ++failures;
+            }
+            std::string expected_events_text;
+            for (std::size_t index = 0;
+                 index < domain_events->size();
+                 ++index) {
+                const auto& event =
+                    (*domain_events)[index];
+                const std::string expected_event =
+                    std::string{
+                        qizheng::western::
+                            solar_eclipse_name(event.kind)} +
+                    " " +
+                    time_text(event.maximum_jd_tdb) +
+                    " UT1 · gamma " +
+                    fixed3(event.gamma) +
+                    " · 轴距 " +
+                    fixed1(event.axis_distance_km) +
+                    " km";
+                if (index >= view->events.size() ||
+                    view->events[index] !=
+                        expected_event) {
+                    std::fprintf(
+                        stderr,
+                        "solar eclipse event %zu mismatch\n",
+                        index);
+                    ++failures;
+                }
+                if (index != 0) {
+                    expected_events_text += " · ";
+                }
+                expected_events_text +=
+                    expected_event;
+            }
+            if (view->events_text !=
+                expected_events_text) {
+                std::puts(
+                    "solar eclipse events join mismatch");
+                ++failures;
+            }
+        }
+        StubProvider solar_total(moon_shift);
+        solar_total.sun_distance_km = 149597870.7;
+        solar_total.moon_distance_km = 360000.0;
+        solar_total.moon_latitude_deg = 0.0;
+        const auto total_view =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_total, jd);
+        if (!total_view ||
+            total_view->kind !=
+                SolarEclipseKind::Total ||
+            total_view->rows[0].value != "日全食" ||
+            !(total_view->umbral_radius_km > 0.0)) {
+            std::puts(
+                "solar eclipse current total view "
+                "mismatch");
+            ++failures;
+        }
+        StubProvider solar_none(moon_shift);
+        solar_none.sun_distance_km = 149597870.7;
+        solar_none.moon_distance_km = 360000.0;
+        solar_none.moon_latitude_deg = 2.0;
+        const auto none_view =
+            qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_none, jd);
+        if (!none_view ||
+            none_view->kind !=
+                SolarEclipseKind::None ||
+            none_view->summary !=
+                "当前 无日食 · 前后 180 天 0 次日食" ||
+            !none_view->events.empty() ||
+            !none_view->events_text.empty()) {
+            std::puts(
+                "solar eclipse none view mismatch");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_solar_eclipse_view_model(
+                    solar_stub, std::nan(""))) {
+            std::puts(
+                "solar eclipse view accepted "
+                "non-finite TDB");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto& location = chart.request.location;
         const double target = chart.request.jd_tdb;

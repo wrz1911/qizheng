@@ -250,6 +250,21 @@ ctest --test-dir build-app --output-on-failure
   目录 8 次事件（含 2005-04-08 全环食）类型、最大食时刻（容差 60 秒，
   实测 < 1 秒）与 gamma（容差 0.001，4 位小数一致）及无食新月空结果；
   见 [ADR-0417](docs/adr/0417-western-solar-eclipse.md)；
+- 已实现应用日食视图及只读 LAP 语义状态：`app/src/western_view_model.hpp/.cpp`
+  新增 `WesternSolarEclipseViewModel` 与
+  `make_western_solar_eclipse_view_model(provider, jd_tdb)`，以
+  `solar_eclipse_state` 取当前状态、`find_solar_eclipses` 搜索前后各
+  180 天事件，固定 8 行（类型/日月角距/太阳角半径/月球角半径/gamma/
+  影轴距/本影半径/半影半径）与事件文本（`类型 UT1 时刻 UT1 · gamma … ·
+  轴距 … km`）；`WesternViewModel` 追加可选 `solar_eclipse`，主程序在
+  初始与每次重建后填充；LAP 新增只读 `state.solar_eclipse`、
+  `state.solar_eclipse_list`、`state.solar_eclipse_events`；不改变页面、
+  盘种、布局、绘制或截图；app 测试以桩盘核对当前日环食/日全食/无日食、
+  8 行、摘要、窗口事件独立拼装与非有限 TDB 错误；真实 LAP 初始
+  `当前 无日食 · 前后 180 天 2 次日食`（事件 2025-09-21、2026-02-17），
+  改时刻 2024-04-08T18:17:20 后 `当前 日全食 · 前后 180 天 3 次日食`
+  （事件 2023-10-14、2024-04-08、2024-10-02）；见
+  [ADR-0418](docs/adr/0418-app-solar-eclipse-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3944,7 +3959,7 @@ ctest --test-dir build-app --output-on-failure
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
   交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表（应用中点表视图与只读 LAP 语义状态见 ADR-0390）、中点相位（应用中点相位视图与只读 LAP 语义状态见 ADR-0391）、显式对点独立相位、90°盘/中点树（应用 90°盘与中点树视图与只读 LAP 语义状态见 ADR-0396）、45°/22.5°折叠盘（应用 45°/22.5°折叠盘视图与只读 LAP 语义状态见 ADR-0397）、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月/等分十二月/十三月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1..L4（含比例再分与起算规则推导）、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标；应用视图与只读 LAP 语义状态见 ADR-0336）、
-  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
+  月相时刻（应用视图与只读 LAP 语义状态见 ADR-0337）、月相照明（领域层，ADR-0409；应用视图与只读 LAP 语义状态见 ADR-0410）、月食几何（领域层，ADR-0411；应用视图与只读 LAP 语义状态见 ADR-0412）、月食接触时刻（领域层，ADR-0413；应用视图与只读 LAP 语义状态见 ADR-0414）、日食几何（领域层，ADR-0417；应用视图与只读 LAP 语义状态见 ADR-0418）、星体升落与中天（星历目标；应用视图与只读 LAP 语义状态见 ADR-0338）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层；应用视图与只读 LAP 语义状态见 ADR-0388、ADR-0389）、
   重置盘（应用视图与只读 LAP 语义状态见 ADR-0402）、戴维森时空盘（应用视图与只读 LAP 语义状态见 ADR-0400）与马盘（应用视图与只读 LAP 语义状态见 ADR-0401）、
   古典尊贵、特殊度数、太阳附近状态、月空亡（传统/现代范围、Lilly 容许度与分离/半容许度变体）、喜乐宫与昼夜宗派（应用行星喜乐宫视图与只读 LAP 语义状态见 ADR-0355）、宗派半球与 hayz、行星黄经相位（oriental/occidental）、偶然尊贵基础评分与扩展、偶然尊贵星历扩展（节点与固定恒星）、星历层尊贵合计（必然/互容/星历偶然）、尊贵合计（必然/互容/偶然）、评分与宫神星、宫神星扩展（任意度数/中天/宫头）、接纳、定位星链、光线传递与收集、夹宫、光线围攻、吉星围合、al-Biruni 围合、al-Biruni 光线围困、围困干预、遏制、围攻虐待、映点与赤纬核心；固定恒星目录、视位置、盘点/恒星之间黄经相位与合相接触、每日升落/中天（星历目标）、占星地理线（领域层）、地方空间线（领域层）、Parans（领域层）、Parans 纬度带（与经度无关，领域层）、Parans 纬度带地点筛选（领域层）、辅助点（领域层）、恒星黄道 ayanamsa、Chart 恒星黄道化与 ChartOptions/build_chart 恒星模式（领域层）、主限十曜至四角点（in-mundo 与 in-zodiaco）与行星至行星 Placidus 比例半日弧（领域层）
   已在领域补齐，
@@ -4496,6 +4511,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用日食视图及只读 LAP 语义状态（2026-12-28，已实现）**：
+  领域日食几何（ADR-0417）上轮加入；本轮沿用应用月食视图模式（ADR-0412/
+  ADR-0414）把日食接入应用与只读 LAP。新增 `WesternSolarEclipseViewModel`
+  与 `make_western_solar_eclipse_view_model(provider, jd_tdb)`，以
+  `solar_eclipse_state` 取当前状态、`find_solar_eclipses` 搜索前后各 180
+  天事件，固定 8 行与事件文本（`类型 UT1 时刻 UT1 · gamma … · 轴距 … km`，
+  按最大食升序）；`WesternViewModel` 追加可选 `solar_eclipse`，主程序在
+  初始与每次重建后填充；LAP 新增只读 `state.solar_eclipse`、
+  `state.solar_eclipse_list`、`state.solar_eclipse_events`；不改变页面、
+  盘种、布局、绘制或截图；不含共享目标时刻、可见性、局部食分或接触时刻。
+  app 测试以桩盘核对当前日环食（384400 km/0.2°）、日全食（360000 km/
+  0.0°）、无日食（2.0°）、8 行、摘要、窗口事件独立拼装与非有限 TDB 错误；
+  真实 LAP 初始 `当前 无日食 · 前后 180 天 2 次日食`（2025-09-21 日偏食
+  19:41:55 UT1、2026-02-17 日环食 12:11:57 UT1），改时刻
+  2024-04-08T18:17:20 后 `当前 日全食 · 前后 180 天 3 次日食`（2023-10-14、
+  2024-04-08、2024-10-02），启动 8.31 秒。三套构建零告警、CTest 19/19、
+  20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0418](docs/adr/0418-app-solar-eclipse-view-lap-state.md)。
 - **西洋日食几何（2026-12-28，已实现）**：
   缺口第 22 域此前记“未做日食、可见性与大气放大”。NASA 5MCSE 目录口径：
   偏食仅半影触地、环食反本影触地、全食本影触地、全环食本影与反本影在

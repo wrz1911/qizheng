@@ -2267,6 +2267,17 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 … · P4 2025-09-07 20:54:02 UT1`，仅存在接触、每项完整 UT1 日期时间），
 `contact_events_text` 以 ` · ` 连接；不含共享目标时刻、日食、可见性或
 页面；
+`make_western_solar_eclipse_view_model(provider, jd_tdb)` 以
+`western::solar_eclipse_state` 取星盘时刻日食状态，并以
+`western::find_solar_eclipses` 搜索星盘时刻前后各 180 天（总 360 天）的
+日食事件，生成 `WesternSolarEclipseViewModel`：当前类型/日月角距/太阳与
+月球角半径/gamma/影轴距/本影与半影半径、`summary`（如 `当前 无日食 ·
+前后 180 天 2 次日食`）、固定 8 行 `rows` 与 `rows_text`、`events`（每条
+如 `日全食 2024-04-08 18:17:20 UT1 · gamma 0.343 · 轴距 2188.6 km`）与
+`events_text`（按最大食升序、以 ` · ` 连接）；主程序以星盘 TDB 时刻在
+初始与每次重建后填充 `WesternViewModel::solar_eclipse`，只供只读 LAP
+语义状态与测试使用，不改变页面、盘种或布局；不含共享目标时刻、可见性、
+局部食分或接触时刻；
 `make_western_rise_set_view_model` 对 `kBodyOrder` 十曜逐个调用
 `rise_set_events(provider, body, start_jd_tdb, end_jd_tdb, location,
 options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间经
@@ -3167,6 +3178,20 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   一致；真实 LAP 初始 `state.lunar_eclipse_contacts` 为 2025-09-07 与
   2026-03-03 两次月全食接触文本，改时刻后为 2025-03-14/2025-09-07/
   2026-03-03 三次；
+- 同一测试以桩 provider 核对日食视图：以太阳 149597870.7 km、月球
+  384400 km、月黄纬 0.2° 与月黄经对齐太阳核对当前日环食、8 行、摘要、
+  窗口事件与独立调用 `solar_eclipse_state`/`find_solar_eclipses` 拼装一致；
+  以月球 360000 km/0.0° 核对当前日全食与本影半径 > 0；以 2.0° 核对当前
+  无日食、`当前 无日食 · 前后 180 天 0 次日食` 与空事件；非有限 TDB
+  返回错误；真实 LAP 初始 `state.solar_eclipse` 为
+  `当前 无日食 · 前后 180 天 2 次日食`，`state.solar_eclipse_list` 为
+  `类型 无日食 · 日月角距 9.210° · 太阳角半径 0.270° · 月球角半径 0.245° ·
+  gamma -10.227 · 影轴距 65232.4 km · 本影半径 -151.3 km · 半影半径
+  3635.6 km`，`state.solar_eclipse_events` 为
+  `日偏食 2025-09-21 19:41:55 UT1 · gamma -1.065 · 轴距 6793.3 km ·
+  日环食 2026-02-17 12:11:57 UT1 · gamma -0.974 · 轴距 6214.1 km`；
+  星盘时刻改为 2024-04-08T18:17:20 后为 `当前 日全食 · 前后 180 天
+  3 次日食`（事件 2023-10-14、2024-04-08、2024-10-02）；
 - 同一测试以桩 provider 核对星体升落与中天视图：本命前后各 0.5 天的
   1 天窗口与覆盖阈值 `rise_altitude_deg=-0.5667` 独立调用
   `rise_set_events`，核对 `summary`、逐条事件文本与 `events_text`；
