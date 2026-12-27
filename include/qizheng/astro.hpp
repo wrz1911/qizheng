@@ -45,6 +45,9 @@ struct LunarPoints {
     double true_node_deg = 0.0;    ///< 瞬时/振动交点（升交点）
     double mean_node_deg = 0.0;    ///< 平升交点（加章动，真春分点）
     double mean_apogee_deg = 0.0;  ///< 平远地点（投影到黄道，加章动）
+    /// 瞬时/密切远地点（真莉莉丝），由地心月球状态求密切轨道并投影到
+    /// 真黄道/真春分点（日期）。
+    double true_apogee_deg = 0.0;
 };
 
 [[nodiscard]] std::string_view body_name(Body body) noexcept;

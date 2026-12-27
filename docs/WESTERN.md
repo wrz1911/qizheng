@@ -468,26 +468,29 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   [ADR-0184](adr/0184-western-aspect-sextile-chain.md)、
   [ADR-0186](adr/0186-western-aspect-pattern-supplement.md)。
 
-### 月球交点与平莉莉丝（虚点）
+### 月球交点、莉莉丝与近地点（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
-在指定 TDB 时刻求北交点、南交点与平莉莉丝：
+在指定 TDB 时刻求北交点、南交点、平/真莉莉丝与平/真近地点：
 
 - `NodeModel` 由调用方显式选择：`TrueNode` 取 provider 的
   `true_node_deg`（由月球瞬时轨道求出的升交点），`MeanNode` 取
   `mean_node_deg`（平升交点）；不设默认偏好；
-- `LunarPointKind` 为 `NorthNode`、`SouthNode`、`MeanLilith`，结果
-  `positions` 固定按该顺序排列；南交点为所选北交点加 180°；莉莉丝
-  始终取 `provider.lunar_points` 的 `mean_apogee_deg`（平月球远地点，
-  Mean Lilith），不计算 true Lilith；
+- `LunarPointKind` 为 `NorthNode`、`SouthNode`、`MeanLilith`、
+  `TrueLilith`、`MeanPerigee`、`TruePerigee`，结果 `positions` 固定按
+  该顺序排列；南交点为所选北交点加 180°；平莉莉丝取
+  `mean_apogee_deg`，真莉莉丝取 provider 的 `true_apogee_deg`（由地心
+  月球状态求密切远地点并投影真黄道/真春分点）；平/真近地点为对应
+  远地点加 180°；
 - 每个 `LunarPointPosition` 保存黄经、速度、逆行、星座/度数与宫位；
   速度由 provider 在 `jd_tdb ± 0.5` 天求同一虚点黄经后中心差分，
   黄经跨越 360° 时用 `remainder` 处理；速度小于 0 为逆行；宫位由传入
   的 `HouseCusps` 判定；
 - 函数会分别调用 provider 的中心、前、后三次 `lunar_points`；时间非
   有限、交点取法非法、宫头非有限、任一 provider 调用失败、所选虚点
-  黄经非有限、宫头不覆盖虚点时返回错误；不静默把虚点放入某宫；
-- `lunar_point_name` 返回“北交点”“南交点”“莉莉丝”，未知枚举为空。
+  黄经非有限、宫头不覆盖六点时返回错误；不静默把虚点放入某宫；
+- `lunar_point_name` 返回“北交点”“南交点”“莉莉丝”“真莉莉丝”
+  “近地点”“真近地点”，未知枚举为空。
 
 虚点目前是独立领域 API：可计算自身落宫，但不写入 `Chart`、不参与相位
 或现有盘种视图、LAP 与界面；见
@@ -509,8 +512,8 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   的地方视恒星时、真黄赤交角与纬度；
 - 要求 GAST 有限、真黄赤交角在 `(0, 90)`、纬度严格在 `(-90, 90)`、
   经度有限、宫头有限且覆盖四个点；不要求行星、上升/中天、速度或 GMST，
-  不调用星历、不修改 `Chart`；不包含真莉莉丝、近地点、凯龙、小行星、
-  相位、盘面或 LAP。见
+  不调用星历、不修改 `Chart`；本函数不包含真莉莉丝/近地点（另见虚点
+  API）、凯龙、小行星、相位、盘面或 LAP。见
   [ADR-0215](adr/0215-western-auxiliary-points.md)。
 
 ### 法达（Firdaria）
@@ -2123,6 +2126,12 @@ const auto paran_events = *qizheng::western::parans(chart);
 const auto auxiliary =
     *qizheng::western::auxiliary_points(chart);
 
+// 月球虚点：真/平交点、平/真莉莉丝与平/真近地点；按本命宫头判落宫。
+const auto lunar_points =
+    *qizheng::western::lunar_point_positions(
+        provider, jd_tdb, chart.houses,
+        qizheng::western::NodeModel::TrueNode);
+
 // 主限：十曜到 MC/IC/ASC/DSC 的直接与逆向 in-mundo 弧；默认 1°/年。
 const auto primary =
     *qizheng::western::primary_directions(chart);
@@ -2823,14 +2832,16 @@ const qizheng::western::Chart marks_a =
     非有限黄经/角度与忽略宫头（宫头 NaN）；
   - 真实 DE440s 核对真实交点龙首盘的平移/宫头/相位保留与泛音盘
     `harmonic=5` 的十二锚点变换。
-- 月球交点与平莉莉丝（ADR-0158）：
+- 月球交点、莉莉丝与近地点（ADR-0158、ADR-0220）：
   - 桩 provider 以固定真/平交点、平远地点与线性速度核对真/平两种模式，
-    包括北/南交点、南交点加 180°、莉莉丝、速度、逆行、星座/度数与落宫，
-    以及三个中文名称和未知枚举名的空值；
+    包括北/南交点、南交点加 180°、平/真莉莉丝、平/真近地点、速度、
+    逆行、星座/度数与落宫，以及六个中文名称和未知枚举名的空值；
   - 错误路径覆盖非有限时间、非法交点取法、非有限宫头、中心/前后
-    provider 失败、非有限虚点黄经与宫头不覆盖；
-  - 真实 DE440s 在本命盘上核对真/平交点、南交点、平莉莉丝与 provider
-    月球点一致，并核对速度、星座与落宫。
+    provider 失败、非有限虚点黄经、非有限真远地点与宫头不覆盖；
+  - 真实 DE440s 在本命盘上核对真/平交点、南交点、平/真莉莉丝、平/真
+    近地点与 provider 月球点一致，并核对速度、星座与落宫；`jpl_test`
+    在 J2000 用地心月球状态独立计算偏心率向量与远地点黄经，与 provider
+    的真远地点值对照。
 - 返照与时间尺度：
   - 桩 provider 的线性太阳/太阴速度核对太阳返照、太阴返照、目标时刻
     恰在返照、区间内多个太阴返照的最近选择、无返照、非法体/非有限输入、
@@ -3187,10 +3198,10 @@ const qizheng::western::Chart marks_a =
   速率；尚未接入盘面或 LAP；不包含行星至行星主限、黄道投影/恒星黄道
   方向、平行/反平行、半日弧/极球法或其他方向点；
 - 凯龙、谷神、智神、婚神、灶神；
-- 月球交点与平莉莉丝已有独立领域 API（ADR-0158），但尚未进入
-  `Chart`、相位、现有宫位表、盘种页面或 LAP；宿命点、反宿命点、东升点
-  与西降点已有独立领域 API（ADR-0215），同样尚未进入 `Chart`、相位、
-  宫位表、盘面或 LAP；真莉莉丝、近地点、凯龙与小行星等仍未实现；
+- 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
+  ADR-0220），但尚未进入 `Chart`、相位、现有宫位表、盘种页面或 LAP；
+  宿命点、反宿命点、东升点与西降点已有独立领域 API（ADR-0215），同样
+  尚未进入 `Chart`、相位、宫位表、盘面或 LAP；凯龙与小行星等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命

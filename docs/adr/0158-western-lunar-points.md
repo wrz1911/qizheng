@@ -89,7 +89,9 @@ Mean Lilith 与 true Lilith 的口径不同，必须由调用方显式选择，�
 
 - 宿命点、反宿命点、东升点与西降点已由
   [ADR-0215](0215-western-auxiliary-points.md) 追加为独立辅助点 API；
-  真莉莉丝、近地点与日月中点等仍未实现；
+  真莉莉丝与平/真近地点已由
+  [ADR-0220](0220-western-true-lilith-and-perigee.md) 追加；
+  日月中点等仍未实现；
 - 可将本 API 接入 `Chart`、相位与界面，但须先确定点轴规则、显示分组
   与兼容回归；
 - 本轮不修改 `Chart`、相位、宫位表、现有盘种或 UI。

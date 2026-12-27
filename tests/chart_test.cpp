@@ -60,7 +60,7 @@ public:
     lunar_points(double) const override {
         return qizheng::LunarPoints{345.2702251557569,
                                     344.34121337076607,
-                                    236.662567000886};
+                                    236.662567000886, 0.0};
     }
 };
 

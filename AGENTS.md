@@ -598,6 +598,17 @@ ctest --test-dir build-app --output-on-failure
   其他喜乐表变体、hayz、oriental/occidental 或页面；桩与真实 DE440s
   测试；见
   [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)；
+- 已实现西洋真莉莉丝与月球近地点：`LunarPoints` 新增
+  `true_apogee_deg`（真黄道/真春分点，日期）；`detail::lunar_points`
+  用 DE440 地月引力常数与月球地心状态求偏心率向量
+  `e = (v × h)/μ − r/|r|`，取 `-normalize(e)` 为密切远地点，经与真
+  交点相同的岁差/章动矩阵并投影真黄道取黄经；`LunarPointKind` 追加
+  `TrueLilith`、`MeanPerigee`、`TruePerigee`，`LunarPointSet::positions`
+  扩展为六点（前三点不变）；平/真近地点为对应远地点加 180°；速度沿用
+  三点中心差分；`lunar_point_name` 更新；不改 `Chart`、相位、盘种、
+  界面或 LAP；桩、真实 DE440s 与 `jpl_test` 的 J2000 独立状态公式
+  校验；见
+  [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)；
 - 已实现西洋主限（十曜至四角点）领域：新增 `PrimaryDirectionTarget`、
   `primary_direction_target_name`、`PrimaryDirectionOptions`、
   `PrimaryDirection`、`PrimaryDirectionSet` 与 `primary_directions`；
@@ -1257,7 +1268,7 @@ ctest --test-dir build-app --output-on-failure
   不以其算法/数值/schema 为复现或验收目标。原建议顺序是先补宫制、相位/
   容许度、交点/莉莉丝与输入时区，再做无需新星历的古典与时间术，最后做
   需新数据/大盘种的恒星环/页面、小行星、ACG 城市/地图/页面与主限其他形式；宫制、相位/容许度、
-  交点/莉莉丝、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
+  交点/莉莉丝/近地点（含真莉莉丝）、七点、独立中点表、中点相位、显式对点独立相位、90°盘/中点树、45°/22.5°折叠盘、法达（含 AB 比例子周期）、小限年度/月度/日度（十二/十三等分）与太阳返照年/30°月、
   黄道释放 L1..L4、自动起运、峰值/角宫分级与任意黄经起运、希腊十年 L1/L2、相位格局（含摇篮、大六合、六合链、小三角、楔形、回旋镖 Yod、雷神之锤）、太阳出没/行星时（星历目标）、
   月相时刻、星体升落与中天（星历目标）、三限推运 T I/T II/minor 时间键与 T I/T II 相位范围搜索（领域层）、次限/三限/T II 推运盘构建（星历目标）、龙首盘与泛音盘（领域层）、
   重置盘（领域层）、戴维森时空盘与马盘（领域层）、
@@ -1291,12 +1302,13 @@ ctest --test-dir build-app --output-on-failure
   365.2422；固定 40 条；不读取宫头、上升/中天、速度、相位与 GMST，
   不调用星历、不修改 `Chart`；尚未接入盘面或 LAP，不含行星至行星主限、
   黄道投影、平行/反平行、半日弧/极球法或其他方向点；
-- 西洋交点与平莉莉丝虚点领域已新增独立 API（ADR-0158）：显式选择
-  真/平交点，返回北/南交点与平莉莉丝的黄经、中心差分速度、逆行、
-  星座与落宫；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
+- 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
+  显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
+  中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
+  远地点；尚未接入 `Chart`、相位、盘面或 LAP（独立 API 可按调用方
   给定宫头计算落宫）；宿命点、反宿命点、东升点与西降点已新增独立 API
-  （ADR-0215），同样尚未接入 `Chart`、相位、盘面或 LAP；真莉莉丝、
-  近地点、凯龙与小行星等仍未实现；
+  （ADR-0215），同样尚未接入 `Chart`、相位、盘面或 LAP；凯龙与小行星
+  等仍未实现；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；尚未接入 `Chart`、相位、盘面或
   LAP；更多中点锚点尚未实现；
@@ -1495,6 +1507,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋真莉莉丝与月球近地点（2026-12-27，已实现）**：
+  缺口“星体与点”只有交点与平莉莉丝，尚无真莉莉丝与近地点。公开
+  资料把真莉莉丝定义为主张的月球瞬时轨道密切远地点，而非小行星莉莉丝
+  或平远地点；近地点是对应远地点的 180° 对点。本轮在 DE440 地心月球
+  状态上用 DE440 地月引力常数求偏心率向量，取反方向为密切远地点，
+  经真交点同款岁差/章动归算后投影真黄道；`LunarPoints` 追加
+  `true_apogee_deg`，`LunarPointKind` 追加 `TrueLilith`、`MeanPerigee`、
+  `TruePerigee`，结果扩展为六点；速度仍为三点中心差分。桩测试与真实
+  DE440s 核对六点接线，`jpl_test` 在 J2000 用独立状态公式核对远地点
+  黄经。三套构建零警告、CTest（18/18、19/19、19/19）与应用 LAP 启动/
+  输入面板冒烟通过；此前 29 条临时 LAP 脚本在重启后已被清理，本轮未
+  逐条重跑；本轮未修改应用界面；本地 Markdown 链接无缺失，应用界面与
+  截图未改动。
 - **西洋古典喜乐宫与昼夜宗派（2026-12-27，已实现）**：
   缺口 P1 古典尊贵与判断的“其他古典参数”尚未覆盖喜乐宫与宗派。
   公开传统喜乐表：太阳 9、月亮 3、水星 1、金星 5、火星 6、木星 11、
@@ -5642,4 +5667,5 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0217](docs/adr/0217-western-solar-proximity.md)
 - [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)
 - [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)
+- [ADR-0220](docs/adr/0220-western-true-lilith-and-perigee.md)
 - [NOTICE.md](NOTICE.md)

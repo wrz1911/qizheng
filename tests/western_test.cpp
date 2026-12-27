@@ -463,9 +463,12 @@ public:
     std::array<double, 3> lunar_longitudes = {
         345.2702251557569, 344.34121337076607, 236.662567000886};
     std::array<double, 3> lunar_speeds = {-0.05, -0.04, 0.11};
+    double lunar_true_apogee = 250.0;
+    double lunar_true_apogee_speed = 0.2;
     bool fail_lunar_points = false;
     bool fail_lunar_points_before = false;
     bool fail_lunar_points_after = false;
+    bool non_finite_true_apogee = false;
 
     std::expected<qizheng::StateVector, std::string>
     barycentric_state(qizheng::Body, double) const override {
@@ -508,7 +511,14 @@ public:
                 lunar_longitudes[index] +
                 lunar_speeds[index] * (jd_tdb - kStubBaseJd));
         }
-        return qizheng::LunarPoints{result[0], result[1], result[2]};
+        const double true_apogee = normalize_degrees(
+            lunar_true_apogee +
+            lunar_true_apogee_speed *
+                (jd_tdb - kStubBaseJd));
+        return qizheng::LunarPoints{
+            result[0], result[1], result[2],
+            non_finite_true_apogee ? std::nan("")
+                                   : true_apogee};
     }
 };
 
@@ -9867,8 +9877,9 @@ int main() {
         }
     }
 
-    constexpr std::array<std::string_view, 3> kLunarPointNames = {
+    constexpr std::array<std::string_view, 6> kLunarPointNames = {
         "北交点", "南交点", "莉莉丝",
+        "真莉莉丝", "近地点", "真近地点",
     };
     for (std::size_t index = 0; index < kLunarPointNames.size(); ++index) {
         const auto kind = static_cast<qizheng::western::LunarPointKind>(
@@ -9896,7 +9907,7 @@ int main() {
         double degree_in_sign;
         std::uint8_t house;
     };
-    constexpr std::array<ExpectedLunarPoint, 3> kLunarTrue = {{
+    constexpr std::array<ExpectedLunarPoint, 6> kLunarTrue = {{
         {qizheng::western::LunarPointKind::NorthNode,
          345.2702251557569, -0.05, true,
          qizheng::western::ZodiacSign::Pisces, 15.2702251557569, 1},
@@ -9906,8 +9917,17 @@ int main() {
         {qizheng::western::LunarPointKind::MeanLilith,
          236.662567000886, 0.11, false,
          qizheng::western::ZodiacSign::Scorpio, 26.662567000886, 9},
+        {qizheng::western::LunarPointKind::TrueLilith,
+         250.0, 0.2, false,
+         qizheng::western::ZodiacSign::Sagittarius, 10.0, 10},
+        {qizheng::western::LunarPointKind::MeanPerigee,
+         56.662567000886, 0.11, false,
+         qizheng::western::ZodiacSign::Taurus, 26.662567000886, 3},
+        {qizheng::western::LunarPointKind::TruePerigee,
+         70.0, 0.2, false,
+         qizheng::western::ZodiacSign::Gemini, 10.0, 4},
     }};
-    constexpr std::array<ExpectedLunarPoint, 3> kLunarMean = {{
+    constexpr std::array<ExpectedLunarPoint, 6> kLunarMean = {{
         {qizheng::western::LunarPointKind::NorthNode,
          344.34121337076607, -0.04, true,
          qizheng::western::ZodiacSign::Pisces, 14.34121337076607, 1},
@@ -9917,10 +9937,19 @@ int main() {
         {qizheng::western::LunarPointKind::MeanLilith,
          236.662567000886, 0.11, false,
          qizheng::western::ZodiacSign::Scorpio, 26.662567000886, 9},
+        {qizheng::western::LunarPointKind::TrueLilith,
+         250.0, 0.2, false,
+         qizheng::western::ZodiacSign::Sagittarius, 10.0, 10},
+        {qizheng::western::LunarPointKind::MeanPerigee,
+         56.662567000886, 0.11, false,
+         qizheng::western::ZodiacSign::Taurus, 26.662567000886, 3},
+        {qizheng::western::LunarPointKind::TruePerigee,
+         70.0, 0.2, false,
+         qizheng::western::ZodiacSign::Gemini, 10.0, 4},
     }};
     const auto check_lunar_points =
         [&](qizheng::western::NodeModel model,
-            const std::array<ExpectedLunarPoint, 3>& expected,
+            const std::array<ExpectedLunarPoint, 6>& expected,
             const char* label) {
             const auto points = qizheng::western::lunar_point_positions(
                 provider, kStubBaseJd, beijing_houses, model);
@@ -10006,6 +10035,15 @@ int main() {
         "lunar points non-finite longitude",
         qizheng::western::lunar_point_positions(
             lunar_non_finite, kStubBaseJd, beijing_houses,
+            qizheng::western::NodeModel::TrueNode));
+    StubProvider lunar_non_finite_true_apogee;
+    lunar_non_finite_true_apogee.non_finite_true_apogee =
+        true;
+    failures += expect_error(
+        "lunar points non-finite true apogee",
+        qizheng::western::lunar_point_positions(
+            lunar_non_finite_true_apogee, kStubBaseJd,
+            beijing_houses,
             qizheng::western::NodeModel::TrueNode));
     qizheng::western::HouseCusps uncovered_lunar_houses;
     uncovered_lunar_houses.cusp_longitudes_deg.fill(0.0);

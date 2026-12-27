@@ -261,8 +261,9 @@ constexpr std::array<std::string_view, 11> kAspectNames = {
     "半刑",   "五分相",   "补八分相", "补五分相",   "梅花相",
 };
 
-constexpr std::array<std::string_view, 3> kLunarPointNames = {
+constexpr std::array<std::string_view, 6> kLunarPointNames = {
     "北交点", "南交点", "莉莉丝",
+    "真莉莉丝", "近地点", "真近地点",
 };
 
 constexpr std::array<std::string_view, 4> kAuxiliaryPointNames = {
@@ -6678,17 +6679,29 @@ std::expected<LunarPointSet, std::string> lunar_point_positions(
                         node_longitude(values) + 180.0);
                 case LunarPointKind::MeanLilith:
                     return normalize_degrees(values.mean_apogee_deg);
+                case LunarPointKind::TrueLilith:
+                    return normalize_degrees(values.true_apogee_deg);
+                case LunarPointKind::MeanPerigee:
+                    return normalize_degrees(
+                        values.mean_apogee_deg + 180.0);
+                case LunarPointKind::TruePerigee:
+                    return normalize_degrees(
+                        values.true_apogee_deg + 180.0);
             }
             return 0.0;
         };
 
-    constexpr std::array<LunarPointKind, 3> kKinds = {
+    constexpr std::array<LunarPointKind, 6> kKinds = {
         LunarPointKind::NorthNode,
         LunarPointKind::SouthNode,
         LunarPointKind::MeanLilith,
+        LunarPointKind::TrueLilith,
+        LunarPointKind::MeanPerigee,
+        LunarPointKind::TruePerigee,
     };
-    constexpr std::array<const char*, 3> kLabels = {
+    constexpr std::array<const char*, 6> kLabels = {
         "north node", "south node", "lilith",
+        "true lilith", "mean perigee", "true perigee",
     };
     LunarPointSet result;
     result.jd_tdb = jd_tdb;

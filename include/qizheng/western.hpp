@@ -745,11 +745,18 @@ enum class NodeModel : std::uint8_t {
     MeanNode,  // 平升交点
 };
 
-/// 西洋盘虚点类型；`MeanLilith` 是平月球远地点（Mean Lilith）。
+/// 西洋盘虚点类型。
+///
+/// `MeanLilith` 是平月球远地点（Mean Lilith），`TrueLilith` 是密切
+/// 远地点（True Lilith）；`MeanPerigee`/`TruePerigee` 分别为平/真
+/// 近地点，各自是对应远地点加 180°。
 enum class LunarPointKind : std::uint8_t {
     NorthNode,
     SouthNode,
     MeanLilith,
+    TrueLilith,
+    MeanPerigee,
+    TruePerigee,
 };
 
 /// 一个虚点的黄经、中心差分速度、逆行标志、星座与落宫。
@@ -765,27 +772,31 @@ struct LunarPointPosition {
     std::uint8_t house = 1;
 };
 
-/// 交点与莉莉丝结果；`positions` 顺序固定为北交点、南交点、莉莉丝，
-/// 南交点为所选北交点加 180°，莉莉丝始终取平远地点。
+/// 交点、莉莉丝与近地点结果；`positions` 顺序固定为北交点、南交点、
+/// 莉莉丝、真莉莉丝、近地点、真近地点。南交点为所选北交点加 180°；
+/// 平莉莉丝取平远地点，真莉莉丝取 provider 的密切远地点；平/真近地点
+/// 分别为对应远地点加 180°。
 struct LunarPointSet {
     double jd_tdb = 0.0;
     NodeModel node_model = NodeModel::TrueNode;
-    std::array<LunarPointPosition, 3> positions{};
+    std::array<LunarPointPosition, 6> positions{};
 };
 
-/// 求指定 TDB 时刻的月球交点与平莉莉丝，并按 `houses` 判定落宫。
+/// 求指定 TDB 时刻的月球交点、莉莉丝与近地点，并按 `houses` 判定落宫。
 ///
-/// 北/南交点采用 `node_model` 显式选择的真/平交点，莉莉丝固定采用
-/// `provider.lunar_points` 的平远地点（Mean Lilith）；不计算真莉莉丝。
+/// 北/南交点采用 `node_model` 显式选择的真/平交点；平莉莉丝取
+/// `provider.lunar_points` 的 `mean_apogee_deg`，真莉莉丝取其
+/// `true_apogee_deg`；平/真近地点为对应远地点加 180°。
 /// `provider.lunar_points` 在 `jd_tdb` 与 `jd_tdb ± 0.5` 天调用，三次
-/// 调用中用于交点与莉莉丝的黄经必须有限；速度为三点中心差分。`houses`
-/// 的宫头必须有限且覆盖三个虚点；时间、交点取法、宫头或 provider 结果
-/// 非法时返回错误。
+/// 调用中用于六点的黄经必须有限；速度为三点中心差分。`houses` 的宫头
+/// 必须有限且覆盖六个虚点；时间、交点取法、宫头或 provider 结果非法时
+/// 返回错误。
 [[nodiscard]] std::expected<LunarPointSet, std::string>
 lunar_point_positions(const EphemerisProvider& provider, double jd_tdb,
                       const HouseCusps& houses, NodeModel node_model);
 
-/// 虚点名称：北交点、南交点、莉莉丝；未知枚举值为空。
+/// 虚点名称：北交点、南交点、莉莉丝、真莉莉丝、近地点、真近地点；
+/// 未知枚举值为空。
 [[nodiscard]] std::string_view lunar_point_name(LunarPointKind kind) noexcept;
 
 /// 西洋辅助点：宿命点、反宿命点、东升点与西降点。

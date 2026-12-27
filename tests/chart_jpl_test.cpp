@@ -656,19 +656,33 @@ int main() {
                                         after_lunar->mean_apogee_deg -
                                             before_lunar->mean_apogee_deg,
                                         360.0);
-                                const std::array<double, 3> expected_lon = {
+                                const double true_lilith_speed =
+                                    std::remainder(
+                                        after_lunar->true_apogee_deg -
+                                            before_lunar->true_apogee_deg,
+                                        360.0);
+                                const std::array<double, 6> expected_lon = {
                                     normalize_degrees(north_node_deg),
                                     normalize_degrees(
                                         north_node_deg + 180.0),
                                     normalize_degrees(
                                         lunar->mean_apogee_deg),
+                                    normalize_degrees(
+                                        lunar->true_apogee_deg),
+                                    normalize_degrees(
+                                        lunar->mean_apogee_deg + 180.0),
+                                    normalize_degrees(
+                                        lunar->true_apogee_deg + 180.0),
                                 };
-                                const std::array<double, 3>
+                                const std::array<double, 6>
                                     expected_speed = {
                                         north_speed, north_speed,
-                                        lilith_speed};
+                                        lilith_speed,
+                                        true_lilith_speed,
+                                        lilith_speed,
+                                        true_lilith_speed};
                                 const std::array<
-                                    qizheng::western::LunarPointKind, 3>
+                                    qizheng::western::LunarPointKind, 6>
                                     expected_kind = {
                                         qizheng::western::LunarPointKind::
                                             NorthNode,
@@ -676,6 +690,12 @@ int main() {
                                             SouthNode,
                                         qizheng::western::LunarPointKind::
                                             MeanLilith,
+                                        qizheng::western::LunarPointKind::
+                                            TrueLilith,
+                                        qizheng::western::LunarPointKind::
+                                            MeanPerigee,
+                                        qizheng::western::LunarPointKind::
+                                            TruePerigee,
                                     };
                                 if (!near(points->jd_tdb, kJd, 0.0) ||
                                     points->node_model != model) {

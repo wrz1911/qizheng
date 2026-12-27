@@ -210,6 +210,66 @@ int main() {
         }
     }
 
+    {
+        constexpr double kJ2000 = 2451545.0;
+        const auto moon_geocentric = qizheng::geocentric_state(
+            *ephemeris, qizheng::Body::Moon, kJ2000);
+        const auto lunar_apogee =
+            ephemeris->lunar_points(kJ2000);
+        if (!moon_geocentric || !lunar_apogee) {
+            std::fputs(
+                "osculating apogee reference inputs failed\n",
+                stderr);
+            return 1;
+        }
+        const double rx = moon_geocentric->position.x;
+        const double ry = moon_geocentric->position.y;
+        const double rz = moon_geocentric->position.z;
+        const double vx = moon_geocentric->velocity.x;
+        const double vy = moon_geocentric->velocity.y;
+        const double vz = moon_geocentric->velocity.z;
+        const double hx = ry * vz - rz * vy;
+        const double hy = rz * vx - rx * vz;
+        const double hz = rx * vy - ry * vx;
+        const double vxh_x = vy * hz - vz * hy;
+        const double vxh_y = vz * hx - vx * hz;
+        const double vxh_z = vx * hy - vy * hx;
+        constexpr double kGm =
+            (398600.435507 + 4902.800118) *
+            86400.0 * 86400.0;
+        const double r_norm =
+            std::sqrt(rx * rx + ry * ry + rz * rz);
+        const double ex = vxh_x / kGm - rx / r_norm;
+        const double ey = vxh_y / kGm - ry / r_norm;
+        const double ez = vxh_z / kGm - rz / r_norm;
+        const double e_norm =
+            std::sqrt(ex * ex + ey * ey + ez * ez);
+        const double ax = -ex / e_norm;
+        const double ay = -ey / e_norm;
+        const double az = -ez / e_norm;
+        constexpr double kEps =
+            23.4392911 * 3.14159265358979323846 /
+            180.0;
+        const double ecliptic_y =
+            ay * std::cos(kEps) + az * std::sin(kEps);
+        double lambda =
+            std::atan2(ecliptic_y, ax) *
+            180.0 / 3.14159265358979323846;
+        if (lambda < 0.0) {
+            lambda += 360.0;
+        }
+        const double difference = std::remainder(
+            lambda - lunar_apogee->true_apogee_deg, 360.0);
+        if (!near(difference, 0.0, 0.2)) {
+            std::fprintf(
+                stderr,
+                "osculating apogee mismatch: independent %.9g, "
+                "provider %.9g deg\n",
+                lambda, lunar_apogee->true_apogee_deg);
+            return 1;
+        }
+    }
+
     const auto sun = ephemeris->barycentric_state(qizheng::Body::Sun,
                                                    2451545.0);
     const auto earth = ephemeris->barycentric_state(qizheng::Body::Earth,

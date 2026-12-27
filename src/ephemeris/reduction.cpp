@@ -21,6 +21,10 @@ constexpr double kC = 299792.458;  // km/s
 constexpr double kCPerDay = kC * 86400.0;
 constexpr double kJ2000 = 2451545.0;
 constexpr double kDaysPerCentury = 36525.0;
+// DE440 地月引力常数（km^3 s^-2），见 JPL DE440 论文表 2。
+constexpr double kGmEarthKm3PerSec2 = 398600.435507;
+constexpr double kGmMoonKm3PerSec2 = 4902.800118;
+constexpr double kSecondsPerDay = 86400.0;
 // Solar Schwarzschild radius in AU, used by the standard aberration formula.
 constexpr double kSrs = 1.97412574336e-8;
 
@@ -434,6 +438,33 @@ lunar_points(const EphemerisProvider& provider, double jd_tdb) {
     // The node is constructed on the ecliptic, so z is a useful consistency
     // check during development; it is not part of the public lunar points.
     (void)z;
+    // Osculating apogee from the same geocentric state.  The eccentricity
+    // vector points to perigee; the opposite unit vector is the osculating
+    // apogee (true Lilith).  G(M_Earth + G_Moon) is the DE440 two-body
+    // parameter, converted from km^3/s^2 to km^3/day^2.
+    const double position_norm = norm(relative_position);
+    if (!(position_norm > 0.0)) {
+        return std::unexpected("degenerate lunar orbit");
+    }
+    const double mu =
+        (kGmEarthKm3PerSec2 + kGmMoonKm3PerSec2) *
+        kSecondsPerDay * kSecondsPerDay;
+    const Vec3 eccentricity_vector = subtract(
+        scale(cross(relative_velocity, angular_momentum), 1.0 / mu),
+        scale(relative_position, 1.0 / position_norm));
+    const double eccentricity = norm(eccentricity_vector);
+    if (!(eccentricity > 0.0)) {
+        return std::unexpected("degenerate lunar apogee");
+    }
+    const Vec3 apogee_icrs =
+        normalize(scale(eccentricity_vector, -1.0));
+    const Vec3 apogee_equatorial = apply(matrix, apogee_icrs);
+    const double apogee_x = apogee_equatorial.x;
+    const double apogee_y =
+        cos_eps * apogee_equatorial.y +
+        sin_eps * apogee_equatorial.z;
+    result.true_apogee_deg = normalize_degrees(
+        std::atan2(apogee_y, apogee_x) * 180.0 / kPi);
     return result;
 }
 
