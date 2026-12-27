@@ -58,7 +58,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 上升/中天、二十一种宫制（Placidus、整宫制、Porphyry、Equal、Alcabitius、
 > Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
 > Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC、Natural Gradient、
-> 高奎林 36 扇区（Gauquelin sectors，边界与归属领域 API）；
+> 高奎林 36 扇区（Gauquelin sectors，边界、归属、正区/中性区分区与盘级统计领域 API）；
 > 应用选择器暂仍提供 Placidus/整宫制）、
 > 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
 > 星体容许度与入相/出相分析领域 API（未接入盘面）、
@@ -218,6 +218,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 四柱与节气月历法：由地方民用时推算年/月/日/时柱；年柱以立春、月柱以十二节为界；晚子时 NextDay/SameDay 两种规则；节气沿用 tyme4cpp 北京时间口径，年份 2..3000；应用已通过“四柱用时”接入；
 - [x] 西洋占星共享基础：`GeoLocation`、地球定向/IAU 2006 恒星时、真黄赤交角、上升/中天、Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、APC、Natural Gradient 二十一种宫制（应用输入面板与 LAP 选择器仍只提供 Placidus/整宫制）；
 - [x] 西洋高奎林 36 扇区：新增 `GauquelinSectorSet`、`gauquelin_sectors(last, obliquity, latitude)` 与 `gauquelin_sector_of(sectors, longitude)`；扇区 1 起于上升、10 起于中天、19 起于下降、28 起于天底，每象限按 Placidus 比例半日弧九等分（与 Placidus 宫头同一构造），沿黄经递减（日周运动）方向编号 1..36；输入校验与极区错误同 Placidus；不修改 `HouseSystem`、`Chart`、既有宫制、界面或 LAP；非星历桩测试；见 [ADR-0287](docs/adr/0287-western-gauquelin-sectors.md)；
+- [x] 西洋高奎林扇区分区与统计：新增 `GauquelinZone`（Neutral/Plus）、`gauquelin_zone_name`、`gauquelin_sector_zone(sector)`（正区 1–3、10–12、19–21、28–30，其余中性区）、`GauquelinBodySector`、`GauquelinSectorStatistics` 与 `gauquelin_sector_statistics(chart)`（由 GAST/地点求 LAST 与 36 扇区边界，十曜扇区/分区、逐扇区计数与正区/中性区计数）；不读相位/宫头/速度、不调用星历、不修改 `Chart`/既有接口/界面/LAP；不含统计检验或应用环层；桩与真实 DE440s 测试；见 [ADR-0298](docs/adr/0298-western-gauquelin-sector-classification-statistics.md)；
 - [x] 西洋宫制扩展：`HouseSystem` 新增 Porphyry、Equal、Alcabitius、Campanus、Regiomontanus；按公开宫制文献与球面几何自行推导实现，Campanus/Regiomontanus 由卯酉圈/天赤道 30° 分点的位置圈求黄道交点，Alcabitius 由上升点半日弧三分后按赤经投影；保留原 Placidus/整宫制行为与错误策略；领域测试以六组地点（含 65°N、南纬 33.9°）核对全部 12 宫头，阈值 `1e-4°`；三套构建、CTest 与 29 条 LAP 通过；应用仅增加宫制名称映射，选择器与截图不变；见 [ADR-0155](docs/adr/0155-western-house-systems-extension.md)；
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主相位与可选次相位、容许度、宫位落宫；
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
@@ -487,6 +488,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   起于上升、10 起于中天、19 起于下降、28 起于天底，每象限 Placidus
   比例半日弧九分）与黄经归属（1..36）；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::gauquelin_sector_zone(sector)` /
+  `gauquelin_sector_statistics(chart)`：高奎林扇区正区/中性区分类与
+  盘级统计（十曜扇区归属、逐扇区计数、正区/中性区计数，共 10 颗）；
+  不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
   十曜视位置、速度/逆行、热带星座、主相位与可选次相位、宫头与落宫；
   `ChartOptions` 显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1312,6 +1317,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0280](docs/adr/0280-western-apc-house-system.md)：西洋宫制 APC（Ascendant Parallel Circle）
 - [ADR-0281](docs/adr/0281-western-natural-gradient-house-system.md)：西洋宫制 Natural Gradient（自然梯度）
 - [ADR-0287](docs/adr/0287-western-gauquelin-sectors.md)：西洋高奎林 36 扇区（Gauquelin sectors）
+- [ADR-0298](docs/adr/0298-western-gauquelin-sector-classification-statistics.md)：西洋高奎林 36 扇区的正区/中性区分区与盘级统计
 - [ADR-0282](docs/adr/0282-western-fixed-day-profections.md)：西洋固定日长（一日一宫）小限
 - [ADR-0283](docs/adr/0283-western-fixed-star-heliacal-events.md)：西洋固定恒星偕日升/偕日没
 - [ADR-0284](docs/adr/0284-western-fixed-star-heliacal-conjunctions.md)：西洋固定恒星偕日合

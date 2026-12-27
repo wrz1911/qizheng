@@ -307,6 +307,38 @@ gauquelin_sectors(double local_apparent_sidereal_time_deg,
 gauquelin_sector_of(const GauquelinSectorSet& sectors,
                     double longitude_deg);
 
+/// 高奎林扇区的统计分区：正区（plus zone，扇区 1–3、10–12、19–21、
+/// 28–30，即各角点起的三个扇区）或中性区（其余 24 个扇区）。
+enum class GauquelinZone : std::uint8_t {
+    Neutral,
+    Plus,
+};
+
+/// 扇区区域名称（“中性区”“正区”）；未知枚举值为空。
+[[nodiscard]] std::string_view
+gauquelin_zone_name(GauquelinZone zone) noexcept;
+
+/// 高奎林扇区（1..36）所属区域。
+///
+/// 正区为上升点后 1–3 扇区、中天后 10–12 扇区、下降点后 19–21 扇区、
+/// 天底后 28–30 扇区（各角点起的三个扇区），其余 24 个扇区为中性区；
+/// 扇区不在 1..36 时返回错误（带 `gauquelin sector zone` 上下文）。
+/// 只做分类，不做统计检验、显著性判断或页面/LAP。
+[[nodiscard]] std::expected<GauquelinZone, std::string>
+gauquelin_sector_zone(std::uint8_t sector);
+
+/// 一颗星体的高奎林扇区归属。
+struct GauquelinBodySector {
+    Body body = Body::Sun;
+    /// 归一化黄经 [0, 360)。
+    double longitude_deg = 0.0;
+    /// 扇区 1..36（边界黄经属于以它为起点的扇区）。
+    std::uint8_t sector = 1;
+    GauquelinZone zone = GauquelinZone::Neutral;
+};
+
+
+
 /// 恒星黄道输出选项；默认关闭，保持热带黄道。
 struct SiderealOptions {
     bool enabled = false;
@@ -353,6 +385,33 @@ struct Chart {
     std::array<BodyPosition, kBodyCount> bodies{};
     std::vector<Aspect> aspects;
 };
+
+/// 本命盘十曜的高奎林 36 扇区统计。
+struct GauquelinSectorStatistics {
+    GauquelinSectorSet sectors{};
+    /// 按 `chart.bodies` 顺序（`kBodyOrder`）排列的十曜扇区归属。
+    std::array<GauquelinBodySector, kBodyCount> bodies{};
+    /// 每个扇区内的星体数（索引 0 = 扇区 1），合计 10。
+    std::array<std::size_t, 36> sector_counts{};
+    /// 落在正区/中性区的星体数，合计 10。
+    std::size_t plus_zone_count = 0;
+    std::size_t neutral_zone_count = 0;
+};
+
+/// 由本命盘求十曜的高奎林 36 扇区归属与分区统计。
+///
+/// 由 `chart.orientation.gast_deg` 与 `chart.request.location` 求地方视
+/// 恒星时，再调用 `gauquelin_sectors` 求 36 扇区边界；十曜按
+/// `chart.bodies[0..9]`（`kBodyOrder`）读取黄经，归一到 [0,360) 后经
+/// `gauquelin_sector_of` 得扇区号，按 `gauquelin_sector_zone` 分类并统计
+/// 每个扇区的星体数。需要 `chart.orientation.gast_deg` 有限、真黄赤交角
+/// 在 (0,90)、地点经度有限且纬度在 (-90,90)、该纬圈上 Placidus 可定义
+/// （高纬不可定义时按 `gauquelin_sectors` 的错误返回）、十曜黄经有限；
+/// 不读 `Chart::aspects`、宫头或速度，不调用星历、不修改 `Chart`；
+/// 错误带 `gauquelin sector statistics` 上下文；不包含统计检验、显著性
+/// 判断、页面或 LAP。
+[[nodiscard]] std::expected<GauquelinSectorStatistics, std::string>
+gauquelin_sector_statistics(const Chart& chart);
 
 /// 由星历 provider 与显式输入构建西洋本命盘。
 ///

@@ -12116,6 +12116,82 @@ int main() {
                     }
                 }
                 {
+                    const auto gq_stats =
+                        qizheng::western::
+                            gauquelin_sector_statistics(*natal);
+                    if (!gq_stats) {
+                        std::fprintf(
+                            stderr,
+                            "western gauquelin statistics: %s\n",
+                            gq_stats.error().c_str());
+                        ++failures;
+                    } else {
+                        const double last =
+                            qizheng::
+                                local_apparent_sidereal_time_deg(
+                                    natal->orientation.gast_deg,
+                                    natal->request.location);
+                        const auto sectors =
+                            qizheng::western::gauquelin_sectors(
+                                last,
+                                natal->orientation
+                                    .true_obliquity_deg,
+                                natal->request.location
+                                    .latitude_deg);
+                        bool gq_ok = sectors.has_value();
+                        std::size_t count_sum = 0;
+                        if (sectors) {
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++index) {
+                                const double longitude =
+                                    natal->bodies[index]
+                                        .ecliptic.longitude_deg;
+                                const auto sector =
+                                    qizheng::western::
+                                        gauquelin_sector_of(
+                                            *sectors,
+                                            longitude);
+                                const auto zone =
+                                    sector
+                                        ? qizheng::western::
+                                              gauquelin_sector_zone(
+                                                  *sector)
+                                        : std::expected<
+                                              qizheng::western::
+                                                  GauquelinZone,
+                                              std::string>(
+                                              std::unexpected(
+                                                  "no sector"));
+                                if (!sector || !zone ||
+                                    gq_stats->bodies[index]
+                                            .sector !=
+                                        *sector ||
+                                    gq_stats->bodies[index]
+                                            .zone != *zone) {
+                                    gq_ok = false;
+                                }
+                            }
+                            for (const std::size_t count :
+                                 gq_stats->sector_counts) {
+                                count_sum += count;
+                            }
+                        }
+                        if (!gq_ok || count_sum != 10 ||
+                            gq_stats->plus_zone_count +
+                                    gq_stats
+                                        ->neutral_zone_count !=
+                                10) {
+                            std::puts(
+                                "western gauquelin statistics "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto lunar_patterns =
                         qizheng::western::
                             aspect_patterns_with_lunar_points(

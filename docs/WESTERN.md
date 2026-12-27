@@ -386,9 +386,20 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   扇区 s 覆盖从 `cusp[s-1]` 沿黄经递减方向（图表顺时针、日周运动）到
   `cusp[s % 36]` 的弧，起点属于该扇区、终点属于下一扇区；边界全部有限
   且未覆盖时返回错误；
-- 只做 36 扇区边界与归属；不含高奎林扇区统计/分类（1–3、10–12 区）、
-  百分位、解释文本、应用界面或 LAP。见
-  [ADR-0287](adr/0287-western-gauquelin-sectors.md)。
+- `GauquelinZone`（`Neutral`/`Plus`）、`gauquelin_zone_name`（“中性区”
+  “正区”）与 `gauquelin_sector_zone(sector)`：扇区 1–3、10–12、19–21、
+  28–30 为正区（各角点起的三个扇区，公开 Gauquelin 标准），其余 24 个
+  为中性区；扇区不在 1..36 报错；
+- `GauquelinBodySector` 与 `GauquelinSectorStatistics`、`gauquelin_sector_statistics(chart)`：
+  由本命盘 `orientation.gast_deg` 与地点求地方视恒星时、`gauquelin_sectors`
+  求边界，十曜按 `chart.bodies[0..9]`（`kBodyOrder`）读取黄经并归入
+  1..36 扇区，返回每曜的归一化黄经/扇区/区域、扇区星体计数
+  （索引 0 = 扇区 1）、正区与中性区计数（合计 10）；需要 GAST 有限、
+  真黄赤交角 (0,90)、地点经度有限且纬度 (-90,90)、Placidus 在该纬度
+  可定义、十曜黄经有限；不读 `Chart::aspects`/宫头/速度，不调用星历、
+  不修改 `Chart`；不包含统计检验/显著性判断、其他扇区数、解释文本、
+  应用界面或 LAP；见
+  [ADR-0298](adr/0298-western-gauquelin-sector-classification-statistics.md)。
 
 ### 恒星黄道与 ayanamsa
 
@@ -3759,6 +3770,12 @@ const qizheng::western::Chart marks_a =
     归属（起点顺时针 1e-6° 属于该扇区、逆时针属于前一扇区，扇区 1 的
     前一扇区为 36）；错误路径覆盖 LAST NaN、交角 0°、纬度 90°、89°N、
     黄经 NaN 与全零边界；
+  - 高奎林分区与统计（ADR-0298）：1..36 全表正区/中性区与标准一致、
+    0/37 报错与名称；以 10 个扇区起点构造十曜，核对边界归属、`zone`、
+    逐扇区计数、正区 7/中性区 3 与扇区表回显；十曜全落扇区 1 时计数 10、
+    黄经 +360° 归一；错误路径（GAST NaN、交角 0、纬度 95°/89°N、地点
+    经度 NaN、十曜黄经 NaN）；真实 DE440s 核对每曜扇区/分区与独立重算
+    一致、计数合计 10。
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
   - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的
     B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与

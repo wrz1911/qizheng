@@ -586,7 +586,8 @@ ctest --test-dir build-app --output-on-failure
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
   APC、Natural Gradient 二十一种宫制；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
-  九分，非 `HouseSystem`）；应用输入面板目前仍只提供 Placidus/整宫制）；
+  九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计）；
+  应用输入面板目前仍只提供 Placidus/整宫制）；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1287,6 +1288,21 @@ ctest --test-dir build-app --output-on-failure
   中点/两侧 1e-6°），错误路径覆盖 LAST NaN、交角 0°、纬度 90°/89°N、
   黄经 NaN 与全零边界；见
   [ADR-0287](docs/adr/0287-western-gauquelin-sectors.md)；
+- 已实现西洋高奎林扇区分区与统计：新增 `GauquelinZone`
+  （Neutral/Plus）、`gauquelin_zone_name`（“中性区”“正区”）、
+  `gauquelin_sector_zone(sector)`（扇区 1–3、10–12、19–21、28–30 为正区，
+  其余 24 个中性区；扇区不在 1..36 报错）、`GauquelinBodySector`
+  （body/归一化黄经/sector/zone）、`GauquelinSectorStatistics`
+  （sectors/bodies 按 `kBodyOrder`/36 扇区计数/正区与中性区计数）与
+  `gauquelin_sector_statistics(chart)`；由 `orientation.gast_deg` 与地点
+  求 LAST、`gauquelin_sectors` 求边界、`gauquelin_sector_of` 归属、按
+  区域分类并计数（合计 10）；需要 GAST 有限、真黄赤交角 (0,90)、地点
+  经度有限且纬度 (-90,90)、Placidus 可定义、十曜黄经有限；不读
+  `Chart::aspects`/宫头/速度，不调用星历、不修改 `Chart`、既有接口、
+  界面或 LAP；桩测试（1..36 全表、10 个扇区起点、逐扇区计数、正区 7/
+  中性区 3、全部扇区 1、+360° 归一、6 类错误路径）与真实 DE440s 独立
+  重算；见
+  [ADR-0298](docs/adr/0298-western-gauquelin-sector-classification-statistics.md)；
 - 已实现西洋小限（Profections）领域：新增 `ProfectionRuler`、
   `ProfectionDirection`、`ProfectionOptions`、`ProfectionPeriod`、
   `ProfectionResult`、`profection_at` 与 `profection_ruler_name`；
@@ -2693,6 +2709,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋高奎林扇区分区与统计（2026-12-27，已实现）**：
+  缺口清单“高奎林扇区/Gauquelin”行仍记“无应用层环层/统计”。公开
+  Gauquelin 标准把 36 扇区（各 10°）中的 1–3、10–12、19–21、28–30 划为
+  正区（各角点后三区），其余 24 个为中性区；本轮新增
+  `gauquelin_sector_zone`/`gauquelin_sector_statistics`，由本命盘求 LAST、
+  36 扇区边界与十曜扇区归属、逐扇区计数与正区/中性区计数；不含统计
+  检验/显著性、其他扇区数或应用环层。验证：桩测试 1..36 全表、10 个
+  扇区起点边界、计数与归一、错误路径；真实 DE440s 独立重算；三套构建
+  零告警、CTest 18/18、19/19、19/19、LAP 通过、文档链接无缺失。见
+  [ADR-0298](docs/adr/0298-western-gauquelin-sector-classification-statistics.md)。
 - **西洋相位格局虚点参与（2026-12-27，已实现）**：
   缺口第 19 域仍记“虚点/中点参与未实现”。本轮先做月球虚点：十曜 +
   北/南交点、平/真莉莉丝、平/真近地点共 16 点，

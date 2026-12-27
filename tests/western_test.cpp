@@ -18829,6 +18829,240 @@ int main() {
                 bad_sectors, 0.0));
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::GauquelinZone;
+
+        const auto is_plus = [](std::uint8_t sector) {
+            return sector <= 3 ||
+                   (sector >= 10 && sector <= 12) ||
+                   (sector >= 19 && sector <= 21) ||
+                   (sector >= 28 && sector <= 30);
+        };
+        bool zone_ok = true;
+        for (std::uint8_t sector = 1; sector <= 36; ++sector) {
+            const auto zone =
+                qizheng::western::gauquelin_sector_zone(sector);
+            if (!zone ||
+                *zone != (is_plus(sector)
+                              ? GauquelinZone::Plus
+                              : GauquelinZone::Neutral)) {
+                zone_ok = false;
+            }
+        }
+        if (!zone_ok ||
+            qizheng::western::gauquelin_sector_zone(0) ||
+            qizheng::western::gauquelin_sector_zone(37)) {
+            std::puts("Gauquelin zone table mismatch");
+            ++failures;
+        }
+        if (qizheng::western::gauquelin_zone_name(
+                GauquelinZone::Plus) != "正区" ||
+            qizheng::western::gauquelin_zone_name(
+                GauquelinZone::Neutral) != "中性区" ||
+            !qizheng::western::gauquelin_zone_name(
+                 static_cast<GauquelinZone>(9))
+                 .empty()) {
+            std::puts("Gauquelin zone name mismatch");
+            ++failures;
+        }
+
+        const qizheng::western::ChartRequest gq_request{
+            kStubBaseJd, kStubBaseJd, kStubBaseJd,
+            qizheng::GeoLocation{0.0, 0.0}};
+        qizheng::western::Chart gq_chart{
+            gq_request,
+            qizheng::EarthOrientation{
+                0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const double gq_last =
+            qizheng::local_apparent_sidereal_time_deg(
+                0.0, gq_request.location);
+        const auto gq_sectors =
+            qizheng::western::gauquelin_sectors(
+                gq_last, 23.4392911, 0.0);
+        if (!gq_sectors) {
+            std::fprintf(stderr, "Gauquelin stats fixture: %s\n",
+                         gq_sectors.error().c_str());
+            ++failures;
+        } else {
+            constexpr std::array<std::size_t, 10> kSectorIndices = {
+                0, 1, 2, 3, 9, 18, 27, 28, 34, 35,
+            };
+            for (std::size_t index = 0; index < 10; ++index) {
+                gq_chart.bodies[index].body =
+                    qizheng::western::kBodyOrder[index];
+                gq_chart.bodies[index].ecliptic.longitude_deg =
+                    gq_sectors->cusp_longitudes_deg[
+                        kSectorIndices[index]];
+                gq_chart.bodies[index].ecliptic.latitude_deg =
+                    0.0;
+            }
+            const auto stats =
+                qizheng::western::gauquelin_sector_statistics(
+                    gq_chart);
+            if (!stats) {
+                std::fprintf(stderr,
+                             "Gauquelin statistics: %s\n",
+                             stats.error().c_str());
+                ++failures;
+            } else {
+                bool stats_ok = true;
+                for (std::size_t index = 0; index < 10;
+                     ++index) {
+                    const auto& body = stats->bodies[index];
+                    const std::uint8_t sector =
+                        static_cast<std::uint8_t>(
+                            kSectorIndices[index] + 1);
+                    if (body.body !=
+                            qizheng::western::kBodyOrder[index] ||
+                        body.sector != sector ||
+                        body.zone !=
+                            (is_plus(sector)
+                                 ? GauquelinZone::Plus
+                                 : GauquelinZone::Neutral) ||
+                        !near_angle(
+                            body.longitude_deg,
+                            normalize_degrees(
+                                gq_sectors
+                                    ->cusp_longitudes_deg[
+                                        kSectorIndices[
+                                            index]]),
+                            1e-12)) {
+                        stats_ok = false;
+                    }
+                }
+                for (std::size_t sector = 0; sector < 36;
+                     ++sector) {
+                    std::size_t expected = 0;
+                    for (const std::size_t index :
+                         kSectorIndices) {
+                        if (index == sector) {
+                            ++expected;
+                        }
+                    }
+                    if (stats->sector_counts[sector] !=
+                        expected) {
+                        stats_ok = false;
+                    }
+                }
+                if (!stats_ok ||
+                    stats->plus_zone_count != 7 ||
+                    stats->neutral_zone_count != 3) {
+                    std::puts(
+                        "Gauquelin statistics bodies/counts mismatch");
+                    ++failures;
+                }
+                for (std::size_t index = 0; index < 36;
+                     ++index) {
+                    if (!near_angle(
+                            stats->sectors
+                                .cusp_longitudes_deg[index],
+                            gq_sectors->cusp_longitudes_deg[index],
+                            1e-12)) {
+                        std::puts(
+                            "Gauquelin statistics sectors mismatch");
+                        ++failures;
+                        break;
+                    }
+                }
+            }
+
+            // 十曜全落在扇区 1：扇区 1 计 10，全部正区。
+            auto all_sector_one = gq_chart;
+            for (std::size_t index = 0; index < 10; ++index) {
+                all_sector_one.bodies[index]
+                    .ecliptic.longitude_deg =
+                    gq_sectors->cusp_longitudes_deg[0];
+            }
+            const auto clustered =
+                qizheng::western::gauquelin_sector_statistics(
+                    all_sector_one);
+            if (!clustered ||
+                clustered->sector_counts[0] != 10 ||
+                clustered->plus_zone_count != 10 ||
+                clustered->neutral_zone_count != 0) {
+                std::puts(
+                    "Gauquelin statistics clustered mismatch");
+                ++failures;
+            }
+            // 黄经周期归一：加 360 度仍归入同扇区。
+            auto wrapped = all_sector_one;
+            for (std::size_t index = 0; index < 10; ++index) {
+                wrapped.bodies[index].ecliptic.longitude_deg +=
+                    360.0;
+            }
+            const auto wrapped_stats =
+                qizheng::western::gauquelin_sector_statistics(
+                    wrapped);
+            if (!wrapped_stats ||
+                wrapped_stats->bodies[0].sector != 1 ||
+                !near_angle(
+                    wrapped_stats->bodies[0].longitude_deg,
+                    normalize_degrees(
+                        gq_sectors->cusp_longitudes_deg[0]),
+                    1e-12)) {
+                std::puts(
+                    "Gauquelin statistics normalization mismatch");
+                ++failures;
+            }
+        }
+
+        const auto expect_stats_error =
+            [&](const char* label,
+                const std::expected<
+                    qizheng::western::
+                        GauquelinSectorStatistics,
+                    std::string>& result) {
+                if (result) {
+                    std::fprintf(stderr,
+                                 "Gauquelin statistics %s: "
+                                 "expected error\n",
+                                 label);
+                    ++failures;
+                }
+            };
+        auto bad_gast = gq_chart;
+        bad_gast.orientation.gast_deg = std::nan("");
+        expect_stats_error(
+            "non-finite gast",
+            qizheng::western::gauquelin_sector_statistics(
+                bad_gast));
+        auto bad_obliquity = gq_chart;
+        bad_obliquity.orientation.true_obliquity_deg = 0.0;
+        expect_stats_error(
+            "invalid obliquity",
+            qizheng::western::gauquelin_sector_statistics(
+                bad_obliquity));
+        auto bad_latitude = gq_chart;
+        bad_latitude.request.location.latitude_deg = 95.0;
+        expect_stats_error(
+            "invalid latitude",
+            qizheng::western::gauquelin_sector_statistics(
+                bad_latitude));
+        auto polar_latitude = gq_chart;
+        polar_latitude.request.location.latitude_deg = 89.0;
+        expect_stats_error(
+            "polar latitude",
+            qizheng::western::gauquelin_sector_statistics(
+                polar_latitude));
+        auto bad_longitude = gq_chart;
+        bad_longitude.request.location.longitude_deg =
+            std::nan("");
+        expect_stats_error(
+            "non-finite location longitude",
+            qizheng::western::gauquelin_sector_statistics(
+                bad_longitude));
+        auto bad_body = gq_chart;
+        bad_body.bodies[3].ecliptic.longitude_deg =
+            std::nan("");
+        expect_stats_error(
+            "non-finite body longitude",
+            qizheng::western::gauquelin_sector_statistics(
+                bad_body));
+    }
+
     constexpr std::array<std::string_view, 12> kSignNames = {
         "白羊", "金牛", "双子", "巨蟹", "狮子", "处女",
         "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼",

@@ -3271,6 +3271,101 @@ gauquelin_sector_of(const GauquelinSectorSet& sectors,
         "sectors");
 }
 
+std::string_view gauquelin_zone_name(GauquelinZone zone) noexcept {
+    switch (zone) {
+        case GauquelinZone::Neutral:
+            return "中性区";
+        case GauquelinZone::Plus:
+            return "正区";
+    }
+    return std::string_view{};
+}
+
+std::expected<GauquelinZone, std::string>
+gauquelin_sector_zone(std::uint8_t sector) {
+    if (sector < 1 || sector > 36) {
+        return std::unexpected(
+            "gauquelin sector zone: sector must be in 1..36");
+    }
+    const bool plus =
+        sector <= 3 ||
+        (sector >= 10 && sector <= 12) ||
+        (sector >= 19 && sector <= 21) ||
+        (sector >= 28 && sector <= 30);
+    return plus ? GauquelinZone::Plus : GauquelinZone::Neutral;
+}
+
+std::expected<GauquelinSectorStatistics, std::string>
+gauquelin_sector_statistics(const Chart& chart) {
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            "gauquelin sector statistics: gast must be finite");
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    if (!valid_obliquity(obliquity)) {
+        return std::unexpected(
+            "gauquelin sector statistics: true obliquity must be "
+            "in (0, 90) degrees");
+    }
+    const GeoLocation& location = chart.request.location;
+    if (!std::isfinite(location.longitude_deg)) {
+        return std::unexpected(
+            "gauquelin sector statistics: longitude must be finite");
+    }
+    if (!valid_latitude(location.latitude_deg)) {
+        return std::unexpected(
+            "gauquelin sector statistics: latitude must be in "
+            "(-90, 90) degrees");
+    }
+    const double last = local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, location);
+    const auto sectors =
+        gauquelin_sectors(last, obliquity, location.latitude_deg);
+    if (!sectors) {
+        return std::unexpected("gauquelin sector statistics: " +
+                               sectors.error());
+    }
+    GauquelinSectorStatistics result;
+    result.sectors = *sectors;
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "gauquelin sector statistics: body longitude "
+                "must be finite");
+        }
+        const double normalized = normalize_degrees(longitude);
+        const double stored =
+            normalized >= 360.0 ? 0.0 : normalized;
+        const auto sector =
+            gauquelin_sector_of(*sectors, stored);
+        if (!sector) {
+            return std::unexpected(
+                "gauquelin sector statistics: " + sector.error());
+        }
+        const auto zone = gauquelin_sector_zone(*sector);
+        if (!zone) {
+            return std::unexpected(
+                "gauquelin sector statistics: " + zone.error());
+        }
+        result.bodies[index] = GauquelinBodySector{
+            chart.bodies[index].body,
+            stored,
+            *sector,
+            *zone,
+        };
+        ++result.sector_counts[*sector - 1];
+        if (*zone == GauquelinZone::Plus) {
+            ++result.plus_zone_count;
+        } else {
+            ++result.neutral_zone_count;
+        }
+    }
+    return result;
+}
+
 std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider,
             const ChartRequest& request) {
