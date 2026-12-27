@@ -4202,6 +4202,78 @@ make_western_al_biruni_ray_besiegement_view_model(
     return view;
 }
 
+std::expected<WesternEnclosureInterventionViewModel, std::string>
+make_western_enclosure_intervention_view_model(
+    const western::Chart& chart,
+    const western::EnclosureInterventionOptions& options) {
+    const auto set =
+        western::enclosure_interventions(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "enclosure intervention view: " +
+            set.error());
+    }
+    const auto pair_text =
+        [](western::AlBiruniBesiegementPair pair)
+        -> std::string_view {
+        switch (pair) {
+            case western::AlBiruniBesiegementPair::
+                Malefics:
+                return "凶星";
+            case western::AlBiruniBesiegementPair::
+                Benefics:
+                return "吉星";
+        }
+        return {};
+    };
+    const auto body_text =
+        [](Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    WesternEnclosureInterventionViewModel view;
+    view.entries.reserve(set->size());
+    for (const auto& item : *set) {
+        std::string text{body_text(item.target)};
+        text += ' ';
+        text += body_text(item.intervenor);
+        text += ' ';
+        text += western::aspect_name(item.aspect);
+        text += " 干预 落点 " +
+                fixed(item.point_longitude_deg, 3) +
+                "° 偏移 ";
+        if (item.offset_from_target_deg > 0.0) {
+            text += '+';
+        }
+        text += fixed(
+            item.offset_from_target_deg, 3);
+        text += "° 容许 " +
+                fixed(item.orb_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "围困干预 " +
+        std::to_string(view.entries.size()) +
+        " 条 · " +
+        std::string{pair_text(options.pair)};
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternPlanetaryHoursViewModel, std::string>
 make_western_planetary_hours_view_model(
     const EphemerisProvider& provider,

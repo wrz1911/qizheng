@@ -5707,6 +5707,111 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::enclosure_interventions(
+                chart);
+        const auto view =
+            qizheng::app::
+                make_western_enclosure_intervention_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr std::array<std::string_view,
+            qizheng::western::kBodyCount>
+            kNames = {
+                "太阳", "月亮", "水星", "金星",
+                "火星", "木星", "土星", "天王星",
+                "海王星", "冥王星"};
+        const auto body_text = [&](qizheng::Body body) {
+            const auto found = std::find(
+                qizheng::western::kBodyOrder.begin(),
+                qizheng::western::kBodyOrder.end(),
+                body);
+            if (found ==
+                qizheng::western::kBodyOrder.end()) {
+                return std::string{};
+            }
+            return std::string{
+                kNames[static_cast<std::size_t>(
+                    found -
+                    qizheng::western::kBodyOrder
+                        .begin())]};
+        };
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "enclosure intervention view: %s\n",
+                !view ? view.error().c_str()
+                      : set.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : *set) {
+                std::string text{
+                    body_text(item.target)};
+                text += ' ';
+                text += body_text(item.intervenor);
+                text += ' ';
+                text +=
+                    qizheng::western::aspect_name(
+                        item.aspect);
+                text += " 干预 落点 " +
+                        fixed3(
+                            item.point_longitude_deg) +
+                        "° 偏移 ";
+                if (item.offset_from_target_deg >
+                    0.0) {
+                    text += '+';
+                }
+                text += fixed3(
+                            item.offset_from_target_deg) +
+                        "° 容许 " +
+                        fixed3(item.orb_deg) + "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "enclosure intervention entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "enclosure intervention join mismatch");
+                ++failures;
+            }
+            if (view->summary !=
+                "围困干预 " +
+                    std::to_string(expected.size()) +
+                    " 条 · 凶星") {
+                std::puts(
+                    "enclosure intervention summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::EnclosureInterventionOptions
+            bad_options;
+        bad_options.orb_deg = -1.0;
+        if (qizheng::app::
+                make_western_enclosure_intervention_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "enclosure intervention view accepted invalid orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double natal_jd = chart.request.jd_tdb;
         const auto periods =
             qizheng::western::firdaria_periods(chart);

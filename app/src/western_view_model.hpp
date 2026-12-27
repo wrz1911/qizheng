@@ -505,6 +505,19 @@ struct WesternAlBiruniRayBesiegementViewModel {
     std::string entries_text;
 };
 
+/// 应用围困干预（intervention）语义视图。
+///
+/// `summary` 含条数与夹持星对，如 `围困干预 6 条 · 凶星`；`entries` 按
+/// 领域顺序保存每条 `太阳 水星 合相 干预 落点 237.485° 偏移 -1.437°
+/// 容许 1.437°`（目标、干预星、相位中文名、`干预`、落点黄经、从目标到
+/// 落点的有向偏移（正为前方、负为后方）与绝对偏差，均三位小数）；
+/// `entries_text` 以 ` · ` 连接，无条目时为空。
+struct WesternEnclosureInterventionViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用固定恒星偕日合语义视图。
 ///
 /// `summary` 含 UT1 窗口、恒星数与次数，如
@@ -969,6 +982,9 @@ struct WesternViewModel {
     /// al-Biruni 光线围困语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAlBiruniRayBesiegementViewModel>
         al_biruni_ray_besiegements;
+    /// 围困干预语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternEnclosureInterventionViewModel>
+        enclosure_interventions;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -1532,6 +1548,21 @@ make_western_al_biruni_besiegement_view_model(
 make_western_al_biruni_ray_besiegement_view_model(
     const western::Chart& chart,
     const western::AlBiruniRayBesiegementOptions& options = {});
+
+/// 由已建本命盘构建围困干预语义视图。
+///
+/// 以 `options`（默认 `EnclosureInterventionOptions{}`：夹持星对为凶星
+/// 火星/土星、干预容许度 7°）调用 `enclosure_interventions(chart,
+/// options)`，生成目标、干预星、相位中文名、光线落点黄经、有向偏移与
+/// 绝对偏差文本；`summary` 为 `围困干预 N 条 · 凶星/吉星`；计算失败时
+/// 返回带 `enclosure intervention view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含围困
+/// 判定、遏制、围攻虐待或页面。
+[[nodiscard]] std::expected<WesternEnclosureInterventionViewModel,
+                             std::string>
+make_western_enclosure_intervention_view_model(
+    const western::Chart& chart,
+    const western::EnclosureInterventionOptions& options = {});
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

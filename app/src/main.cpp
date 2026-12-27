@@ -2268,6 +2268,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->al_biruni_ray_besiegements
                               ->entries_text
                         : std::string{}));
+    add_state("state.enclosure_interventions", "围困干预",
+              store(views.western != nullptr &&
+                            views.western
+                                ->enclosure_interventions
+                        ? views.western
+                              ->enclosure_interventions
+                              ->summary
+                        : std::string{}));
+    add_state("state.enclosure_interventions_list",
+              "围困干预列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->enclosure_interventions
+                        ? views.western
+                              ->enclosure_interventions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -3845,6 +3862,20 @@ int main(int argc, char** argv) {
             western_result->al_biruni_ray_besiegements =
                 std::move(*al_biruni_ray_besiegements);
         }
+        const auto enclosure_interventions =
+            qizheng::app::
+                make_western_enclosure_intervention_view_model(
+                    western_result->chart);
+        if (!enclosure_interventions) {
+            std::fprintf(
+                stderr,
+                "围困干预视图失败: %s\n",
+                enclosure_interventions
+                    .error().c_str());
+        } else {
+            western_result->enclosure_interventions =
+                std::move(*enclosure_interventions);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -4769,6 +4800,21 @@ int main(int argc, char** argv) {
                 next_western_result->
                     al_biruni_ray_besiegements =
                         std::move(*al_biruni_ray_besiegements);
+            }
+            const auto enclosure_interventions =
+                qizheng::app::
+                    make_western_enclosure_intervention_view_model(
+                        next_western_result->chart);
+            if (!enclosure_interventions) {
+                std::fprintf(
+                    stderr,
+                    "围困干预视图失败: %s\n",
+                    enclosure_interventions
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    enclosure_interventions =
+                        std::move(*enclosure_interventions);
             }
             const auto fixed_stars =
                 qizheng::app::

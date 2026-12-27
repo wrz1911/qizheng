@@ -1778,6 +1778,19 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本与负 `sextile_deg` 错误；真实
   LAP 读取摘要 0 条与空列表；见
   [ADR-0366](docs/adr/0366-app-al-biruni-ray-besiegement-view-lap-state.md)；
+- 已实现应用围困干预（Porphyry 第三星光线）视图及 LAP 语义状态：新增
+  `WesternEnclosureInterventionViewModel` 与
+  `make_western_enclosure_intervention_view_model(chart, options)`
+  （`app/src/western_view_model.hpp/.cpp`），以默认
+  `EnclosureInterventionOptions{}`（夹持星对为凶星、容许度 7°）调用
+  `enclosure_interventions(chart, options)`，生成目标、干预星、相位中文
+  名、光线落点黄经、有向偏移与绝对偏差文本；`WesternViewModel` 追加
+  可选 `enclosure_interventions`，主程序在本命视图初始与每次重建后填充；
+  LAP 新增只读 `state.enclosure_interventions` 与
+  `state.enclosure_interventions_list`；不改变页面、盘种、布局、绘制或
+  截图；app 测试覆盖逐条/摘要文本与负 `orb_deg` 错误；真实 LAP 读取
+  6 条；见
+  [ADR-0367](docs/adr/0367-app-enclosure-intervention-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -2587,7 +2600,8 @@ ctest --test-dir build-app --output-on-failure
   围困、不限定干预星为吉星，不检查身体距离、入相/出相、接纳或偶然
   尊贵，不评分；只读取七古典黄经，不读取 `Chart::aspects`、速度、
   宫头、角度、地点或地球定向，不调用星历、不修改 `Chart`、既有五种
-  围攻、盘种、界面或 LAP；非有限黄经、缺七古典、非法 `pair`/`orb_deg`
+  围攻、盘种或界面；应用围困干预视图与只读 LAP 语义状态由 ADR-0367
+  接入（不改变视觉）；非有限黄经、缺七古典、非法 `pair`/`orb_deg`
   返回错误；桩与真实 DE440s 测试；见
   [ADR-0235](docs/adr/0235-western-enclosure-interventions.md)；
 - 已实现西洋遏制（containment，perischesis）：新增 `Containment` 与
@@ -3567,7 +3581,8 @@ ctest --test-dir build-app --output-on-failure
   星以合/六合/刑/拱/冲落入目标两侧 `orb_deg`（默认 7°）区间的干预
   光线；`pair` 夹持星与目标自身不参与干预；不判定围困本身、不限定
   干预星为吉星、不评分；只读取七古典黄经，不读取速度/相位表/宫头/
-  角度/地点；尚未接入盘面或 LAP；不包含身体距离、其他相位、其他
+  角度/地点；应用围困干预视图与只读 LAP 语义状态已由 ADR-0367 接入
+  （不改变视觉），尚未接入盘面；不包含身体距离、其他相位、其他
   救应/解除变体或解释文本；
 - 西洋遏制已有独立领域 API（ADR-0236）：按 Porphyry/Antiochus 传统
   求整宫层面的遏制（单颗包围星向目标星座两侧各发一条六合/刑/拱/冲
@@ -3701,6 +3716,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用围困干预（Porphyry 第三星光线）视图及 LAP 语义状态（2026-12-28，已实现）**：
+  缺口“古典参数”节记围困干预（ADR-0235）已有独立领域 API 而未接入
+  应用。本轮沿用既有做法只做语义接入：新增
+  `WesternEnclosureInterventionViewModel` 与
+  `make_western_enclosure_intervention_view_model(chart, options)`（默认
+  `EnclosureInterventionOptions{}`：夹持星对为凶星、容许度 7°），调用
+  `enclosure_interventions(chart, options)`，生成目标、干预星、相位中文
+  名、光线落点黄经、有向偏移与绝对偏差文本；`WesternViewModel` 追加
+  可选 `enclosure_interventions`，`main.cpp` 在本命视图初始与每次重建后
+  填充；LAP 新增只读 `state.enclosure_interventions` 与
+  `state.enclosure_interventions_list`；不改页面、盘种或布局。验证：app
+  测试以本命盘独立调用 `enclosure_interventions`，核对摘要、逐条条目与
+  `entries_text`、负 `orb_deg` 错误；真实 LAP 读取
+  `state.enclosure_interventions`（`围困干预 6 条 · 凶星`，首条 `太阳
+  水星 合相 干预 落点 237.485° 偏移 -1.437° 容许 1.437°`）与 6 条
+  列表，启动到读取约 8.00 秒。见
+  [ADR-0367](docs/adr/0367-app-enclosure-intervention-view-lap-state.md)。
 - **应用 al-Biruni 光线围困视图及 LAP 语义状态（2026-12-28，已实现）**：
   缺口“古典参数”节记 al-Biruni 光线围困（ADR-0234）已有独立领域 API
   而未接入应用。本轮沿用既有做法只做语义接入：新增
