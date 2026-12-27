@@ -2573,6 +2573,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->medieval_profection_aspects
                               ->entries_text
                         : std::string{}));
+    add_state("state.medieval_profection_lot_aspects",
+              "中世纪小限福点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->medieval_profection_lot_aspects
+                        ? views.western
+                              ->medieval_profection_lot_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.medieval_profection_lot_aspects_list",
+              "中世纪小限福点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->medieval_profection_lot_aspects
+                        ? views.western
+                              ->medieval_profection_lot_aspects
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_stars", "固定恒星视位置",
               store(views.western != nullptr &&
                             views.western->fixed_stars
@@ -4411,6 +4429,22 @@ int main(int argc, char** argv) {
             western_result->medieval_profection_aspects =
                 std::move(*medieval_profection_aspects);
         }
+        const auto medieval_profection_lot_aspects =
+            qizheng::app::
+                make_western_medieval_profection_lot_aspect_view_model(
+                    western_result->chart);
+        if (!medieval_profection_lot_aspects) {
+            std::fprintf(
+                stderr,
+                "小限福点相位视图失败: %s\n",
+                medieval_profection_lot_aspects
+                    .error().c_str());
+        } else {
+            western_result->
+                medieval_profection_lot_aspects =
+                    std::move(
+                        *medieval_profection_lot_aspects);
+        }
         const auto fixed_stars =
             qizheng::app::make_western_fixed_star_view_model(
                 *ephemeris, western_result->chart);
@@ -5632,6 +5666,22 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->medieval_profection_aspects =
                     std::move(*medieval_profection_aspects);
+            }
+            const auto medieval_profection_lot_aspects =
+                qizheng::app::
+                    make_western_medieval_profection_lot_aspect_view_model(
+                        next_western_result->chart);
+            if (!medieval_profection_lot_aspects) {
+                std::fprintf(
+                    stderr,
+                    "小限福点相位视图失败: %s\n",
+                    medieval_profection_lot_aspects
+                        .error().c_str());
+            } else {
+                next_western_result->
+                    medieval_profection_lot_aspects =
+                        std::move(
+                            *medieval_profection_lot_aspects);
             }
             const auto fixed_stars =
                 qizheng::app::

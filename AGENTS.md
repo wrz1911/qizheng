@@ -345,8 +345,10 @@ ctest --test-dir build-app --output-on-failure
   相位解析求 `origin ± 30 × age ≡ lot ± exact (mod 360)`，返回
   `[0, max_age_years]` 事件，按年龄、`lot`、`aspect` 枚举序；需太阳/
   月亮、上升、地球定向、真黄赤交角与地点；不要求其他行星或宫头；
-  不调用星历、不修改 `Chart` 与既有小限 API；桩与真实 DE440s 测试；
-  见 [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)；
+  不调用星历、不修改 `Chart` 与既有小限 API；应用福点/精神点精确相位
+  搜索视图与只读 LAP 语义状态由 ADR-0386 接入（不改变视觉）；桩与真实
+  DE440s 测试；见
+  [ADR-0243](docs/adr/0243-western-medieval-profection-lot-aspects.md)；
 - 已实现西洋中世纪小限七赫尔墨斯点精确相位搜索：新增
   `medieval_profection_hermetic_lot_aspects(chart, options)`，复用
   `MedievalProfectionAspectOptions` 与 `MedievalProfectionLotAspect`；
@@ -2029,6 +2031,20 @@ ctest --test-dir build-app --output-on-failure
   绘制或截图；app 测试覆盖逐条/摘要文本与 `max_age_years=0` 错误；
   真实 LAP 读取 467 条；见
   [ADR-0385](docs/adr/0385-app-medieval-profection-aspect-view-lap-state.md)；
+- 已实现应用中世纪小限福点/精神点精确相位搜索视图及 LAP 语义状态：
+  新增 `WesternMedievalProfectionLotAspectViewModel` 与
+  `make_western_medieval_profection_lot_aspect_view_model(chart,
+  options)`（默认 `MedievalProfectionAspectOptions{}`：365.2422 天/年、
+  上限 100 岁、本命上升起、顺行），调用
+  `medieval_profection_lot_aspects(chart, options)`，经 `lot_name`、
+  `aspect_name` 生成年龄、目标点、相位名与推进黄经文本；
+  `WesternViewModel` 追加可选 `medieval_profection_lot_aspects`，主程序
+  在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.medieval_profection_lot_aspects` 与
+  `state.medieval_profection_lot_aspects_list`；不改变页面、盘种、
+  布局、绘制或截图；app 测试覆盖逐条/摘要文本与 `max_age_years=0`
+  错误；真实 LAP 读取 134 条；见
+  [ADR-0386](docs/adr/0386-app-medieval-profection-lot-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3627,7 +3643,8 @@ ctest --test-dir build-app --output-on-failure
   （应用整盘旋转点视图与只读 LAP 语义状态由 ADR-0383 接入，不改变
   视觉），上升/中天精确相位搜索由 ADR-0240 提供（应用上升/中天精确相位
   搜索视图与只读 LAP 语义状态由 ADR-0384 接入，不改变视觉），福点/精神点精确相位搜索由
-  ADR-0243 提供，七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
+  ADR-0243 提供（应用福点/精神点精确相位搜索视图与只读 LAP 语义状态
+  由 ADR-0386 接入，不改变视觉），七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点
   体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
@@ -3992,6 +4009,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中世纪小限福点/精神点精确相位搜索视图及 LAP 语义状态
+  （2026-12-28，已实现）**：缺口记福点/精神点精确相位搜索（ADR-0243）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternMedievalProfectionLotAspectViewModel` 与
+  `make_western_medieval_profection_lot_aspect_view_model(chart,
+  options)`（默认 `MedievalProfectionAspectOptions{}`），调用
+  `medieval_profection_lot_aspects(chart, options)`，经 `lot_name`、
+  `aspect_name` 生成年龄、目标点、相位名与推进黄经文本；
+  `WesternViewModel` 追加可选 `medieval_profection_lot_aspects`，
+  `main.cpp` 在本命视图初始与每次重建后填充；LAP 新增只读
+  `state.medieval_profection_lot_aspects` 与
+  `state.medieval_profection_lot_aspects_list`；不改页面、盘种或布局。
+  验证：app 测试以本命盘独立调用
+  `medieval_profection_lot_aspects(chart)`，核对 134 条条目、
+  `entries_text`、条数/年龄范围摘要与 `max_age_years=0` 错误；真实 LAP
+  读取 `state.medieval_profection_lot_aspects`（`小限福点相位 134 条 ·
+  年龄 0.259–99.741 岁`）与 134 条列表，启动到读取约 8.03 秒。见
+  [ADR-0386](docs/adr/0386-app-medieval-profection-lot-aspect-view-lap-state.md)。
 - **应用中世纪小限行星目标精确相位搜索视图及 LAP 语义状态
   （2026-12-28，已实现）**：缺口记行星星体目标精确相位搜索（ADR-0238）
   已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增

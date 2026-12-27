@@ -9111,6 +9111,91 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto events =
+            qizheng::western::
+                medieval_profection_lot_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_medieval_profection_lot_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!events || !view) {
+            std::fprintf(
+                stderr,
+                "medieval profection lot aspect view: %s\n",
+                !view ? view.error().c_str()
+                      : events.error().c_str());
+            ++failures;
+        } else {
+            std::vector<std::string> expected;
+            for (const auto& item : *events) {
+                std::string text = "年龄 ";
+                text += fixed3(item.age_years);
+                text += " 岁 ";
+                text += qizheng::western::lot_name(item.lot);
+                text += ' ';
+                text +=
+                    qizheng::western::aspect_name(
+                        item.aspect);
+                text += " 推进 ";
+                text += fixed3(
+                    item.progressed_longitude_deg);
+                text += "°";
+                expected.push_back(std::move(text));
+            }
+            if (view->entries != expected) {
+                std::puts(
+                    "medieval profection lot aspect entries mismatch");
+                ++failures;
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "medieval profection lot aspect join mismatch");
+                ++failures;
+            }
+            std::string expected_summary =
+                "小限福点相位 " +
+                std::to_string(expected.size()) + " 条";
+            if (!expected.empty()) {
+                expected_summary +=
+                    " · 年龄 " +
+                    fixed3(events->front().age_years) +
+                    "–" +
+                    fixed3(events->back().age_years) +
+                    " 岁";
+            }
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "medieval profection lot aspect summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::
+            MedievalProfectionAspectOptions bad_options;
+        bad_options.max_age_years = 0.0;
+        if (qizheng::app::
+                make_western_medieval_profection_lot_aspect_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "medieval profection lot aspect view accepted zero max age");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

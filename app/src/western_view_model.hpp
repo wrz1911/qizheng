@@ -962,6 +962,19 @@ struct WesternMedievalProfectionAspectViewModel {
     std::string entries_text;
 };
 
+/// 应用中世纪小限福点/精神点精确相位搜索语义视图。
+///
+/// `summary` 含条数与年龄范围，如 `小限福点相位 134 条 · 年龄
+/// 0.259–99.741 岁`（无条目时为 `小限福点相位 0 条`）；`entries` 按
+/// 领域顺序（年龄升序、再按点与相位枚举序）保存每条 `年龄 0.259 岁
+/// 精神点 合相 推进 155.858°`（福点/精神点、相位名、年龄与推进黄经，
+/// 均三位小数）；`entries_text` 以 ` · ` 连接。
+struct WesternMedievalProfectionLotAspectViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用黄道释放语义视图中的一级周期（从 L1 到最深命中层）。
 struct WesternZodiacalReleasingLevel {
     std::uint8_t level = 1;
@@ -1267,6 +1280,9 @@ struct WesternViewModel {
     /// 中世纪小限行星目标精确相位搜索语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternMedievalProfectionAspectViewModel>
         medieval_profection_aspects;
+    /// 中世纪小限福点/精神点精确相位搜索语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternMedievalProfectionLotAspectViewModel>
+        medieval_profection_lot_aspects;
 };
 
 /// 比较盘：两张各自独立计算的本命盘，左右并列显示；
@@ -2096,6 +2112,23 @@ make_western_medieval_profection_angle_aspect_view_model(
 [[nodiscard]] std::expected<WesternMedievalProfectionAspectViewModel,
                              std::string>
 make_western_medieval_profection_aspect_view_model(
+    const western::Chart& chart,
+    const western::MedievalProfectionAspectOptions& options = {});
+
+/// 由已建本命盘构建中世纪小限福点/精神点精确相位搜索语义视图。
+///
+/// 以 `options`（默认 `MedievalProfectionAspectOptions{}`：365.2422
+/// 天/年、上限 100 岁、本命上升起、顺行）调用
+/// `medieval_profection_lot_aspects(chart, options)`，经 `lot_name`、
+/// `aspect_name` 生成年龄、目标点、相位名与推进黄经文本；`summary` 含
+/// 条数与年龄范围；需要福点/精神点所需的太阳、月亮、上升、地球定向、
+/// 真黄赤交角与地点；计算失败时返回带
+/// `medieval profection lot aspect view` 上下文的错误。不依赖星历
+/// provider、不修改 `Chart`、不改变界面视觉或既有视图字段；不含其他
+/// 赫尔墨斯点、星体/角度目标或页面。
+[[nodiscard]] std::expected<WesternMedievalProfectionLotAspectViewModel,
+                             std::string>
+make_western_medieval_profection_lot_aspect_view_model(
     const western::Chart& chart,
     const western::MedievalProfectionAspectOptions& options = {});
 
