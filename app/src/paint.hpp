@@ -5,7 +5,7 @@
 #include <string_view>
 
 #include "libliui/core/canvas.hpp"
-#include "libliui/ui/canvas.hpp"
+#include "libliui/ui/scaled_surface.hpp"
 #include "libliui/ui/theme.hpp"
 
 namespace qizheng::app {
@@ -27,13 +27,16 @@ template <typename T, typename E>
 enum class TextAnchor { start, center, end };
 
 /// 以偏移和比例把页面坐标换算到窗口坐标，字号与线宽同步缩放。
+///
+/// 通用坐标换算、主题样式与文字/填充委托 libliui 的
+/// `ui::ScaledSurface`（libliui 提交 f095687）；本类保留 qizheng app
+/// 既有的构造方式与 `libliui_result` 调用接口。构造参数无效时，后续
+/// 方法返回对应的错误码。
 class PageSurface {
 public:
     PageSurface(const libliui::core::Canvas& canvas,
                 const libliui::ui::Theme& theme, float offset_x,
-                float offset_y, float scale)
-        : canvas_(canvas), theme_(theme), offset_x_(offset_x),
-          offset_y_(offset_y), scale_(scale) {}
+                float offset_y, float scale);
 
     [[nodiscard]] libliui_result color(libliui::ui::ThemeColor token,
                                        libliui::core::Color& out) const;
@@ -67,11 +70,8 @@ public:
         TextAnchor anchor = TextAnchor::start) const;
 
 private:
-    const libliui::core::Canvas& canvas_;
-    const libliui::ui::Theme& theme_;
-    float offset_x_ = 0.0f;
-    float offset_y_ = 0.0f;
-    float scale_ = 1.0f;
+    std::expected<libliui::ui::ScaledSurface, libliui::core::Error>
+        surface_;
 };
 
 [[nodiscard]] libliui_result draw_section_heading(

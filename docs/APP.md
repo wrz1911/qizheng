@@ -1612,7 +1612,9 @@ app/src/time_input.*          民用时解析、格式、日/时字面量步进�
                               本层保留 qizheng 错误文案与 1..3000 年份边界
 app/src/chart_input.*         输入面板草稿校验、四柱用时与坐标格式
 app/src/interaction.*         七政四余时支/身宫法/年柱/月支键盘映射与锁定
-app/src/paint.*               页面坐标缩放、文字度量与共享绘制辅助
+app/src/paint.*               页面坐标缩放、文字度量与共享绘制辅助；缩放绘制复用
+                              libliui `ui/scaled_surface.hpp`（ScaledSurface），
+                              本层保留 rgb 与盘面小节标题等 app 样式
 app/src/page.*                七政四余整页坐标、信息块与手动缩放
 app/src/wheel.*               七政四余圆盘多层圆环、宿名、刻度与星曜
 app/src/western_page.*        西洋本命盘整页与按上升点定向的圆盘

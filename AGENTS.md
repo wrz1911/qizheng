@@ -2086,6 +2086,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **缩放绘制辅助下沉到 libliui（2026-12-27，已迁移）**：
+  `app/src/paint.*` 中的 `PageSurface`（页面坐标按 offset+scale 映射到窗口、
+  主题颜色/文字样式、宽度测量、填充与 top/row/baseline 文字锚点）属通用
+  绘制辅助，已下沉到 libliui 的 header-only
+  `include/libliui/ui/scaled_surface.hpp`（`ui::ScaledSurface`，无新 C ABI
+  符号；libliui 提交 `f095687`，含 `ui.scaled_surface` 测试，用轻量
+  Painter + 公共绘制观察器核对换算、样式/宽度与文字锚点）。qizheng
+  `app/src/paint.*` 改为委托：`PageSurface` 保留原构造与 `libliui_result`
+  接口，内部持有 `std::expected<ui::ScaledSurface, Error>`；参数无效时方法
+  返回对应错误码；`rgb`、`TextAnchor` 与 `draw_section_heading` 等 app 样式
+  留在本仓库。`docs/APP.md` 分层表与 README 构建依赖说明已同步。验证：
+  libliui 全量 CTest 184/184、文档链接 921/0 缺失；qizheng 三套构建零告警、
+  CTest 18/18、19/19、19/19、LAP 冒烟通过。
 - **西洋希腊十年 L3/L4（2026-12-27，已实现）**：
   ADR-0170 只实现 L1/L2 并明确不含 L3/L4；第 15 域仍记“L3/L4 未实现”。
   公开资料（astrobot.chat 的 Decennials 条目）说明第三层可按小年比例
