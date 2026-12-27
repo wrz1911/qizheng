@@ -44,7 +44,8 @@
 详见下文各节。
 固定恒星目录、视位置、黄经相位（盘点与恒星之间）、合相接触、赤纬平行/反平行（盘点与恒星之间）与每日升落/中天领域 API 已实现（ADR-0192、ADR-0206、ADR-0207、ADR-0208、ADR-0269、ADR-0270，位于
 `qizheng_ephemeris`，60 颗 BSC5 子集），尚未接入盘面、恒星环或 LAP。
-本地真太阳时（ADR-0273）与平太阳时/均时差（ADR-0274）领域 API 已实现，
+本地真太阳时（ADR-0273）、平太阳时/均时差（ADR-0274）与显式时区/
+夏令时规则（ADR-0277，`qizheng/local_time.hpp`）领域 API 已实现，
 尚未接入界面或 LAP。
 龙首盘（draconic）与泛音盘（harmonic）领域构建已实现（ADR-0194），
 尚未接入盘面或 LAP。
@@ -68,7 +69,39 @@
   民用时，供返照信息块显示；它不做 UTC 转换或闰秒处理。
 - 时区、夏令时、本地民用时和地点库仍由后续输入层处理，领域层只接收
   显式 UT1/TT 或可换算成二者的时间；真太阳时另由下文“真太阳时”章节的
-  `western::apparent_solar_time` 提供。
+  `western::apparent_solar_time` 提供；显式时区/夏令时规则由下面的
+  `local_time_to_utc` / `utc_to_local_time` 提供（不含内置时区数据库、
+  历史变更与闰秒），城市库仍由输入层处理。
+
+### 本地时区与夏令时规则（Civil Time Rules）
+
+`qizheng::local_time_to_utc` 与 `qizheng::utc_to_local_time`
+（`qizheng/local_time.hpp`，ADR-0277）以调用方给出的显式规则换算本地
+民用时与 UTC 民用时，不内置 IANA 时区数据库：
+
+- `MonthWeekday` 描述每年重复的切换点：`month`（1..12）、`week`
+  （1..4 为该月第 N 个，5 为该月最后一个）、`weekday`（0=周日..6=周六）、
+  `minute_of_day`（0..1439，秒固定 0）；
+- `LocalTimeRule`：`standard_offset_minutes` 与
+  `daylight_offset_minutes` 为本地相对 UTC 的分钟偏移（UTC + 偏移 = 本地
+  钟点，东区为正，范围 [-720, 840]）；开启 `daylight_saving` 时要求
+  夏令时偏移大于标准偏移，`daylight_start` 按标准时解释、
+  `daylight_end` 按夏令时解释；开始与结束不得相同；允许跨年（南半球）；
+- `local_time_to_utc(local, rule, options)`：对标准时与夏令时偏移各求
+  一个 UTC 候选，再按该 UTC 瞬时是否处于夏令时判断有效性；两个候选
+  都有效（夏令时结束造成重复）按 `options.ambiguity`（Reject/Earlier/
+  Later）处理；都无效（夏令时开始造成缺失）按 `options.gap`
+  （Reject/ShiftForward；后者返回顺延夏令时差值后的有效本地时与对应
+  UTC）；唯一有效时返回该解；
+- `utc_to_local_time(utc, rule)`：求 UTC 瞬时采用的偏移与夏令时状态，
+  再加到 UTC 得到本地民用时；`LocalTimeConversion` 返回 `local`、`utc`、
+  `offset_minutes` 与 `daylight_saving`；
+- 输入 `CivilDateTime` 年份 1..3000、日期按既有历法校验（1582-10-15 起
+  格里历、此前儒略历，1582-10-05..14 不存在）、秒有限且 [0,60)；输出
+  年份须在 1..3000；
+- 不处理闰秒（秒 60 输入拒绝）、不内置时区数据库/历史政治变更/城市库/
+  海拔，不计算真/平太阳时或均时差，不调用星历或系统时钟，不修改输入；
+  应用仍以显式 UTC/UT1 输入，四柱仍不做时区/真太阳时换算。
 
 ### 真太阳时（Apparent Solar Time）
 
@@ -4248,6 +4281,13 @@ const qizheng::western::Chart marks_a =
   - 核对宫头 1 对太阳平行（偏差 0）与宫头 4 对上升平行；
   - 错误路径覆盖负/非有限容许度、非有限宫头黄经、非法真黄赤交角与
     非有限锚点黄经。
+- 本地时区与夏令时规则（ADR-0277，位于 `qizheng.local_time`）：
+  - 固定偏移 +330 正逆换算与跨日；1582-10-15 与 1582-10-04 日界；
+  - 北美 2024 年 3 月/11 月切换：重复（Reject/Earlier/Later）、缺失
+    （Reject/ShiftForward）与正逆 UTC；
+  - 南半球 2024 年跨年规则：夏季、秋季重复与春季缺失、正逆 UTC；
+  - 错误路径覆盖偏移越界、夏令时偏移不大于标准、月周星期几分钟越界、
+    相同切换点、非法日期、1582 空档、闰秒、年份 0 与结果年份越界。
 - 真太阳时（ADR-0273，位于 `qizheng.western`）：
   - 标量入口核对 λ=0→H=0/12h、λ=90→H=270/6h、东经 120→H=30/14h，以及
     λ=30/β=10 时独立赤经重算的时角与真太阳时；

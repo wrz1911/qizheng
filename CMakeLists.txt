@@ -33,6 +33,7 @@ add_library(qizheng_core STATIC
     src/ayanamsa.cpp
     src/sidereal.cpp
     src/map_projection.cpp
+    src/local_time.cpp
     src/western.cpp)
 add_library(Qizheng::Core ALIAS qizheng_core)
 target_compile_features(qizheng_core PUBLIC cxx_std_26)

@@ -130,6 +130,22 @@ ctest --test-dir build-app --output-on-failure
   `tyme/time/goodstar_delta_t.inc`、`tools/generate_goodstar_delta_t.py`；
   来源、CC BY 4.0 署名与修改记录见 tyme4cpp 的 `NOTICE.md` 与
   `docs/TIME-SCALES.md`；本仓库不再保存这份数据或生成器；
+- 已实现本地时区/夏令时规则换算：新增 `include/qizheng/local_time.hpp`、
+  `src/local_time.cpp`（加入 `qizheng_core`）、`MonthWeekday`、
+  `LocalTimeRule`、`LocalTimeAmbiguity`（Reject/Earlier/Later）、
+  `LocalTimeGap`（Reject/ShiftForward）、`LocalTimeOptions`、
+  `LocalTimeConversion` 与 `local_time_to_utc`/`utc_to_local_time`；
+  偏移为分钟（UTC + 偏移 = 本地钟点，范围 [-720,840]），开启夏令时时
+  要求夏令时偏移大于标准偏移，`daylight_start` 按标准时、`daylight_end`
+  按夏令时解释；每年重复的月周星期几切换规则（`week` 5 = 最后一个）；
+  重复本地时按 Reject/Earlier/Later、缺失按 Reject/ShiftForward；不带
+  内置时区数据库/历史变更/城市库/闰秒（秒 60 拒绝）；输入日期沿用既有
+  历法（1582 改历）与年份 1..3000 校验；不调用星历或系统时钟、不修改
+  输入、既有时间 API、`Chart`、应用或 LAP；测试在 `tests/time_test.cpp`
+  （`qizheng.time`）：固定偏移正逆与跨日、1582 日界、北美 2024 年 3 月/
+  11 月切换（重复/缺失/正逆）、南半球 2024 年跨年规则（重复/缺失/正逆）
+  与错误路径；见
+  [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
 - 已实现授时历二十八宿黄道宿度：`qizheng::Mansion`、`locate_mansion`、
   `mansion_start_longitudes_deg`，输出 360 度制入宿度与古度；宿制选择通过
   `MansionOptions`/`MansionScheme::Shoushi` 显式表达；
@@ -2299,6 +2315,12 @@ ctest --test-dir build-app --output-on-failure
   恒星之间的赤纬平行/反平行分别由 ADR-0269、ADR-0270 追加（星历层）；
   尚未接入 `Chart`、相位、盘面或 LAP；不包含宫头映点彼此相位、宫头
   之间赤纬关系、特殊度等；
+- 本地时区与夏令时规则已有独立领域 API（ADR-0277，位于
+  `qizheng/local_time.hpp`）：`local_time_to_utc`/`utc_to_local_time` 按
+  显式标准/夏令时偏移与每年重复的月周星期几切换规则换算本地与 UTC 民用
+  时；重复本地时（Reject/Earlier/Later）与缺失（Reject/ShiftForward）
+  显式处理；不内置时区数据库、历史变更、城市库或闰秒；尚未接入界面或
+  LAP；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、
@@ -2387,6 +2409,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **本地时区与夏令时规则（2026-12-27，已实现）**：
+  缺口清单 P0“输入基础”的本地时区/夏令时仍缺；不引入 IANA 数据，
+  先做显式规则的内层换算。边界：偏移分钟 [-720,840]、夏令时偏移须
+  大于标准偏移、切换月份第 N 个或最后一个星期几的时刻、开始按标准/
+  结束按夏令时、重复与缺失显式策略；不处理闰秒/历史变更/城市库/
+  界面，不调用星历。验证：固定偏移正逆/跨日/1582 日界；北美 2024 切换
+  与南半球 2024 跨年规则的正逆与歧义/缺失；错误路径偏移、规则字段、
+  日期、闰秒与年份越界；三套构建零告警、CTest 18/18、19/19、19/19、
+  LAP 通过、文档链接无缺失。见
+  [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)。
 - **西洋宫头赤纬与宫头赤纬相位（2026-12-27，已实现）**：
   缺口清单“映点与赤纬”仍缺宫头赤纬项；既有宫头映点位置/相位与锚点
   赤纬 API 已就绪，故新增 `house_cusp_declinations` 与

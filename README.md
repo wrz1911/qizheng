@@ -193,6 +193,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 民用时/UTC 到 TT/TDB、UTC 到 UT1 的时间尺度（UTC 闰秒、UT1 的 ΔT、
   TDB−TT 级数与民用历法校验；实现与数据由 tyme4cpp 1.3.0 的 `tyme::time`
   提供）；
+- [x] 显式时区/夏令时规则的本地 ↔ UTC 民用时换算：新增 `MonthWeekday`、`LocalTimeRule`、`LocalTimeAmbiguity`、`LocalTimeGap`、`LocalTimeOptions`、`LocalTimeConversion`、`local_time_to_utc` 与 `utc_to_local_time`（`qizheng/local_time.hpp`）；标准/夏令时偏移（分钟，[-720,840]）与每年重复的月周星期几切换规则；重复本地时按 Reject/Earlier/Later 消歧，缺失本地时按 Reject/ShiftForward 处理；不内置时区数据库、历史变更、闰秒、城市库或页面；见 [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)；
 - [x] 授时历二十八宿黄道宿度、宿度边界与距星真赤道位置（自行/岁差/章动）；
 - [ ] 基于距星另行定义宿制；
 - [x] 十二宫过宫、命宫与命度（量天尺；星案抽样回归）；
@@ -444,6 +445,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   分支按 ΔT 年表模型求 UT1；`tdb_minus_tt_seconds(...)` 返回 TDB−TT；
   `tt_jd_from_tdb(...)` 由 TDB 反演 TT；`tt_jd_from_ut1(...)` /
   `tdb_jd_from_ut1(...)` 由 UT1 求 TT/TDB（离线 ΔT 年表，年份 1..3000）；
+- `qizheng::local_time_to_utc(...)` / `utc_to_local_time(...)`：按显式
+  时区/夏令时规则把本地民用时换算为 UTC 民用时（含重复/缺失消歧），
+  不内置时区数据库；见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::earth_orientation(jd_ut1, jd_tt)`：返回格林尼治平/视恒星时与
   真黄赤交角；`qizheng::local_apparent_sidereal_time_deg(...)` 由东经求
   地方视恒星时；
@@ -1215,6 +1219,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0274](docs/adr/0274-western-mean-solar-time-equation-of-time.md)：西洋平太阳时与均时差
 - [ADR-0275](docs/adr/0275-western-house-cusp-antiscion-aspects.md)：西洋宫头映点/对映点相位
 - [ADR-0276](docs/adr/0276-western-house-cusp-declination.md)：西洋宫头赤纬与宫头赤纬相位
+- [ADR-0277](docs/adr/0277-local-time-rule-conversion.md)：本地时区与夏令时规则的民用时换算
 - [ADR-0252](docs/adr/0252-western-extended-midpoint-to-midpoint-aspects.md)：西洋扩展中点与中点相位
 - [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)：西洋占星地理线地点最近距离
 - [ADR-0257](docs/adr/0257-map-projection.md)：地图投影（等距圆柱/墨卡托）供 ACG 线使用
