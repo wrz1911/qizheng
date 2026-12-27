@@ -363,6 +363,8 @@ host 的 grant 提供：
 | `state.medieval_profection_points_list` | 中世纪小限整盘旋转点（`锚点 本命 N.NNN° 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.medieval_profection_angle_aspects` | 中世纪小限上升/中天精确相位搜索摘要（`小限角点相位 N 条 · 年龄 A.AAA–B.BBB 岁`）；视图不可用时为空 |
 | `state.medieval_profection_angle_aspects_list` | 中世纪小限上升/中天精确相位事件（`年龄 N.NNN 岁 上升/中天 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.medieval_profection_aspects` | 中世纪小限行星目标精确相位搜索摘要（`小限行星相位 N 条 · 年龄 A.AAA–B.BBB 岁`）；视图不可用时为空 |
+| `state.medieval_profection_aspects_list` | 中世纪小限行星目标精确相位事件（`年龄 N.NNN 岁 星体 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.zodiacal_releasing` | 黄道释放当前 L1..L4 周期（目标年龄、起运 lot 与起运星座、各层星座/年主/起止年/峰值与 LB 标记）；视图不可用时为空 |
 | `state.zodiacal_releasing_periods` | 黄道释放 12 个 L1 主周期表（“星座 年主 起–止 年”，以 ` · ` 连接）；视图不可用时为空 |
 | `state.decennials` | 希腊十年当前 L1..L4 周期（目标年龄、昼夜、起运主宰与规则、各层主宰/起止年）；视图不可用时为空 |
@@ -996,6 +998,16 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 0.000 岁 上升 合相 推进 148.079°`，次条 `年龄 0.142 岁 中天 刑相 推进
 152.328°`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.medieval_profection_aspects` 对应应用中世纪小限行星目标精确相位
+搜索语义视图：以默认 `MedievalProfectionAspectOptions`（365.2422
+天/年、上限 100 岁、本命上升起、顺行）调用
+`medieval_profection_aspects(chart, options)`，经星体中文名与
+`aspect_name` 生成年龄、星体、相位名与推进黄经文本。摘要如 `小限行星相位
+467 条 · 年龄 0.028–99.904 岁`；`state.medieval_profection_aspects_list`
+为 467 条（首条 `年龄 0.028 岁 太阳 刑相 推进 148.922°`，次条 `年龄
+0.287 岁 月亮 刑相 推进 156.701°`）。只读；本命视图缺失或计算失败时
+为空；不改变页面、盘种或视觉。
 
 `state.zodiacal_releasing` 对应应用黄道释放语义视图，由固定 211 年
 （一完整 L1 循环、默认 `max_level=2`、`year_days=360`、LB 对宫）调用

@@ -310,7 +310,8 @@ ctest --test-dir build-app --output-on-failure
   只读取本命时刻、七古典黄经与（默认）上升点，不要求宫头/中天/速度/
   相位表/地点/地球定向，不调用星历、不修改 `Chart`、
   `medieval_profection_at`、盘种、界面或 LAP；非法选项/缺少上升/非有限
-  黄经或缺古典返回错误；桩与真实 DE440s 测试；见
+  黄经或缺古典返回错误；应用行星目标精确相位搜索视图与只读 LAP 语义
+  状态由 ADR-0385 接入（不改变视觉）；桩与真实 DE440s 测试；见
   [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
 - 已实现西洋中世纪小限整盘旋转点列表：新增
   `MedievalProfectionPoint` 与
@@ -2015,6 +2016,19 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试覆盖逐条/摘要文本与 `max_age_years=0`
   错误；真实 LAP 读取 135 条；见
   [ADR-0384](docs/adr/0384-app-medieval-profection-angle-aspect-view-lap-state.md)；
+- 已实现应用中世纪小限行星目标精确相位搜索视图及 LAP 语义状态：新增
+  `WesternMedievalProfectionAspectViewModel` 与
+  `make_western_medieval_profection_aspect_view_model(chart, options)`
+  （默认 `MedievalProfectionAspectOptions{}`：365.2422 天/年、上限
+  100 岁、本命上升起、顺行），调用
+  `medieval_profection_aspects(chart, options)`，经星体中文名与
+  `aspect_name` 生成年龄、星体、相位名与推进黄经文本；`WesternViewModel`
+  追加可选 `medieval_profection_aspects`，主程序在本命视图初始与每次
+  重建后填充；LAP 新增只读 `state.medieval_profection_aspects` 与
+  `state.medieval_profection_aspects_list`；不改变页面、盘种、布局、
+  绘制或截图；app 测试覆盖逐条/摘要文本与 `max_age_years=0` 错误；
+  真实 LAP 读取 467 条；见
+  [ADR-0385](docs/adr/0385-app-medieval-profection-aspect-view-lap-state.md)；
 - 已实现应用固定恒星黄经相位视图及 LAP 语义状态：新增
   `WesternFixedStarAspectViewModel` 与
   `make_western_fixed_star_aspect_view_model(provider, chart, options)`
@@ -3608,7 +3622,8 @@ ctest --test-dir build-app --output-on-failure
   历史日度法与其他年/月制未实现；中世纪连续度数小限另见 ADR-0198
   （应用视图与只读 LAP 语义状态由 ADR-0326 接入，
   `state.medieval_profection`，不改变视觉；页面未接入），
-  精确推进相位搜索由 ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供
+  精确推进相位搜索由 ADR-0238 提供（应用行星目标精确相位搜索视图与只读
+  LAP 语义状态由 ADR-0385 接入，不改变视觉），整盘旋转点列表由 ADR-0239 提供
   （应用整盘旋转点视图与只读 LAP 语义状态由 ADR-0383 接入，不改变
   视觉），上升/中天精确相位搜索由 ADR-0240 提供（应用上升/中天精确相位
   搜索视图与只读 LAP 语义状态由 ADR-0384 接入，不改变视觉），福点/精神点精确相位搜索由
@@ -3977,6 +3992,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用中世纪小限行星目标精确相位搜索视图及 LAP 语义状态
+  （2026-12-28，已实现）**：缺口记行星星体目标精确相位搜索（ADR-0238）
+  已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
+  `WesternMedievalProfectionAspectViewModel` 与
+  `make_western_medieval_profection_aspect_view_model(chart,
+  options)`（默认 `MedievalProfectionAspectOptions{}`），调用
+  `medieval_profection_aspects(chart, options)`，经星体中文名与
+  `aspect_name` 生成年龄、星体、相位名与推进黄经文本；`WesternViewModel`
+  追加可选 `medieval_profection_aspects`，`main.cpp` 在本命视图初始与
+  每次重建后填充；LAP 新增只读 `state.medieval_profection_aspects` 与
+  `state.medieval_profection_aspects_list`；不改页面、盘种或布局。验证：
+  app 测试以本命盘独立调用 `medieval_profection_aspects(chart)`，核对
+  467 条条目、`entries_text`、条数/年龄范围摘要与 `max_age_years=0`
+  错误；真实 LAP 读取 `state.medieval_profection_aspects`（`小限行星相位
+  467 条 · 年龄 0.028–99.904 岁`）与 467 条列表，启动到读取约 7.94 秒。
+  见
+  [ADR-0385](docs/adr/0385-app-medieval-profection-aspect-view-lap-state.md)。
 - **应用中世纪小限上升/中天精确相位搜索视图及 LAP 语义状态
   （2026-12-28，已实现）**：缺口记上升/中天精确相位搜索（ADR-0240）
   已有独立领域 API 而未接入应用。本轮沿用既有做法只做语义接入：新增
