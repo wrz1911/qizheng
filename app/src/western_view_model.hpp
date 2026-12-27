@@ -96,8 +96,8 @@ struct WesternPrimaryDirectionRow {
 /// 本命盘主限方向族的语义汇总。
 ///
 /// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
-/// 赫尔墨斯点、辅助点、月虚点（真交点）、恒星与中点十一条方向族的条数
-/// 与直接弧范围；`angle_directions` 另存四角方向逐条文本。
+/// 赫尔墨斯点、辅助点、月虚点（真交点）、恒星、中点与扩展中点十二条
+/// 方向族的条数与直接弧范围；`angle_directions` 另存四角方向逐条文本。
 struct WesternPrimaryDirectionsViewModel {
     std::vector<WesternPrimaryDirectionRow> rows;
     std::string angle_directions;
@@ -372,7 +372,7 @@ make_western_view_model(const EphemerisProvider& provider,
 
 /// 由已建本命盘与星历 provider 构建主限方向汇总视图模型。
 ///
-/// 以默认 `PrimaryDirectionOptions` 依次调用十一个主限方向 API：
+/// 以默认 `PrimaryDirectionOptions` 依次调用十二个主限方向 API：
 /// `primary_directions`、`primary_directions_between_bodies`、
 /// `primary_directions_zodiacal_parallels`、
 /// `primary_directions_to_house_cusps`、
@@ -381,8 +381,10 @@ make_western_view_model(const EphemerisProvider& provider,
 /// `primary_directions_to_hermetic_lots`、
 /// `primary_directions_to_auxiliary_points`、
 /// `primary_directions_to_lunar_points`（应用在此显式选择
-/// `NodeModel::TrueNode`）、`primary_directions_to_fixed_stars` 与
-/// `primary_directions_to_midpoints`；每族汇总条数与直接弧最小值/最大值，
+/// `NodeModel::TrueNode`）、`primary_directions_to_fixed_stars`、
+/// `primary_directions_to_midpoints` 与
+/// `primary_directions_to_extended_midpoints`；每族汇总条数与直接弧
+/// 最小值/最大值，
 /// 并另存四角方向 40 条逐条文本。任一方向族失败时返回带其错误上下文的
 /// 错误；不修改 `Chart`、不改变界面视觉或既有视图字段。
 [[nodiscard]] std::expected<WesternPrimaryDirectionsViewModel, std::string>

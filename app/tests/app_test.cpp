@@ -1047,18 +1047,19 @@ int main() {
             qizheng::app::
                 make_western_primary_directions_view_model(
                     provider, western_view->chart);
-        if (!primary || primary->rows.size() != 11) {
+        if (!primary || primary->rows.size() != 12) {
             std::fprintf(stderr, "primary directions view: %s\n",
                          !primary
                              ? primary.error().c_str()
                              : "row count mismatch");
             ++failures;
         } else {
-            constexpr std::array<std::string_view, 11>
+            constexpr std::array<std::string_view, 12>
                 kLabels = {
                     "角度", "星对", "黄道平行", "宫头",
                     "联合", "世界", "赫尔墨斯点", "辅助点",
                     "月虚点（真交点）", "恒星", "中点",
+                    "扩展中点",
                 };
             for (std::size_t index = 0;
                  index < kLabels.size(); ++index) {
@@ -1098,6 +1099,21 @@ int main() {
             check_count(7, 40, "auxiliary");
             check_count(8, 60, "lunar points");
             check_count(10, 1320, "midpoints");
+            const auto extended_midpoints =
+                qizheng::western::
+                    primary_directions_to_extended_midpoints(
+                        western_view->chart);
+            if (!extended_midpoints) {
+                std::fprintf(
+                    stderr,
+                    "primary directions extended midpoints: %s\n",
+                    extended_midpoints.error().c_str());
+                ++failures;
+            } else {
+                check_count(
+                    11, extended_midpoints->directions.size(),
+                    "extended midpoints");
+            }
             const auto parallels =
                 qizheng::western::
                     primary_directions_zodiacal_parallels(

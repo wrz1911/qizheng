@@ -210,15 +210,17 @@ ctest --test-dir build-app --output-on-failure
   新增 `WesternPrimaryDirectionsViewModel` /
   `make_western_primary_directions_view_model`，`WesternViewModel` 追加
   可选 `primary_directions`；视图按默认 `PrimaryDirectionOptions` 调用
-  十一个主限方向 API（四角、星对、黄道平行、宫头、联合、世界、赫尔墨斯
-  点、辅助点、月虚点（应用显式 `NodeModel::TrueNode`）、恒星与中点），
+  十二个主限方向 API（四角、星对、黄道平行、宫头、联合、世界、赫尔墨斯
+  点、辅助点、月虚点（应用显式 `NodeModel::TrueNode`）、恒星、中点与
+  扩展中点），
   每条族汇总条数与直接弧 min/max，并另存四角方向 40 条逐条文本；
   `main.cpp` 在本命视图初始与每次重建后填充，LAP 新增只读
   `state.primary_directions` 与 `state.primary_angle_directions`；不改
   页面、盘种、布局、绘制或截图；app 测试桩 provider 补充圆形地球轨道与
-  原点太阳 `barycentric_state` 供恒星视位置使用，并核对 11 条族、固定
-  条数、黄道平行/恒星条数同领域、四角文本与上升非有限报错；见
-  [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)；
+  原点太阳 `barycentric_state` 供恒星视位置使用，并核对 12 条族、固定
+  条数、黄道平行/恒星/扩展中点条数同领域、四角文本与上升非有限报错；见
+  [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)
+  （扩展中点后由 ADR-0327 追加，共 12 族）；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1488,6 +1490,15 @@ ctest --test-dir build-app --output-on-failure
   截图；app 测试覆盖出生/1 年/2.5 年/30 年/Converse/显式起点/错误
   路径；真实 LAP 验证；见
   [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)；
+- 已实现应用主限方向汇总加入扩展中点（第 12 族）：在
+  `make_western_primary_directions_view_model` 的“中点”后追加
+  `primary_directions_to_extended_midpoints(chart, options)`，新增
+  “扩展中点”行（3420 条 · 直接弧范围）；`rows` 固定 12 行，既有 11 族
+  顺序/文本与 `state.primary_angle_directions` 不变；
+  `state.primary_directions` 追加末段 `扩展中点 3420 条 · 直接弧
+  0.002°–87.062°`；app 测试核对 12 条标签/条数/四角文本/错误路径；
+  不改页面、盘种、布局、绘制或截图；见
+  [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md)；
 - 已实现西洋宫制 Sripati：`HouseSystem` 末尾追加 `Sripati`；
   `house_cusps` 复用内部 Porphyry 宫头辅助，再取相邻 Porphyry 宫头沿
   顺行黄道弧的中点作为 Sripati 宫头
@@ -3137,6 +3148,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总加入扩展中点（2026-12-27，已实现）**：
+  缺口第 24 域扩展中点领域 API 已由 ADR-0321 提供，但应用主限方向汇总
+  （ADR-0319）仍为 11 族。本轮在
+  `make_western_primary_directions_view_model` 的“中点”之后追加调用
+  `primary_directions_to_extended_midpoints(chart, options)`，压入第 12
+  行“扩展中点”，复用 `row_value` 汇总条数与直接弧范围（固定 3420 条）；
+  `rows` 固定 12 行，既有 11 族顺序/文本与
+  `state.primary_angle_directions` 不变；`state.primary_directions` 末段
+  追加 `扩展中点 3420 条 · 直接弧 0.002°–87.062°`；不改页面、盘种或
+  视觉。验证：app 测试核对 12 条标签、固定条数与扩展中点同领域（3420
+  条）、四角文本与上升非有限报错；真实 LAP 读取 12 族（含扩展中点）与
+  四角文本；三套构建零告警、CTest 19/19、20/20、20/20、LAP 通过、文档
+  链接无缺失。见
+  [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md)。
 - **应用中世纪小限视图与 LAP 语义状态（2026-12-27，已实现）**：
   缺口第 16 域记“中世纪小限未接入盘面或 LAP”。本轮沿用 ADR-0322 至
   ADR-0325 的做法只做语义接入：`app/src/western_view_model.hpp/.cpp`

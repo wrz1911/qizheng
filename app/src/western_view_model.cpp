@@ -1395,6 +1395,17 @@ make_western_primary_directions_view_model(
     }
     view.rows.push_back(
         WesternPrimaryDirectionRow{"中点", row_value(*midpoints)});
+    const auto extended_midpoints =
+        western::primary_directions_to_extended_midpoints(
+            chart, options);
+    if (!extended_midpoints) {
+        return std::unexpected(
+            "primary directions to extended midpoints: " +
+            extended_midpoints.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"扩展中点",
+                                   row_value(*extended_midpoints)});
     return view;
 }
 
