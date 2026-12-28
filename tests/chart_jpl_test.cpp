@@ -12335,6 +12335,321 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::FixedStar;
+                    using qizheng::western::PrimaryDirectionFrame;
+                    using qizheng::western::PrimaryDirectionOptions;
+                    using qizheng::western::PrimaryDirectionStarPairSet;
+                    const auto star_pair_result =
+                        qizheng::western::
+                            primary_directions_between_fixed_stars(
+                                *ephemeris, *natal);
+                    const double star_pair_ramc =
+                        normalize_degrees(
+                            natal->orientation.gast_deg +
+                            natal->request.location.longitude_deg);
+                    if (!star_pair_result ||
+                        !near(star_pair_result->natal_jd_tdb,
+                              natal->request.jd_tdb, 1e-12) ||
+                        !near(star_pair_result->ramc_deg,
+                              star_pair_ramc, 1e-6) ||
+                        !near(star_pair_result->arc_deg_per_year,
+                              1.0, 1e-12) ||
+                        !near(star_pair_result->year_days,
+                              365.2422, 1e-12) ||
+                        star_pair_result->frame !=
+                            PrimaryDirectionFrame::InMundo) {
+                        std::puts(
+                            "western primary directions between fixed "
+                            "stars header mismatch");
+                        ++failures;
+                    } else {
+                        const auto verify_star_pairs =
+                            [&](const PrimaryDirectionStarPairSet&
+                                    set,
+                                bool in_zodiaco) {
+                                struct PairStar {
+                                    FixedStar star =
+                                        FixedStar::Sirius;
+                                    double semi_arc = 0.0;
+                                    double meridian_distance = 0.0;
+                                };
+                                const double obliquity =
+                                    natal->orientation
+                                        .true_obliquity_deg;
+                                const double tan_latitude =
+                                    std::tan(
+                                        natal->request.location
+                                            .latitude_deg *
+                                        std::numbers::pi /
+                                        180.0);
+                                const double obliquity_rad =
+                                    obliquity *
+                                    std::numbers::pi / 180.0;
+                                std::vector<PairStar> stars;
+                                for (std::size_t star_index = 0;
+                                     star_index <
+                                     qizheng::western::
+                                         kFixedStarCount;
+                                     ++star_index) {
+                                    const auto star =
+                                        static_cast<FixedStar>(
+                                            star_index);
+                                    const auto position =
+                                        qizheng::western::
+                                            fixed_star_position(
+                                                *ephemeris, star,
+                                                natal->request
+                                                    .jd_tdb);
+                                    if (!position) {
+                                        return false;
+                                    }
+                                    const double latitude =
+                                        in_zodiaco
+                                            ? 0.0
+                                            : position
+                                                  ->ecliptic_latitude_deg;
+                                    if (!std::isfinite(
+                                            position
+                                                ->ecliptic_longitude_deg) ||
+                                        !std::isfinite(latitude) ||
+                                        latitude < -90.0 ||
+                                        latitude > 90.0) {
+                                        return false;
+                                    }
+                                    double ra =
+                                        position
+                                            ->right_ascension_deg;
+                                    double dec =
+                                        position
+                                            ->declination_deg;
+                                    if (in_zodiaco) {
+                                        const double lon =
+                                            position
+                                                ->ecliptic_longitude_deg *
+                                            std::numbers::pi /
+                                            180.0;
+                                        ra = normalize_degrees(
+                                            std::atan2(
+                                                std::sin(lon) *
+                                                    std::cos(
+                                                        obliquity_rad),
+                                                std::cos(lon)) *
+                                            180.0 /
+                                            std::numbers::pi);
+                                        dec = std::asin(
+                                                  std::clamp(
+                                                      std::sin(lon) *
+                                                          std::sin(
+                                                              obliquity_rad),
+                                                      -1.0, 1.0)) *
+                                              180.0 /
+                                              std::numbers::pi;
+                                    }
+                                    if (std::abs(dec) >=
+                                        90.0 - 1e-12) {
+                                        continue;
+                                    }
+                                    const double argument =
+                                        tan_latitude *
+                                        std::tan(dec *
+                                                 std::numbers::pi /
+                                                 180.0);
+                                    if (!std::isfinite(argument) ||
+                                        argument <
+                                            -1.0 - 1e-12 ||
+                                        argument >
+                                            1.0 + 1e-12) {
+                                        continue;
+                                    }
+                                    const double ad =
+                                        std::asin(std::clamp(
+                                            argument, -1.0,
+                                            1.0)) *
+                                        180.0 /
+                                        std::numbers::pi;
+                                    const double dsa = 90.0 + ad;
+                                    const double nsa = 90.0 - ad;
+                                    double hour_angle =
+                                        std::fmod(
+                                            star_pair_ramc - ra,
+                                            360.0);
+                                    if (hour_angle < 0.0) {
+                                        hour_angle += 360.0;
+                                    }
+                                    if (hour_angle > 180.0) {
+                                        hour_angle -= 360.0;
+                                    }
+                                    const bool upper =
+                                        std::abs(hour_angle) < dsa;
+                                    const double sa =
+                                        upper ? dsa : nsa;
+                                    double md =
+                                        upper
+                                            ? std::abs(hour_angle)
+                                            : 180.0 -
+                                                  std::abs(
+                                                      hour_angle);
+                                    if (!(sa > 1e-9) ||
+                                        !std::isfinite(sa) ||
+                                        !std::isfinite(md) ||
+                                        md < -1e-9 ||
+                                        md > sa + 1e-9) {
+                                        continue;
+                                    }
+                                    md = std::clamp(md, 0.0, sa);
+                                    stars.push_back(
+                                        PairStar{star, sa, md});
+                                }
+                                std::size_t index = 0;
+                                for (std::size_t i = 0;
+                                     i < stars.size(); ++i) {
+                                    for (std::size_t j = 0;
+                                         j < stars.size(); ++j) {
+                                        if (i == j) {
+                                            continue;
+                                        }
+                                        const auto& s = stars[i];
+                                        const auto& promis =
+                                            stars[j];
+                                        double direct = std::abs(
+                                            promis
+                                                    .meridian_distance -
+                                            promis.semi_arc *
+                                                (s.meridian_distance /
+                                                 s.semi_arc));
+                                        double converse =
+                                            std::abs(
+                                                s.meridian_distance -
+                                                s.semi_arc *
+                                                    (promis
+                                                         .meridian_distance /
+                                                     promis
+                                                         .semi_arc));
+                                        if (direct < 1e-9 ||
+                                            direct >
+                                                360.0 - 1e-9) {
+                                            direct = 0.0;
+                                        }
+                                        if (converse < 1e-9 ||
+                                            converse >
+                                                360.0 - 1e-9) {
+                                            converse = 0.0;
+                                        }
+                                        if (index >=
+                                            set.directions
+                                                .size()) {
+                                            return false;
+                                        }
+                                        const auto& entry =
+                                            set.directions[index++];
+                                        if (entry.significator !=
+                                                s.star ||
+                                            entry.promissor !=
+                                                promis.star ||
+                                            !near(entry.direct_arc_deg,
+                                                  direct, 1e-9) ||
+                                            !near(entry.converse_arc_deg,
+                                                  converse,
+                                                  1e-9) ||
+                                            !near(entry.direct_years,
+                                                  direct, 1e-12) ||
+                                            !near(entry.converse_years,
+                                                  -converse,
+                                                  1e-12) ||
+                                            !near(entry.direct_jd_tdb,
+                                                  natal->request
+                                                          .jd_tdb +
+                                                      direct *
+                                                          365.2422,
+                                                  1e-6) ||
+                                            !near(entry.converse_jd_tdb,
+                                                  natal->request
+                                                          .jd_tdb -
+                                                      converse *
+                                                          365.2422,
+                                                  1e-6)) {
+                                            return false;
+                                        }
+                                    }
+                                }
+                                return index ==
+                                       set.directions.size();
+                            };
+                        if (star_pair_result->directions
+                                .empty() ||
+                            !verify_star_pairs(
+                                *star_pair_result, false)) {
+                            std::puts(
+                                "western primary directions between "
+                                "fixed stars in-mundo mismatch");
+                            ++failures;
+                        }
+                        PrimaryDirectionOptions
+                            star_pair_zodiac;
+                        star_pair_zodiac.frame =
+                            PrimaryDirectionFrame::InZodiaco;
+                        auto star_pair_no_lat = *natal;
+                        for (auto& body :
+                             star_pair_no_lat.bodies) {
+                            body.ecliptic.latitude_deg =
+                                std::nan("");
+                        }
+                        const auto star_pair_zodiac_result =
+                            qizheng::western::
+                                primary_directions_between_fixed_stars(
+                                    *ephemeris,
+                                    star_pair_no_lat,
+                                    star_pair_zodiac);
+                        if (!star_pair_zodiac_result ||
+                            star_pair_zodiac_result->frame !=
+                                PrimaryDirectionFrame::InZodiaco ||
+                            !verify_star_pairs(
+                                *star_pair_zodiac_result,
+                                true)) {
+                            std::puts(
+                                "western primary directions between "
+                                "fixed stars in-zodiaco mismatch");
+                            ++failures;
+                        }
+                        if (!qizheng::western::
+                                primary_directions_between_fixed_stars(
+                                    *ephemeris,
+                                    star_pair_no_lat)) {
+                            std::puts(
+                                "western primary directions between "
+                                "fixed stars read natal ecliptic "
+                                "latitude");
+                            ++failures;
+                        }
+                        auto bad_star_pair_options =
+                            PrimaryDirectionOptions{};
+                        bad_star_pair_options
+                            .arc_deg_per_year = 0.0;
+                        if (qizheng::western::
+                                primary_directions_between_fixed_stars(
+                                    *ephemeris, *natal,
+                                    bad_star_pair_options)) {
+                            std::puts(
+                                "western primary directions between "
+                                "fixed stars accepted zero rate");
+                            ++failures;
+                        }
+                        auto bad_star_pair_chart = *natal;
+                        bad_star_pair_chart.request.jd_tdb =
+                            std::nan("");
+                        if (qizheng::western::
+                                primary_directions_between_fixed_stars(
+                                    *ephemeris,
+                                    bad_star_pair_chart)) {
+                            std::puts(
+                                "western primary directions between "
+                                "fixed stars accepted non-finite "
+                                "TDB");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::
                         PrimaryDirectionFrame;
                     using qizheng::western::

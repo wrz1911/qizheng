@@ -3363,9 +3363,44 @@ star_options)`（声明在 `western_stars.hpp`，实现属于
   `fixed_star_position` 失败时带 `primary directions from fixed stars`
   上下文报错；
 - 不包含十曜至恒星（另由 `primary_directions_to_fixed_stars` 提供）、
-  恒星之间、恒星至其他方向点、其他体系、解释文本、页面或 LAP。需要
+  恒星之间（另由 `primary_directions_between_fixed_stars` 提供）、恒星至
+  其他方向点、其他体系、解释文本、页面或 LAP。需要
   `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
   [ADR-0458](adr/0458-western-primary-direction-from-fixed-stars.md)。
+
+### 主限：固定恒星之间（Placidus 比例半日弧）
+
+`western::primary_directions_between_fixed_stars(provider, chart, options,
+star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求六十固定恒星两两之间的主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）与
+`FixedStarPositionOptions`，最多 3540 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的日期真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；
+- 按 `AD = asin(tan φ tan δ)` 求日/夜半弧，`H = RAMC − RA` 归一到
+  `(-180°, 180°]`；`|H| < DSA` 取地平线上（`SA=DSA`、`MD=|H|`），否则
+  地平线下（`SA=NSA`、`MD=180° − |H|`，`|H| = DSA` 按地平线下）；半弧
+  `≤ 1e-9` 或非有限、`MD` 超出 `[0, SA]` 1e-9 以上的恒星跳过；
+- 对每对有序 `(significator, promissor)`（`significator != promissor`）：
+  `direct_arc_deg = |MD_p − SA_p × MD_s / SA_s|`、
+  `converse_arc_deg = |MD_s − SA_s × MD_p / SA_p|`；弧在 `[0,180]`、
+  `1e-9°` 内视为 0，直接/逆向通常不互补；年数与符号 TDB 按时间键与
+  `year_days` 映射；
+- 结果按 `FixedStar` 目录顺序先 significator 再 promissor（跳过同一
+  恒星），最多 `60 × 59 = 3540` 条；`PrimaryDirectionStarPair` 保存
+  `significator`/`promissor`/正逆弧/年数/TDB，
+  `PrimaryDirectionStarPairSet` 保存本命 TDB、`ramc_deg`、选项、`frame` 与
+  `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度与 `fixed_star_position`，
+  不读取十曜、宫头、速度或 `Chart::aspects`，不调用其他主限 API，不修改
+  `Chart`；选项、TDB、GAST、交角、地点或恒星坐标非法、
+  `fixed_star_position` 失败时带
+  `primary directions between fixed stars` 上下文报错；
+- 不包含十曜至恒星、恒星至四角点、恒星至其他方向点、其他体系、解释
+  文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core`
+  时不可用。见
+  [ADR-0460](adr/0460-western-primary-direction-between-fixed-stars.md)。
 
 ### 主限：十曜至本命中点（含对点）
 

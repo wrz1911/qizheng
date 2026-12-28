@@ -1101,4 +1101,64 @@ primary_directions_from_fixed_stars(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 两颗固定恒星之间的一条主限弧。
+///
+/// `significator` 与 `promissor` 均为 `FixedStar`（按枚举顺序给出，不要求
+/// `significator < promissor`）；弧按 Placidus 比例半日弧（与
+/// `primary_directions_between_bodies` 相同）：
+/// `direct_arc_deg = |MD_p − SA_p × MD_s / SA_s|`、
+/// `converse_arc_deg = |MD_s − SA_s × MD_p / SA_p|`，两弧在 `[0,180]`，
+/// `1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，日期按
+/// `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarPair {
+    FixedStar significator = FixedStar::Sirius;
+    FixedStar promissor = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星两两之间的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列 significator、再按目录顺序排列
+/// promissor 并跳过同一恒星，最多 3540 条（60 × 59；在本命纬度不能升落或
+/// 半天弧退化的恒星不参与其任一配对）；`ramc_deg` 为地方视恒星时；
+/// `frame` 回显采用的坐标口径。
+struct PrimaryDirectionStarPairSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStarPair> directions;
+};
+
+/// 由星历 provider 求六十固定恒星两两之间的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。对每颗恒星取
+/// `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；按
+/// `AD = asin(tan φ tan δ)`、日/夜半弧与子午距求 Placidus 比例半日弧，
+/// 对每对有序 `(significator, promissor)`（`significator != promissor`）
+/// 给出正逆弧、年数与符号 TDB。只读取本命 TDB、GAST、真黄赤交角、地理
+/// 经纬度与各恒星的 `fixed_star_position`，不读取十曜、宫头、速度或
+/// `Chart::aspects`，不调用其他主限 API、不修改 `Chart`。选项非法、本命
+/// TDB/GAST/交角/地点或恒星坐标非有限、`fixed_star_position` 失败时返回
+/// 带 `primary directions between fixed stars` 上下文的错误；在本命纬度
+/// 不能升落（`tan φ tan δ` 超出 `[-1,1]`）或半天弧退化的恒星跳过，其
+/// 任何配对不产生条目。只含恒星之间，不含十曜至恒星、恒星至四角点
+/// （另由 `primary_directions_from_fixed_stars` 提供）或其他方向点、
+/// 解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接
+/// `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarPairSet, std::string>
+primary_directions_between_fixed_stars(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
