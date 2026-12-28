@@ -3505,6 +3505,36 @@ chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
   `Qizheng::Core` 时不可用。见
   [ADR-0468](adr/0468-western-primary-direction-fixed-stars-to-auxiliary-points.md)。
 
+### 主限：固定恒星至本命中点
+
+`western::primary_directions_from_fixed_stars_to_midpoints(provider, chart,
+options, star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求六十固定恒星至本命中点（含对点）的主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）与
+`FixedStarPositionOptions`，最多 7920 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+  `chart_midpoints(chart)` 的 `direct_longitude_deg`（`opposite=false`）与
+  `opposite_longitude_deg`（`opposite=true`），黄纬均视为 0；
+- 按 Placidus 比例半日弧：`direct_arc_deg = |MD_点 − SA_点 × MD_星 /
+  SA_星|`、`converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`，弧在
+  `[0,180]`、`1e-9°` 内视为 0；年数与符号 TDB 按时间键与 `year_days` 映射；
+- 需要 `chart_midpoints` 的全部前提（十曜与上升/中天黄经有限、宫头覆盖全部
+  132 个中点极点）与恒星位置前提；错误带
+  `primary directions from fixed stars to midpoints` 上下文；在本命纬度不能
+  升落或半天弧/子午距退化的恒星跳过；
+- 结果按 `FixedStar` 目录顺序、每个恒星内按中点对顺序（`first <
+  second`）、每对先 `direct` 后 `opposite` 排列，最多 `60 × 66 × 2 =
+  7920` 条；`PrimaryDirectionStarMidpoint` 保存 `star`/`first`/`second`/
+  `opposite`/正逆弧/年数/TDB，`PrimaryDirectionStarMidpointSet` 保存本命
+  TDB、`ramc_deg`、选项、`frame` 与 `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度、本命中点与恒星位置，不
+  读取速度或 `Chart::aspects`，不调用其他主限 API，不修改 `Chart`；不含
+  十曜至恒星/中点、恒星的其余方向点、其他体系、解释文本、页面或 LAP。
+  需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+  [ADR-0471](adr/0471-western-primary-direction-fixed-stars-to-midpoints.md)。
+
 ### 主限：十曜至本命中点（含对点）
 
 `western::primary_directions_to_midpoints(chart, options)` 求十曜至
@@ -6819,7 +6849,8 @@ const qizheng::western::Chart marks_a =
   （领域 API），应用视图与只读 LAP
   `state.fixed_star_auxiliary_point_directions`/
   `state.fixed_star_auxiliary_point_directions_list` 由 ADR-0469 接入（不改变
-  视觉）；尚未接入盘面；
+  视觉）；固定恒星至本命中点主限由 ADR-0471 提供（领域 API，未接入应用/
+  LAP）；尚未接入盘面；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
