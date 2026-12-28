@@ -1273,6 +1273,23 @@ struct WesternStarDefinedSiderealChartViewModel {
     std::string entries_text;
 };
 
+/// 应用自定义 ayanamsa 锚点的恒星黄道盘语义视图。
+///
+/// `anchor`/`kind` 回显所用定义；`ayanamsa_deg` 为 `chart.request.jd_tt`
+/// 处的值，`ayanamsa_speed_deg_per_day` 取 TT ±0.5 天中心差分；`summary`
+/// 形如 `恒星黄道 · 自定义锚点 JD 2451545.000 23.850° · 真 · 黄经偏移
+/// 24.199° · 12 锚点`；`entries` 按 `ChartPoint` 顺序保存每条 `太阳 本命
+/// 238.922° 恒星 215.070°`；`entries_text` 以 ` · ` 连接。
+struct WesternAnchoredSiderealChartViewModel {
+    qizheng::AyanamsaAnchor anchor{};
+    qizheng::AyanamsaKind kind = qizheng::AyanamsaKind::True;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用泛音盘（harmonic chart）语义视图。
 ///
 /// `summary` 含谐波数、锚点数与相位数，如 `泛音盘 H5 · 12 锚点 · 0 相位`；
@@ -1820,6 +1837,10 @@ struct WesternViewModel {
     /// `--star-defined-ayanamsa` 启用时由主程序填充，其他情况为空。
     std::optional<WesternStarDefinedSiderealChartViewModel>
         star_defined_sidereal_chart;
+    /// 自定义 ayanamsa 锚点恒星黄道盘语义汇总；仅本命视图在
+    /// `--ayanamsa-anchor` 启用时由主程序填充，其他情况为空。
+    std::optional<WesternAnchoredSiderealChartViewModel>
+        anchored_sidereal_chart;
     /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHarmonicChartViewModel>
         harmonic_chart;
@@ -3132,6 +3153,21 @@ make_western_star_defined_sidereal_chart_view_model(
     const western::Chart& chart,
     western::FixedStar star,
     double sidereal_longitude_deg);
+
+/// 由已建本命盘、自定义 ayanamsa 锚点与平/真种类构建恒星黄道盘视图。
+///
+/// 以 `sidereal_chart(chart, anchor, kind)` 换算整盘，回显 `anchor`/`kind`，
+/// 按 `ChartPoint` 顺序生成 12 条 `锚点 本命 X° 恒星 Y°` 文本与
+/// `恒星黄道 · 自定义锚点 JD N.NNN N.NNN° · 真/平 · 黄经偏移 N.NNN° ·
+/// 12 锚点` 摘要；失败返回带 `anchored sidereal chart view` 上下文的错误。
+/// 不调用星历、不修改 `Chart`、不改变既有 Spica/system-kind/通用恒星定义
+/// 视图；本函数为参数化视图，默认不自动构建，由启动参数
+/// `--ayanamsa-anchor` 或调用方/测试显式调用。
+[[nodiscard]] std::expected<WesternAnchoredSiderealChartViewModel, std::string>
+make_western_anchored_sidereal_chart_view_model(
+    const western::Chart& chart,
+    const qizheng::AyanamsaAnchor& anchor,
+    qizheng::AyanamsaKind kind = qizheng::AyanamsaKind::True);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

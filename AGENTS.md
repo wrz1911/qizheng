@@ -672,6 +672,24 @@ ctest --test-dir build-app --output-on-failure
   或 LAP；桩测试（Lahiri 锚点等价、回显、NaN/已标记错误、`build_chart`
   锚点与 `enabled=false` 热带）验证；见
   [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
+- 已实现应用自定义 ayanamsa 锚点视图、启动选项与只读 LAP 语义状态：
+  新增 `WesternAnchoredSiderealChartViewModel`
+  （`anchor`/`kind`/`ayanamsa_deg`/`ayanamsa_speed_deg_per_day`/`summary`/
+  `entries`/`entries_text`）与
+  `make_western_anchored_sidereal_chart_view_model(chart, anchor,
+  kind = True)`；以 `sidereal_chart(chart, anchor, kind)` 换算整盘并回显
+  定义，生成 12 条 `锚点 本命 X° 恒星 Y°` 与 `恒星黄道 · 自定义锚点 JD
+  N.NNN N.NNN° · 真/平 · 黄经偏移 N.NNN° · 12 锚点` 摘要；新增启动参数
+  `--ayanamsa-anchor JD:DEG`（默认关闭，与 `--ayanamsa-kind` 配合），主
+  程序本命视图初始与每次重建后构建并写入
+  `WesternViewModel::anchored_sidereal_chart`（失败打印
+  `自定义锚点恒星黄道视图失败` 并留空）；LAP 新增只读
+  `state.anchored_sidereal_chart`/`state.anchored_sidereal_chart_list`；
+  不改既有 Spica/system-kind/通用恒星定义视图/状态、页面、盘种、布局、
+  绘制或截图；app 测试（锚点与领域一致、NaN/已标记错误）与真实 LAP
+  （`2451545:23.85` 摘要黄经偏移 24.213°、12 条 343 字符；默认空；非法
+  参数退出 2）验证；见
+  [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2005,6 +2023,24 @@ ctest --test-dir build-app --output-on-failure
   或 LAP；桩测试（Lahiri 锚点等价、回显、NaN/已标记错误、`build_chart`
   锚点与 `enabled=false` 热带）验证；见
   [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
+- 已实现应用自定义 ayanamsa 锚点视图、启动选项与只读 LAP 语义状态：
+  新增 `WesternAnchoredSiderealChartViewModel`
+  （`anchor`/`kind`/`ayanamsa_deg`/`ayanamsa_speed_deg_per_day`/`summary`/
+  `entries`/`entries_text`）与
+  `make_western_anchored_sidereal_chart_view_model(chart, anchor,
+  kind = True)`；以 `sidereal_chart(chart, anchor, kind)` 换算整盘并回显
+  定义，生成 12 条 `锚点 本命 X° 恒星 Y°` 与 `恒星黄道 · 自定义锚点 JD
+  N.NNN N.NNN° · 真/平 · 黄经偏移 N.NNN° · 12 锚点` 摘要；新增启动参数
+  `--ayanamsa-anchor JD:DEG`（默认关闭，与 `--ayanamsa-kind` 配合），主
+  程序本命视图初始与每次重建后构建并写入
+  `WesternViewModel::anchored_sidereal_chart`（失败打印
+  `自定义锚点恒星黄道视图失败` 并留空）；LAP 新增只读
+  `state.anchored_sidereal_chart`/`state.anchored_sidereal_chart_list`；
+  不改既有 Spica/system-kind/通用恒星定义视图/状态、页面、盘种、布局、
+  绘制或截图；app 测试（锚点与领域一致、NaN/已标记错误）与真实 LAP
+  （`2451545:23.85` 摘要黄经偏移 24.213°、12 条 343 字符；默认空；非法
+  参数退出 2）验证；见
+  [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4678,7 +4714,8 @@ ctest --test-dir build-app --output-on-failure
   Carter Poli-Equatorial（ADR-0268）；应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216、ADR-0430 用户自定义锚点，已由 ADR-0451 接入
-  `SiderealOptions::anchor`/`build_chart`），并已由 ADR-0231 的 `sidereal_chart` 将热带
+  `SiderealOptions::anchor`/`build_chart`；应用自定义锚点视图、启动选项与
+  只读 LAP 状态由 ADR-0452 接入，默认关闭），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
   （默认热带）；星位定义动态 ayanamsa 由 ADR-0442 在星历层提供
@@ -5257,6 +5294,29 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用自定义 ayanamsa 锚点视图、启动选项与只读 LAP 语义状态
+  （2026-12-28，已实现）**：ADR-0451 已把 `AyanamsaAnchor` 接入
+  `SiderealOptions`/`build_chart`，但应用视图与启动参数/LAP 无法显示
+  自定义锚点。本轮新增 `WesternAnchoredSiderealChartViewModel` 与
+  `make_western_anchored_sidereal_chart_view_model(chart, anchor,
+  kind = True)`（调用 `sidereal_chart(chart, anchor, kind)`，回显
+  anchor/kind/ayanamsa/速度，生成 12 条锚点文本与 `恒星黄道 · 自定义锚点
+  JD N.NNN N.NNN° · 真/平 · 黄经偏移 N.NNN° · 12 锚点` 摘要）；新增
+  启动参数 `--ayanamsa-anchor JD:DEG`（默认关闭，与 `--ayanamsa-kind`
+  配合），主程序本命视图初始与每次重建后构建并写入
+  `WesternViewModel::anchored_sidereal_chart`（失败打印 `自定义锚点恒星
+  黄道视图失败` 并留空）；LAP 新增只读 `state.anchored_sidereal_chart`/
+  `state.anchored_sidereal_chart_list`，既有 Spica/system-kind/通用恒星
+  定义视图/状态、页面、盘种、布局、绘制/截图不变。验证：app 测试以桩
+  provider 核对视图与领域 `sidereal_chart(chart, anchor, True)` 的
+  anchor/kind/ayanamsa/速度/12 条/摘要一致、NaN 锚点与已标记盘错误
+  （`qizheng.app` 8.45 秒）；真实 LAP 以 `2451545:23.85` 启动（7.91 秒）
+  读取摘要 `恒星黄道 · 自定义锚点 JD 2451545.000 23.850° · 真 · 黄经偏移
+  24.213° · 12 锚点`、12 条 343 字符（首条 `太阳 本命 238.922° 恒星
+  214.709°`）；默认启动（7.92 秒）两状态为空；`abc:def`、
+  `2451545:abc`、`2451545` 均退出 2。三套构建零告警、CTest 19/19、20/20、
+  20/20、文档链接与 LAP 通过。决定见
+  [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)。
 - **恒星黄道自定义锚点接入 `SiderealOptions` 与 `Chart` 构建（2026-12-28，
   已实现）**：ADR-0430 提供 `AyanamsaAnchor` 与三个锚点重载，但
   `SiderealOptions` 只有 system/kind，自定义锚点未接入 `ChartOptions`。

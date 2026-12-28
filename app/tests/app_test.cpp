@@ -14250,6 +14250,94 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const qizheng::AyanamsaAnchor anchor{
+            chart.request.jd_tt, 23.85};
+        const auto domain =
+            qizheng::western::sidereal_chart(
+                chart, anchor,
+                qizheng::AyanamsaKind::True);
+        const auto view =
+            qizheng::app::
+                make_western_anchored_sidereal_chart_view_model(
+                    chart, anchor,
+                    qizheng::AyanamsaKind::True);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr,
+                "anchored sidereal chart view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            bool ok =
+                view->anchor.jd_tt == anchor.jd_tt &&
+                view->anchor.ayanamsa_deg ==
+                    anchor.ayanamsa_deg &&
+                view->kind == qizheng::AyanamsaKind::True &&
+                view->ayanamsa_deg ==
+                    domain->ayanamsa_deg &&
+                view->ayanamsa_speed_deg_per_day ==
+                    domain
+                        ->ayanamsa_speed_deg_per_day &&
+                view->entries.size() ==
+                    qizheng::western::kChartPointCount &&
+                view->summary ==
+                    "恒星黄道 · 自定义锚点 JD " +
+                        fixed3(anchor.jd_tt) + " " +
+                        fixed3(anchor.ayanamsa_deg) +
+                        "° · 真 · 黄经偏移 " +
+                        fixed3(domain->ayanamsa_deg) +
+                        "° · 12 锚点";
+            std::string joined;
+            for (std::size_t index = 0;
+                 index < view->entries.size();
+                 ++index) {
+                if (index != 0) {
+                    joined += " · ";
+                }
+                joined += view->entries[index];
+            }
+            if (view->entries_text != joined) {
+                ok = false;
+            }
+            if (!ok) {
+                std::puts(
+                    "anchored sidereal chart view "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        auto bad = anchor;
+        bad.ayanamsa_deg = std::nan("");
+        if (qizheng::app::
+                make_western_anchored_sidereal_chart_view_model(
+                    chart, bad,
+                    qizheng::AyanamsaKind::True)) {
+            std::puts(
+                "anchored sidereal chart view accepted "
+                "NaN anchor");
+            ++failures;
+        }
+        auto marked = chart;
+        marked.request.options.sidereal.enabled = true;
+        if (qizheng::app::
+                make_western_anchored_sidereal_chart_view_model(
+                    marked, anchor,
+                    qizheng::AyanamsaKind::True)) {
+            std::puts(
+                "anchored sidereal chart view accepted "
+                "marked chart");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

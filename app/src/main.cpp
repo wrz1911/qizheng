@@ -214,6 +214,8 @@ struct Options {
         qizheng::AyanamsaKind::True;
     std::optional<StarDefinedAyanamsaOption>
         star_defined_ayanamsa;
+    std::optional<qizheng::AyanamsaAnchor>
+        ayanamsa_anchor;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -253,6 +255,7 @@ void print_usage(const char* program) {
         "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）或 lahiri\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
+        "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -767,6 +770,29 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--ayanamsa-anchor") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            const auto colon = value.find(':');
+            if (colon == std::string_view::npos) {
+                return false;
+            }
+            const std::string jd_text{
+                value.substr(0, colon)};
+            const std::string deg_text{
+                value.substr(colon + 1)};
+            double jd_tt = 0.0;
+            double ayanamsa_deg = 0.0;
+            if (!parse_double(jd_text.c_str(), jd_tt) ||
+                !parse_double(deg_text.c_str(),
+                              ayanamsa_deg)) {
+                return false;
+            }
+            options.ayanamsa_anchor =
+                qizheng::AyanamsaAnchor{jd_tt,
+                                        ayanamsa_deg};
         } else if (argument == "--star-defined-ayanamsa") {
             if (++index >= argc) {
                 return false;
@@ -2924,6 +2950,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                 ->star_defined_sidereal_chart
                         ? views.western
                               ->star_defined_sidereal_chart
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.anchored_sidereal_chart",
+              "自定义锚点恒星黄道盘",
+              store(views.western != nullptr &&
+                            views.western
+                                ->anchored_sidereal_chart
+                        ? views.western
+                              ->anchored_sidereal_chart
+                              ->summary
+                        : std::string{}));
+    add_state("state.anchored_sidereal_chart_list",
+              "自定义锚点恒星黄道盘列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->anchored_sidereal_chart
+                        ? views.western
+                              ->anchored_sidereal_chart
                               ->entries_text
                         : std::string{}));
     add_state("state.harmonic_chart", "泛音盘",
@@ -5405,6 +5449,24 @@ int main(int argc, char** argv) {
                         *star_defined_sidereal_chart);
             }
         }
+        if (options.ayanamsa_anchor) {
+            const auto anchored_sidereal_chart =
+                qizheng::app::
+                    make_western_anchored_sidereal_chart_view_model(
+                        western_result->chart,
+                        *options.ayanamsa_anchor,
+                        options.ayanamsa_kind);
+            if (!anchored_sidereal_chart) {
+                std::fprintf(
+                    stderr,
+                    "自定义锚点恒星黄道视图失败: %s\n",
+                    anchored_sidereal_chart.error()
+                        .c_str());
+            } else {
+                western_result->anchored_sidereal_chart =
+                    std::move(*anchored_sidereal_chart);
+            }
+        }
         const auto harmonic_chart =
             qizheng::app::
                 make_western_harmonic_chart_view_model(
@@ -7182,6 +7244,26 @@ int main(int argc, char** argv) {
                         ->star_defined_sidereal_chart =
                         std::move(
                             *star_defined_sidereal_chart);
+                }
+            }
+            if (options.ayanamsa_anchor) {
+                const auto anchored_sidereal_chart =
+                    qizheng::app::
+                        make_western_anchored_sidereal_chart_view_model(
+                            next_western_result->chart,
+                            *options.ayanamsa_anchor,
+                            options.ayanamsa_kind);
+                if (!anchored_sidereal_chart) {
+                    std::fprintf(
+                        stderr,
+                        "自定义锚点恒星黄道视图失败: %s\n",
+                        anchored_sidereal_chart.error()
+                            .c_str());
+                } else {
+                    next_western_result
+                        ->anchored_sidereal_chart =
+                        std::move(
+                            *anchored_sidereal_chart);
                 }
             }
             const auto harmonic_chart =

@@ -2509,6 +2509,21 @@ star, sidereal_longitude_deg)` 以 `star_sidereal_chart`（ADR-0448）换算整�
 `state.star_defined_sidereal_chart`/`state.star_defined_sidereal_chart_list`
 （默认关闭时为空）；不改既有 Spica/system-kind 恒星黄道视图/状态、页面、
 盘种或布局；
+`make_western_anchored_sidereal_chart_view_model(chart, anchor,
+kind = True)` 以 `sidereal_chart(chart, anchor, kind)`（ADR-0451）换算整盘，
+回显 `anchor`/`kind`，生成
+`WesternAnchoredSiderealChartViewModel`（`anchor`/`kind`/`ayanamsa_deg`/
+`ayanamsa_speed_deg_per_day`/`summary`/`entries`/`entries_text`）；`summary`
+如 `恒星黄道 · 自定义锚点 JD 2451545.000 23.850° · 真 · 黄经偏移 24.213° ·
+12 锚点`，`entries` 按 `ChartPoint` 顺序为 12 条 `锚点 本命 X° 恒星 Y°`；
+本函数为参数化视图；默认不自动构建，用户以启动参数
+`--ayanamsa-anchor JD:DEG`（默认关闭，`JD`/`DEG` 用 `parse_double` 且须
+有限；与 `--ayanamsa-kind` 配合，默认真）启用时由主程序在初始与每次重建
+后构建，写入 `WesternViewModel::anchored_sidereal_chart`（失败打印
+`自定义锚点恒星黄道视图失败` 并留空）；LAP 新增只读
+`state.anchored_sidereal_chart`/`state.anchored_sidereal_chart_list`（默认
+关闭时为空）；不改既有 Spica/system-kind/通用恒星定义视图与状态、页面、
+盘种或布局；
 `make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
 调用 `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
 节点黄经与平移后的十曜、上升/中天黄经，经 `chart_point_name` 生成本命/
@@ -3473,6 +3488,16 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   150.000° · 黄经偏移 0.190° · 12 锚点`、`state.star_defined_sidereal_chart_list`
   为 12 条（344 字符，首条 `太阳 本命 238.922° 恒星 238.732°`）；默认启动
   两状态为空；非法 `bogus:150`、`regulus:abc`、`regulus` 以退出码 2 被拒绝；
+- 同一测试以桩 provider 核对自定义锚点视图：以 `AyanamsaAnchor{jd_tt,
+  23.85}` 调用 `make_western_anchored_sidereal_chart_view_model` 与
+  `sidereal_chart(chart, anchor, True)` 对比 `anchor`/`kind`/ayanamsa/速度/
+  12 条 `entries`/`entries_text` 与摘要前缀
+  `恒星黄道 · 自定义锚点 JD `；NaN 锚点与已标记恒星盘返回错误；真实 LAP
+  带 `--ayanamsa-anchor 2451545:23.85` 读取 `state.anchored_sidereal_chart`
+  （`恒星黄道 · 自定义锚点 JD 2451545.000 23.850° · 真 · 黄经偏移
+  24.213° · 12 锚点`）与 12 条列表（343 字符，首条 `太阳 本命 238.922°
+  恒星 214.709°`）；默认启动两状态为空；非法 `abc:def`、`2451545:abc`、
+  `2451545` 以退出码 2 被拒绝；
 - 同一测试以桩 provider 独立调用 `build_draconic_chart(provider, chart,
   NodeModel::TrueNode)` 核对龙首盘视图：按 `chart_point_name` 与三位小数
   逐条拼期望，比较 `entries`、`entries_text` 与 `summary`；上升黄经 NaN
