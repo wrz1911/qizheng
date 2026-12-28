@@ -16756,6 +16756,9 @@ int main() {
              "Skydram (Mardyks)"},
             {qizheng::AyanamsaSystem::GalacticEquatorFiorenza,
              "Galactic Equator (Fiorenza)"},
+            {qizheng::AyanamsaSystem::DjwhalKhul,
+             "Djwhal Khul"},
+            {qizheng::AyanamsaSystem::JNBhasin, "J.N. Bhasin"},
         };
         for (const auto& item : remaining_views) {
             const auto chart_view =

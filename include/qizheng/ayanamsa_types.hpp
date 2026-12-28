@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 三十三个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 三十五个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -113,6 +113,13 @@ namespace qizheng {
 /// - `GalacticEquatorFiorenza`：JD 2451544.5 TT 的公开锚点 25°（N.A.
 ///   Fiorenza；Swiss Ephemeris 公开 ayanamsa 表的
 ///   `Galactic Equator (Fiorenza)` 行），按 P03 传播。
+/// - `DjwhalKhul`：J1900.0（JD 2415020.0 TT）的公开锚点
+///   `26.9630976°`（= 360° − 333.0369024°；Graham Dawson 的 “Djwhal Khool”
+///   口径：宝瓶座岁差进入 2117-07-01；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Djwhal Khul` 行），按 P03 传播。
+/// - `JNBhasin`：J1900.0（JD 2415020.0 TT）的公开锚点 `21.365556°`
+///   （= 360° − 338.634444°；J.N. Bhasin；Swiss Ephemeris 公开 ayanamsa
+///   表的 `J.N. Bhasin` 行），按 P03 传播。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
@@ -147,6 +154,8 @@ enum class AyanamsaSystem : std::uint8_t {
     LahiriICRC,
     SkydramMardyks,
     GalacticEquatorFiorenza,
+    DjwhalKhul,
+    JNBhasin,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

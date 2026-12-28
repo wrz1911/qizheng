@@ -238,6 +238,19 @@ galactic_center_gil_brand_ayanamsa_deg(
 dhruva_galactic_center_ayanamsa_deg(
     const EphemerisProvider& provider, double jd_tdb);
 
+/// 真 Sheoran（True Sheoran，Sunil Sheoran, "The Science of Time and
+/// Timeline of World History", 2017）动态 ayanamsa：δ Cnc 视黄经恒为
+/// 103.49264221625°。
+///
+/// 即 `normalize(δ Cnc 视黄经 − 103.49264221625°)`；δ Cnc 使用与
+/// `true_pushya_ayanamsa_deg` 相同的内部 BSC5 记录（HR 3461），不进入
+/// 公开的 60 颗固定恒星目录；视位置链含自行、太阳引力偏折、周年光行差、
+/// 岁差与章动。要求 `jd_tdb` 有限且星位成功；错误带
+/// `true sheoran ayanamsa` 上下文；不修改 `Chart`、`AyanamsaSystem`。
+[[nodiscard]] std::expected<double, std::string>
+true_sheoran_ayanamsa_deg(const EphemerisProvider& provider,
+                          double jd_tdb);
+
 /// 银道面口径（Swiss Ephemeris 公开文档 31/32/33）：以银极方向与黄道
 /// 交点定义动态 ayanamsa，仅需 TT 儒略日（不调用星历）。
 ///

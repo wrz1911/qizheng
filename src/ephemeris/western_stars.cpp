@@ -396,6 +396,30 @@ true_mula_ayanamsa_deg(const EphemerisProvider& provider,
 }
 
 std::expected<double, std::string>
+true_sheoran_ayanamsa_deg(const EphemerisProvider& provider,
+                          double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "true sheoran ayanamsa: jd_tdb must be finite");
+    }
+    const auto position = star_position_from_record(
+        provider, kPushyaDynamicStar, jd_tdb,
+        FixedStarPositionOptions{});
+    if (!position) {
+        return std::unexpected(
+            "true sheoran ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "true sheoran ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg -
+        103.49264221625);
+}
+
+std::expected<double, std::string>
 true_revati_ayanamsa_deg(const EphemerisProvider& provider,
                          double jd_tdb) {
     if (!std::isfinite(jd_tdb)) {

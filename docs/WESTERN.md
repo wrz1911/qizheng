@@ -431,8 +431,9 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
   `SSCitra`、`BabylonianKugler1`、`BabylonianKugler2`、`BabylonianKugler3`、
   `BabylonianHuber`、`BabylonianEtaPiscium`、`BabylonianAldebaran`、
   `J2000`、`J1900`、`B1950`、`Aryabhata522`、`Lahiri1940`、`LahiriVP285`、
-  `KrishnamurtiVP291`、`LahiriICRC`、`SkydramMardyks` 与
-  `GalacticEquatorFiorenza`；`ayanamsa_system_name` 返回
+  `KrishnamurtiVP291`、`LahiriICRC`、`SkydramMardyks`、
+  `GalacticEquatorFiorenza`、`DjwhalKhul` 与 `JNBhasin`；
+  `ayanamsa_system_name` 返回
   “Fagan/Bradley”“Lahiri”“Krishnamurti”“Raman”“Yukteshwar”“Usha/Shashi”
   “De Luce”“Hipparchos”“Sassanian”“Babylonian/Britton”
   “Vettius Valens”“Suryasiddhanta”“Suryasiddhanta, mean Sun”“Aryabhata”
@@ -441,7 +442,7 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
   “Babylonian/Eta Piscium”“Babylonian/Aldebaran = 15 Tau”“J2000”“J1900”
   “B1950”“Aryabhata 522”“Lahiri 1940”“Lahiri VP285”
   “Krishnamurti-Senthilathiban”“Lahiri ICRC”“Skydram (Mardyks)”
-  “Galactic Equator (Fiorenza)”；
+  “Galactic Equator (Fiorenza)”“Djwhal Khul”“J.N. Bhasin”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
@@ -511,7 +512,12 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
   传播而不使用其 Newcomb 多项式；Skydram (Mardyks) 取 JD 2451079.734892
   TT 的 30°（秋分与银道赤道/极对齐；`Skydram (Mardyks)` 行）；Galactic
   Equator (Fiorenza) 取 JD 2451544.5 TT 的 25°（`Galactic Equator
-  (Fiorenza)` 行）；三十三者都用 IAU 2006/P03 总进动黄经从锚点传播；
+  (Fiorenza)` 行）；Djwhal Khul 取 J1900.0（JD 2415020.0 TT）的
+  360° − 333.0369024° = `26.9630976°`（Graham Dawson 的 Djwhal Khool
+  口径：宝瓶座岁差进入 2117-07-01；Swiss 表 `Djwhal Khul` 行）；J.N.
+  Bhasin 取 J1900.0 的 360° − 338.634444° = `21.365556°`（Swiss 表
+  `J.N. Bhasin` 行）；三十五个体系都用 IAU 2006/P03 总进动黄经从锚点
+  传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -616,6 +622,17 @@ Swiss 2.10.03 为 30.02317°/30.07609°/23.40943°（差约 0.0038°≈14″，
 为章动口径差）；银极不在黄道上，其黄经百年变化约 1.4094°，略大于纯
 黄道点的 1.3972°。见
 [ADR-0510](adr/0510-western-galactic-equator-ayanamsas.md)。
+
+`qizheng::western::true_sheoran_ayanamsa_deg(provider, jd_tdb)`（True
+Sheoran，Sunil Sheoran 2017）为第五个命名真星动态入口：
+`normalize(δ Cnc 视黄经 − 103.49264221625°)`，δ Cnc 复用 True Pushya 的
+内部 BSC5 记录（HR 3461），与 True Pushya 之差恒为
+`2.50735778375°`；错误带 `true sheoran ayanamsa` 上下文；不改
+`AyanamsaSystem`、`Chart`，未接入应用或 LAP。至此 Swiss 公开表 0–46 号
+的 47 个预定义体系在本库都有领域入口：35 个静态 `AyanamsaSystem` 体系与
+12 个动态命名函数（True Citra/Mula/Revati/Pushya/Sheoran、银心 4 个、
+银道面 3 个）。见
+[ADR-0511](adr/0511-western-ayanamsa-final-three.md)。
 
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
@@ -5559,6 +5576,10 @@ const qizheng::western::Chart marks_a =
     （±0.03°）；Mula = Galactic Equator − 6°40′（1e-9）；现代 − IAU 1958
     约 0.05287°；J2000→J2100 变化约 1.4094°（测试以 1.3972° ± 0.02°
     容差覆盖交角效应）；NaN TDB 返回错误。
+  - 最后三体系（ADR-0511）：Djwhal Khul 与 J.N. Bhasin 核对 J1900 锚点
+    （1e-9）、名称、J2000 范围与对 Lahiri 差恒定；True Sheoran 核对 J2000
+    约 25.2306°（±0.03°）、与 True Pushya 之差 2.50735778375°（1e-9）、
+    J2000→J2100 约 1.3972°（±0.02°）与 NaN TDB 错误。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7159,8 +7180,9 @@ const qizheng::western::Chart marks_a =
   已由 ADR-0507 提供；True Revati 与 True Pushya 已由 ADR-0508 提供，
   使用内部 BSC5 记录而不扩充公开 60 颗目录；银心口径四个体系已由
   ADR-0509 提供（内部 Sgr A* 记录）；银道面/银极口径三个体系（IAU 1958、
-  2010 银极、Ardra）已由 ADR-0510 提供；公开恒星目录扩充、True Sheoran
-  与 Djwhal Khul/J.N. Bhasin 等其余体系未做）；
+  2010 银极、Ardra）已由 ADR-0510 提供；Djwhal Khul、J.N. Bhasin 与
+  True Sheoran 已由 ADR-0511 提供——Swiss 公开表 0–46 号 47 个预定义体系
+  均已在本库提供领域入口（35 个静态 + 12 个动态）；公开恒星目录扩充未做）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

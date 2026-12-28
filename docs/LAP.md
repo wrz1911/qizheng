@@ -453,7 +453,7 @@ host 的 grant 提供：
 | `state.medieval_profection_lot_aspects_list` | 中世纪小限福点/精神点精确相位事件（`年龄 N.NNN 岁 福点/精神点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects` | 中世纪小限七赫尔墨斯点精确相位搜索摘要（`小限赫尔墨斯点相位 N 条 · 年龄 A.AAA–B.BBB 岁`）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects_list` | 中世纪小限七赫尔墨斯点精确相位事件（`年龄 N.NNN 岁 赫尔墨斯点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
-| `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri|Krishnamurti|Raman|Yukteshwar|Usha/Shashi|De Luce|Hipparchos|Sassanian|Babylonian/Britton|Vettius Valens|Suryasiddhanta|Suryasiddhanta, mean Sun|Aryabhata|Aryabhata, mean Sun|SS Revati|SS Citra|Babylonian/Kugler 1|Babylonian/Kugler 2|Babylonian/Kugler 3|Babylonian/Huber|Babylonian/Eta Piscium|Babylonian/Aldebaran = 15 Tau|J2000|J1900|B1950|Aryabhata 522|Lahiri 1940|Lahiri VP285|Krishnamurti-Senthilathiban|Lahiri ICRC|Skydram (Mardyks)|Galactic Equator (Fiorenza) · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
+| `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri|Krishnamurti|Raman|Yukteshwar|Usha/Shashi|De Luce|Hipparchos|Sassanian|Babylonian/Britton|Vettius Valens|Suryasiddhanta|Suryasiddhanta, mean Sun|Aryabhata|Aryabhata, mean Sun|SS Revati|SS Citra|Babylonian/Kugler 1|Babylonian/Kugler 2|Babylonian/Kugler 3|Babylonian/Huber|Babylonian/Eta Piscium|Babylonian/Aldebaran = 15 Tau|J2000|J1900|B1950|Aryabhata 522|Lahiri 1940|Lahiri VP285|Krishnamurti-Senthilathiban|Lahiri ICRC|Skydram (Mardyks)|Galactic Equator (Fiorenza)|Djwhal Khul|J.N. Bhasin · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.sidereal_chart_list` | 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.spica_sidereal_chart` | Spica 定义动态 ayanamsa 恒星黄道盘摘要（`恒星黄道 · Spica 定义 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.spica_sidereal_chart_list` | Spica 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
@@ -1551,7 +1551,7 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 `babylonian-kugler-3`、`babylonian-huber`、`babylonian-eta-piscium`、
 `babylonian-aldebaran`、`j2000`、`j1900`、`b1950`、`aryabhata-522`、
 `lahiri-1940`、`lahiri-vp285`、`krishnamurti-vp291`、`lahiri-icrc`、
-`skydram` 或 `galactic-equator-fiorenza`）与
+`skydram`、`galactic-equator-fiorenza`、`djwhal-khul` 或 `jn-bhasin`）与
 `--ayanamsa-kind`（`true` 默认或 `mean`）调用
 `western::sidereal_chart(chart, system, kind)`；摘要如 `恒星黄道 ·
 Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`（Lahiri/平为 `恒星
@@ -1601,8 +1601,11 @@ Aldebaran = 15 Tau/平首条 213.801°），十个剩余体系/平首条恒星�
 J2000 238.560°、J1900 237.164°、B1950 237.862°、Aryabhata 522 217.984°、
 Lahiri 1940 214.718°、Lahiri VP285 214.697°、
 Krishnamurti-Senthilathiban 214.780°、Lahiri ICRC 214.703°、Skydram
-(Mardyks) 208.542°、Galactic Equator (Fiorenza) 213.560°（太阳本命均为
-238.922°）。
+(Mardyks) 208.542°、Galactic Equator (Fiorenza) 213.560°，Djwhal Khul/平
+摘要为 `恒星黄道 · Djwhal Khul · 平 · 黄经偏移 28.721° · 12 锚点`（首条
+`太阳 本命 238.922° 恒星 210.201°`）、J.N. Bhasin/平为 `恒星黄道 · J.N.
+Bhasin · 平 · 黄经偏移 23.124° · 12 锚点`（首条 `太阳 本命 238.922° 恒星
+215.798°`）（太阳本命均为 238.922°）。
 只读；
 本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变页面、盘种或视觉。
 `state.spica_sidereal_chart` 对应应用 Spica 定义动态 ayanamsa 恒星黄道

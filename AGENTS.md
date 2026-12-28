@@ -1519,6 +1519,22 @@ ctest --test-dir build-app --output-on-failure
   1.4094°、NaN 路径）；与 Swiss 2.10.03 同名模式差约 0.0038°（≈14″，
   章动口径差）；见
   [ADR-0510](docs/adr/0510-western-galactic-equator-ayanamsas.md)；
+- 已补齐 Swiss 公开 ayanamsa 表剩余三体系：`AyanamsaSystem` 追加
+  `DjwhalKhul`（J1900 锚点 360° − 333.0369024° = 26.9630976°，按 P03
+  传播，名称 `Djwhal Khul`）与 `JNBhasin`（J1900 锚点 360° − 338.634444°
+  = 21.365556°，按 P03 传播，名称 `J.N. Bhasin`）；`include/qizheng/
+  western_stars.hpp` 新增 `true_sheoran_ayanamsa_deg(provider, jd_tdb)`
+  （δ Cnc 视黄经 − 103.49264221625°，Sunil Sheoran 2017，复用 True Pushya
+  内部 BSC5 记录，与 True Pushya 之差恒为 2.50735778375°；错误带
+  `true sheoran ayanamsa` 上下文）；应用 `--ayanamsa-system` 接受
+  `djwhal-khul`、`jn-bhasin`（及别名）；至此 Swiss 公开表 0–46 号 47 个
+  预定义体系在本库均有领域入口（35 个静态 + 12 个动态）；测试（静态锚点/
+  名称/J2000/对 Lahiri 差恒定；True Sheoran J2000 约 25.2306°、与 True
+  Pushya 差 2.50735778375°、百年变化、NaN；应用两静态视图）与真实 LAP
+  （`恒星黄道 · Djwhal Khul · 平 · 黄经偏移 28.721° · 12 锚点`、`恒星
+  黄道 · J.N. Bhasin · 平 · 黄经偏移 23.124° · 12 锚点`）验证；不改既有
+  体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0511](docs/adr/0511-western-ayanamsa-final-three.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3701,6 +3717,22 @@ ctest --test-dir build-app --output-on-failure
   1.4094°、NaN 路径）；与 Swiss 2.10.03 同名模式差约 0.0038°（≈14″，
   章动口径差）；见
   [ADR-0510](docs/adr/0510-western-galactic-equator-ayanamsas.md)；
+- 已补齐 Swiss 公开 ayanamsa 表剩余三体系：`AyanamsaSystem` 追加
+  `DjwhalKhul`（J1900 锚点 360° − 333.0369024° = 26.9630976°，按 P03
+  传播，名称 `Djwhal Khul`）与 `JNBhasin`（J1900 锚点 360° − 338.634444°
+  = 21.365556°，按 P03 传播，名称 `J.N. Bhasin`）；`include/qizheng/
+  western_stars.hpp` 新增 `true_sheoran_ayanamsa_deg(provider, jd_tdb)`
+  （δ Cnc 视黄经 − 103.49264221625°，Sunil Sheoran 2017，复用 True Pushya
+  内部 BSC5 记录，与 True Pushya 之差恒为 2.50735778375°；错误带
+  `true sheoran ayanamsa` 上下文）；应用 `--ayanamsa-system` 接受
+  `djwhal-khul`、`jn-bhasin`（及别名）；至此 Swiss 公开表 0–46 号 47 个
+  预定义体系在本库均有领域入口（35 个静态 + 12 个动态）；测试（静态锚点/
+  名称/J2000/对 Lahiri 差恒定；True Sheoran J2000 约 25.2306°、与 True
+  Pushya 差 2.50735778375°、百年变化、NaN；应用两静态视图）与真实 LAP
+  （`恒星黄道 · Djwhal Khul · 平 · 黄经偏移 28.721° · 12 锚点`、`恒星
+  黄道 · J.N. Bhasin · 平 · 黄经偏移 23.124° · 12 锚点`）验证；不改既有
+  体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0511](docs/adr/0511-western-ayanamsa-final-three.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6976,6 +7008,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道补齐 Swiss 剩余三体系（2026-12-28，已实现）**：
+  Swiss 公开 ayanamsa 表 0–46 号共 47 个预定义体系；本库此前覆盖 44 个，
+  剩余 Djwhal Khul（J1900 锚点 360°−333.0369024°）、J.N. Bhasin（J1900
+  锚点 360°−338.634444°）两个静态体系与 True Sheoran（δ Cnc 在
+  103.49264221625° 的动态星位口径）。本轮补齐：静态两者按 P03 传播并接入
+  `--ayanamsa-system`；True Sheoran 复用 True Pushya 的内部 BSC5 记录，
+  错误上下文 `true sheoran ayanamsa`。验证：领域测试（锚点/名称/J2000/
+  对 Lahiri 差恒定；Sheoran J2000 约 25.2306°、与 True Pushya 差
+  2.50735778375°、百年变化、NaN）、应用两静态视图与真实 LAP（Djwhal
+  Khul 28.721°/首条 210.201°；J.N. Bhasin 23.124°/首条 215.798°）；三套
+  构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0511](docs/adr/0511-western-ayanamsa-final-three.md)。
 - **西洋恒星黄道银道面动态 ayanamsa（IAU 1958、2010 银极、Ardra）（2026-12-28，已实现）**：
   Swiss 公开文档第 31/32/33 号以银道面与黄道交点定义 ayanamsa：银极黄经
   − 150°（节点在射手 0°），2010 现代银极再减 6°40′ 得 Ardra。本轮以

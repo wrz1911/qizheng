@@ -155,6 +155,17 @@ constexpr double kSkydramDeg = 30.0;
 constexpr double kFiorenzaEpoch = 2451544.5;
 constexpr double kFiorenzaDeg = 25.0;
 
+/// Djwhal Khul 的公开锚点：J1900.0（JD 2415020.0 TT）的 360° −
+/// 333.0369024° = 26.9630976°（Graham Dawson 的 Djwhal Khool 口径：
+/// 宝瓶座岁差进入 2117-07-01；Swiss Ephemeris 公开 ayanamsa 表
+/// `Djwhal Khul` 行），按 P03 传播。
+constexpr double kDjwhalKhulDeg = 360.0 - 333.0369024;
+
+/// J.N. Bhasin 的公开锚点：J1900.0（JD 2415020.0 TT）的 360° − 338.634444°
+/// = 21.365556°（Swiss Ephemeris 公开 ayanamsa 表 `J.N. Bhasin` 行），按
+/// P03 传播。
+constexpr double kJNBhasinDeg = 360.0 - 338.634444;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -296,6 +307,12 @@ struct Anchor {
         case AyanamsaSystem::GalacticEquatorFiorenza:
             anchor = Anchor{kFiorenzaEpoch, kFiorenzaDeg};
             return true;
+        case AyanamsaSystem::DjwhalKhul:
+            anchor = Anchor{kJ1900, kDjwhalKhulDeg};
+            return true;
+        case AyanamsaSystem::JNBhasin:
+            anchor = Anchor{kJ1900, kJNBhasinDeg};
+            return true;
     }
     return false;
 }
@@ -416,6 +433,10 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Skydram (Mardyks)";
         case AyanamsaSystem::GalacticEquatorFiorenza:
             return "Galactic Equator (Fiorenza)";
+        case AyanamsaSystem::DjwhalKhul:
+            return "Djwhal Khul";
+        case AyanamsaSystem::JNBhasin:
+            return "J.N. Bhasin";
     }
     return {};
 }

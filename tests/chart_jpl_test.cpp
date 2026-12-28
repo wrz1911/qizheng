@@ -7944,6 +7944,117 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    struct LastStaticCase {
+                        AyanamsaSystem system;
+                        double anchor_deg;
+                        double j2000_min;
+                        double j2000_max;
+                        const char* name;
+                    };
+                    const LastStaticCase last_static[] = {
+                        {AyanamsaSystem::DjwhalKhul,
+                         360.0 - 333.0369024, 28.0, 29.0,
+                         "Djwhal Khul"},
+                        {AyanamsaSystem::JNBhasin,
+                         360.0 - 338.634444, 22.0, 23.5,
+                         "J.N. Bhasin"},
+                    };
+                    for (const auto& item : last_static) {
+                        const auto anchor =
+                            qizheng::ayanamsa_deg(
+                                2415020.0, item.system,
+                                AyanamsaKind::Mean);
+                        const auto value =
+                            qizheng::ayanamsa_deg(
+                                natal->request.jd_tt,
+                                item.system,
+                                AyanamsaKind::Mean);
+                        const auto j2000 =
+                            qizheng::ayanamsa_deg(
+                                2451545.0, item.system,
+                                AyanamsaKind::Mean);
+                        const auto lahiri =
+                            qizheng::ayanamsa_deg(
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        const auto lahiri_2000 =
+                            qizheng::ayanamsa_deg(
+                                2451545.0,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        if (!anchor || !value || !j2000 ||
+                            !lahiri || !lahiri_2000 ||
+                            !near(*anchor, item.anchor_deg,
+                                  1e-9) ||
+                            qizheng::ayanamsa_system_name(
+                                item.system) != item.name ||
+                            !(*j2000 > item.j2000_min) ||
+                            !(*j2000 < item.j2000_max) ||
+                            !near(
+                                std::remainder(
+                                    *value - *lahiri, 360.0),
+                                std::remainder(
+                                    *j2000 - *lahiri_2000,
+                                    360.0),
+                                1e-10)) {
+                            std::printf(
+                                "western ayanamsa %s mismatch\n",
+                                item.name);
+                            ++failures;
+                        }
+                    }
+                    const auto sheoran =
+                        qizheng::western::
+                            true_sheoran_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto sheoran_2100 =
+                        qizheng::western::
+                            true_sheoran_ayanamsa_deg(
+                                *ephemeris,
+                                2451545.0 + 36525.0);
+                    const auto pushya =
+                        qizheng::western::
+                            true_pushya_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    if (!sheoran || !sheoran_2100 || !pushya) {
+                        std::puts(
+                            "western true sheoran ayanamsa "
+                            "missing");
+                        ++failures;
+                    } else {
+                        const bool ok =
+                            near(*sheoran, 25.2306, 0.03) &&
+                            near(
+                                std::remainder(
+                                    *sheoran - *pushya,
+                                    360.0),
+                                106.0 - 103.49264221625,
+                                1e-9) &&
+                            near(
+                                std::remainder(
+                                    *sheoran_2100 - *sheoran,
+                                    360.0),
+                                1.3972, 0.02);
+                        if (!ok) {
+                            std::puts(
+                                "western true sheoran ayanamsa "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            true_sheoran_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western true sheoran ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(

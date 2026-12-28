@@ -255,7 +255,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
-        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium、babylonian-aldebaran、j2000、j1900、b1950、aryabhata-522、lahiri-1940、lahiri-vp285、krishnamurti-vp291、lahiri-icrc、skydram 或 galactic-equator-fiorenza\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium、babylonian-aldebaran、j2000、j1900、b1950、aryabhata-522、lahiri-1940、lahiri-vp285、krishnamurti-vp291、lahiri-icrc、skydram、galactic-equator-fiorenza、djwhal-khul 或 jn-bhasin\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
@@ -686,6 +686,25 @@ void print_usage(const char* program) {
         text == "Galactic Equator (Fiorenza)" ||
         text == "GalacticEquatorFiorenza") {
         out = qizheng::AyanamsaSystem::GalacticEquatorFiorenza;
+        return true;
+    }
+    if (lower == "djwhal-khul" ||
+        lower == "djwhal_khul" ||
+        lower == "djwhalkhul" ||
+        text == "Djwhal Khul" ||
+        text == "DjwhalKhul" ||
+        text == "Djwhal Khool" ||
+        text == "DjwhalKhool") {
+        out = qizheng::AyanamsaSystem::DjwhalKhul;
+        return true;
+    }
+    if (lower == "jn-bhasin" ||
+        lower == "jn_bhasin" ||
+        lower == "j.n.-bhasin" ||
+        lower == "bhasin" ||
+        text == "J.N. Bhasin" ||
+        text == "JNBhasin") {
+        out = qizheng::AyanamsaSystem::JNBhasin;
         return true;
     }
     return false;
