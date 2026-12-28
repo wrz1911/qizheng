@@ -2441,6 +2441,51 @@ make_western_regiomontanus_extended_midpoint_directions_view_model(
     return view;
 }
 
+std::expected<
+    WesternRegiomontanusFixedStarDirectionsViewModel, std::string>
+make_western_regiomontanus_fixed_star_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options,
+    const western::FixedStarPositionOptions& star_options) {
+    const auto set =
+        western::primary_directions_to_fixed_stars_regiomontanus(
+            provider, chart, options, star_options);
+    if (!set) {
+        return std::unexpected(
+            "Regiomontanus fixed star direction view: " +
+            set.error());
+    }
+    WesternRegiomontanusFixedStarDirectionsViewModel view;
+    view.entries.reserve(set->directions.size());
+    for (const auto& direction : set->directions) {
+        std::string text{
+            body_display_name(direction.body)};
+        text += "→";
+        text += western::fixed_star_name(direction.star);
+        text += " 直接 " +
+                fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " +
+                fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) +
+                " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜 · 60 固定恒星 · " +
+        std::to_string(view.entries.size()) +
+        " 条 Regiomontanus 极球法主限弧";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,

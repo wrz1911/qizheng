@@ -265,6 +265,22 @@ struct WesternRegiomontanusExtendedMidpointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Regiomontanus 极球法十曜至固定恒星主限语义视图。
+///
+/// `summary` 为 `十曜 · 60 固定恒星 · N 条 Regiomontanus 极球法主限弧`
+/// （N 为实际条数，位置圈极或斜升坐标无定义的恒星/星对跳过）；
+/// `entries` 按领域 `primary_directions_to_fixed_stars_regiomontanus`
+/// 顺序（星体枚举序、`FixedStar` 目录顺序）保存每条
+/// `太阳→Achernar 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与恒星英文名、正逆弧与按时间键换算的年数三位小数；逆向年数取
+/// 非负）；`entries_text` 以 ` · ` 连接。需星历 provider 求恒星位置，
+/// 不修改 `Chart`；不含其他方向点或其他体系、页面或 LAP 写入。
+struct WesternRegiomontanusFixedStarDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2090,6 +2106,10 @@ struct WesternViewModel {
     /// 程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusExtendedMidpointDirectionsViewModel>
         regiomontanus_extended_midpoint_directions;
+    /// Regiomontanus 极球法十曜至固定恒星主限语义汇总；仅本命视图由
+    /// 主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRegiomontanusFixedStarDirectionsViewModel>
+        regiomontanus_fixed_star_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2627,6 +2647,27 @@ make_western_regiomontanus_midpoint_directions_view_model(
 make_western_regiomontanus_extended_midpoint_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
+
+/// 由星历 provider 与本命盘构建 Regiomontanus 极球法十曜至固定恒星主限
+/// 语义视图。
+///
+/// 以 `options` 与 `star_options` 调用
+/// `primary_directions_to_fixed_stars_regiomontanus(provider, chart,
+/// options, star_options)`，按领域顺序生成 N 条
+/// `太阳→Achernar 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与恒星英文名、正逆弧与年数三位小数；逆向年数取非负），
+/// `summary` 为 `十曜 · 60 固定恒星 · N 条 Regiomontanus 极球法主限弧`，
+/// `entries_text` 以 ` · ` 连接；失败返回带
+/// `Regiomontanus fixed star direction view` 上下文的错误。不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含其他方向点或其他体系、页面或 LAP
+/// 写入。
+[[nodiscard]] std::expected<
+    WesternRegiomontanusFixedStarDirectionsViewModel, std::string>
+make_western_regiomontanus_fixed_star_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
 
 /// 由已建本命盘构建相位格局语义视图。
 ///
