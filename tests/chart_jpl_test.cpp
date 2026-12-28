@@ -14719,6 +14719,95 @@ int main() {
                 }
                 {
                     using qizheng::western::
+                        MedievalProfectionOptions;
+                    using qizheng::western::
+                        MedievalProfectionOrigin;
+                    const double natal_jd =
+                        natal->request.jd_tdb;
+                    const auto lots =
+                        qizheng::western::hermetic_lots(
+                            *natal);
+                    if (!lots) {
+                        std::fprintf(
+                            stderr,
+                            "western medieval profection "
+                            "origin lots: %s\n",
+                            lots.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto check_origin =
+                            [&](MedievalProfectionOrigin origin,
+                                double expected) {
+                                MedievalProfectionOptions
+                                    options;
+                                options.origin = origin;
+                                const auto result =
+                                    qizheng::western::
+                                        medieval_profection_at(
+                                            *natal, natal_jd,
+                                            options);
+                                return result &&
+                                       result->origin ==
+                                           origin &&
+                                       near(
+                                           result
+                                               ->origin_longitude_deg,
+                                           normalize_degrees(
+                                               expected),
+                                           1e-9);
+                            };
+                        bool ok =
+                            check_origin(
+                                MedievalProfectionOrigin::
+                                    Ascendant,
+                                natal->angles
+                                    .ascendant_deg) &&
+                            check_origin(
+                                MedievalProfectionOrigin::
+                                    Midheaven,
+                                natal->angles
+                                    .midheaven_deg) &&
+                            check_origin(
+                                MedievalProfectionOrigin::
+                                    Fortune,
+                                lots->positions[0]
+                                    .longitude_deg) &&
+                            check_origin(
+                                MedievalProfectionOrigin::
+                                    Spirit,
+                                lots->positions[1]
+                                    .longitude_deg);
+                        for (const auto& position :
+                             natal->bodies) {
+                            if (position.body ==
+                                qizheng::Body::Sun) {
+                                ok = ok &&
+                                     check_origin(
+                                         MedievalProfectionOrigin::
+                                             Sun,
+                                         position.ecliptic
+                                             .longitude_deg);
+                            }
+                            if (position.body ==
+                                qizheng::Body::Moon) {
+                                ok = ok &&
+                                     check_origin(
+                                         MedievalProfectionOrigin::
+                                             Moon,
+                                         position.ecliptic
+                                             .longitude_deg);
+                            }
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western medieval profection "
+                                "origin mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
+                    using qizheng::western::
                         ProfectionDirection;
                     using qizheng::western::
                         SolarProfectionOptions;

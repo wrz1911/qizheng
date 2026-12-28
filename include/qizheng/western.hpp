@@ -2041,15 +2041,43 @@ solar_profection_at(
     double target_jd_tdb,
     const SolarProfectionOptions& options = {});
 
+/// 中世纪连续度数小限的起点体系。
+enum class MedievalProfectionOrigin : std::uint8_t {
+    /// 本命上升点（默认；需有限 `chart.angles.ascendant_deg`）。
+    Ascendant,
+    /// 本命中天（需有限 `chart.angles.midheaven_deg`）。
+    Midheaven,
+    /// 七赫尔墨斯点中的福点（由 `hermetic_lots` 求取）。
+    Fortune,
+    /// 七赫尔墨斯点中的精神点（由 `hermetic_lots` 求取）。
+    Spirit,
+    /// 本命太阳黄经（需太阳位置有限）。
+    Sun,
+    /// 本命月亮黄经（需月亮位置有限）。
+    Moon,
+};
+
+/// 起点名称：“上升点”“中天”“福点”“精神点”“太阳”“月亮”；未知枚举
+/// 值为空。
+[[nodiscard]] std::string_view
+medieval_profection_origin_name(
+    MedievalProfectionOrigin origin) noexcept;
+
 /// 中世纪小限（连续度数小限）选项。
 struct MedievalProfectionOptions {
     /// 一个回归年的 TDB 天数，须为正有限值；默认为 365.2422。
     double year_days = 365.2422;
-    /// 可选起点黄经；空值取本命上升点。与整宫小限不同，这里使用起点的
-    /// 完整度数，不是只取所在星座。
+    /// 可选起点黄经；空值按 `origin` 取起点。与整宫小限不同，这里使用
+    /// 起点的完整度数，不是只取所在星座。给出时 `origin` 必须为默认
+    /// `Ascendant`，否则视为冲突并报错。
     std::optional<double> origin_longitude_deg;
     /// 推进方向。公开传统通例为顺行；逆行为显式研究选项。
     ProfectionDirection direction = ProfectionDirection::Direct;
+    /// 起点体系；默认 `Ascendant`。`Fortune`/`Spirit` 调用 `hermetic_lots`，
+    /// 需要其全部前提（七古典星、上升、宫头与地球定向）；`Midheaven`、
+    /// `Sun`、`Moon` 分别需要有限的中天、太阳或月亮黄经。
+    MedievalProfectionOrigin origin =
+        MedievalProfectionOrigin::Ascendant;
 };
 
 /// 目标时刻的连续度数小限结果。
@@ -2070,11 +2098,17 @@ struct MedievalProfectionResult {
     /// 完成整年处的年主星座与守护星；年主不随年内进入下一星座而改变。
     ZodiacSign year_sign = ZodiacSign::Aries;
     ProfectionRuler year_ruler = ProfectionRuler::Sun;
+    /// 本次使用的起点体系（回显 `options.origin`）。
+    MedievalProfectionOrigin origin =
+        MedievalProfectionOrigin::Ascendant;
 };
 
 /// 求目标 TDB 时刻的中世纪小限（连续度数小限）。
 ///
-/// 起点默认为本命上升点，可为任意显式黄经；`age_years = (target - natal)
+/// 起点由 `options.origin` 选择：默认本命上升点，也可取本命中天、福点、
+/// 精神点、本命太阳或月亮；同时可给任意显式黄经
+/// `origin_longitude_deg`（此时 `origin` 须为默认 `Ascendant`）。
+/// `age_years = (target - natal)
 /// / year_days`，以每年 30° 连续推进起点黄经：`shift_deg = 30 × age_years`
 /// （`Converse` 取负），`progressed_longitude_deg` 为起点加位移后归一到
 /// `[0, 360)`；距 0° 不足 `1e-9°` 的结果按 0° 处理，以吸收儒略日基点带来
@@ -2088,10 +2122,11 @@ struct MedievalProfectionResult {
 /// `natal + n * year_days`，不使用太阳返照时刻。顺行为传统通例，逆行是
 /// 显式研究选项。
 ///
-/// 只读取本命 TDB 与起点黄经（默认上升点），不调用星历、不修改 `Chart`；
-/// 不计算精确推进相位时刻、整盘旋转列表、年/月/日整宫序号、太阳返照
-/// 边界、其他起始点体系或界面。选项非法、时间非有限、目标早于本命、起点
-/// 非法、年龄过大或缺少有限上升点时返回错误，错误带 `medieval profection`
+/// 只读取本命 TDB、所需起点来源与 `hermetic_lots` 的前提，不调用星历、
+/// 不修改 `Chart`；不计算精确推进相位时刻、整盘旋转列表、年/月/日整宫
+/// 序号、太阳返照边界、上述六种以外的起点体系或界面。选项非法、时间
+/// 非有限、目标早于本命、起点冲突/非法、缺少对应上升/中天/太阳/月亮或
+/// 福点/精神点前提、年龄过大时返回错误，错误带 `medieval profection`
 /// 上下文。
 [[nodiscard]] std::expected<MedievalProfectionResult, std::string>
 medieval_profection_at(

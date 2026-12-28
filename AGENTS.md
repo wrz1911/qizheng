@@ -436,6 +436,16 @@ ctest --test-dir build-app --output-on-failure
   桩盘（L2 40 年 210 个 L2、L1 2 年 6 个 L1 与截断、max_level=1）与
   真实 DE440s 测试；见
   [ADR-0431](docs/adr/0431-western-decennials-day-cycle-l1-l2.md)；
+- 已实现西洋中世纪连续度数小限命名起点：新增 `MedievalProfectionOrigin`
+  （`Ascendant` 默认/`Midheaven`/`Fortune`/`Spirit`/`Sun`/`Moon`）与
+  `medieval_profection_origin_name`；`MedievalProfectionOptions` 追加
+  `origin`、`MedievalProfectionResult` 追加 `origin` 回显；未给显式黄经
+  时按 `origin` 取上升/中天（须有限）、福点/精神点（`hermetic_lots`）
+  或太阳/月亮（本命黄经）；显式 `origin_longitude_deg` 保留，但与
+  `origin != Ascendant` 冲突报错；不调用星历、不改 `Chart`、既有默认
+  结果、盘种、界面或 LAP；桩盘（六种起点、冲突/缺来源错误、名称表）与
+  真实 DE440s 测试；见
+  [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1533,6 +1543,16 @@ ctest --test-dir build-app --output-on-failure
   桩盘（L2 40 年 210 个 L2、L1 2 年 6 个 L1 与截断、max_level=1）与
   真实 DE440s 测试；见
   [ADR-0431](docs/adr/0431-western-decennials-day-cycle-l1-l2.md)；
+- 已实现西洋中世纪连续度数小限命名起点：新增 `MedievalProfectionOrigin`
+  （`Ascendant` 默认/`Midheaven`/`Fortune`/`Spirit`/`Sun`/`Moon`）与
+  `medieval_profection_origin_name`；`MedievalProfectionOptions` 追加
+  `origin`、`MedievalProfectionResult` 追加 `origin` 回显；未给显式黄经
+  时按 `origin` 取上升/中天（须有限）、福点/精神点（`hermetic_lots`）
+  或太阳/月亮（本命黄经）；显式 `origin_longitude_deg` 保留，但与
+  `origin != Ascendant` 冲突报错；不调用星历、不改 `Chart`、既有默认
+  结果、盘种、界面或 LAP；桩盘（六种起点、冲突/缺来源错误、名称表）与
+  真实 DE440s 测试；见
+  [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4371,8 +4391,8 @@ ctest --test-dir build-app --output-on-failure
   视觉），上升/中天精确相位搜索由 ADR-0240 提供（应用上升/中天精确相位
   搜索视图与只读 LAP 语义状态由 ADR-0384 接入，不改变视觉），福点/精神点精确相位搜索由
   ADR-0243 提供（应用福点/精神点精确相位搜索视图与只读 LAP 语义状态
-  由 ADR-0386 接入，不改变视觉），七赫尔墨斯点精确相位搜索由 ADR-0244 提供（应用七赫尔墨斯点精确相位搜索视图与只读 LAP 语义状态由 ADR-0387 接入，不改变视觉）；其他起点
-  体系未实现；
+  由 ADR-0386 接入，不改变视觉），七赫尔墨斯点精确相位搜索由 ADR-0244 提供（应用七赫尔墨斯点精确相位搜索视图与只读 LAP 语义状态由 ADR-0387 接入，不改变视觉）；起点体系已由 ADR-0432 扩展为上升、中天、福点、精神点、太阳与
+  月亮（默认上升），其他起点体系未实现；
 - 西洋中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数
   小限的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与
   TDB 时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；
@@ -4750,6 +4770,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋中世纪连续度数小限命名起点（2026-12-28，已实现）**：
+  缺口第 16 域仍记“其他起点体系未实现”。`medieval_profection_at` 已有
+  默认上升与任意显式黄经入口，本轮新增 `MedievalProfectionOrigin`
+  （`Ascendant` 默认、`Midheaven`、`Fortune`、`Spirit`、`Sun`、`Moon`）
+  与 `medieval_profection_origin_name`；`MedievalProfectionOptions`
+  追加 `origin`、结果追加 `origin` 回显；未给显式黄经时按 `origin`
+  取上升/中天（须有限）、福点/精神点（`hermetic_lots`，继承其前提）或
+  太阳/月亮（本命黄经）；显式 `origin_longitude_deg` 保留但与非默认
+  `origin` 冲突报错。验证：桩盘（上升 100°、中天 10°、太阳 123.45°、
+  月亮 234.56°、七古典星与 30° 等宫）核对六种起点黄经与结果回显、
+  福点/精神点与 `hermetic_lots` 一致、冲突/非法 origin/缺中天/缺太阳/
+  缺福点前提错误与名称表；真实 DE440s 核对六种起点。三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)。
 - **西洋希腊十年 L1/L2 日周期变体（2026-12-28，已实现）**：
   缺口第 15 域仍记“L1/L2 日周期变体未实现”。既有 `DayCycle`（ADR-0300）
   只在 L3/L4 使用各曜小年天数循环，本轮把起始层扩到 L2 与 L1：

@@ -123,7 +123,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 法达深层细分（L1..L6，Equal 七等分 / AB 九位比例，第五、六层见 `deeper_subperiods`）领域 API（未接入盘面）、
 > 应用法达视图模型与只读 LAP 语义状态（含第三至第六层，不改变视觉）、
-> 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
+> 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限（ADR-0432 命名起点：上升/中天/福点/精神点/太阳/月亮）领域 API（未接入盘面）、
 > 应用中世纪小限视图模型与只读 LAP 语义状态（不改变视觉）、
 > 应用小限视图模型与只读 LAP 语义状态（不改变视觉）、
 > 中世纪小限精确相位搜索领域 API（未接入盘面）、
@@ -360,6 +360,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋太阳返照年/月小限：新增 `SolarProfectionOptions`、`SolarProfectionResult` 与 `solar_profection_at`；以 provider 太阳视黄经和 `find_return` 求太阳返照年界，以太阳相对本命推进 30° 求月界；支持可选起点与顺/逆方向；不修改 `Chart`、既有固定回归年小限、应用界面、LAP 或截图；真实 DE440s 测试；见 [ADR-0209](docs/adr/0209-western-solar-profections.md)；
 - [x] 西洋太阳返照年等分月制（十二/十三等分）：`SolarProfectionMonthDivision` 新增 `SunAdvance`（默认）、`TwelveEqual`、`ThirteenEqual`；`SolarProfectionOptions` 末尾追加 `month_division`，`SolarProfectionResult` 末尾回显；`TwelveEqual`/`ThirteenEqual` 将实际太阳返照年等分 12/13 月（十三等分第十三月重复年主星座），月界按 `floor((目标−年起点)/月长)` 后按相邻月界校正、不加容差；新增 `solar_profection_month_division_name`；`SunAdvance` 既有结果不变；不修改 `Chart`、星历、界面或 LAP；真实 DE440s 测试；见 [ADR-0308](docs/adr/0308-western-solar-profection-equal-month-division.md)；
 - [x] 西洋中世纪小限（连续度数小限）领域：新增 `MedievalProfectionOptions`、`MedievalProfectionResult` 与 `medieval_profection_at`；默认以本命上升为完整度数起点、每年连续推进 30°，`shift_deg` 为累计位移、`progressed_longitude_deg` 为推进黄经；年主仍按完成整年处的整宫星座与守护星给出，不随年内进入下一星座而改变；支持自定义起点/年长、显式顺/逆与缺上升但显式起点；不改 `Chart`、既有整宫小限、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0198](docs/adr/0198-western-medieval-profections.md)；
+- [x] 西洋中世纪连续度数小限命名起点：新增 `MedievalProfectionOrigin`（`Ascendant` 默认/`Midheaven`/`Fortune`/`Spirit`/`Sun`/`Moon`）与 `medieval_profection_origin_name`；`MedievalProfectionOptions` 追加 `origin`、`MedievalProfectionResult` 追加 `origin` 回显；未给显式黄经时按 `origin` 取上升/中天（须有限）、福点/精神点（`hermetic_lots`）或太阳/月亮（本命黄经）；显式 `origin_longitude_deg` 保留，但与 `origin != Ascendant` 冲突报错；不调用星历、不改 `Chart`、既有默认结果、盘种、界面或 LAP；桩盘（六种起点、冲突/缺来源错误、名称表）与真实 DE440s 测试；见 [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)；
 - [x] 中世纪小限精确相位搜索：新增 `MedievalProfectionAspectOptions`、`MedievalProfectionAspect` 与 `medieval_profection_aspects`；沿用中世纪连续度数小限的 30°/年推进（默认本命上升或显式起点，`Converse` 逆行），对七古典行星与合/六合/刑/拱/冲五主相位解析求 `origin ± 30 × age ≡ planet ± exact (mod 360)`；返回 `[0, max_age_years]` 内全部事件（`max_age_years` 默认 100，`year_days` 默认 365.2422），按年龄/body/aspect 排序；事件含 `age_years`/`jd_tdb`/`progressed_longitude_deg`；只读取本命时刻、七古典黄经与（默认）上升点；不修改既有 API/`Chart`；桩与真实 DE440s 测试；见 [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)；
 - [x] 中世纪小限整盘旋转点列表：新增 `MedievalProfectionPoint` 与 `medieval_profection_points`；复用 `medieval_profection_at` 的 `shift_deg`，把本命十曜（含天王、海王、冥王）、上升与中天统一按连续度数位移旋转并归一到 `[0, 360)`；结果按 `ChartPoint` 枚举序排列共 12 项（前 10 项与 `kBodyOrder` 同序，随后上升、中天），每项含 `natal_longitude_deg` 与 `progressed_longitude_deg`；十曜须齐全且黄经有限、上升/中天须有限，否则返回 `medieval profection points` 上下文错误；只读取本命时刻、十曜黄经、上升/中天与选项，不旋转宫头或其他虚点，不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)；
 - [x] 中世纪小限上升/中天精确相位搜索：新增 `MedievalProfectionAngleAspect` 与 `medieval_profection_angle_aspects`；复用 `MedievalProfectionAspectOptions`（默认年长 365.2422、上限 100 年、可选起点与顺/逆方向），对本命上升与中天两目标解析求 `origin ± 30 × age ≡ angle ± exact (mod 360)`，合/冲只取一次、六合/刑/拱取 ± 双向；返回 `[0, max_age_years]` 内全部事件，按年龄、`point`、`aspect` 排序；事件含 `point`/`aspect`/`age_years`/`jd_tdb`/`progressed_longitude_deg`；上升与中天均须有限（显式起点不豁免）；不要求七古典行星、宫头、速度、黄纬、相位表、地点或地球定向，不调用星历、不修改 `Chart`；桩与真实 DE440s 测试；见 [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)；
@@ -1624,6 +1625,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)：七政五行生克与命宫恩用仇难
 - [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)：七政升殿（殿）状态
 - [ADR-0198](docs/adr/0198-western-medieval-profections.md)：西洋中世纪小限（连续度数小限）
+- [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)：西洋中世纪连续度数小限的其他起点体系
 - [ADR-0238](docs/adr/0238-western-medieval-profection-aspects.md)：西洋中世纪小限精确相位搜索
 - [ADR-0239](docs/adr/0239-western-medieval-profection-points.md)：西洋中世纪小限整盘旋转点列表
 - [ADR-0240](docs/adr/0240-western-medieval-profection-angle-aspects.md)：西洋中世纪小限上升与中天精确相位搜索

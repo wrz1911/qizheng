@@ -1237,8 +1237,14 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
 连续度数小限；它与整宫小限并列，不改变 `profection_at`：
 
 - `age_years = (target - natal) / year_days`，`year_days` 默认 365.2422；
-  起点默认本命上升，也可由 `MedievalProfectionOptions::origin_longitude_deg`
-  给出任意黄经；与整宫小限不同，这里使用起点的完整度数；
+  起点默认本命上升，`MedievalProfectionOptions::origin` 可选
+  `Ascendant`/`Midheaven`/`Fortune`/`Spirit`/`Sun`/`Moon`（名称函数
+  `medieval_profection_origin_name` 返回“上升点/中天/福点/精神点/太阳/
+  月亮”），也可由 `origin_longitude_deg` 给出任意黄经（此时 `origin`
+  须仍为默认 `Ascendant`，否则冲突报错）；`Fortune`/`Spirit` 调用
+  `hermetic_lots` 取福点/精神点黄经，继承其全部前提；`Midheaven`/
+  `Sun`/`Moon` 分别需要有限的中天/太阳/月亮；与整宫小限不同，这里使用
+  起点的完整度数；
 - 起点每年连续推进 30°；`shift_deg = 30 × age_years`，`Converse` 时为负，
   不取模；`progressed_longitude_deg` 为起点加位移后归一到 `[0, 360)`，
   距 0° 不足 `1e-9°` 时按 0° 处理，以吸收儒略日基点带来的浮点边界误差；
@@ -1247,11 +1253,13 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   传统守护星；连续推进在年内进入下一星座时年主保持不变；
 - 公开传统通例为顺行，`Converse` 为显式研究选项；不返回整宫 house、
   月/日小限或太阳返照边界；
-- 目标早于本命、非有限时间/选项、非法方向、非有限起点、年龄达到
-  `2^53` 年或缺少有限上升点时返回错误；不调用星历、不修改 `Chart`，
+- 目标早于本命、非有限时间/选项、非法方向、非有限起点、起点冲突、
+  年龄达到 `2^53` 年或缺少对应上升/中天/太阳/月亮/福点前提时返回错误，
+  错误带 `medieval profection` 上下文；不调用星历、不修改 `Chart`，
   不写入相位、宫位表、盘种、LAP 或界面；不包含精确推进相位搜索、整盘
-  旋转点列表或其他起点体系。见
-  [ADR-0198](adr/0198-western-medieval-profections.md)。
+  旋转点列表或六种之外的起点体系。见
+  [ADR-0198](adr/0198-western-medieval-profections.md) 与
+  [ADR-0432](adr/0432-western-medieval-profection-origins.md)。
 
 `western::medieval_profection_aspects(chart, options)` 在上述连续度数
 推进口径上解析求与本命七古典行星的精确相位：
@@ -5313,6 +5321,10 @@ const qizheng::western::Chart marks_a =
     过大年龄与缺少有限上升点；
   - 真实 DE440s 本命盘核对出生、一周年与 12.5 年的连续位置，并与既有
     整宫小限的年主星座/守护星对照。
+  - 命名起点（ADR-0432）：上升 100°、中天 10°、太阳 123.45°、月亮
+    234.56°、30° 等宫盘核对六种 `origin` 的起点黄经与结果回显，福点/精神点
+    与 `hermetic_lots` 一致；冲突、非法 origin、缺中天、缺太阳、缺福点
+    前提与名称表；真实 DE440s 核对六种起点与相应角度/黄经一致。
 - 中世纪小限精确相位搜索（ADR-0238）：
   - 桩盘以起点 0° 核对 Sun 合相（2 岁）、六合（4/0 岁）、Moon 合相 0
     岁与刑 3 岁、Venus 冲 11 岁、Mars 拱 10 岁、Saturn 六合 6 岁，并核
@@ -6130,10 +6142,12 @@ const qizheng::western::Chart marks_a =
   连续月入口与固定日长（一日一宫）连续日入口；尚未接入应用盘面或
   LAP；其他历史日度法、其他年界/月制尚未实现；
   中世纪连续度数小限另由
-  ADR-0198 提供，精确推进相位搜索由
+  ADR-0198 提供（起点体系已由 ADR-0432 扩展为上升/中天/福点/精神点/
+  太阳/月亮，默认上升；显式黄经起点保留），精确推进相位搜索由
   ADR-0238 提供，整盘旋转点列表由 ADR-0239 提供，上升/中天精确相位
   搜索由 ADR-0240 提供，福点/精神点精确相位搜索由 ADR-0243 提供，
-  七赫尔墨斯点精确相位搜索由 ADR-0244 提供；其他起点体系未实现；
+  七赫尔墨斯点精确相位搜索由 ADR-0244 提供；六种命名起点之外的起点
+  体系未实现；
 - 中世纪小限精确相位搜索已有独立领域 API（ADR-0238）：按连续度数小限
   的 30°/年推进解析求与本命七古典行星五主相位的精确相位年龄与 TDB
   时刻；`max_age_years` 默认 100、`year_days` 默认 365.2422；只读取

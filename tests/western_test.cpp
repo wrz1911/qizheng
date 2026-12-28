@@ -6491,6 +6491,176 @@ int main() {
             ++failures;
         }
 
+        {
+            using qizheng::Body;
+            using qizheng::western::MedievalProfectionOrigin;
+            qizheng::western::Chart origin_chart = chart;
+            origin_chart.orientation =
+                qizheng::EarthOrientation{
+                    0.0, 0.0, 23.4392911};
+            constexpr std::array<Body, 7> kOriginBodies = {
+                Body::Sun,     Body::Moon,   Body::Mercury,
+                Body::Venus,   Body::Mars,   Body::Jupiter,
+                Body::Saturn,
+            };
+            constexpr std::array<double, 7>
+                kOriginLongitudes = {
+                    123.45, 234.56, 10.0, 20.0,
+                    30.0,   40.0,   50.0,
+                };
+            for (std::size_t index = 0;
+                 index < kOriginBodies.size(); ++index) {
+                origin_chart.bodies[index].body =
+                    kOriginBodies[index];
+                origin_chart.bodies[index]
+                    .ecliptic.longitude_deg =
+                    kOriginLongitudes[index];
+                origin_chart.bodies[index]
+                    .ecliptic.latitude_deg = 0.0;
+            }
+            for (std::size_t index = 0; index < 12;
+                 ++index) {
+                origin_chart.houses
+                    .cusp_longitudes_deg[index] =
+                    30.0 * static_cast<double>(index);
+            }
+            const auto lots =
+                qizheng::western::hermetic_lots(
+                    origin_chart);
+            if (!lots) {
+                std::fprintf(
+                    stderr,
+                    "medieval profection origin lots: %s\n",
+                    lots.error().c_str());
+                ++failures;
+            } else {
+                const auto check_origin =
+                    [&](MedievalProfectionOrigin origin,
+                        double expected,
+                        const char* label) {
+                        MedievalProfectionOptions options;
+                        options.origin = origin;
+                        const auto result =
+                            qizheng::western::
+                                medieval_profection_at(
+                                    origin_chart, natal,
+                                    options);
+                        if (!result ||
+                            result->origin != origin ||
+                            !near_abs(
+                                result->origin_longitude_deg,
+                                normalize_degrees(expected),
+                                1e-9)) {
+                            std::fprintf(
+                                stderr,
+                                "medieval profection origin "
+                                "%s: %s\n",
+                                label,
+                                !result
+                                    ? result.error().c_str()
+                                    : "value mismatch");
+                            ++failures;
+                        }
+                    };
+                check_origin(
+                    MedievalProfectionOrigin::Ascendant,
+                    100.0, "ascendant");
+                check_origin(
+                    MedievalProfectionOrigin::Midheaven,
+                    10.0, "midheaven");
+                check_origin(
+                    MedievalProfectionOrigin::Fortune,
+                    lots->positions[0].longitude_deg,
+                    "fortune");
+                check_origin(
+                    MedievalProfectionOrigin::Spirit,
+                    lots->positions[1].longitude_deg,
+                    "spirit");
+                check_origin(
+                    MedievalProfectionOrigin::Sun,
+                    123.45, "sun");
+                check_origin(
+                    MedievalProfectionOrigin::Moon,
+                    234.56, "moon");
+            }
+            MedievalProfectionOptions conflicting;
+            conflicting.origin =
+                MedievalProfectionOrigin::Sun;
+            conflicting.origin_longitude_deg = 50.0;
+            failures += expect_error(
+                "medieval profection origin conflict",
+                qizheng::western::medieval_profection_at(
+                    origin_chart, natal, conflicting));
+            MedievalProfectionOptions invalid_origin;
+            invalid_origin.origin =
+                static_cast<MedievalProfectionOrigin>(99);
+            failures += expect_error(
+                "medieval profection invalid origin",
+                qizheng::western::medieval_profection_at(
+                    origin_chart, natal, invalid_origin));
+            auto missing_midheaven = origin_chart;
+            missing_midheaven.angles.midheaven_deg =
+                std::nan("");
+            MedievalProfectionOptions midheaven;
+            midheaven.origin =
+                MedievalProfectionOrigin::Midheaven;
+            failures += expect_error(
+                "medieval profection missing midheaven",
+                qizheng::western::medieval_profection_at(
+                    missing_midheaven, natal, midheaven));
+            auto no_bodies = chart;
+            for (auto& position : no_bodies.bodies) {
+                position.body = Body::Earth;
+            }
+            MedievalProfectionOptions sun_origin;
+            sun_origin.origin =
+                MedievalProfectionOrigin::Sun;
+            failures += expect_error(
+                "medieval profection missing Sun origin",
+                qizheng::western::medieval_profection_at(
+                    no_bodies, natal, sun_origin));
+            MedievalProfectionOptions spirit_origin;
+            spirit_origin.origin =
+                MedievalProfectionOrigin::Spirit;
+            failures += expect_error(
+                "medieval profection missing lots origin",
+                qizheng::western::medieval_profection_at(
+                    no_bodies, natal, spirit_origin));
+            if (qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Ascendant) !=
+                    "上升点" ||
+                qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Midheaven) !=
+                    "中天" ||
+                qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Fortune) !=
+                    "福点" ||
+                qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Spirit) !=
+                    "精神点" ||
+                qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Sun) !=
+                    "太阳" ||
+                qizheng::western::
+                    medieval_profection_origin_name(
+                        MedievalProfectionOrigin::Moon) !=
+                    "月亮" ||
+                !qizheng::western::
+                     medieval_profection_origin_name(
+                         static_cast<
+                             MedievalProfectionOrigin>(99))
+                     .empty()) {
+                std::puts(
+                    "medieval profection origin name mismatch");
+                ++failures;
+            }
+        }
+
         failures += expect_error(
             "medieval profection before birth",
             qizheng::western::medieval_profection_at(

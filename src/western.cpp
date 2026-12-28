@@ -5619,6 +5619,25 @@ solar_profection_at(
     return result;
 }
 
+std::string_view medieval_profection_origin_name(
+    MedievalProfectionOrigin origin) noexcept {
+    switch (origin) {
+        case MedievalProfectionOrigin::Ascendant:
+            return "上升点";
+        case MedievalProfectionOrigin::Midheaven:
+            return "中天";
+        case MedievalProfectionOrigin::Fortune:
+            return "福点";
+        case MedievalProfectionOrigin::Spirit:
+            return "精神点";
+        case MedievalProfectionOrigin::Sun:
+            return "太阳";
+        case MedievalProfectionOrigin::Moon:
+            return "月亮";
+    }
+    return std::string_view{};
+}
+
 std::expected<MedievalProfectionResult, std::string>
 medieval_profection_at(
     const Chart& chart, double target_jd_tdb,
@@ -5655,6 +5674,26 @@ medieval_profection_at(
             " target must not be before birth");
     }
 
+    switch (options.origin) {
+        case MedievalProfectionOrigin::Ascendant:
+        case MedievalProfectionOrigin::Midheaven:
+        case MedievalProfectionOrigin::Fortune:
+        case MedievalProfectionOrigin::Spirit:
+        case MedievalProfectionOrigin::Sun:
+        case MedievalProfectionOrigin::Moon:
+            break;
+        default:
+            return std::unexpected(
+                std::string(kFeature) +
+                " origin is invalid");
+    }
+    if (options.origin_longitude_deg &&
+        options.origin !=
+            MedievalProfectionOrigin::Ascendant) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " origin conflicts with explicit longitude");
+    }
     double origin_longitude = 0.0;
     if (options.origin_longitude_deg) {
         if (!std::isfinite(
@@ -5666,14 +5705,73 @@ medieval_profection_at(
         origin_longitude =
             *options.origin_longitude_deg;
     } else {
-        if (!std::isfinite(
-                chart.angles.ascendant_deg)) {
-            return std::unexpected(
-                std::string(kFeature) +
-                " requires a finite ascendant or explicit origin");
+        switch (options.origin) {
+            case MedievalProfectionOrigin::Ascendant:
+                if (!std::isfinite(
+                        chart.angles.ascendant_deg)) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " requires a finite ascendant or "
+                        "explicit origin");
+                }
+                origin_longitude =
+                    chart.angles.ascendant_deg;
+                break;
+            case MedievalProfectionOrigin::Midheaven:
+                if (!std::isfinite(
+                        chart.angles.midheaven_deg)) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " requires a finite midheaven for "
+                        "the selected origin");
+                }
+                origin_longitude =
+                    chart.angles.midheaven_deg;
+                break;
+            case MedievalProfectionOrigin::Fortune:
+            case MedievalProfectionOrigin::Spirit: {
+                const auto lots = hermetic_lots(chart);
+                if (!lots) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " hermes lots: " + lots.error());
+                }
+                origin_longitude =
+                    lots->positions[
+                        options.origin ==
+                                MedievalProfectionOrigin::Fortune
+                            ? 0
+                            : 1]
+                        .longitude_deg;
+                break;
+            }
+            case MedievalProfectionOrigin::Sun:
+            case MedievalProfectionOrigin::Moon: {
+                const Body body =
+                    options.origin ==
+                            MedievalProfectionOrigin::Sun
+                        ? Body::Sun
+                        : Body::Moon;
+                const BodyPosition* position =
+                    find_chart_body(chart, body);
+                if (position == nullptr) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " requires " +
+                        (body == Body::Sun ? "the Sun"
+                                           : "the Moon") +
+                        " position");
+                }
+                origin_longitude =
+                    position->ecliptic.longitude_deg;
+                if (!std::isfinite(origin_longitude)) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " origin longitude must be finite");
+                }
+                break;
+            }
         }
-        origin_longitude =
-            chart.angles.ascendant_deg;
     }
     const double normalized_origin =
         normalize_degrees(origin_longitude);
@@ -5784,6 +5882,7 @@ medieval_profection_at(
         kProfectionSignRulers[
             static_cast<std::size_t>(
                 year_sign)];
+    result.origin = options.origin;
     return result;
 }
 
