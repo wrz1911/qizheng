@@ -1422,6 +1422,17 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现应用 Regiomontanus 固定恒星至七赫尔墨斯点主限视图与只读 LAP
+  状态：新增 `WesternRegiomontanusFixedStarLotDirectionsViewModel` 与
+  `make_western_regiomontanus_fixed_star_lot_directions_view_model`；
+  `WesternViewModel` 新增 `regiomontanus_fixed_star_lot_directions`；主
+  程序初始建盘与重建时以星历 provider 与
+  `--primary-direction-time-key` 构建（失败打印日志并留空）；LAP 新增只读
+  `state.regiomontanus_fixed_star_lot_directions`/`_list`；app 测试核对 N
+  条文本、拼接、摘要与零速率错误；真实 LAP 读取摘要、420 条 23812 字符
+  （首条 Achernar→福点、末条 Zubeneschamali→复仇点）；不改页面、盘种、
+  布局或既有 24 族主限汇总；见
+  [ADR-0549](docs/adr/0549-app-regiomontanus-fixed-star-lot-view-lap-state.md)；
 - 已实现应用 Regiomontanus 十曜至固定恒星主限视图与只读 LAP 状态：新增
   `WesternRegiomontanusFixedStarDirectionsViewModel` 与
   `make_western_regiomontanus_fixed_star_directions_view_model`；

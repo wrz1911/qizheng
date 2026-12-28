@@ -275,6 +275,8 @@ host 的 grant 提供：
 | `state.regiomontanus_extended_midpoint_directions_list` | Regiomontanus 极球法十曜至扩展中点主限 3420 条文本（`太阳→太阳/月亮 直接 …° … 年 逆向 …° … 年`，对点条目标记 ` 对点`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.regiomontanus_fixed_star_directions` | Regiomontanus 极球法十曜至固定恒星主限摘要（`十曜 · 60 固定恒星 · N 条 Regiomontanus 极球法主限弧`，N 为实际条数）；视图不可用时为空 |
 | `state.regiomontanus_fixed_star_directions_list` | Regiomontanus 极球法十曜至固定恒星主限 N 条文本（`太阳→Achernar 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.regiomontanus_fixed_star_lot_directions` | Regiomontanus 极球法固定恒星至七赫尔墨斯点主限摘要（`60 固定恒星 · 7 赫尔墨斯点 · N 条 Regiomontanus 极球法主限弧`，N 为实际条数）；视图不可用时为空 |
+| `state.regiomontanus_fixed_star_lot_directions_list` | Regiomontanus 极球法固定恒星至七赫尔墨斯点主限 N 条文本（`Achernar→福点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -786,6 +788,18 @@ star_options)`，格式如
 （首条 `太阳→Achernar 直接 147.983° 147.983 年 逆向 212.017° 212.017
 年`，末条 `冥王星→Zubeneschamali 直接 284.732° 284.732 年 逆向
 75.268° 75.268 年`）。以上状态只读；本命视图缺失或计算失败时为空；
+不改变页面、盘种或视觉。
+
+`state.regiomontanus_fixed_star_lot_directions` 对应应用 Regiomontanus 固定
+恒星至七赫尔墨斯点主限语义视图：按启动参数 `--primary-direction-time-key`
+与默认 `FixedStarPositionOptions` 调用
+`primary_directions_from_fixed_stars_to_hermetic_lots_regiomontanus(provider,
+chart, options, star_options)`，格式如
+`60 固定恒星 · 7 赫尔墨斯点 · 420 条 Regiomontanus 极球法主限弧`；
+`state.regiomontanus_fixed_star_lot_directions_list` 为 420 条 23812 字符
+（首条 `Achernar→福点 直接 118.022° 118.022 年 逆向 241.978° 241.978
+年`，末条 `Zubeneschamali→复仇点 直接 133.141° 133.141 年 逆向
+226.859° 226.859 年`）。以上状态只读；本命视图缺失或计算失败时为空；
 不改变页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认

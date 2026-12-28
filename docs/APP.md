@@ -1834,6 +1834,18 @@ star_options)`，按领域顺序生成 N 条
 `WesternViewModel::regiomontanus_fixed_star_directions`（失败打印
 `Regiomontanus 固定恒星主限视图失败` 并留空），只供只读 LAP 语义状态与
 测试使用，不改变页面、盘种或布局；不含其他方向点或其他体系、页面；
+`make_western_regiomontanus_fixed_star_lot_directions_view_model` 以
+`provider`、`options` 与 `star_options` 调用
+`primary_directions_from_fixed_stars_to_hermetic_lots_regiomontanus(
+provider, chart, options, star_options)`，按领域顺序生成 N 条
+`Achernar→福点 直接 …° … 年 逆向 …° … 年`（固定恒星英文名、点位中文
+名、三位小数；逆向年数取非负），`summary` 为
+`60 固定恒星 · 7 赫尔墨斯点 · N 条 Regiomontanus 极球法主限弧`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后按
+`--primary-direction-time-key` 与默认 `FixedStarPositionOptions` 构建并写入
+`WesternViewModel::regiomontanus_fixed_star_lot_directions`（失败打印
+`Regiomontanus 固定恒星至七点主限视图失败` 并留空），只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含其他方向点或其他体系、页面；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3439,6 +3451,16 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `太阳→Achernar 直接 147.983° 147.983 年 逆向 212.017° 212.017 年`，
   末条 `冥王星→Zubeneschamali 直接 284.732° 284.732 年 逆向 75.268°
   75.268 年`）；
+- 同一测试核对 Regiomontanus 固定恒星至七赫尔墨斯点主限视图：以桩
+  `provider` 与本命 `chart` 调用
+  `primary_directions_from_fixed_stars_to_hermetic_lots_regiomontanus`，按
+  恒星英文名、点位中文名与三位小数拼装每条 `Achernar→福点` 文本、
+  `entries_text` 与摘要并核对；零速率选项返回错误；真实 LAP 读取
+  `state.regiomontanus_fixed_star_lot_directions`/`_list`（`60 固定恒星 ·
+  7 赫尔墨斯点 · 420 条 Regiomontanus 极球法主限弧`，420 条 23812 字符，
+  首条 `Achernar→福点 直接 118.022° 118.022 年 逆向 241.978° 241.978
+  年`，末条 `Zubeneschamali→复仇点 直接 133.141° 133.141 年 逆向
+  226.859° 226.859 年`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取
