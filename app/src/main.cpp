@@ -2903,6 +2903,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->regiomontanus_auxiliary_point_directions
                               ->entries_text
                         : std::string{}));
+    add_state("state.regiomontanus_midpoint_directions",
+              "Regiomontanus 本命中点主限",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_midpoint_directions
+                        ? views.western
+                              ->regiomontanus_midpoint_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.regiomontanus_midpoint_directions_list",
+              "Regiomontanus 本命中点主限列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_midpoint_directions
+                        ? views.western
+                              ->regiomontanus_midpoint_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -5909,6 +5927,22 @@ int main(int argc, char** argv) {
                 std::move(
                     *regiomontanus_auxiliary_point_directions);
         }
+        const auto regiomontanus_midpoint_directions =
+            qizheng::app::
+                make_western_regiomontanus_midpoint_directions_view_model(
+                    western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!regiomontanus_midpoint_directions) {
+            std::fprintf(
+                stderr,
+                "Regiomontanus 本命中点主限视图失败: %s\n",
+                regiomontanus_midpoint_directions.error().c_str());
+        } else {
+            western_result->regiomontanus_midpoint_directions =
+                std::move(*regiomontanus_midpoint_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8052,6 +8086,23 @@ int main(int argc, char** argv) {
                     ->regiomontanus_auxiliary_point_directions =
                     std::move(
                         *regiomontanus_auxiliary_point_directions);
+            }
+            const auto regiomontanus_midpoint_directions =
+                qizheng::app::
+                    make_western_regiomontanus_midpoint_directions_view_model(
+                        next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!regiomontanus_midpoint_directions) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus 本命中点主限视图失败: %s\n",
+                    regiomontanus_midpoint_directions.error().c_str());
+            } else {
+                next_western_result
+                    ->regiomontanus_midpoint_directions =
+                    std::move(*regiomontanus_midpoint_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

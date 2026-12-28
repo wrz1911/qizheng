@@ -269,6 +269,8 @@ host 的 grant 提供：
 | `state.regiomontanus_lot_directions_list` | Regiomontanus 极球法十曜至七赫尔墨斯点主限 70 条文本（`太阳→福点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.regiomontanus_auxiliary_point_directions` | Regiomontanus 极球法十曜至四辅助点主限摘要（`十曜 · 4 辅助点 · 40 条 Regiomontanus 极球法主限弧`）；视图不可用时为空 |
 | `state.regiomontanus_auxiliary_point_directions_list` | Regiomontanus 极球法十曜至四辅助点主限 40 条文本（`太阳→宿命点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.regiomontanus_midpoint_directions` | Regiomontanus 极球法十曜至本命中点主限摘要（`十曜 · 66 对中点 · 1320 条 Regiomontanus 极球法主限弧`）；视图不可用时为空 |
+| `state.regiomontanus_midpoint_directions_list` | Regiomontanus 极球法十曜至本命中点主限 1320 条文本（`太阳→太阳/月亮 直接 …° … 年 逆向 …° … 年`，对点条目标记 ` 对点`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -747,6 +749,16 @@ Regiomontanus 宫头映点与对映点主限语义视图：按启动参数
 年`，末条 `冥王星→西降点 直接 25.386° 25.386 年 逆向 334.614° 334.614
 年`）。以上状态只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.regiomontanus_midpoint_directions` 对应应用 Regiomontanus 本命中
+点主限语义视图：按启动参数 `--primary-direction-time-key` 选定选项调用
+`primary_directions_to_midpoints_regiomontanus(chart, options)`，格式如
+`十曜 · 66 对中点 · 1320 条 Regiomontanus 极球法主限弧`；
+`state.regiomontanus_midpoint_directions_list` 为 1320 条 73963 字符
+（首条 `太阳→太阳/月亮 直接 4.058° 4.058 年 逆向 355.942° 355.942 年`，
+末条 `冥王星→上升/中天 对点 直接 341.635° 341.635 年 逆向 18.365°
+18.365 年`）。以上状态只读；本命视图缺失或计算失败时为空；不改变页面、
+盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认
 `AspectPatternOptions` 调用 `aspect_patterns` 得到；格式为
