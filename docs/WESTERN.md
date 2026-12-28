@@ -687,6 +687,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   不调用星历、不修改 `Chart`；不含应用视图或 LAP。见
   [ADR-0497](adr/0497-western-hermetic-lot-aspects.md)。
 
+### 四辅助点参与黄经相位（Auxiliary Point Aspects）
+
+`western::auxiliary_point_aspects(chart, orbs = {})` 求十曜与四辅助点
+14 个 `AspectPatternAuxiliaryPointMember` 锚点之间的黄经相位：
+
+- 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与
+  `auxiliary_points(chart)` 的宿命点、反宿命点、东升点、西降点，共 14 点；
+  对每对 `first < second` 以 `orbs`（默认五主相位，次相位字段显式启用、
+  可逐项覆盖）调用 `match_aspect` 取最佳相位；每对至多一条，按
+  `AspectPatternAuxiliaryPointMember` 枚举序排列；每项为
+  `AuxiliaryPointAspect`（`first`/`second`/`kind`/`exact_angle_deg`/
+  `separation_deg`/`orb_deg`），`AuxiliaryPointAspectSet` 回显
+  `aspect_orbs`、`local_sidereal_deg`、`true_obliquity_deg` 与
+  `latitude_deg`；
+- 只按黄经最短角距匹配最佳相位，不判断入相/出相；不额外加入上升/中天、
+  十二宫头、月球虚点、七赫尔墨斯点、恒星或中点；
+- 需要容许度合法并满足 `auxiliary_points` 的全部前提（GAST 有限、真黄赤
+  交角在 `(0, 90)`、地点纬度在 `(-90, 90)`、经度有限、宫头覆盖四点等）；
+  `auxiliary_points` 的错误以 `auxiliary point aspects` 上下文传播；不读取
+  `Chart::aspects` 或速度、不调用星历、不修改 `Chart`；不含应用视图或
+  LAP。见 [ADR-0499](adr/0499-western-auxiliary-point-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -5421,6 +5443,15 @@ const qizheng::western::Chart marks_a =
     LAP 读取 `state.hermetic_lot_aspects`（`十曜与七赫尔墨斯点 · 夜盘 ·
     55 条黄经相位`）与 `state.hermetic_lot_aspects_list`（1830 字符，首条
     `太阳 合相 月亮 分离 7.779° 容许 7.779°`），启动 8.88 秒。
+- 四辅助点参与黄经相位（ADR-0499）：
+  - 桩盘以 `auxiliary_points` 独立的四点与十曜核对：逐条成员顺序、角距与
+    残差、升序无重复、GAST/交角/纬度回显；启用半六合（8°）后条数增加并
+    出现半六合；负容许度、NaN 十曜、NaN GAST、交角 0、纬度 91 与 NaN 宫头
+    报错；
+  - 真实 DE440s 以 `auxiliary_points(*natal)` 独立重算 14 点，逐事件核对
+    角距与残差、枚举序无重复、回显字段；启用半六合（8°）后条数增加并出现
+    半六合；错误路径齐备；`qizheng.western` 2.12 秒、`qizheng.chart_jpl`
+    4.26 秒通过。
 - 十二宫头之间入相/出相（ADR-0453）：
   - 桩盘（J2000、地点 0/0、Placidus 宫头）核对成员 1..12、`first < second`、
     按对升序无重复、`exact_angle_deg` 属五主相位、`orb_deg =
@@ -7282,8 +7313,9 @@ const qizheng::western::Chart marks_a =
   `lunar_point_aspects` 提供十曜与六虚点的独立黄经相位 API，但尚未进入
   `Chart`、现有相位表、现有宫位表、盘种页面或 LAP；
   宿命点、反宿命点、东升点与西降点已有独立领域 API（ADR-0215），并已由
-  ADR-0315 作为主限方向点接入，同样尚未进入 `Chart`、相位、宫位表、
-  盘面或 LAP；凯龙与小行星等仍未实现；
+  ADR-0315 作为主限方向点接入，同样尚未进入 `Chart`、现有相位表、宫位表、
+  盘面或 LAP；独立黄经相位由 ADR-0499 的 `auxiliary_point_aspects` 提供
+  （未接入应用/LAP）；凯龙与小行星等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位：`Chart::aspects` 只看星体黄经；`chart_point_aspects`（ADR-0482）
@@ -7292,7 +7324,9 @@ const qizheng::western::Chart marks_a =
   接入（不改变视觉）；`house_cusp_aspects`（ADR-0484）已提供十曜与十二
   宫头 22 点的黄经相位，应用视图与只读 LAP `state.house_cusp_aspects`/
   `state.house_cusp_aspects_list` 由 ADR-0485 接入（不改变视觉）；仍不含
-  恒星、中点等参与相位；七赫尔墨斯点参与黄经相位见
+  恒星、中点等参与相位；四辅助点参与黄经相位见
+  `auxiliary_point_aspects`（ADR-0499，未接入应用/LAP）；七赫尔墨斯点
+  参与黄经相位见
   `hermetic_lot_aspects`（ADR-0497），应用视图与只读 LAP
   `state.hermetic_lot_aspects`/`state.hermetic_lot_aspects_list` 由 ADR-0498
   接入（不改变视觉）；月球虚点参与黄经

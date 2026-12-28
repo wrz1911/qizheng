@@ -30773,6 +30773,220 @@ int main() {
                             bad_lot_sun_lat));
                 }
                 {
+                    const auto auxiliary =
+                        qizheng::western::auxiliary_points(
+                            *natal);
+                    const auto aux_aspects =
+                        qizheng::western::
+                            auxiliary_point_aspects(*natal);
+                    if (!auxiliary || !aux_aspects ||
+                        aux_aspects->aspects.empty()) {
+                        std::fprintf(
+                            stderr,
+                            "auxiliary point aspects: %s\n",
+                            !aux_aspects
+                                ? aux_aspects.error().c_str()
+                                : (!auxiliary
+                                       ? auxiliary.error().c_str()
+                                       : "empty"));
+                        ++failures;
+                    } else {
+                        std::array<double, 14> longitudes{};
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            if (natal->bodies[index].body !=
+                                qizheng::western::
+                                    kBodyOrder[index]) {
+                                std::puts(
+                                    "auxiliary point aspects "
+                                    "body order mismatch");
+                                ++failures;
+                                break;
+                            }
+                            longitudes[index] =
+                                natal->bodies[index]
+                                    .ecliptic.longitude_deg;
+                        }
+                        for (std::size_t index = 0;
+                             index < 4; ++index) {
+                            longitudes[10 + index] =
+                                auxiliary->positions[index]
+                                    .longitude_deg;
+                        }
+                        if (!near(aux_aspects->local_sidereal_deg,
+                                  auxiliary->local_sidereal_deg,
+                                  1e-9) ||
+                            !near(aux_aspects->true_obliquity_deg,
+                                  auxiliary->true_obliquity_deg,
+                                  1e-9) ||
+                            !near(aux_aspects->latitude_deg,
+                                  auxiliary->latitude_deg,
+                                  1e-9)) {
+                            std::puts(
+                                "auxiliary point aspects echo "
+                                "mismatch");
+                            ++failures;
+                        }
+                        bool bad = false;
+                        for (std::size_t index = 0;
+                             index <
+                             aux_aspects->aspects.size();
+                             ++index) {
+                            const auto& event =
+                                aux_aspects->aspects[index];
+                            const auto first =
+                                static_cast<std::size_t>(
+                                    event.first);
+                            const auto second =
+                                static_cast<std::size_t>(
+                                    event.second);
+                            if (first >= second ||
+                                second >= 14) {
+                                std::puts(
+                                    "auxiliary point aspects "
+                                    "member order mismatch");
+                                bad = true;
+                                break;
+                            }
+                            const double separation =
+                                std::abs(std::remainder(
+                                    longitudes[first] -
+                                        longitudes[second],
+                                    360.0));
+                            if (!near(event.separation_deg,
+                                      separation, 1e-6) ||
+                                !near(
+                                    event.orb_deg,
+                                    std::abs(separation -
+                                             event
+                                                 .exact_angle_deg),
+                                    1e-6)) {
+                                std::fprintf(
+                                    stderr,
+                                    "auxiliary point aspects "
+                                    "event %zu mismatch\n",
+                                    index);
+                                bad = true;
+                                break;
+                            }
+                            if (index != 0) {
+                                const auto& previous =
+                                    aux_aspects->aspects
+                                        [index - 1];
+                                if (previous.first >
+                                        event.first ||
+                                    (previous.first ==
+                                         event.first &&
+                                     previous.second >=
+                                         event.second)) {
+                                    std::puts(
+                                        "auxiliary point "
+                                        "aspects ordering "
+                                        "mismatch");
+                                    bad = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (bad) {
+                            ++failures;
+                        }
+                        if (!bad) {
+                            qizheng::western::AspectOrbs
+                                semi_orbs;
+                            semi_orbs.semi_sextile_deg =
+                                8.0;
+                            const auto semi_aspects =
+                                qizheng::western::
+                                    auxiliary_point_aspects(
+                                        *natal, semi_orbs);
+                            if (!semi_aspects ||
+                                semi_aspects->aspects
+                                        .size() <=
+                                    aux_aspects->aspects
+                                        .size()) {
+                                std::puts(
+                                    "auxiliary point aspects "
+                                    "semi-sextile count "
+                                    "mismatch");
+                                ++failures;
+                            } else {
+                                bool saw_semi = false;
+                                for (const auto& event :
+                                     semi_aspects->aspects) {
+                                    if (event.kind ==
+                                        qizheng::western::
+                                            AspectKind::
+                                                SemiSextile) {
+                                        saw_semi = true;
+                                        break;
+                                    }
+                                }
+                                if (!saw_semi) {
+                                    std::puts(
+                                        "auxiliary point "
+                                        "aspects missing "
+                                        "semi-sextile");
+                                    ++failures;
+                                }
+                            }
+                        }
+                    }
+                    qizheng::western::AspectOrbs
+                        aux_bad_orbs;
+                    aux_bad_orbs.square_deg = -1.0;
+                    failures += expect_error(
+                        "auxiliary point aspects negative orb",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                *natal, aux_bad_orbs));
+                    auto bad_aux_body = *natal;
+                    bad_aux_body.bodies[3]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "auxiliary point aspects non-finite body",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                bad_aux_body));
+                    auto bad_aux_gast = *natal;
+                    bad_aux_gast.orientation.gast_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "auxiliary point aspects non-finite gast",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                bad_aux_gast));
+                    auto bad_aux_obliquity = *natal;
+                    bad_aux_obliquity.orientation
+                        .true_obliquity_deg = 0.0;
+                    failures += expect_error(
+                        "auxiliary point aspects invalid "
+                        "obliquity",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                bad_aux_obliquity));
+                    auto bad_aux_latitude = *natal;
+                    bad_aux_latitude.request.location
+                        .latitude_deg = 91.0;
+                    failures += expect_error(
+                        "auxiliary point aspects invalid latitude",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                bad_aux_latitude));
+                    auto bad_aux_cusp = *natal;
+                    bad_aux_cusp.houses
+                        .cusp_longitudes_deg[0] =
+                        std::nan("");
+                    failures += expect_error(
+                        "auxiliary point aspects non-finite cusp",
+                        qizheng::western::
+                            auxiliary_point_aspects(
+                                bad_aux_cusp));
+                }
+                {
                     constexpr double kMonth = 29.530588;
                     constexpr double kYear = 365.2422;
                     const auto check_ii_events =

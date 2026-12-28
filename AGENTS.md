@@ -1329,6 +1329,19 @@ ctest --test-dir build-app --output-on-failure
   （55 条、1830 字符，首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`，启动
   8.88 秒）验证；见
   [ADR-0498](docs/adr/0498-app-hermetic-lot-aspects-view-lap-state.md)；
+- 已实现西洋四辅助点参与黄经相位：`include/qizheng/western.hpp` 新增
+  `AuxiliaryPointAspect`、`AuxiliaryPointAspectSet` 与
+  `auxiliary_point_aspects(chart, orbs = {})`；锚点为十曜（`kBodyOrder`）与
+  `auxiliary_points(chart)` 四点（宿命点、反宿命点、东升点、西降点）共 14
+  个 `AspectPatternAuxiliaryPointMember`，每对 `first < second` 以
+  `AspectOrbs`（默认五主相位，次相位显式启用、可逐项覆盖）按
+  `match_aspect` 取最佳相位；`AuxiliaryPointAspectSet` 回显
+  `aspect_orbs`、`local_sidereal_deg`、`true_obliquity_deg`、
+  `latitude_deg`；不额外加入上升/中天、十二宫头、月球虚点、七赫尔墨斯点、
+  恒星或中点；需要容许度合法并满足 `auxiliary_points` 前提，不读
+  `Chart::aspects`/速度，不调用星历、不改 `Chart`；不含入相/出相、应用
+  视图或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0499](docs/adr/0499-western-auxiliary-point-aspects.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3321,6 +3334,19 @@ ctest --test-dir build-app --output-on-failure
   （55 条、1830 字符，首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`，启动
   8.88 秒）验证；见
   [ADR-0498](docs/adr/0498-app-hermetic-lot-aspects-view-lap-state.md)；
+- 已实现西洋四辅助点参与黄经相位：`include/qizheng/western.hpp` 新增
+  `AuxiliaryPointAspect`、`AuxiliaryPointAspectSet` 与
+  `auxiliary_point_aspects(chart, orbs = {})`；锚点为十曜（`kBodyOrder`）与
+  `auxiliary_points(chart)` 四点（宿命点、反宿命点、东升点、西降点）共 14
+  个 `AspectPatternAuxiliaryPointMember`，每对 `first < second` 以
+  `AspectOrbs`（默认五主相位，次相位显式启用、可逐项覆盖）按
+  `match_aspect` 取最佳相位；`AuxiliaryPointAspectSet` 回显
+  `aspect_orbs`、`local_sidereal_deg`、`true_obliquity_deg`、
+  `latitude_deg`；不额外加入上升/中天、十二宫头、月球虚点、七赫尔墨斯点、
+  恒星或中点；需要容许度合法并满足 `auxiliary_points` 前提，不读
+  `Chart::aspects`/速度，不调用星历、不改 `Chart`；不含入相/出相、应用
+  视图或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0499](docs/adr/0499-western-auxiliary-point-aspects.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6596,6 +6622,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋四辅助点参与黄经相位（2026-12-28，已实现）**：
+  `Chart::aspects`、`chart_point_aspects`、`house_cusp_aspects`、
+  `lunar_point_aspects` 与 `hermetic_lot_aspects` 均不含四辅助点，缺口
+  清单仍列“辅助点等参与相位”。本轮新增 `auxiliary_point_aspects`：十曜 +
+  四辅助点 14 个 `AspectPatternAuxiliaryPointMember`，复用
+  `auxiliary_points` 与 `match_aspect`/`AspectOrbs`，逐对取最佳相位、按
+  枚举序排列，回显 `aspect_orbs` 与 GAST/交角/纬度；不写入 `Chart`，不含
+  应用/LAP。验证：桩（独立四点核对、半六合 8°、错误路径）与真实 DE440s
+  （逐事件独立重算、半六合、错误路径）；`qizheng.western` 2.12 秒、
+  `qizheng.chart_jpl` 4.26 秒；三套构建、CTest、文档链接与 LAP 通过。
+  决定见 [ADR-0499](docs/adr/0499-western-auxiliary-point-aspects.md)。
 - **应用七赫尔墨斯点相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0497 已提供 `hermetic_lot_aspects`，但应用与 LAP 没有对应视图。本轮
   新增 `WesternHermeticLotAspectViewModel` 与

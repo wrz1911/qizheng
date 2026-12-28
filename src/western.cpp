@@ -10500,6 +10500,89 @@ hermetic_lot_aspects(const Chart& chart,
     return result;
 }
 
+std::expected<AuxiliaryPointAspectSet, std::string>
+auxiliary_point_aspects(const Chart& chart,
+                        const AspectOrbs& orbs) {
+    constexpr std::string_view kFeature =
+        "auxiliary point aspects";
+    if (const auto valid = validate_aspect_orbs(orbs);
+        !valid) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + valid.error());
+    }
+    const auto auxiliary = auxiliary_points(chart);
+    if (!auxiliary) {
+        return std::unexpected(
+            std::string(kFeature) + ": " +
+            auxiliary.error());
+    }
+    constexpr std::size_t kAuxiliaryPointCount = 4;
+    constexpr std::size_t kPointCount =
+        kBodyCount + kAuxiliaryPointCount;
+    std::array<double, kPointCount> longitudes{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires all ten body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite body longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    for (std::size_t index = 0;
+         index < kAuxiliaryPointCount; ++index) {
+        const double longitude =
+            auxiliary->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite auxiliary point longitudes");
+        }
+        longitudes[kBodyCount + index] = longitude;
+    }
+    AuxiliaryPointAspectSet result;
+    result.aspect_orbs = orbs;
+    result.local_sidereal_deg =
+        auxiliary->local_sidereal_deg;
+    result.true_obliquity_deg =
+        auxiliary->true_obliquity_deg;
+    result.latitude_deg = auxiliary->latitude_deg;
+    result.aspects.reserve(
+        kPointCount * (kPointCount - 1) / 2);
+    for (std::size_t first = 0;
+         first < kPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kPointCount; ++second) {
+            const auto match = match_aspect(
+                longitudes[first],
+                longitudes[second], orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(AuxiliaryPointAspect{
+                static_cast<AspectPatternAuxiliaryPointMember>(
+                    first),
+                static_cast<AspectPatternAuxiliaryPointMember>(
+                    second),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg,
+            });
+        }
+    }
+    return result;
+}
+
 std::expected<MidpointToMidpointAspectSet, std::string>
 midpoint_to_midpoint_aspects(
     const Chart& chart,

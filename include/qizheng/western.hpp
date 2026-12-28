@@ -2025,6 +2025,53 @@ auxiliary_points(const Chart& chart);
 [[nodiscard]] std::string_view
 auxiliary_point_name(AuxiliaryPointKind kind) noexcept;
 
+/// 一条含四辅助点的黄经相位（十曜 + 宿命点、反宿命点、东升点、西降点
+/// 14 个 `AspectPatternAuxiliaryPointMember` 锚点，与辅助点参与格局共用
+/// 成员枚举）。
+///
+/// `first`/`second` 按 `AspectPatternAuxiliaryPointMember` 枚举顺序排列且
+/// `first < second`；`kind`、精确相位角、角距与容许度来自 `AspectOrbs`
+/// （默认五个主相位，次相位字段显式启用）；只按黄经最短角距匹配最佳相位，
+/// 不判断入相/出相，不读取 `Chart::aspects`、速度、恒星或中点。
+struct AuxiliaryPointAspect {
+    AspectPatternAuxiliaryPointMember first =
+        AspectPatternAuxiliaryPointMember::Sun;
+    AspectPatternAuxiliaryPointMember second =
+        AspectPatternAuxiliaryPointMember::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 十曜与四辅助点（14 点）之间的黄经相位结果；`aspects` 按 `first`、
+/// `second` 的 `AspectPatternAuxiliaryPointMember` 枚举顺序排列，每对至多
+/// 一条最佳相位；`aspect_orbs` 回显本次采用的容许度，并回显辅助点集的
+/// 地方视恒星时、真黄赤交角与纬度。
+struct AuxiliaryPointAspectSet {
+    AspectOrbs aspect_orbs{};
+    double local_sidereal_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double latitude_deg = 0.0;
+    std::vector<AuxiliaryPointAspect> aspects;
+};
+
+/// 求十曜与四辅助点之间的黄经相位。
+///
+/// 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与
+/// `auxiliary_points(chart)` 的宿命点、反宿命点、东升点、西降点（共 14 个
+/// `AspectPatternAuxiliaryPointMember`）；对每对 `first < second` 以 `orbs`
+/// （默认五个主相位，容许度逐项覆盖，次相位字段显式启用）调用
+/// `match_aspect` 取最佳相位，每对至多一条，按枚举序排列。不额外加入
+/// 上升/中天、十二宫头、月球虚点、七赫尔墨斯点、恒星或中点；仍不读取
+/// `Chart::aspects` 或速度、不调用星历、不修改 `Chart`。需要容许度合法并
+/// 满足 `auxiliary_points` 的全部前提（GAST、真黄赤交角、地点与宫头覆盖
+/// 四点等），`auxiliary_points` 的错误原样带 `auxiliary point aspects`
+/// 上下文传播；不含入相/出相、应用视图或 LAP。
+[[nodiscard]] std::expected<AuxiliaryPointAspectSet, std::string>
+auxiliary_point_aspects(const Chart& chart,
+                        const AspectOrbs& orbs = {});
+
 /// 法达（Firdaria）主周期的统治者：七古典行星与南北交点。
 enum class FirdariaRuler : std::uint8_t {
     Sun,
