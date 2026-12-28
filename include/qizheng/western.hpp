@@ -247,7 +247,11 @@ struct BodyPosition {
 /// 由地方视恒星时、真黄赤交角与地理纬度求上升点与中天。
 ///
 /// 输入角度单位均为度；地方视恒星时应包含测站东经。纬度取北纬为正。
-/// 上升与中天按真黄道、真春分点（日期）返回。
+/// 上升与中天按真黄道、真春分点（日期）返回。上升点始终取黄道与东方
+/// 地平线的上升交点：在极区（|φ| + ε > 90°）原公式交点位于西方地平线
+/// （时角 (0°, 180°)）时加 180°；黄道与地平线在子午圈上相切的退化情形取
+/// 东点（LAST + 90°）；极小角度归零。中天保持 `atan2(sin LAST,
+/// cos LAST cos ε)`，不随上升点翻转。
 [[nodiscard]] std::expected<Angles, std::string>
 angles(double local_apparent_sidereal_time_deg,
        double true_obliquity_deg, double latitude_deg);

@@ -75,7 +75,7 @@ struct RadianAngles {
 };
 
 /// 输入已在调用方验证；内部只做球面三角换算，不重复错误信息。
-[[nodiscard]] RadianAngles angle_radians(
+[[nodiscard]] RadianAngles raw_angle_radians(
     double local_apparent_sidereal_time_deg, double true_obliquity_deg,
     double latitude_deg) noexcept {
     const double theta = local_apparent_sidereal_time_deg * kPi / 180.0;
@@ -91,6 +91,47 @@ struct RadianAngles {
     return result;
 }
 
+[[nodiscard]] RadianAngles angle_radians(
+    double local_apparent_sidereal_time_deg, double true_obliquity_deg,
+    double latitude_deg) noexcept {
+    const double theta = local_apparent_sidereal_time_deg * kPi / 180.0;
+    const double eps = true_obliquity_deg * kPi / 180.0;
+    const double phi = latitude_deg * kPi / 180.0;
+    RadianAngles result = raw_angle_radians(
+        local_apparent_sidereal_time_deg, true_obliquity_deg,
+        latitude_deg);
+    const double cos_theta = std::cos(theta);
+    const double denominator = -(
+        std::sin(theta) * std::cos(eps) +
+        std::tan(phi) * std::sin(eps));
+    if (std::fabs(cos_theta) < 1e-12 &&
+        std::fabs(denominator) < 1e-12) {
+        result.ascendant = theta + kPi / 2.0;
+        return result;
+    }
+    const double ra = std::atan2(
+        std::sin(result.ascendant) * std::cos(eps),
+        std::cos(result.ascendant));
+    double hour_angle = std::fmod(theta - ra, 2.0 * kPi);
+    if (hour_angle < 0.0) {
+        hour_angle += 2.0 * kPi;
+    }
+    if (hour_angle > 0.0 && hour_angle < kPi) {
+        result.ascendant += kPi;
+    }
+    const auto snap_zero = [](double value) noexcept {
+        const double two_pi = 2.0 * kPi;
+        if (std::fabs(value) < 1e-12 ||
+            std::fabs(value - two_pi) < 1e-12) {
+            return 0.0;
+        }
+        return value;
+    };
+    result.ascendant = snap_zero(result.ascendant);
+    result.midheaven = snap_zero(result.midheaven);
+    return result;
+}
+
 struct DegreeAngles {
     double ascendant = 0.0;
     double midheaven = 0.0;
@@ -102,6 +143,18 @@ struct DegreeAngles {
     const RadianAngles radians =
         angle_radians(local_apparent_sidereal_time_deg, true_obliquity_deg,
                       latitude_deg);
+    return {
+        normalize_degrees(radians.ascendant * 180.0 / kPi),
+        normalize_degrees(radians.midheaven * 180.0 / kPi),
+    };
+}
+
+[[nodiscard]] DegreeAngles raw_degree_angles(
+    double local_apparent_sidereal_time_deg, double true_obliquity_deg,
+    double latitude_deg) noexcept {
+    const RadianAngles radians =
+        raw_angle_radians(local_apparent_sidereal_time_deg,
+                          true_obliquity_deg, latitude_deg);
     return {
         normalize_degrees(radians.ascendant * 180.0 / kPi),
         normalize_degrees(radians.midheaven * 180.0 / kPi),
@@ -2469,6 +2522,16 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                 degree_angles(
                     local_apparent_sidereal_time_deg,
                     true_obliquity_deg, latitude_deg);
+            const DegreeAngles raw_angles =
+                raw_degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const bool polar_axis_flip =
+                std::fabs(latitude_deg) >=
+                    90.0 - true_obliquity_deg &&
+                normalize_degrees(
+                    raw_angles.ascendant -
+                    raw_angles.midheaven) >= 180.0;
             const double ascendant = angles_deg.ascendant;
             const double midheaven = angles_deg.midheaven;
             const double imum_coeli =
@@ -2582,9 +2645,13 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                 }
             }
             result.cusp_longitudes_deg[0] = ascendant;
-            result.cusp_longitudes_deg[3] = imum_coeli;
+            result.cusp_longitudes_deg[3] =
+                polar_axis_flip ? midheaven : imum_coeli;
             result.cusp_longitudes_deg[6] = descendant;
-            result.cusp_longitudes_deg[9] = midheaven;
+            result.cusp_longitudes_deg[9] =
+                polar_axis_flip
+                    ? normalize_degrees(midheaven + 180.0)
+                    : midheaven;
             result.cusp_longitudes_deg[4] =
                 normalize_degrees(
                     result.cusp_longitudes_deg[10] + 180.0);
@@ -3317,7 +3384,7 @@ sunshine_treindl_house_cusps(
     double local_apparent_sidereal_time_deg,
     double true_obliquity_deg, double latitude_deg,
     double sun_declination_deg) {
-    const DegreeAngles angles_deg = degree_angles(
+    const DegreeAngles angles_deg = raw_degree_angles(
         local_apparent_sidereal_time_deg,
         true_obliquity_deg, latitude_deg);
     double ascendant = angles_deg.ascendant;
@@ -3504,7 +3571,7 @@ sunshine_makransky_house_cusps(
         90.0 - ascensional_difference_deg;
     const double diurnal_semi_arc =
         90.0 + ascensional_difference_deg;
-    const DegreeAngles angles_deg = degree_angles(
+    const DegreeAngles angles_deg = raw_degree_angles(
         local_apparent_sidereal_time_deg,
         true_obliquity_deg, latitude_deg);
     double ascendant = angles_deg.ascendant;

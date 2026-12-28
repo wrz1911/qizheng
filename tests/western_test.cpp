@@ -37,6 +37,34 @@ bool near_angle(double actual, double expected, double tolerance) {
                     tolerance);
 }
 
+int expect_house_cusps(
+    const char* label, qizheng::western::HouseSystem system,
+    double last, double obliquity, double latitude,
+    const std::array<double, qizheng::western::kHouseCount>&
+        expected) {
+    const auto cusps = qizheng::western::house_cusps(
+        system, last, obliquity, latitude);
+    if (!cusps) {
+        std::fprintf(stderr, "%s: %s\n", label,
+                     cusps.error().c_str());
+        return 1;
+    }
+    for (std::size_t index = 0; index < expected.size();
+         ++index) {
+        if (!near_angle(cusps->cusp_longitudes_deg[index],
+                        expected[index], 1e-6)) {
+            std::fprintf(
+                stderr,
+                "%s cusp %zu mismatch: %.9f (want %.9f)\n",
+                label, index + 1,
+                cusps->cusp_longitudes_deg[index],
+                expected[index]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 struct OrientationReference {
     const char* label;
     double jd_ut1;
@@ -19293,16 +19321,23 @@ int main() {
                 "mismatch");
             ++failures;
         }
-        failures += expect_error(
-            "Pullen SD unordered quadrants",
-            qizheng::western::house_cusps(
-                HouseSystem::PullenSD, 240.0,
-                23.4, 70.0));
-        failures += expect_error(
-            "Pullen SR unordered quadrants",
-            qizheng::western::house_cusps(
-                HouseSystem::PullenSR, 240.0,
-                23.4, 70.0));
+        // Swiss Ephemeris 2.10.03 at ARMC 240, obliquity 23.4,
+        // latitude 70; the corrected polar ascendant makes these
+        // quadrants valid rather than rejected.
+        failures += expect_house_cusps(
+            "Pullen SD Arctic cusps", HouseSystem::PullenSD,
+            240.0, 23.4, 70.0,
+            {59.344265361, 60.713337638, 60.713337638,
+             62.082409914, 113.897873776, 187.528801499,
+             239.344265361, 240.713337638, 240.713337638,
+             242.082409914, 293.897873776, 7.528801499});
+        failures += expect_house_cusps(
+            "Pullen SR Arctic cusps", HouseSystem::PullenSR,
+            240.0, 23.4, 70.0,
+            {59.344265361, 60.580300908, 60.846374368,
+             62.082409914, 88.756509491, 212.670165785,
+             239.344265361, 240.580300908, 240.846374368,
+             242.082409914, 268.756509491, 32.670165785});
     }
 
     {
@@ -19413,11 +19448,13 @@ int main() {
                 "Sripati house cusps mismatch");
             ++failures;
         }
-        failures += expect_error(
-            "Sripati unordered quadrants",
-            qizheng::western::house_cusps(
-                HouseSystem::Sripati, 240.0,
-                23.4, 70.0));
+        failures += expect_house_cusps(
+            "Sripati Arctic cusps", HouseSystem::Sripati,
+            240.0, 23.4, 70.0,
+            {29.800622787, 59.800622787, 60.713337638,
+             61.626052489, 91.626052489, 150.713337638,
+             209.800622787, 239.800622787, 240.713337638,
+             241.626052489, 271.626052489, 330.713337638});
     }
 
     {
@@ -19606,11 +19643,13 @@ int main() {
                 "Krusinski house cusps mismatch");
             ++failures;
         }
-        failures += expect_error(
-            "Krusinski unordered quadrants",
-            qizheng::western::house_cusps(
-                HouseSystem::Krusinski, 240.0,
-                23.4, 70.0));
+        failures += expect_house_cusps(
+            "Krusinski Arctic cusps", HouseSystem::Krusinski,
+            240.0, 23.4, 70.0,
+            {59.344265361, 59.821021264, 60.405217150,
+             62.082409914, 234.650608291, 238.613094710,
+             239.344265361, 239.821021264, 240.405217150,
+             242.082409914, 54.650608291, 58.613094710});
     }
 
     {
@@ -19852,11 +19891,13 @@ int main() {
                 "Savard-A house cusps mismatch");
             ++failures;
         }
-        failures += expect_error(
-            "Savard-A unordered quadrants",
-            qizheng::western::house_cusps(
-                HouseSystem::SavardA, 240.0,
-                23.4, 70.0));
+        failures += expect_house_cusps(
+            "Savard-A Arctic cusps", HouseSystem::SavardA,
+            240.0, 23.4, 70.0,
+            {59.344265361, 244.198748195, 242.626673777,
+             242.082409914, 241.692879537, 241.250635662,
+             239.344265361, 64.198748195, 62.626673777,
+             62.082409914, 61.692879537, 61.250635662});
     }
 
     {
@@ -20566,10 +20607,7 @@ int main() {
                     break;
                 }
             }
-            const double ascendant =
-                reference.axis_swapped
-                    ? normalize_degrees(axes->ascendant_deg + 180.0)
-                    : axes->ascendant_deg;
+            const double ascendant = axes->ascendant_deg;
             const double midheaven =
                 reference.axis_swapped
                     ? normalize_degrees(axes->midheaven_deg + 180.0)
@@ -20750,10 +20788,7 @@ int main() {
                 }
             }
             const double expected_ascendant =
-                reference.axis_swapped
-                    ? normalize_degrees(
-                          axes->ascendant_deg + 180.0)
-                    : axes->ascendant_deg;
+                axes->ascendant_deg;
             if (!near_angle(cusps->cusp_longitudes_deg[0],
                             expected_ascendant, 1e-9) ||
                 !near_angle(cusps->cusp_longitudes_deg[9],
@@ -20795,6 +20830,49 @@ int main() {
                 qizheng::western::house_cusps(
                     HouseSystem::SunshineMakransky, 123.456,
                     23.4, 40.0, bad_declination));
+        }
+    }
+
+    {
+        // Swiss Ephemeris 2.10.03 E ascmc[0]/ascmc[1]: at high
+        // latitude the ascendant is the rising point, not its
+        // opposite; the degenerate tangent case uses the east point.
+        const auto a80 = qizheng::western::angles(
+            270.0, 23.44, 80.0);
+        const auto b80 = qizheng::western::angles(
+            90.0, 23.44, 80.0);
+        const auto south89 = qizheng::western::angles(
+            30.0, 23.44, -89.0);
+        const auto mid = qizheng::western::angles(
+            123.456, 23.4, 40.0);
+        const auto tangent = qizheng::western::angles(
+            270.0, 23.4, 66.6);
+        const auto boundary = qizheng::western::angles(
+            270.0, 15.0, 67.0);
+        if (!a80 ||
+            !near_angle(a80->ascendant_deg, 0.0, 1e-9) ||
+            !near_angle(a80->midheaven_deg, 270.0, 1e-9) ||
+            !b80 ||
+            !near_angle(b80->ascendant_deg, 180.0, 1e-9) ||
+            !near_angle(b80->midheaven_deg, 90.0, 1e-9) ||
+            !south89 ||
+            !near_angle(south89->ascendant_deg,
+                        182.220937091, 1e-6) ||
+            !near_angle(south89->midheaven_deg,
+                        32.181397713, 1e-6) ||
+            !mid ||
+            !near_angle(mid->ascendant_deg,
+                        206.641223237, 1e-6) ||
+            !near_angle(mid->midheaven_deg,
+                        121.234109898, 1e-6) ||
+            !tangent ||
+            !near_angle(tangent->ascendant_deg, 0.0, 1e-9) ||
+            !near_angle(tangent->midheaven_deg, 270.0, 1e-9) ||
+            !boundary ||
+            !near_angle(boundary->ascendant_deg, 0.0, 1e-9) ||
+            !near_angle(boundary->midheaven_deg, 270.0, 1e-9)) {
+            std::puts("polar ascendant correction mismatch");
+            ++failures;
         }
     }
 

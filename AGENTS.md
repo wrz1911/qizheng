@@ -1422,6 +1422,17 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现极区上升点修正：`src/western.cpp` 保留原公式为内部
+  `raw_angle_radians`/`raw_degree_angles`，公开 `angles()` 与
+  `degree_angles` 在 `|φ| + ε > 90°` 且原交点位于西方地平线时翻转 180°，
+  切线退化取东点 `LAST + 90°`，极小 0/360° 归零；中天保持原公式；
+  Sunshine Treindl/Makransky 继续使用原始角度与既有轴线规则；Savard-A
+  在极区按原始轴交换 4/10 宫头；Pullen SD/SR、Sripati、Krusinski、
+  Savard-A 在 LAST 240°/ε 23.4/φ 70° 由象限顺序报错改为可计算并与
+  Swiss 2.10.03 一致；测试新增极区 `angles()` 用例与 912 组边界网格核对
+  （最大差 4.95e-10°）；不改公开签名、非极区结果或 Sunshine 参考值；
+  其他宫制的极区口径差异未在本轮处理；见
+  [ADR-0519](docs/adr/0519-western-polar-ascendant-correction.md)；
 - 已实现应用宫制启动选项扩展到全部 24 种与宫头相位 provider 视图：
   `app/src/main.cpp` 的 `parse_house_system` 改为忽略大小写并忽略连字符/
   下划线/空格/括号后匹配 24 种规范名（含中文“普拉西德”“整宫制”，非法值
@@ -3722,6 +3733,17 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现极区上升点修正：`src/western.cpp` 保留原公式为内部
+  `raw_angle_radians`/`raw_degree_angles`，公开 `angles()` 与
+  `degree_angles` 在 `|φ| + ε > 90°` 且原交点位于西方地平线时翻转 180°，
+  切线退化取东点 `LAST + 90°`，极小 0/360° 归零；中天保持原公式；
+  Sunshine Treindl/Makransky 继续使用原始角度与既有轴线规则；Savard-A
+  在极区按原始轴交换 4/10 宫头；Pullen SD/SR、Sripati、Krusinski、
+  Savard-A 在 LAST 240°/ε 23.4/φ 70° 由象限顺序报错改为可计算并与
+  Swiss 2.10.03 一致；测试新增极区 `angles()` 用例与 912 组边界网格核对
+  （最大差 4.95e-10°）；不改公开签名、非极区结果或 Sunshine 参考值；
+  其他宫制的极区口径差异未在本轮处理；见
+  [ADR-0519](docs/adr/0519-western-polar-ascendant-correction.md)；
 - 已实现应用宫制启动选项扩展到全部 24 种与宫头相位 provider 视图：
   `app/src/main.cpp` 的 `parse_house_system` 改为忽略大小写并忽略连字符/
   下划线/空格/括号后匹配 24 种规范名（含中文“普拉西德”“整宫制”，非法值
@@ -7217,6 +7239,14 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **修正极区上升点（2026-12-28，已实现）**：
+  Sunshine 实现中发现 `angles()` 在极区返回下降点而非上升点。本轮保留
+  原始公式为内部辅助，公开 `angles()`/`degree_angles` 增加上升点翻转、
+  切线东点与边界归零；Sunshine 两解沿用原始角度；Savard-A 按 Swiss 极区
+  规则交换 4/10 宫头；Pullen/Sripati/Krusinski/Savard-A 原 240°/70° 报错
+  样例改为 Swiss 2.10.03 参考核对。验证：912 组 `angles()` 网格与 Swiss E
+  一致（最大差 4.95e-10°）；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0519](docs/adr/0519-western-polar-ascendant-correction.md)。
 - **应用宫制启动选项与宫头相位 provider 视图（2026-12-28，已实现）**：
   领域已有 24 种宫制，但应用 `--house-system` 只解析两种且 LAP 状态把
   非 Placidus 一律报为 `whole_sign`。本轮把 CLI 解析扩展到全部 24 种并
