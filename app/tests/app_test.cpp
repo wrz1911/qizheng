@@ -6320,6 +6320,100 @@ int main() {
         const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::
+                primary_directions_from_fixed_stars_to_auxiliary_points_regiomontanus(
+                    provider, chart);
+        const auto view =
+            qizheng::app::
+                make_western_regiomontanus_fixed_star_auxiliary_point_directions_view_model(
+                    provider, chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view ||
+            view->entries.size() !=
+                set->directions.size() ||
+            view->entries.empty()) {
+            std::fprintf(
+                stderr,
+                "regiomontanus fixed star auxiliary point "
+                "direction view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->directions.size();
+                 ++index) {
+                const auto& direction =
+                    set->directions[index];
+                std::string expected{
+                    qizheng::western::fixed_star_name(
+                        direction.star)};
+                expected += "→";
+                expected += qizheng::western::
+                    auxiliary_point_name(direction.point);
+                expected += " 直接 " +
+                    fixed3(direction.direct_arc_deg) +
+                    "° " +
+                    fixed3(direction.direct_years) +
+                    " 年";
+                expected += " 逆向 " +
+                    fixed3(direction.converse_arc_deg) +
+                    "° " +
+                    fixed3(std::abs(
+                        direction.converse_years)) +
+                    " 年";
+                if (view->entries[index] != expected) {
+                    std::puts(
+                        "regiomontanus fixed star auxiliary "
+                        "point direction entry mismatch");
+                    ++failures;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "regiomontanus fixed star auxiliary point "
+                    "direction join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "60 固定恒星 · 4 辅助点 · " +
+                std::to_string(set->directions.size()) +
+                " 条 Regiomontanus 极球法主限弧";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "regiomontanus fixed star auxiliary point "
+                    "direction summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::PrimaryDirectionOptions
+            bad_options;
+        bad_options.arc_deg_per_year = 0.0;
+        if (qizheng::app::
+                make_western_regiomontanus_fixed_star_auxiliary_point_directions_view_model(
+                    provider, chart, bad_options)) {
+            std::puts(
+                "regiomontanus fixed star auxiliary point "
+                "direction view accepted zero rate");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
                 primary_directions_between_fixed_stars(
                     provider, chart);
         const auto view =
