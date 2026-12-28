@@ -389,6 +389,16 @@ ctest --test-dir build-app --output-on-failure
   页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
   桩与真实 DE440s 测试；见
   [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)；
+- 已实现应用主限方向汇总加入映点与对映点（第 14 族）：在
+  `make_western_primary_directions_view_model` 的“辅助点”之后插入调用
+  `primary_directions_to_antiscia(chart, options)`，压入“映点”行，复用
+  `row_value` 汇总条数与直接弧范围（固定 200 条）；`rows` 固定 14 行，
+  既有 13 族顺序/文本与四角/`state.primary_angle_directions` 不变；
+  `state.primary_directions` 含第 14 族；不新增 LAP 键，不改页面、盘种
+  或视觉；app 测试核对 14 条标签与固定条数、映点条数同领域、四角文本
+  与上升非有限报错；真实 LAP 含 `映点 200 条 · 直接弧 0.074°–71.646°`；
+  见
+  [ADR-0427](docs/adr/0427-app-primary-direction-summary-antiscia.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1604,6 +1614,17 @@ ctest --test-dir build-app --output-on-failure
   页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
   桩与真实 DE440s 测试；见
   [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)；
+- 已实现应用主限方向汇总加入映点与对映点（第 14 族）：在
+  `make_western_primary_directions_view_model` 的“辅助点”之后插入调用
+  `primary_directions_to_antiscia(chart, options)`，压入“映点”行，复用
+  `row_value` 汇总条数与直接弧范围（固定 200 条）；`rows` 固定 14 行，
+  既有 13 族顺序/文本与四角/`state.primary_angle_directions` 不变；
+  `state.primary_directions` 含第 14 族；不新增 LAP 键，不改页面、盘种
+  或视觉；app 测试核对 14 条标签与固定条数、映点条数同领域、四角文本
+  与上升非有限报错；真实 LAP（启动 7.80 秒）含 `辅助点 40 条 · 直接弧
+  0.063°–87.062° · 映点 200 条 · 直接弧 0.074°–71.646° · 月虚点（真交点）
+  60 条`；见
+  [ADR-0427](docs/adr/0427-app-primary-direction-summary-antiscia.md)；
 - 已实现西洋主限十曜至六月球虚点：新增
   `PrimaryDirectionLunarPoint`、`PrimaryDirectionLunarPointSet` 与
   `primary_directions_to_lunar_points(provider, chart, node_model,
@@ -4178,7 +4199,8 @@ ctest --test-dir build-app --output-on-failure
   继承扩展中点表前提）；不读取宫头（十二宫头 API 除外）、
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
-  由 ADR-0327 追加、世界反平行后由 ADR-0416 追加，共 13 族），主限页面
+  由 ADR-0327 追加、世界反平行后由 ADR-0416 追加、映点族后由 ADR-0427
+  追加，共 14 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
   （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426 接入）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
@@ -4651,6 +4673,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总加入映点与对映点（第 14 族）（2026-12-28，已实现）**：
+  领域映点/对映点主限（ADR-0426）上轮加入；本轮沿用应用主限汇总与只读
+  LAP 语义状态模式（ADR-0319/ADR-0327/ADR-0416）把它接入汇总：在“辅助点”
+  之后插入调用 `primary_directions_to_antiscia(chart, options)`，压入
+  “映点”行（`row_value` 汇总 200 条与直接弧 0.074°–71.646°）；`rows`
+  固定 14 行，既有 13 族顺序/文本与四角/`state.primary_angle_directions`
+  不变；`state.primary_directions` 含第 14 族；app 测试（桩 provider）
+  核对 14 条标签与固定条数（映点 200）、映点条数同领域、四角文本与上升
+  非有限报错；真实 LAP 启动 7.80 秒含 `辅助点 40 条 · 直接弧
+  0.063°–87.062° · 映点 200 条 · 直接弧 0.074°–71.646° · 月虚点（真交点）
+  60 条`。三套构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP
+  通过。决定见
+  [ADR-0427](docs/adr/0427-app-primary-direction-summary-antiscia.md)。
 - **西洋主限十曜至映点与对映点（2026-12-28，已实现）**：
   缺口第 24 域仍记“其他阿拉伯点等方向点未做”。映点/对映点已有独立
   领域 API（ADR-0164），本轮把它们作为主限方向点接入：方向点取

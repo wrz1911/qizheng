@@ -1839,6 +1839,15 @@ make_western_primary_directions_view_model(
     }
     view.rows.push_back(
         WesternPrimaryDirectionRow{"辅助点", row_value(*auxiliary)});
+    const auto antiscia =
+        western::primary_directions_to_antiscia(chart, options);
+    if (!antiscia) {
+        return std::unexpected(
+            "primary directions to antiscia: " +
+            antiscia.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"映点", row_value(*antiscia)});
     const auto lunar =
         western::primary_directions_to_lunar_points(
             provider, chart, western::NodeModel::TrueNode,
