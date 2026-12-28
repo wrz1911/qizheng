@@ -3382,6 +3382,72 @@ int main() {
                 expected_text) {
                 valid = false;
             }
+            std::string expected_contacts;
+            for (std::size_t index = 0;
+                 index < solar_events->size();
+                 ++index) {
+                const auto& event =
+                    (*solar_events)[index];
+                const auto contacts =
+                    qizheng::western::
+                        solar_eclipse_contacts(
+                            solar_stub,
+                            event.maximum_jd_tdb);
+                if (!contacts) {
+                    valid = false;
+                    break;
+                }
+                std::string contact_text =
+                    std::string{
+                        qizheng::western::
+                            solar_eclipse_name(
+                                event.kind)} +
+                    " " +
+                    time_text(event.maximum_jd_tdb) +
+                    " UT1";
+                const auto append =
+                    [&](const char* label,
+                        const std::optional<double>& jd) {
+                        if (!jd) {
+                            return;
+                        }
+                        contact_text += " · ";
+                        contact_text += label;
+                        contact_text += " ";
+                        contact_text += time_text(*jd);
+                        contact_text += " UT1";
+                    };
+                append("P1", contacts->p1_jd_tdb);
+                append("U1", contacts->u1_jd_tdb);
+                append("U4", contacts->u4_jd_tdb);
+                append("P4", contacts->p4_jd_tdb);
+                if (index >=
+                        solar_plain->contact_events
+                            .size() ||
+                    index >=
+                        solar_local->contact_events
+                            .size() ||
+                    solar_plain->contact_events[index] !=
+                        contact_text ||
+                    solar_local->contact_events[index] !=
+                        contact_text) {
+                    valid = false;
+                }
+                if (index != 0) {
+                    expected_contacts += " · ";
+                }
+                expected_contacts += contact_text;
+            }
+            if (solar_plain->contact_events.size() !=
+                    solar_events->size() ||
+                solar_local->contact_events.size() !=
+                    solar_events->size() ||
+                solar_plain->contact_events_text !=
+                    expected_contacts ||
+                solar_local->contact_events_text !=
+                    expected_contacts) {
+                valid = false;
+            }
             if (!valid) {
                 std::puts(
                     "solar eclipse localized view "

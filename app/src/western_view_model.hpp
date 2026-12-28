@@ -989,7 +989,12 @@ struct WesternLunarEclipseViewModel {
 /// `<类型> <最大食 UT1> UT1 · 本地 <本地类型> <本地最大食 UT1> UT1 ·
 /// 食分 <3位> · 遮掩率 <1位>% · 太阳高度 <1位>° · 本地可见/本地不可见`；
 /// 本地无食时为 `<类型> <最大食 UT1> UT1 · 本地 无日食`；
-/// `local_events_text` 以 ` · ` 连接；不带地点的重载留空。
+/// `local_events_text` 以 ` · ` 连接；不带地点的重载留空。`contact_events`
+/// 为窗口各事件的全局接触时刻（两个重载都填充），每条以事件类型/最大食
+/// UT1 时刻开头，后接存在的 `P1/U1/U4/P4` 各项完整 UT1 日期时间（如
+/// `日全食 2024-04-08 18:17:20 UT1 · P1 2024-04-08 15:42:14 UT1 · U1
+/// 2024-04-08 16:38:50 UT1 · U4 2024-04-08 19:55:50 UT1 · P4 2024-04-08
+/// 20:52:29 UT1`）；`contact_events_text` 以 ` · ` 连接。
 struct WesternSolarEclipseViewModel {
     western::SolarEclipseKind kind =
         western::SolarEclipseKind::None;
@@ -1005,6 +1010,8 @@ struct WesternSolarEclipseViewModel {
     std::string rows_text;
     std::vector<std::string> events;
     std::string events_text;
+    std::vector<std::string> contact_events;
+    std::string contact_events_text;
     std::vector<std::string> local_events;
     std::string local_events_text;
 };

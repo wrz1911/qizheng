@@ -3459,7 +3459,9 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   界面或 LAP。见 [ADR-0417](adr/0417-western-solar-eclipse.md)。应用日食
   视图与只读 LAP 语义状态由
   [ADR-0418](adr/0418-app-solar-eclipse-view-lap-state.md) 接入（不改变
-  视觉）。
+  视觉）。窗口事件全局接触另由
+  [ADR-0424](adr/0424-app-solar-eclipse-contacts-view-lap-state.md) 接入
+  应用日食视图与只读 LAP（不改变视觉）。
 
 ### 月食地点可见性（Lunar Eclipse Visibility）
 

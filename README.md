@@ -109,7 +109,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 月食地影模型选项（ADR-0422：Geometric/Danjon/Chauvenet，默认 Geometric；作用于状态、搜索、接触时刻与可见性）、
 > 月食接触时刻领域 API（ADR-0413：P1/U1/U2/U3/U4/P4；应用视图与只读 LAP 语义状态见 ADR-0414）、
 > 日食几何领域 API（ADR-0417：状态、最大食搜索、类型与 gamma；应用视图与只读 LAP 语义状态见 ADR-0418）、
-> 日食全局接触时刻领域 API（ADR-0423：P1/U1/U4/P4；未接入应用/LAP）、
+> 日食全局接触时刻领域 API（ADR-0423：P1/U1/U4/P4；应用视图与只读 LAP 语义状态见 ADR-0424）、
 > 月食地点可见性领域 API（ADR-0419：最大食高度、月球升落阈值与地平线可见性，位于星历目标；应用视图与只读 LAP 语义状态见 ADR-0421）、
 > 日食本地见食领域 API（ADR-0420：本地最大食、类型、食分、遮掩率、太阳高度与 C1–C4，位于星历目标；应用视图与只读 LAP 语义状态见 ADR-0421）、
 > 星体升落与中天领域 API（位于星历目标，未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0338）、
@@ -391,6 +391,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋月食接触时刻领域：新增 `LunarEclipseContacts`（`kind`、`maximum_jd_tdb` 与 `p1_jd_tdb`/`u1_jd_tdb`/`u2_jd_tdb`/`u3_jd_tdb`/`u4_jd_tdb`/`p4_jd_tdb` 可选）与 `lunar_eclipse_contacts(provider, maximum_jd_tdb)`；在最大食 ±0.5 天内以 0.02 天步长扫描 + 60 次二分求 `d−(ρ_p+ρ_m)`/`d−(ρ_u+ρ_m)`/`d−(ρ_u−ρ_m)` 接触根；半影仅 P1/P4、偏食 P1/U1/U4/P4、全食六项；输入须为最大食时刻、不重新搜索；返回 TDB；位于 `qizheng_core`，不修改 `Chart` 等；桩与真实 DE440s（NASA 持续期对照，容差 5 分钟）测试；见 [ADR-0413](docs/adr/0413-western-lunar-eclipse-contacts.md)；
 - [x] 西洋日食几何领域：新增 `SolarEclipseKind`（无日食/日偏食/日环食/日全食/全环食）、`SolarEclipseState`、`SolarEclipseEvent`、`solar_eclipse_name`、`solar_eclipse_state` 与 `find_solar_eclipses`；按日月地心视位置与球体影轴几何（地球赤道半径 6378.137 km、太阳半径 695700 km、月球半径 1737.4 km）求影轴地心距、带符号 gamma（北侧为正）、基本平面本影/半影半径、日月角距与视半直径，按半影不触地/偏食/环食/全食/全环食分类；最大食取影轴最接近地心的时刻，用新月 ±1 天 0.05 天粗扫 + 60 次黄金分割；错误带 `solar eclipse`/`solar eclipse search` 上下文；不依赖地点、地球定向或 UT1/TT，不含可见性、局部食分、接触时刻或椭球地球；桩盘与真实 DE440s 测试（NASA 目录 8 次事件对照）；见 [ADR-0417](docs/adr/0417-western-solar-eclipse.md)；
 - [x] 西洋日食全局接触时刻领域：新增 `SolarEclipseContacts` 与 `solar_eclipse_contacts(provider, maximum_jd_tdb)`；由最大食时刻求 P1/P4（`d = R_e + 半影半径`）与 U1/U4（`d = R_e + |本影半径|`，本影半径为负表示反本影）的根，自最大食 0.005 天步长向两侧扫描（最多 2 天）再二分 60 次；P1/P4 对全部日食存在，U1/U4 仅日全食/日环食/全环食存在（偏食为空）；错误带 `solar eclipse contacts` 上下文；位于 `qizheng_core`，不含局部接触、U2/U3、见食地或可见性；真实 DE440s 对照公开表（2024-04-08 差 ≤ 21 秒、2023-10-14 差 ≤ 10 秒、2025-03-29 仅 P1/P4）与接触条件复核；见 [ADR-0423](docs/adr/0423-western-solar-eclipse-global-contacts.md)；
+- [x] 应用日食全局接触视图及只读 LAP 语义状态：`WesternSolarEclipseViewModel` 追加 `contact_events`/`contact_events_text`；两个构建重载都逐窗口事件调用 `solar_eclipse_contacts`，每条如 `日全食 2024-04-08 18:17:20 UT1 · P1 2024-04-08 15:42:14 UT1 · U1 2024-04-08 16:38:50 UT1 · U4 2024-04-08 19:55:50 UT1 · P4 2024-04-08 20:52:29 UT1`（日偏食仅 P1/P4）；LAP 新增只读 `state.solar_eclipse_contacts`；不改变页面、盘种、布局、绘制或截图；app 测试桩盘与真实 LAP；见 [ADR-0424](docs/adr/0424-app-solar-eclipse-contacts-view-lap-state.md)；
 - [x] 应用日食视图及 LAP 语义状态：新增 `WesternSolarEclipseViewModel` 与 `make_western_solar_eclipse_view_model(provider, jd_tdb)`，以 `solar_eclipse_state` 取当前状态、`find_solar_eclipses` 搜索前后各 180 天事件，固定 8 行与事件文本（`日全食 2024-04-08 18:17:20 UT1 · gamma 0.343 · 轴距 2188.6 km`）；`WesternViewModel` 追加可选 `solar_eclipse`，主程序在初始与每次重建后填充；LAP 新增只读 `state.solar_eclipse`/`state.solar_eclipse_list`/`state.solar_eclipse_events`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖桩盘与真实 LAP；见 [ADR-0418](docs/adr/0418-app-solar-eclipse-view-lap-state.md)；
 - [x] 西洋月食地点可见性领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `LunarEclipseVisibility` 与 `lunar_eclipse_visibility(provider, maximum_jd_tdb, location)`；以 `lunar_eclipse_state`/`lunar_eclipse_contacts` 取类型与 P1–P4，按与 `rise_set_events` 相同的月球赤道视位置、几何高度与月球默认阈值（`0.7275 × 水平视差 − 0.5667°`）求最大食高度 `maximum_altitude_deg`、阈值 `threshold_deg`、`visible_at_maximum` 与 P1–P4 期间 `visible_during_eclipse`；错误带 `lunar eclipse visibility` 上下文；不含天气、地形、月面亮度/食相颜色、局部折射修正、食分可见阈值、大气放大或日食可见性；桩盘与真实 DE440s 测试（含 NASA 5MCLE Greatest in Zenith 坐标 89.6°–89.7° 对照）；见 [ADR-0419](docs/adr/0419-lunar-eclipse-location-visibility.md)；
 - [x] 西洋日食本地见食领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `SolarEclipseLocalCircumstances` 与 `solar_eclipse_local_circumstances(provider, maximum_jd_tdb, location)`；按椭球地球观测者位置求站心日月视位置与角半径，以 ±0.35 天粗扫 + 60 次黄金分割求本地最大食，判本地类型（无食/偏食/环食/全食），给出食分、遮掩率、太阳高度与阈值，C1/C4 外切及本地全食/环食时的 C2/C3 内切，以及本地可见性；错误带 `solar eclipse local circumstances` 上下文；不含天气/地形/折射/月缘修正、时区或页面；真实 DE440s 测试（Waco/Dallas 本地时刻与食分对照、NY/LA 偏食、Sydney/London 地平线下、Cape Town/Anchorage 无本地食）；见 [ADR-0420](docs/adr/0420-solar-eclipse-local-circumstances.md)；
@@ -1574,6 +1575,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0421](docs/adr/0421-app-eclipse-location-views-lap-state.md)：应用食相地点视图及只读 LAP 语义状态
 - [ADR-0422](docs/adr/0422-lunar-eclipse-shadow-model-options.md)：月食地影模型选项（Geometric/Danjon/Chauvenet）
 - [ADR-0423](docs/adr/0423-western-solar-eclipse-global-contacts.md)：西洋日食全局接触时刻（P1/U1/U4/P4）
+- [ADR-0424](docs/adr/0424-app-solar-eclipse-contacts-view-lap-state.md)：应用日食全局接触视图及只读 LAP 语义状态
 - [ADR-0174](docs/adr/0174-western-rise-set-transits.md)：西洋星体升落与中天
 - [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)：西洋三限推运时间键（T I）
 - [ADR-0176](docs/adr/0176-western-relocation-chart.md)：西洋重置盘

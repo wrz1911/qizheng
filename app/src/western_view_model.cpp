@@ -7662,6 +7662,76 @@ build_western_solar_eclipse_view_model(
                 fixed(event.axis_distance_km, 1) +
                 " km";
         view.events.push_back(std::move(text));
+        {
+            const auto contacts =
+                western::solar_eclipse_contacts(
+                    provider, event.maximum_jd_tdb);
+            if (!contacts) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    contacts.error());
+            }
+            std::string contact_text{
+                western::solar_eclipse_name(event.kind)};
+            contact_text += " " + event_time + " UT1";
+            const auto append_contact =
+                [&](const char* label,
+                    const std::optional<double>& jd)
+                -> std::expected<void, std::string> {
+                if (!jd) {
+                    return {};
+                }
+                const auto contact_ut1 =
+                    ut1_jd_from_tdb(*jd);
+                if (!contact_ut1) {
+                    return std::unexpected(
+                        contact_ut1.error());
+                }
+                const auto contact_civil =
+                    civil_from_ut1_jd(*contact_ut1);
+                if (!contact_civil) {
+                    return std::unexpected(
+                        contact_civil.error());
+                }
+                contact_text += " · ";
+                contact_text += label;
+                contact_text += " ";
+                contact_text +=
+                    format_civil_time(*contact_civil);
+                contact_text += " UT1";
+                return {};
+            };
+            if (const auto result =
+                    append_contact("P1", contacts->p1_jd_tdb);
+                !result) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    result.error());
+            }
+            if (const auto result =
+                    append_contact("U1", contacts->u1_jd_tdb);
+                !result) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    result.error());
+            }
+            if (const auto result =
+                    append_contact("U4", contacts->u4_jd_tdb);
+                !result) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    result.error());
+            }
+            if (const auto result =
+                    append_contact("P4", contacts->p4_jd_tdb);
+                !result) {
+                return std::unexpected(
+                    "solar eclipse view: " +
+                    result.error());
+            }
+            view.contact_events.push_back(
+                std::move(contact_text));
+        }
         if (location != nullptr) {
             const auto local =
                 western::solar_eclipse_local_circumstances(
@@ -7720,6 +7790,14 @@ build_western_solar_eclipse_view_model(
             view.events_text += " · ";
         }
         view.events_text += view.events[index];
+    }
+    for (std::size_t index = 0;
+         index < view.contact_events.size(); ++index) {
+        if (index != 0) {
+            view.contact_events_text += " · ";
+        }
+        view.contact_events_text +=
+            view.contact_events[index];
     }
     for (std::size_t index = 0;
          index < view.local_events.size(); ++index) {
