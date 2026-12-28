@@ -1289,6 +1289,21 @@ ctest --test-dir build-app --output-on-failure
   `build_chart`、不改 `Chart`；不含入相/出相、应用视图或 LAP；桩（31 条、
   半六合 37 条含 6 条）与真实 DE440s 测试；见
   [ADR-0495](docs/adr/0495-western-lunar-point-aspects.md)；
+- 已实现应用月球虚点相位语义视图及只读 LAP 状态：新增
+  `WesternLunarPointAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_lunar_point_aspect_view_model(provider, chart,
+  node_model, orbs = {})`；以默认 `AspectOrbs` 与 `NodeModel::TrueNode`
+  调用 `lunar_point_aspects`，每条行 `<第一锚点> <相位中文名> <第二锚点>
+  分离 …° 容许 …°`，摘要 `十曜与六月球虚点 · 真交点 · N 条黄经相位`，
+  `aspects_text` 以 ` · ` 连接；`WesternViewModel` 追加可选
+  `lunar_point_aspects`，主程序在本命视图初始与每次重建后以
+  `NodeModel::TrueNode` 与默认容许度调用（失败打印 `月球虚点相位视图失败`
+  并留空）；LAP 新增只读 `state.lunar_point_aspects`/
+  `state.lunar_point_aspects_list`；不改页面、盘种、布局、绘制或交互式
+  流年搜索面板；app 测试（独立拼装、半六合 8°、错误路径）与真实 LAP
+  （65 条、2199 字符，首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`，启动
+  8.55 秒）验证；见
+  [ADR-0496](docs/adr/0496-app-lunar-point-aspects-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3241,6 +3256,21 @@ ctest --test-dir build-app --output-on-failure
   `build_chart`、不改 `Chart`；不含入相/出相、应用视图或 LAP；桩（31 条、
   半六合 37 条含 6 条）与真实 DE440s 测试；见
   [ADR-0495](docs/adr/0495-western-lunar-point-aspects.md)；
+- 已实现应用月球虚点相位语义视图及只读 LAP 状态：新增
+  `WesternLunarPointAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_lunar_point_aspect_view_model(provider, chart,
+  node_model, orbs = {})`；以默认 `AspectOrbs` 与 `NodeModel::TrueNode`
+  调用 `lunar_point_aspects`，每条行 `<第一锚点> <相位中文名> <第二锚点>
+  分离 …° 容许 …°`，摘要 `十曜与六月球虚点 · 真交点 · N 条黄经相位`，
+  `aspects_text` 以 ` · ` 连接；`WesternViewModel` 追加可选
+  `lunar_point_aspects`，主程序在本命视图初始与每次重建后以
+  `NodeModel::TrueNode` 与默认容许度调用（失败打印 `月球虚点相位视图失败`
+  并留空）；LAP 新增只读 `state.lunar_point_aspects`/
+  `state.lunar_point_aspects_list`；不改页面、盘种、布局、绘制或交互式
+  流年搜索面板；app 测试（独立拼装、半六合 8°、错误路径）与真实 LAP
+  （65 条、2199 字符，首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`，启动
+  8.55 秒）验证；见
+  [ADR-0496](docs/adr/0496-app-lunar-point-aspects-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6516,6 +6546,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用月球虚点相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0495 已提供 `lunar_point_aspects`，但应用与 LAP 没有对应视图。本轮
+  新增 `WesternLunarPointAspectViewModel` 与
+  `make_western_lunar_point_aspect_view_model`，每条
+  `<第一锚点> <相位中文名> <第二锚点> 分离 …° 容许 …°`、摘要
+  `十曜与六月球虚点 · 真交点 · N 条黄经相位`；`WesternViewModel` 追加
+  `lunar_point_aspects`，主程序本命视图初始与每次重建后以
+  `NodeModel::TrueNode` 与默认容许度调用（失败打印 `月球虚点相位视图失败`
+  并留空）；LAP 新增 `state.lunar_point_aspects`/
+  `state.lunar_point_aspects_list`；不改页面或交互搜索面板。验证：app
+  测试（独立拼装、半六合 8°、错误路径）与真实 LAP（65 条、2199 字符，首条
+  `太阳 合相 月亮 分离 7.779° 容许 7.779°`，启动 8.55 秒）；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0496](docs/adr/0496-app-lunar-point-aspects-view-lap-state.md)。
 - **西洋月球虚点参与黄经相位（2026-12-28，已实现）**：`Chart::aspects`、
   `chart_point_aspects` 与 `house_cusp_aspects` 均不含月球虚点，缺口清单
   仍列“月球虚点等参与相位”。本轮新增 `lunar_point_aspects`：十曜 + 六月球

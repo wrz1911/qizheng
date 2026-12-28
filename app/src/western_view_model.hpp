@@ -274,6 +274,20 @@ struct WesternHouseCuspAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用月球虚点参与黄经相位语义视图。
+///
+/// `summary` 为 `十曜与六月球虚点 · 真交点 · N 条黄经相位`（平交点时为
+/// `平交点`）；`aspects` 按领域 `lunar_point_aspects` 顺序（`first < second`
+/// 的 `AspectPatternMember` 枚举序）保存每条
+/// `太阳 拱相 北交点 分离 119.000° 容许 1.000°`（十曜按 `kBodyOrder`
+/// 中文名、虚点按 `lunar_point_name`、相位中文名、实际角距与容许度三位
+/// 小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternLunarPointAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用流年星体对本命上升/中天的精确相位语义视图。
 ///
 /// `summary` 为 `流年 太阳 · 上升与中天 · N 条黄经相位`；`aspects` 按
@@ -1894,6 +1908,10 @@ struct WesternViewModel {
     /// 宫头参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseCuspAspectViewModel>
         house_cusp_aspects;
+    /// 月球虚点参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或
+    /// 失败时为空。
+    std::optional<WesternLunarPointAspectViewModel>
+        lunar_point_aspects;
     /// 流年星体对本命上升/中天的精确相位语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternTransitAngleAspectViewModel>
@@ -2404,6 +2422,25 @@ make_western_chart_point_aspect_view_model(
 [[nodiscard]] std::expected<WesternHouseCuspAspectViewModel, std::string>
 make_western_house_cusp_aspect_view_model(
     const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
+
+/// 由星历 provider 与本命盘构建月球虚点参与黄经相位语义视图。
+///
+/// 以 `orbs`（默认 `AspectOrbs` 五主相位，容许度逐项覆盖，次相位字段
+/// 显式启用）与 `node_model` 调用
+/// `lunar_point_aspects(provider, chart, node_model, orbs)`，按领域顺序
+/// 生成每条 `太阳 拱相 北交点 分离 119.000° 容许 1.000°` 文本（十曜按
+/// `kBodyOrder` 中文名、虚点按 `lunar_point_name`）；`summary` 为
+/// `十曜与六月球虚点 · 真交点 · N 条黄经相位`（平交点时为 `平交点`）；
+/// `aspects_text` 以 ` · ` 连接；失败返回带 `lunar point aspect view`
+/// 上下文的错误。不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 上升/中天、十二宫头、恒星、中点、七赫尔墨斯点、入相/出相、页面或
+/// LAP 状态。
+[[nodiscard]] std::expected<WesternLunarPointAspectViewModel, std::string>
+make_western_lunar_point_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::NodeModel node_model,
     const western::AspectOrbs& orbs = {});
 
 /// 由星历 provider 与本命盘构建流年星体对本命上升/中天的精确相位语义

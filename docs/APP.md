@@ -1858,6 +1858,20 @@ X.XXX° 偏差 Y.YYY°`；`summary` 为 `12 宫头 · 相位容许度 · N 条�
 并留空），只供只读 LAP 语义状态与测试使用；不调用星历、不改变页面、
 盘种或布局；不含 `Chart::angles` 的上升/中天、恒星、月球虚点、中点、
 七赫尔墨斯点、入相/出相或页面；
+`make_western_lunar_point_aspect_view_model(provider, chart, node_model,
+orbs = {})` 以默认 `AspectOrbs`（五主相位，容许度逐项覆盖，次相位字段
+显式启用）与 `node_model` 调用
+`lunar_point_aspects(provider, chart, node_model, orbs)`，对十曜与六月球
+虚点 16 个 `AspectPatternMember` 锚点生成每条
+`太阳 拱相 北交点 分离 119.000° 容许 1.000°`（十曜按 `kBodyOrder`
+中文名、虚点按 `lunar_point_name`、相位中文名、实际角距与容许度三位
+小数）；`summary` 如 `十曜与六月球虚点 · 真交点 · 65 条黄经相位`，
+`aspects_text` 以 ` · ` 连接；主程序在本命视图初始与每次重建后以
+`NodeModel::TrueNode` 与默认容许度调用并写入
+`WesternViewModel::lunar_point_aspects`（失败打印 `月球虚点相位视图失败`
+并留空），只供只读 LAP 语义状态与测试使用；不修改 `Chart`、不改变页面、
+盘种或布局；不含上升/中天、十二宫头、恒星、中点、七赫尔墨斯点、入相/
+出相或页面；
 `make_western_transit_angle_aspect_view_model(provider, natal, transit_body,
 start_jd_tdb, end_jd_tdb, options = {})` 以默认 `TransitSearchOptions`
 （步长 0.5 天、事件上限 1024、五主相位，次相位字段显式启用）调用
@@ -3275,6 +3289,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `state.transit_house_cusp_aspects`（`流年 太阳 · 十二宫头 · 96 条黄经
   相位`）与 `state.transit_house_cusp_aspects_list`（5613 字符，首条
   `2025-11-22 08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`）；
+- 同一测试以测试本命盘与 `NodeModel::TrueNode` 独立调用
+  `lunar_point_aspects`，按十曜中文名、`lunar_point_name`、相位中文名与
+  三位小数拼装每条行与 `十曜与六月球虚点 · 真交点 · N 条黄经相位` 摘要，
+  核对 `aspects`/`aspects_text`/`summary`；启用 `semi_sextile_deg = 8.0`
+  后与领域一致并出现半六合，负容许度、非法 `NodeModel`、NaN 十曜与 NaN
+  宫头返回错误；真实 LAP 读取 `state.lunar_point_aspects`（`十曜与六月球
+  虚点 · 真交点 · 65 条黄经相位`）与 `state.lunar_point_aspects_list`
+  （2199 字符，首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`）；
 - 同一测试以测试本命盘时刻起 400 天的流年太阳—月亮独立调用
   `find_transit_pair_aspects`，按 UT1 民用时间、两体中文名、相位中文名与
   三位小数拼装每条行与 `流年 太阳—月亮 · N 条黄经相位` 摘要，核对

@@ -4857,6 +4857,63 @@ make_western_house_cusp_aspect_view_model(
     return view;
 }
 
+std::expected<WesternLunarPointAspectViewModel, std::string>
+make_western_lunar_point_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::NodeModel node_model,
+    const western::AspectOrbs& orbs) {
+    const auto set = western::lunar_point_aspects(
+        provider, chart, node_model, orbs);
+    if (!set) {
+        return std::unexpected(
+            "lunar point aspect view: " + set.error());
+    }
+    const auto member_text =
+        [](western::AspectPatternMember member) -> std::string {
+        const std::size_t index =
+            static_cast<std::size_t>(member);
+        if (index < western::kBodyCount) {
+            return std::string{
+                western::chart_point_name(
+                    static_cast<western::ChartPoint>(index))};
+        }
+        return std::string{western::lunar_point_name(
+            static_cast<western::LunarPointKind>(
+                index - western::kBodyCount))};
+    };
+    WesternLunarPointAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text = member_text(aspect.first);
+        text += " ";
+        text += western::aspect_name(aspect.kind);
+        text += " ";
+        text += member_text(aspect.second);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) + "°";
+        text += " 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜与六月球虚点 · " +
+        std::string{node_model ==
+                            western::NodeModel::TrueNode
+                        ? "真交点"
+                        : "平交点"} +
+        " · " + std::to_string(view.aspects.size()) +
+        " 条黄经相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternTransitAngleAspectViewModel, std::string>
 make_western_transit_angle_aspect_view_model(
     const EphemerisProvider& provider,

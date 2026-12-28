@@ -3349,6 +3349,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->house_cusp_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.lunar_point_aspects",
+              "月球虚点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->lunar_point_aspects
+                        ? views.western
+                              ->lunar_point_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.lunar_point_aspects_list",
+              "月球虚点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->lunar_point_aspects
+                        ? views.western
+                              ->lunar_point_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.transit_angle_aspects",
               "流年角度相位",
               store(views.western != nullptr &&
@@ -6243,6 +6261,20 @@ int main(int argc, char** argv) {
             western_result->house_cusp_aspects =
                 std::move(*house_cusp_aspect_view);
         }
+        const auto lunar_point_aspect_view =
+            qizheng::app::
+                make_western_lunar_point_aspect_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::western::NodeModel::TrueNode);
+        if (!lunar_point_aspect_view) {
+            std::fprintf(
+                stderr,
+                "月球虚点相位视图失败: %s\n",
+                lunar_point_aspect_view.error().c_str());
+        } else {
+            western_result->lunar_point_aspects =
+                std::move(*lunar_point_aspect_view);
+        }
         const auto transit_angle_aspect_view =
             qizheng::app::
                 make_western_transit_angle_aspect_view_model(
@@ -8285,6 +8317,21 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->house_cusp_aspects =
                     std::move(*house_cusp_aspect_view);
+            }
+            const auto lunar_point_aspect_view =
+                qizheng::app::
+                    make_western_lunar_point_aspect_view_model(
+                        *ephemeris,
+                        next_western_result->chart,
+                        qizheng::western::NodeModel::TrueNode);
+            if (!lunar_point_aspect_view) {
+                std::fprintf(
+                    stderr,
+                    "月球虚点相位视图失败: %s\n",
+                    lunar_point_aspect_view.error().c_str());
+            } else {
+                next_western_result->lunar_point_aspects =
+                    std::move(*lunar_point_aspect_view);
             }
             const auto transit_angle_aspect_view =
                 qizheng::app::
