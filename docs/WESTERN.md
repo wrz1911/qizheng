@@ -667,6 +667,26 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   `Chart::aspects` 或速度、不调用 `build_chart`、不修改 `Chart`；不含应用
   视图或 LAP。见 [ADR-0495](adr/0495-western-lunar-point-aspects.md)。
 
+### 七赫尔墨斯点参与黄经相位（Hermetic Lot Aspects）
+
+`western::hermetic_lot_aspects(chart, orbs = {})` 求十曜与七赫尔墨斯点
+17 个 `AspectPatternLotMember` 锚点之间的黄经相位：
+
+- 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与 `hermetic_lots(chart)`
+  的七个点（福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点），共
+  17 点；对每对 `first < second` 以 `orbs`（默认五主相位，次相位字段显式
+  启用、可逐项覆盖）调用 `match_aspect` 取最佳相位；每对至多一条，按
+  `AspectPatternLotMember` 枚举序排列；每项为 `HermeticLotAspect`
+  （`first`/`second`/`kind`/`exact_angle_deg`/`separation_deg`/`orb_deg`），
+  `HermeticLotAspectSet` 回显 `aspect_orbs` 与 `day_chart`；
+- 只按黄经最短角距匹配最佳相位，不判断入相/出相；不额外加入上升/中天、
+  十二宫头、月球虚点、恒星或中点；
+- 需要容许度合法并满足 `hermetic_lots` 的全部前提（七古典行星、上升、
+  宫头覆盖七点、地球定向、真黄赤交角与地点等）；`hermetic_lots` 的错误
+  以 `hermetic lot aspects` 上下文传播；不读取 `Chart::aspects` 或速度、
+  不调用星历、不修改 `Chart`；不含应用视图或 LAP。见
+  [ADR-0497](adr/0497-western-hermetic-lot-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -5385,6 +5405,14 @@ const qizheng::western::Chart marks_a =
     `state.lunar_point_aspects`（`十曜与六月球虚点 · 真交点 · 65 条黄经
     相位`）与 `state.lunar_point_aspects_list`（2199 字符，首条 `太阳 合相
     月亮 分离 7.779° 容许 7.779°`），启动 8.55 秒。
+- 七赫尔墨斯点参与黄经相位（ADR-0497）：
+  - 桩盘以 `hermetic_lots` 独立的七点与十曜核对：逐条成员顺序、角距与残差、
+    升序无重复、`day_chart` 回显；启用半六合（8°）后条数增加并出现半六合；
+    负容许度、NaN 十曜/上升/宫头/太阳黄纬报错；
+  - 真实 DE440s 以 `hermetic_lots(*natal)` 独立重算 17 点，逐事件核对
+    角距与残差、枚举序无重复、`day_chart` 回显；启用半六合（8°）后条数
+    增加并出现半六合；错误路径齐备；`qizheng.western` 2.17 秒、
+    `qizheng.chart_jpl` 4.32 秒通过。
 - 十二宫头之间入相/出相（ADR-0453）：
   - 桩盘（J2000、地点 0/0、Placidus 宫头）核对成员 1..12、`first < second`、
     按对升序无重复、`exact_angle_deg` 属五主相位、`orb_deg =
@@ -6903,8 +6931,9 @@ const qizheng::western::Chart marks_a =
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
-- 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、相位、
-  现有宫位表或盘面；自定义 Lot 公式由 ADR-0437 提供（三项公式 + 昼夜
+- 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、现有相位表、
+  现有宫位表或盘面；独立黄经相位由 ADR-0497 的 `hermetic_lot_aspects` 提供
+  （未接入应用/LAP）；自定义 Lot 公式由 ADR-0437 提供（三项公式 + 昼夜
   翻转，可表达其他传统变体，不进入 `Chart`/相位/盘面/LAP）；固定其他
   传统变体表与 177 项阿拉伯点全表尚未实现；
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
@@ -7255,8 +7284,9 @@ const qizheng::western::Chart marks_a =
   接入（不改变视觉）；`house_cusp_aspects`（ADR-0484）已提供十曜与十二
   宫头 22 点的黄经相位，应用视图与只读 LAP `state.house_cusp_aspects`/
   `state.house_cusp_aspects_list` 由 ADR-0485 接入（不改变视觉）；仍不含
-  恒星、中点、七赫尔墨斯点等参与相位；月球虚点参与黄经相位见
-  `lunar_point_aspects`（ADR-0495），应用视图与只读 LAP
+  恒星、中点等参与相位；七赫尔墨斯点参与黄经相位见
+  `hermetic_lot_aspects`（ADR-0497，未接入应用/LAP）；月球虚点参与黄经
+  相位见 `lunar_point_aspects`（ADR-0495），应用视图与只读 LAP
   `state.lunar_point_aspects`/`state.lunar_point_aspects_list` 由 ADR-0496
   接入（不改变视觉）；流年相位只算流年
   十曜→本命

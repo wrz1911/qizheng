@@ -30562,6 +30562,217 @@ int main() {
                             NodeModel::TrueNode));
                 }
                 {
+                    const auto lots =
+                        qizheng::western::hermetic_lots(
+                            *natal);
+                    const auto lot_aspects =
+                        qizheng::western::
+                            hermetic_lot_aspects(*natal);
+                    if (!lots || !lot_aspects ||
+                        lot_aspects->aspects.empty()) {
+                        std::fprintf(
+                            stderr,
+                            "hermetic lot aspects: %s\n",
+                            !lot_aspects
+                                ? lot_aspects.error().c_str()
+                                : (!lots
+                                       ? lots.error().c_str()
+                                       : "empty"));
+                        ++failures;
+                    } else {
+                        std::array<double, 17> longitudes{};
+                        bool order_ok = true;
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            if (natal->bodies[index].body !=
+                                qizheng::western::
+                                    kBodyOrder[index]) {
+                                order_ok = false;
+                                break;
+                            }
+                            longitudes[index] =
+                                natal->bodies[index]
+                                    .ecliptic.longitude_deg;
+                        }
+                        for (std::size_t index = 0;
+                             index < 7; ++index) {
+                            longitudes[10 + index] =
+                                lots->positions[index]
+                                    .longitude_deg;
+                        }
+                        if (!order_ok) {
+                            std::puts(
+                                "hermetic lot aspects chart "
+                                "body order mismatch");
+                            ++failures;
+                        } else {
+                            if (lot_aspects->day_chart !=
+                                lots->day_chart) {
+                                std::puts(
+                                    "hermetic lot aspects "
+                                    "day-chart mismatch");
+                                ++failures;
+                            }
+                            bool bad = false;
+                            for (std::size_t index = 0;
+                                 index <
+                                 lot_aspects->aspects
+                                     .size();
+                                 ++index) {
+                                const auto& event =
+                                    lot_aspects->aspects
+                                        [index];
+                                const auto first =
+                                    static_cast<
+                                        std::size_t>(
+                                        event.first);
+                                const auto second =
+                                    static_cast<
+                                        std::size_t>(
+                                        event.second);
+                                if (first >= second ||
+                                    second >= 17) {
+                                    std::puts(
+                                        "hermetic lot aspects "
+                                        "member order "
+                                        "mismatch");
+                                    bad = true;
+                                    break;
+                                }
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        longitudes[first] -
+                                            longitudes[second],
+                                        360.0));
+                                if (!near(event.separation_deg,
+                                          separation, 1e-6) ||
+                                    !near(
+                                        event.orb_deg,
+                                        std::abs(
+                                            separation -
+                                            event
+                                                .exact_angle_deg),
+                                        1e-6)) {
+                                    std::fprintf(
+                                        stderr,
+                                        "hermetic lot aspects "
+                                        "event %zu mismatch\n",
+                                        index);
+                                    bad = true;
+                                    break;
+                                }
+                                if (index != 0) {
+                                    const auto& previous =
+                                        lot_aspects
+                                            ->aspects
+                                                [index - 1];
+                                    if (previous.first >
+                                            event.first ||
+                                        (previous.first ==
+                                             event.first &&
+                                         previous.second >=
+                                             event.second)) {
+                                        std::puts(
+                                            "hermetic lot "
+                                            "aspects ordering "
+                                            "mismatch");
+                                        bad = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (bad) {
+                                ++failures;
+                            }
+                            if (!bad) {
+                                qizheng::western::AspectOrbs
+                                    semi_orbs;
+                                semi_orbs.semi_sextile_deg =
+                                    8.0;
+                                const auto semi_aspects =
+                                    qizheng::western::
+                                        hermetic_lot_aspects(
+                                            *natal,
+                                            semi_orbs);
+                                if (!semi_aspects ||
+                                    semi_aspects->aspects
+                                        .size() <=
+                                        lot_aspects->aspects
+                                            .size()) {
+                                    std::puts(
+                                        "hermetic lot aspects "
+                                        "semi-sextile count "
+                                        "mismatch");
+                                    ++failures;
+                                } else {
+                                    bool saw_semi = false;
+                                    for (const auto& event :
+                                         semi_aspects
+                                             ->aspects) {
+                                        if (event.kind ==
+                                            qizheng::
+                                                western::
+                                                    AspectKind::
+                                                        SemiSextile) {
+                                            saw_semi = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!saw_semi) {
+                                        std::puts(
+                                            "hermetic lot "
+                                            "aspects missing "
+                                            "semi-sextile");
+                                        ++failures;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    qizheng::western::AspectOrbs
+                        lot_bad_orbs;
+                    lot_bad_orbs.square_deg = -1.0;
+                    failures += expect_error(
+                        "hermetic lot aspects negative orb",
+                        qizheng::western::hermetic_lot_aspects(
+                            *natal, lot_bad_orbs));
+                    auto bad_lot_body = *natal;
+                    bad_lot_body.bodies[3]
+                        .ecliptic.longitude_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "hermetic lot aspects non-finite body",
+                        qizheng::western::hermetic_lot_aspects(
+                            bad_lot_body));
+                    auto bad_lot_asc = *natal;
+                    bad_lot_asc.angles.ascendant_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "hermetic lot aspects non-finite "
+                        "ascendant",
+                        qizheng::western::hermetic_lot_aspects(
+                            bad_lot_asc));
+                    auto bad_lot_cusp = *natal;
+                    bad_lot_cusp.houses
+                        .cusp_longitudes_deg[0] =
+                        std::nan("");
+                    failures += expect_error(
+                        "hermetic lot aspects non-finite cusp",
+                        qizheng::western::hermetic_lot_aspects(
+                            bad_lot_cusp));
+                    auto bad_lot_sun_lat = *natal;
+                    bad_lot_sun_lat.bodies[0]
+                        .ecliptic.latitude_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "hermetic lot aspects non-finite sun "
+                        "latitude",
+                        qizheng::western::hermetic_lot_aspects(
+                            bad_lot_sun_lat));
+                }
+                {
                     constexpr double kMonth = 29.530588;
                     constexpr double kYear = 365.2422;
                     const auto check_ii_events =

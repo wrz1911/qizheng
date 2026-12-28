@@ -1875,6 +1875,51 @@ aspect_patterns_with_hermetic_lots(
     const Chart& chart,
     const AspectPatternOptions& options = {});
 
+/// 一条含七赫尔墨斯点的黄经相位（十曜 + 七赫尔墨斯点 17 个
+/// `AspectPatternLotMember` 锚点，与赫尔墨斯点参与格局共用成员枚举）。
+///
+/// `first`/`second` 按 `AspectPatternLotMember` 枚举顺序排列且
+/// `first < second`；`kind`、精确相位角、角距与容许度来自 `AspectOrbs`
+/// （默认五个主相位，次相位字段显式启用）；只按黄经最短角距匹配最佳相位，
+/// 不判断入相/出相，不读取 `Chart::aspects`、黄纬或速度、角点（除
+/// `hermetic_lots` 前提）、宫头或恒星。
+struct HermeticLotAspect {
+    AspectPatternLotMember first =
+        AspectPatternLotMember::Sun;
+    AspectPatternLotMember second =
+        AspectPatternLotMember::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 十曜与七赫尔墨斯点（17 点）之间的黄经相位结果；`aspects` 按 `first`、
+/// `second` 的 `AspectPatternLotMember` 枚举顺序排列，每对至多一条最佳
+/// 相位；`aspect_orbs` 回显本次采用的容许度，`day_chart` 回显 `hermetic_lots`
+/// 的昼夜判定。
+struct HermeticLotAspectSet {
+    AspectOrbs aspect_orbs{};
+    bool day_chart = false;
+    std::vector<HermeticLotAspect> aspects;
+};
+
+/// 求十曜与七赫尔墨斯点之间的黄经相位。
+///
+/// 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与 `hermetic_lots(chart)`
+/// 的七个点（福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点），共
+/// 17 个 `AspectPatternLotMember`；对每对 `first < second` 以 `orbs`（默认
+/// 五个主相位，容许度逐项覆盖，次相位字段显式启用）调用 `match_aspect`
+/// 取最佳相位，每对至多一条，按枚举序排列。不额外加入上升/中天、十二宫
+/// 头、月球虚点、恒星或中点；仍不读取 `Chart::aspects` 或速度、不调用
+/// 星历、不修改 `Chart`。需要容许度合法并满足 `hermetic_lots` 的全部前提
+/// （七古典行星、上升、宫头、地球定向、真黄赤交角与地点等），`hermetic_lots`
+/// 的错误原样带 `hermetic lot aspects` 上下文传播；不含入相/出相、应用
+/// 视图或 LAP。
+[[nodiscard]] std::expected<HermeticLotAspectSet, std::string>
+hermetic_lot_aspects(const Chart& chart,
+                     const AspectOrbs& orbs = {});
+
 /// 含四辅助点的相位格局成员：十曜（按 `kBodyOrder`）与宿命点、反宿命点、
 /// 东升点、西降点，共 14 点。
 enum class AspectPatternAuxiliaryPointMember : std::uint8_t {

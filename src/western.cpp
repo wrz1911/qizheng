@@ -10424,6 +10424,82 @@ lunar_point_aspects(const EphemerisProvider& provider,
     return result;
 }
 
+std::expected<HermeticLotAspectSet, std::string>
+hermetic_lot_aspects(const Chart& chart,
+                     const AspectOrbs& orbs) {
+    constexpr std::string_view kFeature =
+        "hermetic lot aspects";
+    if (const auto valid = validate_aspect_orbs(orbs);
+        !valid) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + valid.error());
+    }
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + lots.error());
+    }
+    constexpr std::size_t kLotCount = 7;
+    constexpr std::size_t kPointCount =
+        kBodyCount + kLotCount;
+    std::array<double, kPointCount> longitudes{};
+    for (std::size_t index = 0;
+         index < kBodyCount; ++index) {
+        const BodyPosition* position =
+            find_chart_body(chart, kBodyOrder[index]);
+        if (position == nullptr) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires all ten body positions");
+        }
+        if (!std::isfinite(
+                position->ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite body longitudes");
+        }
+        longitudes[index] =
+            position->ecliptic.longitude_deg;
+    }
+    for (std::size_t index = 0;
+         index < kLotCount; ++index) {
+        const double longitude =
+            lots->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite hermetic lot longitudes");
+        }
+        longitudes[kBodyCount + index] = longitude;
+    }
+    HermeticLotAspectSet result;
+    result.aspect_orbs = orbs;
+    result.day_chart = lots->day_chart;
+    result.aspects.reserve(
+        kPointCount * (kPointCount - 1) / 2);
+    for (std::size_t first = 0;
+         first < kPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kPointCount; ++second) {
+            const auto match = match_aspect(
+                longitudes[first],
+                longitudes[second], orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(HermeticLotAspect{
+                static_cast<AspectPatternLotMember>(first),
+                static_cast<AspectPatternLotMember>(second),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg,
+            });
+        }
+    }
+    return result;
+}
+
 std::expected<MidpointToMidpointAspectSet, std::string>
 midpoint_to_midpoint_aspects(
     const Chart& chart,
