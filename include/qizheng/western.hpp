@@ -6650,6 +6650,68 @@ primary_directions_between_bodies(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至另一颗星体的 Regiomontanus 极球法主限弧。
+///
+/// 与 `PrimaryDirectionBetween` 的 Placidus 比例半日弧不同，Regiomontanus
+/// 极球法先在每颗星所在的位置圈（经过该星与南北地平点的大圆）上取该圈的
+/// 带符号极高度 `P`：把南地平点（赤经等于本命 RAMC、赤纬为 `φ−90°`）与
+/// 该星的赤道单位向量叉乘，所得向量归一化后其 Z 分量的反正弦即 `P`。
+/// 再以同一 `P` 求两星的斜升坐标
+/// `W_P(x) = RA_x − asin(tan P · tan δ_x)`（归一到 `[0,360)`）。直接弧为
+/// `normalize(W_{P_sig}(promissor) − W_{P_sig}(significator))`，逆向弧交换
+/// 两星角色。两条弧均在 `[0,360)` 度，1e-9° 内视为 0；与
+/// `PrimaryDirectionBetween` 不同，二者不必互补，也不折叠到 `[0,180]`。
+/// `direct_years` 非负、`converse_years` 非正（精确时均为 0）；
+/// `direct_jd_tdb`/`converse_jd_tdb` 以 `options.arc_deg_per_year` 与
+/// `options.year_days` 映射，逆向方向可早于本命。
+struct PrimaryDirectionRegiomontanusBetween {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// Regiomontanus 极球法星体间主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列 significator、再按 `kBodyOrder`
+/// 排列 promissor 并跳过同一星体，固定 90 条；`ramc_deg` 是地方视恒星时
+/// （`[0,360)`）；`frame` 回显采用的坐标。
+struct PrimaryDirectionRegiomontanusSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusBetween> directions;
+};
+
+/// 由本命盘求十曜之间的 Regiomontanus 极球法主限弧。
+///
+/// 采用与 `primary_directions_between_bodies` 相同的时间键与坐标选项：
+/// `frame` 为 `InMundo`（默认）时使用星体实际视黄纬，为 `InZodiaco` 时
+/// 只用视黄经（黄纬视为 0）。公式、极高度与范围见
+/// `PrimaryDirectionRegiomontanusBetween`。
+///
+/// 不要求本命宫头或上升/中天，不调用星历、不修改 `Chart`。需要本命时刻、
+/// GAST 与地理经度有限、地理纬度在 `(-90,90)`、真黄赤交角在 `(0,90)`；
+/// 十曜齐全；`InMundo` 需要黄经与黄纬有限且黄纬在 `[-90,90]`，
+/// `InZodiaco` 只读取视黄经（黄纬可为非有限值）。每颗星不得位于南北
+/// 地平点上（否则其位置圈不唯一）；对每个相关极高度，两星的
+/// `tan P · tan δ` 须落在 `[-1,1]`，否则返回错误。选项、坐标、缺曜、
+/// 极圈或时间键映射溢出也返回错误，错误带
+/// `Regiomontanus primary directions between bodies` 上下文。不包含星体至
+/// 角点（见 `primary_directions`）、宫头、方向点、半日弧的其他体系、
+/// 解释文本、页面或 LAP。见
+/// [ADR-0522](../../docs/adr/0522-western-regiomontanus-primary-directions.md)。
+[[nodiscard]] std::expected<PrimaryDirectionRegiomontanusSet, std::string>
+primary_directions_between_bodies_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

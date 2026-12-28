@@ -35741,6 +35741,652 @@ int main() {
                         primary_directions_between_bodies(
                             between_pole_body, options));
                 {
+                    using qizheng::western::PrimaryDirectionFrame;
+                    struct RegioEntry {
+                        double ra = 0.0;
+                        double dec = 0.0;
+                        double ha = 0.0;
+                        bool eastern = false;
+                        double pole = 0.0;
+                    };
+                    const auto make_regio_entries =
+                        [&](const std::array<
+                                double,
+                                qizheng::western::kBodyCount>&
+                                used_latitudes,
+                            double phi) {
+                            std::array<
+                                RegioEntry,
+                                qizheng::western::kBodyCount>
+                                entries{};
+                            const double phi_rad =
+                                phi * std::numbers::pi / 180.0;
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kBodyCount;
+                                 ++index) {
+                                const double longitude_rad =
+                                    longitudes[index] *
+                                    std::numbers::pi / 180.0;
+                                const double latitude_rad =
+                                    used_latitudes[index] *
+                                    std::numbers::pi / 180.0;
+                                const double obliquity_rad =
+                                    kObliquity *
+                                    std::numbers::pi / 180.0;
+                                const double cos_latitude =
+                                    std::cos(latitude_rad);
+                                const double sin_latitude =
+                                    std::sin(latitude_rad);
+                                const double x =
+                                    cos_latitude *
+                                    std::cos(longitude_rad);
+                                const double y =
+                                    cos_latitude *
+                                        std::sin(longitude_rad) *
+                                        std::cos(obliquity_rad) -
+                                    sin_latitude *
+                                        std::sin(obliquity_rad);
+                                const double z =
+                                    cos_latitude *
+                                        std::sin(longitude_rad) *
+                                        std::sin(obliquity_rad) +
+                                    sin_latitude *
+                                        std::cos(obliquity_rad);
+                                const double ra =
+                                    normalize_degrees(
+                                        std::atan2(y, x) *
+                                        180.0 /
+                                        std::numbers::pi);
+                                const double dec =
+                                    std::asin(std::clamp(
+                                        z, -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                double ha = normalize_degrees(
+                                    130.0 - ra);
+                                if (ha > 180.0) {
+                                    ha -= 360.0;
+                                }
+                                const bool eastern = ha < 0.0;
+                                const double ha_rad =
+                                    ha * std::numbers::pi /
+                                    180.0;
+                                const double dec_rad =
+                                    dec * std::numbers::pi /
+                                    180.0;
+                                const double transverse =
+                                    std::cos(dec_rad) *
+                                    std::sin(ha_rad);
+                                const double meridional =
+                                    std::cos(phi_rad) *
+                                        std::cos(dec_rad) *
+                                        std::cos(ha_rad) +
+                                    std::sin(phi_rad) *
+                                        std::sin(dec_rad);
+                                const double norm = std::hypot(
+                                    transverse, meridional);
+                                const double pole =
+                                    std::asin(std::clamp(
+                                        std::sin(phi_rad) *
+                                            (std::abs(transverse) /
+                                             norm),
+                                        -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                entries[index] = RegioEntry{
+                                    ra, dec, ha, eastern, pole};
+                            }
+                            return entries;
+                        };
+                    const auto regio_expected_arc =
+                        [&](const auto& entries,
+                            std::size_t sign_index,
+                            std::size_t prom_index) {
+                            const RegioEntry& sign =
+                                entries[sign_index];
+                            const RegioEntry& prom =
+                                entries[prom_index];
+                            const auto w =
+                                [&](const RegioEntry& entry) {
+                                    const double ad =
+                                        std::asin(std::clamp(
+                                            std::tan(
+                                                entry.dec *
+                                                std::numbers::pi /
+                                                180.0) *
+                                                std::tan(
+                                                    sign.pole *
+                                                    std::numbers::
+                                                        pi /
+                                                    180.0),
+                                            -1.0, 1.0)) *
+                                        180.0 /
+                                        std::numbers::pi;
+                                    return sign.eastern
+                                               ? normalize_degrees(
+                                                     entry.ra - ad)
+                                               : normalize_degrees(
+                                                     entry.ra + ad);
+                                };
+                            return normalize_degrees(
+                                w(prom) - w(sign));
+                        };
+                    const auto regio_find =
+                        [&](const auto& result,
+                            std::size_t sign_index,
+                            std::size_t prom_index)
+                        -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusBetween* {
+                        for (const auto& direction :
+                             result.directions) {
+                            if (direction.significator ==
+                                    qizheng::western::
+                                        kBodyOrder[sign_index] &&
+                                direction.promissor ==
+                                    qizheng::western::
+                                        kBodyOrder[prom_index]) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto check_regio_pairs =
+                        [&](const auto& result,
+                            const auto& entries,
+                            const char* message) {
+                            for (std::size_t sign_index = 0;
+                                 sign_index <
+                                 qizheng::western::kBodyCount;
+                                 ++sign_index) {
+                                for (std::size_t prom_index = 0;
+                                     prom_index <
+                                     qizheng::western::kBodyCount;
+                                     ++prom_index) {
+                                    if (sign_index ==
+                                        prom_index) {
+                                        continue;
+                                    }
+                                    const auto* direction =
+                                        regio_find(result,
+                                                   sign_index,
+                                                   prom_index);
+                                    if (direction == nullptr) {
+                                        check(false, message);
+                                        continue;
+                                    }
+                                    const double expected_direct =
+                                        regio_expected_arc(
+                                            entries,
+                                            sign_index,
+                                            prom_index);
+                                    const double expected_converse =
+                                        regio_expected_arc(
+                                            entries,
+                                            prom_index,
+                                            sign_index);
+                                    check(
+                                        direction->direct_arc_deg >=
+                                                0.0 &&
+                                            direction
+                                                    ->direct_arc_deg <
+                                                360.0 &&
+                                            direction
+                                                    ->converse_arc_deg >=
+                                                0.0 &&
+                                            direction
+                                                    ->converse_arc_deg <
+                                                360.0 &&
+                                            near_abs(
+                                                direction
+                                                    ->direct_arc_deg,
+                                                expected_direct,
+                                                1e-6) &&
+                                            near_abs(
+                                                direction
+                                                    ->converse_arc_deg,
+                                                expected_converse,
+                                                1e-6),
+                                        message);
+                                    check(
+                                        near_abs(
+                                            direction
+                                                ->direct_years,
+                                            direction
+                                                ->direct_arc_deg,
+                                            1e-9) &&
+                                            near_abs(
+                                                direction
+                                                    ->converse_years,
+                                                -direction
+                                                     ->converse_arc_deg,
+                                                1e-9) &&
+                                            near_abs(
+                                                direction
+                                                    ->direct_jd_tdb,
+                                                2451545.0 +
+                                                    direction
+                                                            ->direct_years *
+                                                        365.2422,
+                                                1e-6) &&
+                                            near_abs(
+                                                direction
+                                                    ->converse_jd_tdb,
+                                                2451545.0 +
+                                                    direction
+                                                            ->converse_years *
+                                                        365.2422,
+                                                1e-6),
+                                        message);
+                                }
+                            }
+                        };
+
+                    const auto regio_north =
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                chart, options);
+                    if (!regio_north) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus primary directions: %s\n",
+                            regio_north.error().c_str());
+                        ++failures;
+                    } else {
+                        check(near_abs(regio_north->natal_jd_tdb,
+                                       2451545.0, 1e-12) &&
+                                  near_abs(regio_north->ramc_deg,
+                                           130.0, 1e-9) &&
+                                  near_abs(
+                                      regio_north
+                                          ->arc_deg_per_year,
+                                      1.0, 1e-12) &&
+                                  near_abs(regio_north->year_days,
+                                           365.2422, 1e-12) &&
+                                  regio_north->frame ==
+                                      PrimaryDirectionFrame::
+                                          InMundo &&
+                                  regio_north->directions.size() ==
+                                      90,
+                              "Regiomontanus header mismatch");
+                        const auto entries_north =
+                            make_regio_entries(latitudes,
+                                               40.0);
+                        check_regio_pairs(
+                            *regio_north, entries_north,
+                            "Regiomontanus north arc mismatch");
+                        std::size_t position = 0;
+                        for (std::size_t sign_index = 0;
+                             sign_index <
+                             qizheng::western::kBodyCount;
+                             ++sign_index) {
+                            for (std::size_t prom_index = 0;
+                                 prom_index <
+                                 qizheng::western::kBodyCount;
+                                 ++prom_index) {
+                                if (sign_index == prom_index) {
+                                    continue;
+                                }
+                                const auto& direction =
+                                    regio_north
+                                        ->directions[position++];
+                                check(direction.significator ==
+                                          qizheng::western::
+                                              kBodyOrder
+                                                  [sign_index] &&
+                                          direction.promissor ==
+                                              qizheng::western::
+                                                  kBodyOrder
+                                                      [prom_index],
+                                      "Regiomontanus order mismatch");
+                            }
+                        }
+                        const auto* sun_saturn =
+                            regio_find(*regio_north, 0, 6);
+                        const auto* sun_pluto =
+                            regio_find(*regio_north, 0, 9);
+                        const auto* jupiter_saturn =
+                            regio_find(*regio_north, 5, 6);
+                        const auto* mercury_venus =
+                            regio_find(*regio_north, 2, 3);
+                        const auto* mars_jupiter =
+                            regio_find(*regio_north, 4, 5);
+                        const auto* sun_moon =
+                            regio_find(*regio_north, 0, 1);
+                        check(
+                            sun_saturn &&
+                                near_abs(
+                                    sun_saturn->direct_arc_deg,
+                                    7.464176454602807,
+                                    1e-6) &&
+                                near_abs(
+                                    sun_saturn->converse_arc_deg,
+                                    352.3399084919483,
+                                    1e-6) &&
+                                sun_pluto &&
+                                near_abs(
+                                    sun_pluto->direct_arc_deg,
+                                    239.18951368551225,
+                                    1e-6) &&
+                                near_abs(
+                                    sun_pluto->converse_arc_deg,
+                                    132.12901957359526,
+                                    1e-6) &&
+                                jupiter_saturn &&
+                                near_abs(
+                                    jupiter_saturn
+                                        ->direct_arc_deg,
+                                    92.10267399394745,
+                                    1e-6) &&
+                                near_abs(
+                                    jupiter_saturn
+                                        ->converse_arc_deg,
+                                    263.03563273357685,
+                                    1e-6) &&
+                                mercury_venus &&
+                                near_abs(
+                                    mercury_venus
+                                        ->direct_arc_deg,
+                                    159.27281176500577,
+                                    1e-6) &&
+                                near_abs(
+                                    mercury_venus
+                                        ->converse_arc_deg,
+                                    159.2728117650058,
+                                    1e-6) &&
+                                mars_jupiter &&
+                                near_abs(
+                                    mars_jupiter
+                                        ->direct_arc_deg,
+                                    111.38493307133572,
+                                    1e-6) &&
+                                near_abs(
+                                    mars_jupiter
+                                        ->converse_arc_deg,
+                                    191.03565623413704,
+                                    1e-6) &&
+                                sun_moon &&
+                                near_abs(
+                                    sun_moon->direct_arc_deg,
+                                    180.0, 1e-6) &&
+                                near_abs(
+                                    sun_moon->converse_arc_deg,
+                                    180.0, 1e-6),
+                            "Regiomontanus anchor mismatch");
+                        for (std::size_t sign_index = 0;
+                             sign_index <
+                             qizheng::western::kBodyCount;
+                             ++sign_index) {
+                            for (std::size_t prom_index = 0;
+                                 prom_index <
+                                 qizheng::western::kBodyCount;
+                                 ++prom_index) {
+                                if (sign_index == prom_index) {
+                                    continue;
+                                }
+                                const auto* forward =
+                                    regio_find(*regio_north,
+                                               sign_index,
+                                               prom_index);
+                                const auto* backward =
+                                    regio_find(*regio_north,
+                                               prom_index,
+                                               sign_index);
+                                check(
+                                    forward && backward &&
+                                        near_abs(
+                                            forward
+                                                ->converse_arc_deg,
+                                            backward
+                                                ->direct_arc_deg,
+                                            1e-6) &&
+                                        near_abs(
+                                            forward
+                                                ->direct_arc_deg,
+                                            backward
+                                                ->converse_arc_deg,
+                                            1e-6),
+                                    "Regiomontanus swap identity "
+                                    "mismatch");
+                            }
+                        }
+                        const auto regio_ignored =
+                            qizheng::western::
+                                primary_directions_between_bodies_regiomontanus(
+                                    ignored_inputs, options);
+                        check(regio_ignored &&
+                                  regio_ignored->directions.size() ==
+                                      90,
+                              "Regiomontanus should ignore angles, "
+                              "houses, GMST and speeds");
+                    }
+
+                    std::array<double,
+                               qizheng::western::kBodyCount>
+                        regio_zero_latitudes{};
+                    const auto regio_zodiac =
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                chart, zodiac_options);
+                    if (!regio_zodiac) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus zodiac: %s\n",
+                            regio_zodiac.error().c_str());
+                        ++failures;
+                    } else {
+                        check(regio_zodiac->frame ==
+                                      PrimaryDirectionFrame::
+                                          InZodiaco &&
+                                  regio_zodiac->directions.size() ==
+                                      90,
+                              "Regiomontanus zodiac header mismatch");
+                        check_regio_pairs(
+                            *regio_zodiac,
+                            make_regio_entries(
+                                regio_zero_latitudes, 40.0),
+                            "Regiomontanus zodiac arc mismatch");
+                        const auto* zodiac_jupiter_saturn =
+                            regio_find(*regio_zodiac, 5, 6);
+                        check(zodiac_jupiter_saturn &&
+                                  near_abs(
+                                      zodiac_jupiter_saturn
+                                          ->direct_arc_deg,
+                                      94.92835290920561,
+                                      1e-6) &&
+                                  near_abs(
+                                      zodiac_jupiter_saturn
+                                          ->converse_arc_deg,
+                                      265.0716470907944,
+                                      1e-6),
+                              "Regiomontanus zodiac anchor mismatch");
+                    }
+                    auto regio_zodiac_nan = chart;
+                    regio_zodiac_nan.bodies[5]
+                        .ecliptic.latitude_deg = std::nan("");
+                    const auto regio_zodiac_ignored =
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_zodiac_nan,
+                                zodiac_options);
+                    check(regio_zodiac_ignored &&
+                                  regio_zodiac_ignored
+                                          ->directions.size() ==
+                                      90,
+                          "Regiomontanus in-zodiaco should ignore "
+                          "ecliptic latitude");
+                    failures += expect_error(
+                        "Regiomontanus non-finite latitude",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_zodiac_nan, options));
+
+                    auto regio_south_chart = chart;
+                    regio_south_chart.request.location
+                        .latitude_deg = -35.0;
+                    const auto regio_south =
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_south_chart, options);
+                    if (!regio_south) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus south: %s\n",
+                            regio_south.error().c_str());
+                        ++failures;
+                    } else {
+                        check_regio_pairs(
+                            *regio_south,
+                            make_regio_entries(
+                                latitudes, -35.0),
+                            "Regiomontanus south arc mismatch");
+                        const auto* south_sun_saturn =
+                            regio_find(*regio_south, 0, 6);
+                        const auto* south_jupiter_saturn =
+                            regio_find(*regio_south, 5, 6);
+                        check(
+                            south_sun_saturn &&
+                                near_abs(
+                                    south_sun_saturn
+                                        ->direct_arc_deg,
+                                    7.464176454602807,
+                                    1e-6) &&
+                                near_abs(
+                                    south_sun_saturn
+                                        ->converse_arc_deg,
+                                    352.7911392347455,
+                                    1e-6) &&
+                                south_jupiter_saturn &&
+                                near_abs(
+                                    south_jupiter_saturn
+                                        ->direct_arc_deg,
+                                    100.2138210886346,
+                                    1e-6) &&
+                                near_abs(
+                                    south_jupiter_saturn
+                                        ->converse_arc_deg,
+                                    264.1109398001354,
+                                    1e-6),
+                            "Regiomontanus south anchor mismatch");
+                    }
+
+                    qizheng::western::PrimaryDirectionOptions
+                        bad_regio = options;
+                    bad_regio.arc_deg_per_year = 0.0;
+                    const auto regio_bad_rate =
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                chart, bad_regio);
+                    failures += expect_error(
+                        "Regiomontanus zero rate",
+                        regio_bad_rate);
+                    if (regio_bad_rate &&
+                        regio_bad_rate.error().find(
+                            "Regiomontanus primary directions "
+                            "between bodies") ==
+                            std::string::npos) {
+                        std::puts(
+                            "Regiomontanus error context missing");
+                        ++failures;
+                    }
+                    bad_regio = options;
+                    bad_regio.year_days = 0.0;
+                    failures += expect_error(
+                        "Regiomontanus zero year days",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                chart, bad_regio));
+                    bad_regio = options;
+                    bad_regio.frame =
+                        static_cast<
+                            PrimaryDirectionFrame>(2);
+                    failures += expect_error(
+                        "Regiomontanus invalid frame",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                chart, bad_regio));
+                    auto regio_missing = chart;
+                    regio_missing.bodies[4].body = Body::Sun;
+                    failures += expect_error(
+                        "Regiomontanus missing body",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_missing, options));
+                    auto regio_non_finite_longitude = chart;
+                    regio_non_finite_longitude.bodies[4]
+                        .ecliptic.longitude_deg = std::nan("");
+                    failures += expect_error(
+                        "Regiomontanus non-finite longitude",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_non_finite_longitude,
+                                options));
+                    auto regio_out_of_range_latitude = chart;
+                    regio_out_of_range_latitude.bodies[6]
+                        .ecliptic.latitude_deg = 91.0;
+                    failures += expect_error(
+                        "Regiomontanus ecliptic latitude out of range",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_out_of_range_latitude,
+                                options));
+                    auto regio_non_finite_gast = chart;
+                    regio_non_finite_gast.orientation.gast_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "Regiomontanus non-finite GAST",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_non_finite_gast,
+                                options));
+                    auto regio_bad_obliquity = chart;
+                    regio_bad_obliquity.orientation
+                        .true_obliquity_deg = 90.0;
+                    failures += expect_error(
+                        "Regiomontanus bad obliquity",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_bad_obliquity,
+                                options));
+                    auto regio_bad_location = chart;
+                    regio_bad_location.request.location
+                        .latitude_deg = 90.0;
+                    failures += expect_error(
+                        "Regiomontanus invalid location",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_bad_location, options));
+                    auto regio_high_latitude = chart;
+                    regio_high_latitude.request.location
+                        .latitude_deg = 80.0;
+                    failures += expect_error(
+                        "Regiomontanus circumpolar latitude",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_high_latitude, options));
+                    auto regio_pole_body = chart;
+                    regio_pole_body.bodies[4].ecliptic
+                        .longitude_deg = 90.0;
+                    regio_pole_body.bodies[4].ecliptic
+                        .latitude_deg =
+                        90.0 - kObliquity;
+                    failures += expect_error(
+                        "Regiomontanus celestial pole body",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_pole_body, options));
+                    auto regio_horizon_body = chart;
+                    regio_horizon_body.bodies[4].ecliptic
+                        .longitude_deg =
+                        160.40844036314576;
+                    regio_horizon_body.bodies[4].ecliptic
+                        .latitude_deg =
+                        -63.98758644475846;
+                    failures += expect_error(
+                        "Regiomontanus horizon-point body",
+                        qizheng::western::
+                            primary_directions_between_bodies_regiomontanus(
+                                regio_horizon_body, options));
+                }
+                {
                     using qizheng::western::
                         PrimaryDirectionFrame;
                     using qizheng::western::

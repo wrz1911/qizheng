@@ -20673,6 +20673,68 @@ paran_latitude_proximities(
 namespace {
 
 constexpr double kPrimaryDirectionArcEpsilon = 1e-9;
+constexpr double kRegiomontanusPoleEpsilon = 1e-12;
+
+/// 由星体赤道坐标求其 Regiomontanus 位置圈极的带符号赤纬。
+/// 南地平点为 (sin φ cos θ, sin φ sin θ, −cos φ)，星体向量为
+/// (cos δ cos α, cos δ sin α, sin δ)；两者叉乘的 Z 分量决定极的符号，
+/// 在北半球东侧为正、西侧为负（南半球相反）。位置圈不唯一时返回空。
+[[nodiscard]] std::optional<double> regiomontanus_pole_deg(
+    double right_ascension_deg, double declination_deg,
+    double latitude_deg, double ramc_deg) noexcept {
+    const double phi = latitude_deg * kPi / 180.0;
+    const double theta = ramc_deg * kPi / 180.0;
+    const double alpha = right_ascension_deg * kPi / 180.0;
+    const double delta = declination_deg * kPi / 180.0;
+    const double sx = std::sin(phi) * std::cos(theta);
+    const double sy = std::sin(phi) * std::sin(theta);
+    const double sz = -std::cos(phi);
+    const double x = std::cos(delta) * std::cos(alpha);
+    const double y = std::cos(delta) * std::sin(alpha);
+    const double z = std::sin(delta);
+    const double qx = sy * z - sz * y;
+    const double qy = sz * x - sx * z;
+    const double qz = sx * y - sy * x;
+    const double norm =
+        std::sqrt(qx * qx + qy * qy + qz * qz);
+    if (!std::isfinite(norm) ||
+        norm <= kRegiomontanusPoleEpsilon) {
+        return std::nullopt;
+    }
+    const double pole =
+        std::asin(std::clamp(qz / norm, -1.0, 1.0)) *
+        180.0 / kPi;
+    if (!std::isfinite(pole)) {
+        return std::nullopt;
+    }
+    return pole;
+}
+
+/// Regiomontanus 极球法斜升坐标：`RA − asin(tan P · tan δ)`，归一到
+/// `[0,360)`。`P` 的符号已包含星体所在东/西侧与南/北半球。不能在该极
+/// 升落时返回空。
+[[nodiscard]] std::optional<double> regiomontanus_w_deg(
+    double right_ascension_deg, double declination_deg,
+    double pole_deg) noexcept {
+    if (!std::isfinite(right_ascension_deg) ||
+        !std::isfinite(declination_deg) ||
+        !std::isfinite(pole_deg)) {
+        return std::nullopt;
+    }
+    const double argument =
+        std::tan(pole_deg * kPi / 180.0) *
+        std::tan(declination_deg * kPi / 180.0);
+    if (!std::isfinite(argument) ||
+        argument < -1.0 - 1e-12 ||
+        argument > 1.0 + 1e-12) {
+        return std::nullopt;
+    }
+    const double ascensional_difference =
+        std::asin(std::clamp(argument, -1.0, 1.0)) *
+        180.0 / kPi;
+    return normalize_degrees(
+        right_ascension_deg - ascensional_difference);
+}
 
 struct PrimaryDirectionRadical {
     double right_ascension_deg = 0.0;
@@ -21173,6 +21235,207 @@ primary_directions_between_bodies(
             }
             result.directions.push_back(
                 PrimaryDirectionBetween{
+                    kBodyOrder[first_index],
+                    kBodyOrder[second_index],
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
+std::expected<PrimaryDirectionRegiomontanusSet, std::string>
+primary_directions_between_bodies_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "Regiomontanus primary directions between bodies";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + " " + detail;
+    };
+    if (!std::isfinite(options.arc_deg_per_year) ||
+        !(options.arc_deg_per_year > 0.0)) {
+        return std::unexpected(message(
+            "arc_deg_per_year must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.year_days) ||
+        !(options.year_days > 0.0)) {
+        return std::unexpected(message(
+            "year_days must be finite and greater than zero"));
+    }
+    switch (options.frame) {
+        case PrimaryDirectionFrame::InMundo:
+        case PrimaryDirectionFrame::InZodiaco:
+            break;
+        default:
+            return std::unexpected(message("requires a valid frame"));
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(message("requires a finite natal TDB"));
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(message(
+            "requires a finite Greenwich apparent sidereal time"));
+    }
+    if (!valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(message(
+            "requires true obliquity finite in (0, 90) degrees"));
+    }
+    if (!valid_latitude(chart.request.location.latitude_deg) ||
+        !std::isfinite(chart.request.location.longitude_deg)) {
+        return std::unexpected(message(
+            "requires a valid geographic location"));
+    }
+
+    const double ramc = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    struct Radical {
+        double right_ascension_deg = 0.0;
+        double declination_deg = 0.0;
+        double pole_deg = 0.0;
+    };
+    std::array<Radical, kBodyCount> radicals{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position = find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(message(
+                "requires all ten body positions"));
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(message(
+                "requires finite ecliptic longitude for all ten bodies"));
+        }
+        const bool in_zodiaco =
+            options.frame == PrimaryDirectionFrame::InZodiaco;
+        if (!in_zodiaco) {
+            if (!std::isfinite(latitude)) {
+                return std::unexpected(message(
+                    "requires finite ecliptic longitude and latitude "
+                    "for all ten bodies"));
+            }
+            if (latitude < -90.0 || latitude > 90.0) {
+                return std::unexpected(message(
+                    "ecliptic latitude must be in [-90, 90] degrees"));
+            }
+        }
+        const AstrocartographyEquatorial equatorial =
+            equatorial_from_ecliptic(
+                longitude, in_zodiaco ? 0.0 : latitude,
+                chart.orientation.true_obliquity_deg);
+        if (std::abs(equatorial.declination_deg) >=
+            90.0 - 1e-12) {
+            return std::unexpected(message(
+                "cannot compute a direction for " +
+                std::string(qizheng::body_name(body)) +
+                " at the celestial pole"));
+        }
+        const auto pole = regiomontanus_pole_deg(
+            equatorial.right_ascension_deg,
+            equatorial.declination_deg,
+            chart.request.location.latitude_deg, ramc);
+        if (!pole) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for " +
+                std::string(qizheng::body_name(body)) +
+                " at the north/south horizon point"));
+        }
+        radicals[index] = Radical{
+            equatorial.right_ascension_deg,
+            equatorial.declination_deg,
+            *pole,
+        };
+    }
+
+    // oblique[pole_index][entry_index]：以 radicals[pole_index] 的极高度
+    // 求 radicals[entry_index] 的斜升坐标。所有 100 个组合都会在下面的
+    // 有序对中使用，因此预先校验全部组合。
+    std::array<std::array<double, kBodyCount>, kBodyCount>
+        oblique{};
+    for (std::size_t pole_index = 0;
+         pole_index < kBodyCount; ++pole_index) {
+        for (std::size_t entry_index = 0;
+             entry_index < kBodyCount; ++entry_index) {
+            const auto w = regiomontanus_w_deg(
+                radicals[entry_index].right_ascension_deg,
+                radicals[entry_index].declination_deg,
+                radicals[pole_index].pole_deg);
+            if (!w) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for " +
+                    std::string(qizheng::body_name(
+                        kBodyOrder[entry_index])) +
+                    " under the Regiomontanus pole of " +
+                    std::string(qizheng::body_name(
+                        kBodyOrder[pole_index]))));
+            }
+            oblique[pole_index][entry_index] = *w;
+        }
+    }
+
+    PrimaryDirectionRegiomontanusSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kBodyCount * (kBodyCount - 1));
+    for (std::size_t first_index = 0;
+         first_index < kBodyCount; ++first_index) {
+        for (std::size_t second_index = 0;
+             second_index < kBodyCount; ++second_index) {
+            if (first_index == second_index) {
+                continue;
+            }
+            double direct_arc = normalize_degrees(
+                oblique[first_index][second_index] -
+                oblique[first_index][first_index]);
+            if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                direct_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                direct_arc = 0.0;
+            }
+            double converse_arc = normalize_degrees(
+                oblique[second_index][first_index] -
+                oblique[second_index][second_index]);
+            if (converse_arc < kPrimaryDirectionArcEpsilon ||
+                converse_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(message(
+                    "produces a non-finite direction or date"));
+            }
+            result.directions.push_back(
+                PrimaryDirectionRegiomontanusBetween{
                     kBodyOrder[first_index],
                     kBodyOrder[second_index],
                     direct_arc,

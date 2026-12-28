@@ -3441,10 +3441,45 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   上下文的错误；
 - 不读取宫头、本命上升/中天、宫位、速度、`Chart::aspects` 或 GMST，
   不调用星历、不修改 `Chart`；不包含星体至角点（见上节）、Regiomontanus
-  极球法、其他半日弧体系、平行/反平行（黄道平行族另见下节）、恒星/
+  极球法（见下节）、其他半日弧体系、平行/反平行（黄道平行族另见下节）、恒星/
   虚点参与、其他时间键、
   解释文本或页面/LAP。见
   [ADR-0264](adr/0264-western-primary-direction-between-bodies.md)。
+
+### 主限：行星至行星（Regiomontanus 极球法）
+
+`western::primary_directions_between_bodies_regiomontanus(chart, options)`
+求十曜两两之间的 Regiomontanus 极球法（under-the-pole）主限，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）：
+
+- 每颗星先按选定黄经/黄纬与真黄赤交角求日期真赤道 RA/δ；其位置圈为
+  经过该星与南北地平点的大圆。取南地平点
+  `S = (sin φ cos RAMC, sin φ sin RAMC, −cos φ)` 与该星单位向量
+  `X = (cos δ cos RA, cos δ sin RA, sin δ)` 的叉积 `Q = S × X`；
+  `Q` 归一化后的 Z 分量反正弦给出带符号极高度 `P = asin(Q_z/|Q|)`
+  （北半球东侧为正、西侧为负，南半球相反）；
+- 斜升坐标 `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`；
+  直接弧（推动星到 significator 的位置圈）为
+  `normalize(W_{P_s}(promissor) − W_{P_s}(significator))`；逆向弧交换
+  两星角色为
+  `normalize(W_{P_p}(significator) − W_{P_p}(promissor))`；两弧都在
+  `[0, 360)`，1e-9° 内视为 0；与 Placidus 比例半日弧不同，两弧不必
+  互补，也不折叠到 `[0, 180]`；
+- `PrimaryDirectionRegiomontanusBetween` 保存 `significator`、
+  `promissor`、正逆向弧、年与符号 TDB 日期；`direct_years` 非负、
+  `converse_years` 非正；`PrimaryDirectionRegiomontanusSet` 保存本命
+  TDB、`ramc_deg`、选项、`frame` 与 `directions`；`directions` 按
+  `kBodyOrder` 排列 significator、再按 `kBodyOrder` 排列 promissor
+  并跳过同一星体，固定 90 条；
+- `options.frame` 为 `InMundo` 时使用实际视黄纬；`InZodiaco` 时只用
+  视黄经（黄纬视为 0，可为非有限值）；本命时刻、地理经度、GAST 与真
+  黄赤交角须有效，地理纬度在 `(-90, 90)`；十曜须不在天球极或南北
+  地平点上；对每个相关极高度，`tan P · tan δ` 须落在 `[-1, 1]`，否则
+  返回带 `Regiomontanus primary directions between bodies` 上下文的错误；
+- 不读取宫头、本命上升/中天、宫位、速度、`Chart::aspects` 或 GMST，
+  不调用星历、不修改 `Chart`；不包含星体至角点（见上节）、宫头、
+  方向点、其他体系、解释文本或页面/LAP。见
+  [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
 ### 主限：黄道平行/反平行（Ptolemaic 黄道平行族）
 
@@ -5896,6 +5931,14 @@ const qizheng::western::Chart marks_a =
     或速度；
   - 真实 DE440s 核对 40 条主限、RAMC、弧与符号日期；用本命中天/上升/
     下降角点独立核对 RAMC、OA 与 OD 关系，并逐星逐角重算 RA/δ、AD、OA/OD。
+- 主限 Regiomontanus 极球法（ADR-0522）：
+  - 桩盘（40°N/30°E、GAST 100°、RAMC 130°）以独立“绝对极 + 东/西判定”
+    公式逐对核对 90 对正逆弧、年数与 TDB（1e-6°）；锚点 Sun→Saturn
+    7.464176455°/352.339908492°、Sun→Pluto、Jupiter→Saturn、
+    Mercury→Venus、Mars→Jupiter、Sun→Moon=180°；固定 90 条顺序；
+  - 南纬 −35° 锚点与逐对核对；`InZodiaco` 逐对核对 Jupiter→Saturn
+    94.928352909°/265.071647091° 并忽略非有限黄纬，`InMundo` 报错；
+  - 天球极、南北地平点、高纬 80°、非法选项、缺曜与非有限输入报错；
 - 主限黄道平行族（ADR-0309）：
   - 桩盘独立按等赤纬黄道点与半日弧生成期望，逐条核对顺序、目标黄经/
     赤纬、正逆弧、年数与 TDB；名称与未知枚举空串；`InZodiaco` 忽略
@@ -7623,10 +7666,10 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0522）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
-  弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
+  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间（带符号位置圈极与斜升坐标，90 个有序对、正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
@@ -7677,7 +7720,7 @@ const qizheng::western::Chart marks_a =
   应用视图与只读 LAP `state.fixed_star_lunar_point_directions`/
   `state.fixed_star_lunar_point_directions_list` 由 ADR-0479 接入（不改变
   视觉）；尚未接入盘面；
-  不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
+  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间已由 ADR-0522 提供）、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
   恒星、66 对本命中点与 171 对扩展中点之外）；
