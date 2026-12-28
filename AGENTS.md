@@ -1181,6 +1181,22 @@ ctest --test-dir build-app --output-on-failure
   十二宫头其余宫头、流年自身角度/宫位、流年星体之间相位、应用视图或
   LAP；桩与真实 DE440s 测试；见
   [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)；
+- 已实现应用流年角度相位语义视图及只读 LAP 状态：新增
+  `WesternTransitAngleAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_angle_aspect_view_model(provider, natal,
+  transit_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_angle_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 上升/中天 分离 …° 容许 …°`，摘要
+  `流年 太阳 · 上升与中天 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_angle_aspects`，主程序在本命视图
+  初始与每次重建后以流年太阳、本命起 365.2422 天调用（失败打印
+  `流年角度相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_angle_aspects`/`state.transit_angle_aspects_list`；不改
+  页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装一致、
+  半六合、错误路径）与真实 LAP（16 条、897 字符，首条 `2025-11-24
+  08:51:58 UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`，启动 8.61 秒）
+  验证；见
+  [ADR-0488](docs/adr/0488-app-transit-angle-aspects-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3025,6 +3041,22 @@ ctest --test-dir build-app --output-on-failure
   十二宫头其余宫头、流年自身角度/宫位、流年星体之间相位、应用视图或
   LAP；桩与真实 DE440s 测试；见
   [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)；
+- 已实现应用流年角度相位语义视图及只读 LAP 状态：新增
+  `WesternTransitAngleAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_angle_aspect_view_model(provider, natal,
+  transit_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_angle_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 上升/中天 分离 …° 容许 …°`，摘要
+  `流年 太阳 · 上升与中天 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_angle_aspects`，主程序在本命视图
+  初始与每次重建后以流年太阳、本命起 365.2422 天调用（失败打印
+  `流年角度相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_angle_aspects`/`state.transit_angle_aspects_list`；不改
+  页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装一致、
+  半六合、错误路径）与真实 LAP（16 条、897 字符，首条 `2025-11-24
+  08:51:58 UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`，启动 8.61 秒）
+  验证；见
+  [ADR-0488](docs/adr/0488-app-transit-angle-aspects-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6300,6 +6332,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用流年角度相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0487 已提供 `find_transit_angle_aspects`，但应用与 LAP 没有对应
+  视图。本轮新增 `WesternTransitAngleAspectViewModel` 与
+  `make_western_transit_angle_aspect_view_model`，每条
+  `<UT1 民用时间> UT1 太阳 相位中文名 上升/中天 分离 …° 容许 …°`、摘要
+  `流年 太阳 · 上升与中天 · N 条黄经相位`；`WesternViewModel` 追加
+  `transit_angle_aspects`，主程序本命视图初始与每次重建后以流年太阳、
+  本命起 365.2422 天调用（失败打印 `流年角度相位视图失败` 并留空）；LAP
+  新增 `state.transit_angle_aspects`/`state.transit_angle_aspects_list`；
+  不改页面或交互搜索面板。验证：app 测试（独立拼装、半六合、错误路径）
+  与真实 LAP（16 条、897 字符，首条 `2025-11-24 08:51:58 UT1 太阳 冲相
+  中天 分离 180.000° 容许 0.000°`，启动 8.61 秒）；三套构建、CTest、
+  文档链接与 LAP 通过。决定见
+  [ADR-0488](docs/adr/0488-app-transit-angle-aspects-view-lap-state.md)。
 - **西洋流年角度相位范围搜索（2026-12-28，已实现）**：
   `find_transit_aspects` 只覆盖流年→本命十曜，缺口清单仍列流年星体对
   本命上升/中天的精确相位。本轮按其根搜索模式新增

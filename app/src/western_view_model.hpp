@@ -274,6 +274,20 @@ struct WesternHouseCuspAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用流年星体对本命上升/中天的精确相位语义视图。
+///
+/// `summary` 为 `流年 太阳 · 上升与中天 · N 条黄经相位`；`aspects` 按
+/// 领域 `find_transit_angle_aspects` 顺序（`jd_tdb` 升序，同一时刻按
+/// `angle` 再按 `kind`）保存每条
+/// `2025-01-01T00:00:00 UT1 太阳 刑相 上升 分离 90.000° 容许 0.000°`
+/// （UT1 民用时间、流年体中文名、相位中文名、`ChartPoint` 上升/中天、
+/// 实际角距与残差三位小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternTransitAngleAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用本地真太阳时/平太阳时/均时差语义视图。
 ///
 /// 顺序调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
@@ -1852,6 +1866,10 @@ struct WesternViewModel {
     /// 宫头参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHouseCuspAspectViewModel>
         house_cusp_aspects;
+    /// 流年星体对本命上升/中天的精确相位语义汇总；仅本命视图由主程序
+    /// 填充，其他盘种或失败时为空。
+    std::optional<WesternTransitAngleAspectViewModel>
+        transit_angle_aspects;
     /// 宫头之间（十二宫头两两）入相/出相相位语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel>
@@ -2351,6 +2369,28 @@ make_western_chart_point_aspect_view_model(
 make_western_house_cusp_aspect_view_model(
     const western::Chart& chart,
     const western::AspectOrbs& orbs = {});
+
+/// 由星历 provider 与本命盘构建流年星体对本命上升/中天的精确相位语义
+/// 视图。
+///
+/// 以 `options`（默认 `TransitSearchOptions`：步长 0.5 天、事件上限
+/// 1024、五主相位，次相位字段显式启用）调用
+/// `find_transit_angle_aspects(provider, natal, transit_body, start_jd_tdb,
+/// end_jd_tdb, options)`，按领域顺序生成每条
+/// `<UT1 民用时间> UT1 太阳 刑相 上升 分离 90.000° 容许 0.000°`（流年体
+/// 中文名、相位名、上升/中天、三位小数）；`summary` 为
+/// `流年 太阳 · 上升与中天 · N 条黄经相位`；`aspects_text` 以 ` · ` 连接；
+/// 失败返回带 `transit angle aspect view` 上下文的错误。不修改 `Chart`、
+/// 不改变界面视觉或既有视图字段；不含流年对其余宫头、流年自身角度/
+/// 宫位、流年星体之间相位、按容许度筛选、页面或 LAP 状态。
+[[nodiscard]] std::expected<WesternTransitAngleAspectViewModel, std::string>
+make_western_transit_angle_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& natal,
+    Body transit_body,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const western::TransitSearchOptions& options = {});
 
 /// 由已建本命盘构建十二宫头之间入相/出相相位语义视图。
 ///

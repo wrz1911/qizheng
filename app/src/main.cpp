@@ -3340,6 +3340,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->house_cusp_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.transit_angle_aspects",
+              "流年角度相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->transit_angle_aspects
+                        ? views.western
+                              ->transit_angle_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.transit_angle_aspects_list",
+              "流年角度相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->transit_angle_aspects
+                        ? views.western
+                              ->transit_angle_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.house_cusp_phased_aspects",
               "宫头之间入相出相",
               store(views.western != nullptr &&
@@ -6180,6 +6198,23 @@ int main(int argc, char** argv) {
             western_result->house_cusp_aspects =
                 std::move(*house_cusp_aspect_view);
         }
+        const auto transit_angle_aspect_view =
+            qizheng::app::
+                make_western_transit_angle_aspect_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::Body::Sun,
+                    western_result->chart.request.jd_tdb,
+                    western_result->chart.request.jd_tdb +
+                        365.2422);
+        if (!transit_angle_aspect_view) {
+            std::fprintf(
+                stderr,
+                "流年角度相位视图失败: %s\n",
+                transit_angle_aspect_view.error().c_str());
+        } else {
+            western_result->transit_angle_aspects =
+                std::move(*transit_angle_aspect_view);
+        }
         const auto house_cusp_phased_view =
             qizheng::app::
                 make_western_house_cusp_phased_aspect_view_model(
@@ -8171,6 +8206,26 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->house_cusp_aspects =
                     std::move(*house_cusp_aspect_view);
+            }
+            const auto transit_angle_aspect_view =
+                qizheng::app::
+                    make_western_transit_angle_aspect_view_model(
+                        *ephemeris,
+                        next_western_result->chart,
+                        qizheng::Body::Sun,
+                        next_western_result->chart.request
+                            .jd_tdb,
+                        next_western_result->chart.request
+                                .jd_tdb +
+                            365.2422);
+            if (!transit_angle_aspect_view) {
+                std::fprintf(
+                    stderr,
+                    "流年角度相位视图失败: %s\n",
+                    transit_angle_aspect_view.error().c_str());
+            } else {
+                next_western_result->transit_angle_aspects =
+                    std::move(*transit_angle_aspect_view);
             }
             const auto house_cusp_phased_view =
                 qizheng::app::

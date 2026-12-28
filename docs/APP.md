@@ -1858,6 +1858,19 @@ X.XXX° 偏差 Y.YYY°`；`summary` 为 `12 宫头 · 相位容许度 · N 条�
 并留空），只供只读 LAP 语义状态与测试使用；不调用星历、不改变页面、
 盘种或布局；不含 `Chart::angles` 的上升/中天、恒星、月球虚点、中点、
 七赫尔墨斯点、入相/出相或页面；
+`make_western_transit_angle_aspect_view_model(provider, natal, transit_body,
+start_jd_tdb, end_jd_tdb, options = {})` 以默认 `TransitSearchOptions`
+（步长 0.5 天、事件上限 1024、五主相位，次相位字段显式启用）调用
+`find_transit_angle_aspects(...)`，每条行
+`2025-11-24 08:51:58 UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`
+（UT1 民用时间、流年体中文名、相位中文名、上升/中天、实际角距与残差
+三位小数）；`summary` 如 `流年 太阳 · 上升与中天 · 16 条黄经相位`，
+`aspects_text` 以 ` · ` 连接；主程序在本命视图初始与每次重建后以流年
+太阳、本命 `request.jd_tdb` 起 365.2422 天调用并写入
+`WesternViewModel::transit_angle_aspects`（失败打印 `流年角度相位视图
+失败` 并留空），只供只读 LAP 语义状态与测试使用；不修改 `Chart`、不
+改变页面、盘种或布局；不含流年对其余宫头、流年自身角度/宫位、流年星体
+之间相位或交互搜索面板；
 `make_western_fixed_star_phased_aspect_view_model` 以默认
 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
 调用 `fixed_star_phased_aspects(provider, chart, options)`，对 60 颗
@@ -3218,6 +3231,15 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   42 条入相出相相位`）与 `state.house_cusp_phased_aspects_list`（42 条，
   1668 字符，首条 `第1宫头 六合 第3宫头 入相 分离 64.362° 偏差
   4.362°`）；
+- 同一测试以测试本命盘、流年太阳与本命起 400 天独立调用
+  `find_transit_angle_aspects`，按 UT1 民用时间、流年体中文名、相位中文名、
+  `chart_point_name` 与三位小数拼装每条行与 `流年 太阳 · 上升与中天 · N 条
+  黄经相位` 摘要，核对 `aspects`/`aspects_text`/`summary`；启用
+  `semi_sextile_deg = 2.0` 后与领域一致并出现半六合，步长 > 1 天、负
+  容许度、`Body::Earth` 与倒置区间返回错误；真实 LAP 读取
+  `state.transit_angle_aspects`（`流年 太阳 · 上升与中天 · 16 条黄经相位`）
+  与 `state.transit_angle_aspects_list`（897 字符，首条 `2025-11-24 08:51:58
+  UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`）；
 - 同一测试以测试本命盘独立调用 `chart_point_aspects(chart)`，按锚点中文
   名、相位中文名与三位小数拼装每条 `太阳 刑相 上升 分离 …° 容许 …°`、
   `aspects_text` 与 `十曜、上升与中天 · N 条黄经相位` 摘要，核对
