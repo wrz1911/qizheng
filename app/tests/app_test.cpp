@@ -5725,6 +5725,106 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                primary_directions_from_fixed_stars_to_lunar_points(
+                    provider, chart,
+                    qizheng::western::NodeModel::TrueNode);
+        const auto view =
+            qizheng::app::
+                make_western_fixed_star_lunar_point_directions_view_model(
+                    provider, chart,
+                    qizheng::western::NodeModel::TrueNode);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!set || !view ||
+            view->entries.size() !=
+                set->directions.size() ||
+            view->entries.empty()) {
+            std::fprintf(
+                stderr,
+                "fixed star lunar point direction view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->directions.size();
+                 ++index) {
+                const auto& direction =
+                    set->directions[index];
+                std::string expected{
+                    qizheng::western::fixed_star_name(
+                        direction.star)};
+                expected += "→";
+                expected += std::string{
+                    qizheng::western::lunar_point_name(
+                        direction.point)};
+                expected += " 直接 " +
+                    fixed3(direction.direct_arc_deg) +
+                    "° " +
+                    fixed3(direction.direct_years) +
+                    " 年";
+                expected += " 逆向 " +
+                    fixed3(direction.converse_arc_deg) +
+                    "° " +
+                    fixed3(std::abs(
+                        direction.converse_years)) +
+                    " 年";
+                if (view->entries[index] != expected) {
+                    std::puts(
+                        "fixed star lunar point direction entry "
+                        "mismatch");
+                    ++failures;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "fixed star lunar point direction join "
+                    "mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                std::to_string(
+                    qizheng::western::kFixedStarCount) +
+                " 颗固定恒星 · 6 月球虚点 · " +
+                std::to_string(set->directions.size()) +
+                " 条主限方向";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "fixed star lunar point direction summary "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::PrimaryDirectionOptions
+            bad_options;
+        bad_options.arc_deg_per_year = 0.0;
+        if (qizheng::app::
+                make_western_fixed_star_lunar_point_directions_view_model(
+                    provider, chart,
+                    qizheng::western::NodeModel::TrueNode,
+                    bad_options)) {
+            std::puts(
+                "fixed star lunar point direction view accepted "
+                "zero rate");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         qizheng::western::FixedStarContactOptions
             contact_options;
         contact_options.orb_deg = 5.0;
