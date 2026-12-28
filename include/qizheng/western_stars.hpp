@@ -2124,4 +2124,68 @@ primary_directions_from_fixed_stars_to_lunar_points_regiomontanus(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个本命中点极点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `chart_midpoints(chart)` 的 66 对中点：每个中点对取
+/// `direct_longitude_deg`（`opposite=false`）与
+/// `opposite_longitude_deg`（`opposite=true`），均视为黄纬 0；`first`/
+/// `second` 为中点锚点，恒星为 significator、方向点为 promissor。恒星与
+/// 点各自先求位置圈的带符号极高度 `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_star}(point) − W_{P_star}(star))`，逆向弧为
+/// `normalize(W_{P_point}(star) − W_{P_point}(point))`。两弧均在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusStarMidpoint {
+    FixedStar star = FixedStar::Sirius;
+    MidpointAnchor first = MidpointAnchor::Sun;
+    MidpointAnchor second = MidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至本命中点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按
+/// `chart_midpoints` 的中点对顺序（`first < second`）、每对先 `direct` 后
+/// `opposite` 排列，最多 60 × 66 × 2 = 7920 条（位置圈极或斜升坐标无定义
+/// 的恒星/星对被跳过，不产生条目）；`ramc_deg` 为地方视恒星时；`frame`
+/// 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusStarMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusStarMidpoint> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至本命中点（含对点）的 Regiomontanus
+/// 极球法主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)`；`InMundo` 使用恒星视黄经与视黄纬，`InZodiaco` 只用
+/// 视黄经（黄纬视为 0）；方向点取 `chart_midpoints(chart)` 的 66 对中点
+/// 正点与对点黄经并视为黄纬 0。需要 `primary_directions` 的全部前提与
+/// `chart_midpoints` 的全部前提；中点方向点的位置圈极或自身斜升坐标无
+/// 定义时带锚点对报错；恒星的位置圈极或自身斜升坐标无定义时跳过，恒星与
+/// 方向的交叉斜升坐标无定义时跳过该星对；结果按 `star`→中点对→极点排列，
+/// 最多 7920 条。不读取速度、`Chart::aspects` 或 GMST，不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含扩展中点、其他方向点、其他半日弧
+/// 体系、其他时间键、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，
+/// 仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0545](../../docs/adr/0545-western-regiomontanus-fixed-stars-to-midpoints.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusStarMidpointSet, std::string>
+primary_directions_from_fixed_stars_to_midpoints_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
