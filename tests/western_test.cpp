@@ -20877,6 +20877,55 @@ int main() {
     }
 
     {
+        using qizheng::western::HouseSystem;
+        // Swiss Ephemeris 2.10.03 high-latitude references; the
+        // Campanus/Regiomontanus/Topocentric polar flip and the APC
+        // all-cusp flip are applied after the corrected axes.
+        failures += expect_house_cusps(
+            "Campanus Antarctic cusps", HouseSystem::Campanus,
+            30.0, 23.4, -89.0,
+            {182.224603435, 75.686505121, 40.749368329,
+             32.173588024, 26.520493335, 19.710605156,
+             2.224603435, 255.686505121, 220.749368329,
+             212.173588024, 206.520493335, 199.710605156});
+        failures += expect_house_cusps(
+            "Campanus Antarctic cusps (80S)",
+            HouseSystem::Campanus, 30.0, 23.4, -80.0,
+            {205.774949152, 43.164917878, 33.894679182,
+             32.173588024, 31.052802988, 29.682189448,
+             25.774949152, 223.164917878, 213.894679182,
+             212.173588024, 211.052802988, 209.682189448});
+        failures += expect_house_cusps(
+            "Regiomontanus Antarctic cusps",
+            HouseSystem::Regiomontanus, 30.0, 23.4, -89.0,
+            {182.224603435, 181.514645333, 180.0,
+             32.173588024, 4.185095643, 2.905285184,
+             2.224603435, 1.514645333, 0.0,
+             212.173588024, 184.185095643, 182.905285184});
+        failures += expect_house_cusps(
+            "Topocentric Antarctic cusps", HouseSystem::Topocentric,
+            30.0, 23.4, -89.0,
+            {182.224603435, 181.992288447, 180.0,
+             32.173588024, 6.145557385, 3.771855865,
+             2.224603435, 1.992288447, 0.0,
+             212.173588024, 186.145557385, 183.771855865});
+        failures += expect_house_cusps(
+            "APC Antarctic cusps", HouseSystem::Apc,
+            90.0, 23.4, -70.0,
+            {180.0, 106.717010518, 95.716984833, 90.0,
+             84.283015167, 73.282989482, 0.0,
+             286.717010518, 275.716984833, 270.0,
+             264.283015167, 253.282989482});
+        failures += expect_house_cusps(
+            "APC Arctic cusps", HouseSystem::Apc,
+            270.0, 23.4, 67.0,
+            {0.0, 271.772558162, 270.591020331, 270.0,
+             269.408979669, 268.227441838, 180.0,
+             91.772558162, 90.591020331, 90.0,
+             89.408979669, 88.227441838});
+    }
+
+    {
         using qizheng::western::GauquelinSectorSet;
         bool gauquelin_ok = true;
         for (const double last : {0.0, 100.0, 210.0}) {

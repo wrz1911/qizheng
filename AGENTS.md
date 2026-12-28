@@ -1422,6 +1422,14 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋宫制极区收尾：`src/western.cpp` 新增内部
+  `polar_house_axis_flip`/`flip_polar_house_axes`；在 `|φ| ≥ 90° − ε` 且
+  原始 `AC−MC` 为负时，Campanus、Regiomontanus、Topocentric 保持 1/7
+  为校正后的上升/下降、其余宫头加 180°；APC 改用 `raw_degree_angles`
+  计算并把 12 宫头整体加 180°；新增六组 Swiss 2.10.03 高纬 12 宫头参考；
+  开发期 22 宫制高纬网格中 C/R/T 的 35 例差异清零、APC 从 90 例降至
+  86 例无回退；不改公开 API、非极区结果或其余宫制；APC 其余高纬几何
+  差异仍在；见 [ADR-0520](docs/adr/0520-western-polar-house-flips.md)；
 - 已实现极区上升点修正：`src/western.cpp` 保留原公式为内部
   `raw_angle_radians`/`raw_degree_angles`，公开 `angles()` 与
   `degree_angles` 在 `|φ| + ε > 90°` 且原交点位于西方地平线时翻转 180°，
@@ -3733,6 +3741,14 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋宫制极区收尾：`src/western.cpp` 新增内部
+  `polar_house_axis_flip`/`flip_polar_house_axes`；在 `|φ| ≥ 90° − ε` 且
+  原始 `AC−MC` 为负时，Campanus、Regiomontanus、Topocentric 保持 1/7
+  为校正后的上升/下降、其余宫头加 180°；APC 改用 `raw_degree_angles`
+  计算并把 12 宫头整体加 180°；新增六组 Swiss 2.10.03 高纬 12 宫头参考；
+  开发期 22 宫制高纬网格中 C/R/T 的 35 例差异清零、APC 从 90 例降至
+  86 例无回退；不改公开 API、非极区结果或其余宫制；APC 其余高纬几何
+  差异仍在；见 [ADR-0520](docs/adr/0520-western-polar-house-flips.md)；
 - 已实现极区上升点修正：`src/western.cpp` 保留原公式为内部
   `raw_angle_radians`/`raw_degree_angles`，公开 `angles()` 与
   `degree_angles` 在 `|φ| + ε > 90°` 且原交点位于西方地平线时翻转 180°，
@@ -7239,6 +7255,13 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫制极区收尾（2026-12-28，已实现）**：
+  ADR-0519 修正极区上升点后，高纬网格仍显示 C/R/T 与 APC 的极区口径
+  差异。本轮为 C/R/T 增加“极区且原始 AC−MC 为负时除 1/7 外全部加 180°”
+  的收尾，APC 改为原始轴计算并整体加 180°。验证：新增 C/R/T/APC 六组
+  Swiss 2.10.03 参考；22 宫制高纬网格中 C/R/T 全匹配、APC 由 90 降至
+  86 例差异且无回退；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0520](docs/adr/0520-western-polar-house-flips.md)。
 - **修正极区上升点（2026-12-28，已实现）**：
   Sunshine 实现中发现 `angles()` 在极区返回下降点而非上升点。本轮保留
   原始公式为内部辅助，公开 `angles()`/`degree_angles` 增加上升点翻转、

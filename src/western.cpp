@@ -161,6 +161,35 @@ struct DegreeAngles {
     };
 }
 
+/// 极区（|φ| ≥ 90° − ε）且原始 AC−MC 为负时，Swiss 的若干宫制
+/// 会交换轴并把宫头加 180°。这里用原始角度判定该条件。
+[[nodiscard]] bool polar_house_axis_flip(
+    double local_apparent_sidereal_time_deg,
+    double true_obliquity_deg, double latitude_deg) noexcept {
+    if (std::fabs(latitude_deg) <
+        90.0 - true_obliquity_deg) {
+        return false;
+    }
+    const DegreeAngles raw = raw_degree_angles(
+        local_apparent_sidereal_time_deg, true_obliquity_deg,
+        latitude_deg);
+    return normalize_degrees(
+               raw.ascendant - raw.midheaven) >= 180.0;
+}
+
+/// Swiss 对 Campanus/Regiomontanus/Topocentric 的极区收尾：
+/// 保持交点 1/7 为已校正的上升/下降，其余宫头各加 180°。
+void flip_polar_house_axes(HouseCusps& houses) noexcept {
+    for (std::size_t house = 0; house < kHouseCount; ++house) {
+        if (house == 0 || house == 6) {
+            continue;
+        }
+        houses.cusp_longitudes_deg[house] =
+            normalize_degrees(
+                houses.cusp_longitudes_deg[house] + 180.0);
+    }
+}
+
 [[nodiscard]] double right_ascension_deg(double longitude_deg,
                                          double obliquity_deg) noexcept {
     const double longitude = longitude_deg * kPi / 180.0;
@@ -2813,7 +2842,7 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
                 "sunshine house cusps require solar declination");
         case HouseSystem::Apc: {
             const DegreeAngles angles_deg =
-                degree_angles(
+                raw_degree_angles(
                     local_apparent_sidereal_time_deg,
                     true_obliquity_deg, latitude_deg);
             const double ascendant = angles_deg.ascendant;
@@ -2930,6 +2959,14 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             result.cusp_longitudes_deg[6] =
                 normalize_degrees(ascendant + 180.0);
             result.cusp_longitudes_deg[9] = midheaven;
+            if (polar_house_axis_flip(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg)) {
+                for (double& cusp :
+                     result.cusp_longitudes_deg) {
+                    cusp = normalize_degrees(cusp + 180.0);
+                }
+            }
             return result;
         }
         case HouseSystem::Equal: {
@@ -3044,6 +3081,11 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             result.cusp_longitudes_deg[9] = midheaven;
             result.cusp_longitudes_deg[10] = *cusp_eleven;
             result.cusp_longitudes_deg[11] = *cusp_twelve;
+            if (polar_house_axis_flip(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg)) {
+                flip_polar_house_axes(result);
+            }
             return result;
         }
         case HouseSystem::Regiomontanus: {
@@ -3094,6 +3136,11 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             result.cusp_longitudes_deg[9] = midheaven;
             result.cusp_longitudes_deg[10] = *cusp_eleven;
             result.cusp_longitudes_deg[11] = *cusp_twelve;
+            if (polar_house_axis_flip(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg)) {
+                flip_polar_house_axes(result);
+            }
             return result;
         }
         case HouseSystem::Koch: {
@@ -3226,6 +3273,11 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             result.cusp_longitudes_deg[9] = angles_deg.midheaven;
             result.cusp_longitudes_deg[10] = cusp_eleven;
             result.cusp_longitudes_deg[11] = cusp_twelve;
+            if (polar_house_axis_flip(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg)) {
+                flip_polar_house_axes(result);
+            }
             return result;
         }
         case HouseSystem::Placidus: {
