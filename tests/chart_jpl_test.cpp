@@ -3581,6 +3581,79 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    struct BabylonianCase {
+                        AyanamsaSystem system;
+                        double anchor_jd_tt;
+                        double anchor_deg;
+                        double j2000_min;
+                        double j2000_max;
+                        const char* name;
+                    };
+                    const BabylonianCase babylonian_cases[] = {
+                        {AyanamsaSystem::BabylonianKugler1,
+                         1684532.5, -5.66667, 23.0, 24.0,
+                         "Babylonian/Kugler 1"},
+                        {AyanamsaSystem::BabylonianKugler2,
+                         1684532.5, -4.26667, 24.0, 25.5,
+                         "Babylonian/Kugler 2"},
+                        {AyanamsaSystem::BabylonianKugler3,
+                         1684532.5, -3.41667, 25.0, 26.5,
+                         "Babylonian/Kugler 3"},
+                        {AyanamsaSystem::BabylonianHuber,
+                         1684532.5, -4.46667, 24.0, 25.5,
+                         "Babylonian/Huber"},
+                        {AyanamsaSystem::BabylonianEtaPiscium,
+                         1673941.0, -5.079167, 24.0, 25.5,
+                         "Babylonian/Eta Piscium"},
+                        {AyanamsaSystem::BabylonianAldebaran,
+                         1684532.5, -4.44138598, 24.0, 25.5,
+                         "Babylonian/Aldebaran = 15 Tau"},
+                    };
+                    for (const auto& item : babylonian_cases) {
+                        const double anchor_expected =
+                            360.0 + item.anchor_deg;
+                        const auto anchor = qizheng::ayanamsa_deg(
+                            item.anchor_jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto value = qizheng::ayanamsa_deg(
+                            natal->request.jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto j2000 = qizheng::ayanamsa_deg(
+                            2451545.0, item.system,
+                            AyanamsaKind::Mean);
+                        const auto lahiri =
+                            qizheng::ayanamsa_deg(
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        const auto lahiri_2000 =
+                            qizheng::ayanamsa_deg(
+                                2451545.0,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        if (!anchor || !value || !j2000 ||
+                            !lahiri || !lahiri_2000 ||
+                            !near(*anchor, anchor_expected, 1e-9) ||
+                            qizheng::ayanamsa_system_name(
+                                item.system) != item.name ||
+                            !(*j2000 > item.j2000_min) ||
+                            !(*j2000 < item.j2000_max) ||
+                            !near(std::remainder(
+                                      *value - *lahiri, 360.0),
+                                  std::remainder(
+                                      *j2000 - *lahiri_2000,
+                                      360.0),
+                                  1e-10)) {
+                            std::printf(
+                                "western ayanamsa %s mismatch\n",
+                                item.name);
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::SolarProximityKind;
                     const auto proximities =
                         qizheng::western::solar_proximities(

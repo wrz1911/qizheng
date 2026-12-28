@@ -10,7 +10,7 @@
 
 namespace qizheng {
 
-/// ayanamsa 体系名称："Fagan/Bradley"、"Lahiri"、"Krishnamurti"、"Raman"、"Yukteshwar"、"Usha/Shashi"、"De Luce"、"Hipparchos"、"Sassanian"、"Babylonian/Britton"、"Vettius Valens"、"Suryasiddhanta"、"Suryasiddhanta, mean Sun"、"Aryabhata"、"Aryabhata, mean Sun"、"SS Revati"、"SS Citra"；未知枚举值为空。
+/// ayanamsa 体系名称："Fagan/Bradley"、"Lahiri"、"Krishnamurti"、"Raman"、"Yukteshwar"、"Usha/Shashi"、"De Luce"、"Hipparchos"、"Sassanian"、"Babylonian/Britton"、"Vettius Valens"、"Suryasiddhanta"、"Suryasiddhanta, mean Sun"、"Aryabhata"、"Aryabhata, mean Sun"、"SS Revati"、"SS Citra"、"Babylonian/Kugler 1"、"Babylonian/Kugler 2"、"Babylonian/Kugler 3"、"Babylonian/Huber"、"Babylonian/Eta Piscium"、"Babylonian/Aldebaran = 15 Tau"；未知枚举值为空。
 [[nodiscard]] std::string_view
 ayanamsa_system_name(AyanamsaSystem system) noexcept;
 

@@ -1402,6 +1402,26 @@ ctest --test-dir build-app --output-on-failure
   SS Citra 23.367°，启动 8.51–9.10 秒）；不改既有体系值、视图/LAP 格式、
   页面或盘种；见
   [ADR-0503](docs/adr/0503-western-ayanamsa-indian-499ce.md)；
+- 已实现西洋恒星黄道巴比伦黄道零点六体系：`AyanamsaSystem` 追加
+  `BabylonianKugler1`、`BabylonianKugler2`、`BabylonianKugler3`、
+  `BabylonianHuber`、`BabylonianEtaPiscium`、`BabylonianAldebaran`；
+  `src/ayanamsa.cpp` 以 Swiss Ephemeris 公开 ayanamsa 表同名行的锚点
+  （Kugler 1/2/3 与 Huber 为 JD 1684532.5 TT 的 −5.66667°/−4.26667°/
+  −3.41667°/−4.46667°，Aldebaran 为 −4.44138598°；Eta Piscium 为
+  JD 1673941 TT 的 −5.079167°）按既有 IAU 2006/P03 总进动传播（`True` 仍
+  加 IAU 2000B 黄经章动），负值归一化（Mean 锚点分别为 354°20′00″、
+  355°44′00″、356°35′00″、355°32′00″、354°55′15″、355°33′31″），名称返回
+  `Babylonian/Kugler 1`、`Babylonian/Kugler 2`、`Babylonian/Kugler 3`、
+  `Babylonian/Huber`、`Babylonian/Eta Piscium`、`Babylonian/Aldebaran =
+  15 Tau`；应用 `--ayanamsa-system` 接受 `babylonian-kugler-1`、
+  `babylonian-kugler-2`、`babylonian-kugler-3`、`babylonian-huber`、
+  `babylonian-eta-piscium`、`babylonian-aldebaran`（及下划线与简写别名），
+  默认仍 Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、J2000 范围、
+  对 Lahiri 差恒定）、应用六体系 +Mean 视图测试与真实 LAP（六摘要，
+  Kugler 1 23.895°、Kugler 2 25.295°、Kugler 3 26.145°、Huber 25.095°、
+  Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
+  启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3467,6 +3487,26 @@ ctest --test-dir build-app --output-on-failure
   SS Citra 23.367°，启动 8.51–9.10 秒）；不改既有体系值、视图/LAP 格式、
   页面或盘种；见
   [ADR-0503](docs/adr/0503-western-ayanamsa-indian-499ce.md)；
+- 已实现西洋恒星黄道巴比伦黄道零点六体系：`AyanamsaSystem` 追加
+  `BabylonianKugler1`、`BabylonianKugler2`、`BabylonianKugler3`、
+  `BabylonianHuber`、`BabylonianEtaPiscium`、`BabylonianAldebaran`；
+  `src/ayanamsa.cpp` 以 Swiss Ephemeris 公开 ayanamsa 表同名行的锚点
+  （Kugler 1/2/3 与 Huber 为 JD 1684532.5 TT 的 −5.66667°/−4.26667°/
+  −3.41667°/−4.46667°，Aldebaran 为 −4.44138598°；Eta Piscium 为
+  JD 1673941 TT 的 −5.079167°）按既有 IAU 2006/P03 总进动传播（`True` 仍
+  加 IAU 2000B 黄经章动），负值归一化（Mean 锚点分别为 354°20′00″、
+  355°44′00″、356°35′00″、355°32′00″、354°55′15″、355°33′31″），名称返回
+  `Babylonian/Kugler 1`、`Babylonian/Kugler 2`、`Babylonian/Kugler 3`、
+  `Babylonian/Huber`、`Babylonian/Eta Piscium`、`Babylonian/Aldebaran =
+  15 Tau`；应用 `--ayanamsa-system` 接受 `babylonian-kugler-1`、
+  `babylonian-kugler-2`、`babylonian-kugler-3`、`babylonian-huber`、
+  `babylonian-eta-piscium`、`babylonian-aldebaran`（及下划线与简写别名），
+  默认仍 Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、J2000 范围、
+  对 Lahiri 差恒定）、应用六体系 +Mean 视图测试与真实 LAP（六摘要，
+  Kugler 1 23.895°、Kugler 2 25.295°、Kugler 3 26.145°、Huber 25.095°、
+  Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
+  启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6742,6 +6782,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增巴比伦黄道零点六体系（2026-12-28，已实现）**：
+  ADR-0503 已加入六个印度体系，缺口清单仍列其他 ayanamsa。Swiss
+  Ephemeris 公开 ayanamsa 表还列出巴比伦黄道零点重建：`Babylonian/Kugler
+  1/2/3`、`Babylonian/Huber`（Huber 1958）、`Babylonian/Eta Piscium`（η
+  Psc 上中天为零点）、`Babylonian/Aldebaran = 15 Tau`（公元前 100 年
+  Aldebaran 在金牛 15°），锚点与历元明确。本轮按“公开锚点 + P03”模型
+  实现：负值归一化、P03 传播、True 加 IAU 2000B；J2000 约 23.53°–25.78°；
+  应用接受六个别名。验证：领域表驱动核对锚点 Mean、名称、J2000 范围
+  （Kugler 1 23°..24°、其余 24°..25.5°、Kugler 3 25°..26.5°）与对 Lahiri
+  差恒定；应用六体系 +Mean 视图；真实 LAP 六摘要（Kugler 1 23.895°、
+  Kugler 2 25.295°、Kugler 3 26.145°、Huber 25.095°、Eta Piscium 24.884°、
+  Aldebaran 25.120°，首条太阳本命 238.922°，启动 8.45–9.08 秒）；三套
+  构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)。
 - **西洋恒星黄道新增 499 CE 印度六个体系（2026-12-28，已实现）**：
   ADR-0502 已加入 Vettius Valens，缺口清单仍列其他 ayanamsa。Swiss
   Ephemeris 公开 ayanamsa 表给出以 21 Mar 499 CE（mean equinox of date，

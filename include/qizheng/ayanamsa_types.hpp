@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 十七个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 二十三个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -66,6 +66,25 @@ namespace qizheng {
 /// - `SSCitra`：21 Mar 499 CE（JD 1903396.8128654 TT）的公开锚点
 ///   2.11070444°（Citra/Spica 极黄经 180°；Swiss Ephemeris 公开 ayanamsa
 ///   表的 `SS Citra` 行），按 P03 传播。
+/// - `BabylonianKugler1`：JD 1684532.5 TT（约公元前 530 年）的公开锚点
+///   −5.66667°（Swiss Ephemeris 公开 ayanamsa 表的 `Babylonian/Kugler 1`
+///   行），按 P03 传播；负值归一化到 `[0, 360)`。
+/// - `BabylonianKugler2`：同历元的公开锚点 −4.26667°（Swiss Ephemeris
+///   公开 ayanamsa 表的 `Babylonian/Kugler 2` 行），按 P03 传播；负值
+///   归一化。
+/// - `BabylonianKugler3`：同历元的公开锚点 −3.41667°（Swiss Ephemeris
+///   公开 ayanamsa 表的 `Babylonian/Kugler 3` 行），按 P03 传播；负值
+///   归一化。
+/// - `BabylonianHuber`：JD 1684532.5 TT 的公开锚点 −4.46667°（P. Huber,
+///   "Über den Nullpunkt der babylonischen Ekliptik", Centaurus 5 (1958)
+///   p.192–208；Swiss Ephemeris 公开 ayanamsa 表的 `Babylonian/Huber`
+///   行），按 P03 传播；负值归一化。
+/// - `BabylonianEtaPiscium`：JD 1673941 TT 的公开锚点 −5.079167°（η Psc
+///   上中天时为黄道零点；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Babylonian/Eta Piscium` 行），按 P03 传播；负值归一化。
+/// - `BabylonianAldebaran`：JD 1684532.5 TT（公元前 100 年 Aldebaran 位于
+///   金牛 15°）的公开锚点 −4.44138598°（Swiss Ephemeris 公开 ayanamsa 表
+///   的 `Babylonian/Aldebaran = 15 Tau` 行），按 P03 传播；负值归一化。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
@@ -84,6 +103,12 @@ enum class AyanamsaSystem : std::uint8_t {
     AryabhataMeanSun,
     SSRevati,
     SSCitra,
+    BabylonianKugler1,
+    BabylonianKugler2,
+    BabylonianKugler3,
+    BabylonianHuber,
+    BabylonianEtaPiscium,
+    BabylonianAldebaran,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

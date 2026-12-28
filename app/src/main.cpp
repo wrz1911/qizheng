@@ -255,7 +255,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
-        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati 或 ss-citra\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium 或 babylonian-aldebaran\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
@@ -571,6 +571,57 @@ void print_usage(const char* program) {
         lower == "citra" || text == "SS Citra" ||
         text == "SSCitra") {
         out = qizheng::AyanamsaSystem::SSCitra;
+        return true;
+    }
+    if (lower == "babylonian-kugler-1" ||
+        lower == "babylonian_kugler_1" ||
+        lower == "babylonian-kugler1" ||
+        lower == "kugler-1" || lower == "kugler1" ||
+        text == "Babylonian/Kugler 1" ||
+        text == "BabylonianKugler1") {
+        out = qizheng::AyanamsaSystem::BabylonianKugler1;
+        return true;
+    }
+    if (lower == "babylonian-kugler-2" ||
+        lower == "babylonian_kugler_2" ||
+        lower == "babylonian-kugler2" ||
+        lower == "kugler-2" || lower == "kugler2" ||
+        text == "Babylonian/Kugler 2" ||
+        text == "BabylonianKugler2") {
+        out = qizheng::AyanamsaSystem::BabylonianKugler2;
+        return true;
+    }
+    if (lower == "babylonian-kugler-3" ||
+        lower == "babylonian_kugler_3" ||
+        lower == "babylonian-kugler3" ||
+        lower == "kugler-3" || lower == "kugler3" ||
+        text == "Babylonian/Kugler 3" ||
+        text == "BabylonianKugler3") {
+        out = qizheng::AyanamsaSystem::BabylonianKugler3;
+        return true;
+    }
+    if (lower == "babylonian-huber" ||
+        lower == "babylonian_huber" || lower == "huber" ||
+        text == "Babylonian/Huber" ||
+        text == "BabylonianHuber") {
+        out = qizheng::AyanamsaSystem::BabylonianHuber;
+        return true;
+    }
+    if (lower == "babylonian-eta-piscium" ||
+        lower == "babylonian_eta_piscium" ||
+        lower == "eta-piscium" ||
+        lower == "mercier" ||
+        text == "Babylonian/Eta Piscium" ||
+        text == "BabylonianEtaPiscium") {
+        out = qizheng::AyanamsaSystem::BabylonianEtaPiscium;
+        return true;
+    }
+    if (lower == "babylonian-aldebaran" ||
+        lower == "babylonian_aldebaran" ||
+        lower == "aldebaran" ||
+        text == "Babylonian/Aldebaran = 15 Tau" ||
+        text == "BabylonianAldebaran") {
+        out = qizheng::AyanamsaSystem::BabylonianAldebaran;
         return true;
     }
     return false;

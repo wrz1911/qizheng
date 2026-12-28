@@ -409,12 +409,16 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 - `AyanamsaSystem`：`FaganBradley`、`Lahiri`、`Krishnamurti`、`Raman`、
   `Yukteshwar`、`UshaShashi`、`DeLuce`、`Hipparchos`、`Sassanian`、
   `BabylonianBritton`、`VettiusValens`、`Suryasiddhanta`、
-  `SuryasiddhantaMeanSun`、`Aryabhata`、`AryabhataMeanSun`、`SSRevati` 与
-  `SSCitra`；`ayanamsa_system_name` 返回
+  `SuryasiddhantaMeanSun`、`Aryabhata`、`AryabhataMeanSun`、`SSRevati`、
+  `SSCitra`、`BabylonianKugler1`、`BabylonianKugler2`、`BabylonianKugler3`、
+  `BabylonianHuber`、`BabylonianEtaPiscium` 与 `BabylonianAldebaran`；
+  `ayanamsa_system_name` 返回
   “Fagan/Bradley”“Lahiri”“Krishnamurti”“Raman”“Yukteshwar”“Usha/Shashi”
   “De Luce”“Hipparchos”“Sassanian”“Babylonian/Britton”
   “Vettius Valens”“Suryasiddhanta”“Suryasiddhanta, mean Sun”“Aryabhata”
-  “Aryabhata, mean Sun”“SS Revati”“SS Citra”；
+  “Aryabhata, mean Sun”“SS Revati”“SS Citra”“Babylonian/Kugler 1”
+  “Babylonian/Kugler 2”“Babylonian/Kugler 3”“Babylonian/Huber”
+  “Babylonian/Eta Piscium”“Babylonian/Aldebaran = 15 Tau”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
@@ -457,8 +461,19 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   TT 的 −0.79167046°（Revati/ζ Psc 极黄经 359°50′；Swiss 表
   `SS Revati` 行），按 P03 传播，负值归一化后锚点 Mean 为 `359°12′30″`；
   SS Citra 取 JD 1903396.8128654 TT 的 2.11070444°（Citra/Spica 极黄经
-  180°；Swiss 表 `SS Citra` 行），按 P03 传播；十七者都用 IAU 2006/P03
-  总进动黄经从锚点传播；
+  180°；Swiss 表 `SS Citra` 行），按 P03 传播；Babylonian/Kugler 1 取
+  JD 1684532.5 TT 的 −5.66667°（Swiss 表 `Babylonian/Kugler 1` 行），
+  按 P03 传播，负值归一化后锚点 Mean 为 `354°20′00″`；Babylonian/Kugler 2
+  取同历元的 −4.26667°（`Babylonian/Kugler 2` 行），归一化为
+  `355°44′00″`；Babylonian/Kugler 3 取同历元的 −3.41667°（`Kugler 3`
+  行），归一化为 `356°35′00″`；Babylonian/Huber 取同历元的 −4.46667°
+  （P. Huber, "Über den Nullpunkt der babylonischen Ekliptik", Centaurus 5
+  (1958) p.192–208；`Babylonian/Huber` 行），归一化为 `355°32′00″`；
+  Babylonian/Eta Piscium 取 JD 1673941 TT 的 −5.079167°（η Psc 上中天时
+  为黄道零点；`Babylonian/Eta Piscium` 行），归一化为 `354°55′15″`；
+  Babylonian/Aldebaran 取 JD 1684532.5 TT 的 −4.44138598°（公元前 100 年
+  Aldebaran 位于金牛 15°；`Babylonian/Aldebaran = 15 Tau` 行），归一化为
+  `355°33′31″`；二十三者都用 IAU 2006/P03 总进动黄经从锚点传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -5384,7 +5399,11 @@ const qizheng::western::Chart marks_a =
     日期恒定；六个 499 CE 印度体系（Suryasiddhanta、Suryasiddhanta,
     mean Sun、Aryabhata、Aryabhata, mean Sun、SS Revati、SS Citra）以表
     驱动核对锚点 Mean、名称、J2000 范围（前四者 20°..22°、SS Revati
-    20°..21°、SS Citra 22°..24°）与对 Lahiri 差恒定；
+    20°..21°、SS Citra 22°..24°）与对 Lahiri 差恒定；六个巴比伦重建
+    体系（Babylonian/Kugler 1/2/3、Huber、Eta Piscium、Aldebaran = 15 Tau）
+    以表驱动核对锚点 Mean、名称、J2000 范围（Kugler 1 23°..24°、Kugler 2/
+    Huber/Eta Piscium/Aldebaran 24°..25.5°、Kugler 3 25°..26.5°）与对
+    Lahiri 差恒定；
   - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
     `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
     到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
@@ -6995,11 +7014,12 @@ const qizheng::western::Chart marks_a =
 - 更多少见宫制；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
   ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
-  ADR-0503：Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar、
-  Usha/Shashi、De Luce、Hipparchos、Sassanian、Babylonian/Britton、
-  Vettius Valens、Suryasiddhanta、Suryasiddhanta, mean Sun、Aryabhata、
-  Aryabhata, mean Sun、SS Revati 与 SS Citra 的平/真 ayanamsa、双向黄经
-  换算），并已提供
+  ADR-0503、ADR-0504：Fagan/Bradley、Lahiri、Krishnamurti、Raman、
+  Yukteshwar、Usha/Shashi、De Luce、Hipparchos、Sassanian、
+  Babylonian/Britton、Vettius Valens、Suryasiddhanta、Suryasiddhanta,
+  mean Sun、Aryabhata、Aryabhata, mean Sun、SS Revati、SS Citra、
+  Babylonian/Kugler 1/2/3、Babylonian/Huber、Babylonian/Eta Piscium 与
+  Babylonian/Aldebaran = 15 Tau 的平/真 ayanamsa、双向黄经换算），并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，

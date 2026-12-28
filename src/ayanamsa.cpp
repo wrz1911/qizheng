@@ -98,6 +98,24 @@ constexpr double kSuryasiddhantaRevatiDeg = -0.79167046;
 /// 极黄经 180°；Swiss 表 `SS Citra` 行）。
 constexpr double kSuryasiddhantaCitraDeg = 2.11070444;
 
+/// 巴比伦黄道零点重建的公开锚点：JD 1684532.5 TT（约公元前 530 年；Swiss
+/// Ephemeris 公开 ayanamsa 表的 `Babylonian/Kugler 1`、`...Kugler 2`、
+/// `...Kugler 3`、`...Huber` 与 `...Aldebaran = 15 Tau` 行），按 P03 传播。
+constexpr double kBabylonianKuglerEpoch = 1684532.5;
+constexpr double kBabylonianKugler1Deg = -5.66667;
+constexpr double kBabylonianKugler2Deg = -4.26667;
+constexpr double kBabylonianKugler3Deg = -3.41667;
+/// P. Huber, "Über den Nullpunkt der babylonischen Ekliptik", Centaurus 5
+/// (1958) p.192–208；Swiss Ephemeris 公开 ayanamsa 表 `Babylonian/Huber` 行。
+constexpr double kBabylonianHuberDeg = -4.46667;
+/// `Babylonian/Eta Piscium` 的公开锚点：JD 1673941 TT 的 −5.079167°（η Psc
+/// 上中天时为黄道零点；Swiss 表同名行）。
+constexpr double kBabylonianEtaPisciumEpoch = 1673941.0;
+constexpr double kBabylonianEtaPisciumDeg = -5.079167;
+/// `Babylonian/Aldebaran = 15 Tau` 的公开锚点：JD 1684532.5 TT 的
+/// −4.44138598°（公元前 100 年 Aldebaran 位于金牛 15°；Swiss 表同名行）。
+constexpr double kBabylonianAldebaranDeg = -4.44138598;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -183,6 +201,30 @@ struct Anchor {
         case AyanamsaSystem::SSCitra:
             anchor = Anchor{kSuryasiddhantaEpoch,
                             kSuryasiddhantaCitraDeg};
+            return true;
+        case AyanamsaSystem::BabylonianKugler1:
+            anchor = Anchor{kBabylonianKuglerEpoch,
+                            kBabylonianKugler1Deg};
+            return true;
+        case AyanamsaSystem::BabylonianKugler2:
+            anchor = Anchor{kBabylonianKuglerEpoch,
+                            kBabylonianKugler2Deg};
+            return true;
+        case AyanamsaSystem::BabylonianKugler3:
+            anchor = Anchor{kBabylonianKuglerEpoch,
+                            kBabylonianKugler3Deg};
+            return true;
+        case AyanamsaSystem::BabylonianHuber:
+            anchor = Anchor{kBabylonianKuglerEpoch,
+                            kBabylonianHuberDeg};
+            return true;
+        case AyanamsaSystem::BabylonianEtaPiscium:
+            anchor = Anchor{kBabylonianEtaPisciumEpoch,
+                            kBabylonianEtaPisciumDeg};
+            return true;
+        case AyanamsaSystem::BabylonianAldebaran:
+            anchor = Anchor{kBabylonianKuglerEpoch,
+                            kBabylonianAldebaranDeg};
             return true;
     }
     return false;
@@ -272,6 +314,18 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "SS Revati";
         case AyanamsaSystem::SSCitra:
             return "SS Citra";
+        case AyanamsaSystem::BabylonianKugler1:
+            return "Babylonian/Kugler 1";
+        case AyanamsaSystem::BabylonianKugler2:
+            return "Babylonian/Kugler 2";
+        case AyanamsaSystem::BabylonianKugler3:
+            return "Babylonian/Kugler 3";
+        case AyanamsaSystem::BabylonianHuber:
+            return "Babylonian/Huber";
+        case AyanamsaSystem::BabylonianEtaPiscium:
+            return "Babylonian/Eta Piscium";
+        case AyanamsaSystem::BabylonianAldebaran:
+            return "Babylonian/Aldebaran = 15 Tau";
     }
     return {};
 }

@@ -16692,6 +16692,49 @@ int main() {
                 ++failures;
             }
         }
+        struct BabylonianViewCase {
+            qizheng::AyanamsaSystem system;
+            const char* name;
+        };
+        const BabylonianViewCase babylonian_views[] = {
+            {qizheng::AyanamsaSystem::BabylonianKugler1,
+             "Babylonian/Kugler 1"},
+            {qizheng::AyanamsaSystem::BabylonianKugler2,
+             "Babylonian/Kugler 2"},
+            {qizheng::AyanamsaSystem::BabylonianKugler3,
+             "Babylonian/Kugler 3"},
+            {qizheng::AyanamsaSystem::BabylonianHuber,
+             "Babylonian/Huber"},
+            {qizheng::AyanamsaSystem::BabylonianEtaPiscium,
+             "Babylonian/Eta Piscium"},
+            {qizheng::AyanamsaSystem::BabylonianAldebaran,
+             "Babylonian/Aldebaran = 15 Tau"},
+        };
+        for (const auto& item : babylonian_views) {
+            const auto chart_view =
+                qizheng::western::sidereal_chart(
+                    chart, item.system,
+                    qizheng::AyanamsaKind::Mean);
+            const auto view =
+                qizheng::app::
+                    make_western_sidereal_chart_view_model(
+                        chart, item.system,
+                        qizheng::AyanamsaKind::Mean);
+            const std::string prefix =
+                std::string{"恒星黄道 · "} + item.name +
+                " · 平 · 黄经偏移 ";
+            if (!chart_view || !view ||
+                view->system != item.system ||
+                view->kind != qizheng::AyanamsaKind::Mean ||
+                view->summary.find(prefix) != 0 ||
+                view->entries_text.find("太阳 本命 ") ==
+                    std::string::npos) {
+                std::printf(
+                    "sidereal chart %s/Mean mismatch\n",
+                    item.name);
+                ++failures;
+            }
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,
