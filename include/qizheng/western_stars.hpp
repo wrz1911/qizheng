@@ -2188,4 +2188,63 @@ primary_directions_from_fixed_stars_to_midpoints_regiomontanus(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 两颗固定恒星之间的一条 Regiomontanus 极球法主限弧。
+///
+/// `significator` 与 `promissor` 均为 `FixedStar`（按枚举顺序给出，不要求
+/// `significator < promissor`）；significator 为被推动星、promissor 为
+/// 方向点。两星各自先求位置圈的带符号极高度 `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_significator}(promissor) − W_{P_significator}(significator))`，
+/// 逆向弧为
+/// `normalize(W_{P_promissor}(significator) − W_{P_promissor}(promissor))`。
+/// 两弧均在 `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusStarPair {
+    FixedStar significator = FixedStar::Sirius;
+    FixedStar promissor = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星两两之间的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列 significator、再按目录顺序排列
+/// promissor 并跳过同一恒星，最多 3540 条（60 × 59；位置圈极或斜升坐标
+/// 无定义的星对跳过，不产生条目）；`ramc_deg` 为地方视恒星时；`frame`
+/// 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusStarPairSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusStarPair> directions;
+};
+
+/// 由星历 provider 求六十固定恒星两两之间的 Regiomontanus 极球法主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)`；`InMundo` 使用恒星视黄经与视黄纬，`InZodiaco` 只用
+/// 视黄经（黄纬视为 0）；对每对有序 `(significator, promissor)`
+/// （`significator != promissor`）求正逆弧、年数与符号 TDB。需要
+/// `primary_directions` 的全部前提与每颗恒星的 `fixed_star_position`
+/// 成功返回；恒星的位置圈极或自身斜升坐标无定义时跳过该恒星，两星交叉
+/// 斜升坐标无定义时跳过该星对；结果按 significator→promissor 排列，最多
+/// 3540 条。不读取速度、`Chart::aspects` 或 GMST，不修改 `Chart`、既有
+/// 主限 API、盘种或界面。不包含十曜至恒星、恒星至其他方向点、其他半日弧
+/// 体系、其他时间键、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，
+/// 仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0546](../../docs/adr/0546-western-regiomontanus-fixed-stars-between.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusStarPairSet, std::string>
+primary_directions_between_fixed_stars_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western

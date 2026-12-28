@@ -16612,6 +16612,352 @@ int main() {
                 }
                 {
                     using qizheng::western::FixedStar;
+                    using qizheng::western::FixedStarPositionOptions;
+                    using qizheng::western::PrimaryDirectionFrame;
+                    using qizheng::western::PrimaryDirectionOptions;
+                    struct RegioPairPoint {
+                        double ra = 0.0;
+                        double dec = 0.0;
+                        double ha = 0.0;
+                        bool eastern = false;
+                        double pole = 0.0;
+                    };
+                    const double obliquity =
+                        natal->orientation.true_obliquity_deg;
+                    const double ramc = normalize_degrees(
+                        natal->orientation.gast_deg +
+                        natal->request.location.longitude_deg);
+                    const double phi =
+                        natal->request.location.latitude_deg;
+                    const auto make_regio_pair_point =
+                        [&](double longitude,
+                            double latitude)
+                        -> std::optional<RegioPairPoint> {
+                        const double longitude_rad =
+                            longitude *
+                            std::numbers::pi / 180.0;
+                        const double latitude_rad =
+                            latitude *
+                            std::numbers::pi / 180.0;
+                        const double obliquity_rad =
+                            obliquity *
+                            std::numbers::pi / 180.0;
+                        const double cos_latitude =
+                            std::cos(latitude_rad);
+                        const double sin_latitude =
+                            std::sin(latitude_rad);
+                        const double x =
+                            cos_latitude *
+                            std::cos(longitude_rad);
+                        const double y =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::cos(obliquity_rad) -
+                            sin_latitude *
+                                std::sin(obliquity_rad);
+                        const double z =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::sin(obliquity_rad) +
+                            sin_latitude *
+                                std::cos(obliquity_rad);
+                        const double ra =
+                            normalize_degrees(
+                                std::atan2(y, x) *
+                                180.0 /
+                                std::numbers::pi);
+                        const double dec =
+                            std::asin(std::clamp(
+                                z, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        double ha =
+                            normalize_degrees(ramc - ra);
+                        if (ha > 180.0) {
+                            ha -= 360.0;
+                        }
+                        const bool eastern = ha < 0.0;
+                        const double ha_rad =
+                            ha * std::numbers::pi / 180.0;
+                        const double dec_rad =
+                            dec * std::numbers::pi / 180.0;
+                        const double phi_rad =
+                            phi * std::numbers::pi / 180.0;
+                        const double transverse =
+                            std::cos(dec_rad) *
+                            std::sin(ha_rad);
+                        const double meridional =
+                            std::cos(phi_rad) *
+                                std::cos(dec_rad) *
+                                std::cos(ha_rad) +
+                            std::sin(phi_rad) *
+                                std::sin(dec_rad);
+                        const double norm = std::hypot(
+                            transverse, meridional);
+                        if (!std::isfinite(norm) ||
+                            norm <= 1e-12) {
+                            return std::nullopt;
+                        }
+                        const double pole =
+                            std::asin(std::clamp(
+                                std::sin(phi_rad) *
+                                    (std::abs(transverse) /
+                                     norm),
+                                -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        if (!std::isfinite(pole)) {
+                            return std::nullopt;
+                        }
+                        return RegioPairPoint{
+                            ra, dec, ha, eastern, pole};
+                    };
+                    const auto regio_pair_w =
+                        [&](const RegioPairPoint& point,
+                            const RegioPairPoint& pole_holder)
+                        -> std::optional<double> {
+                        const double argument =
+                            std::tan(
+                                point.dec *
+                                std::numbers::pi / 180.0) *
+                            std::tan(
+                                pole_holder.pole *
+                                std::numbers::pi / 180.0);
+                        if (!std::isfinite(argument) ||
+                            argument < -1.0 - 1e-12 ||
+                            argument > 1.0 + 1e-12) {
+                            return std::nullopt;
+                        }
+                        const double ad =
+                            std::asin(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        return pole_holder.eastern
+                                   ? normalize_degrees(
+                                         point.ra - ad)
+                                   : normalize_degrees(
+                                         point.ra + ad);
+                    };
+                    const double pair_jd =
+                        natal->request.jd_tdb;
+                    const auto verify_regio_pair_set =
+                        [&](const qizheng::western::
+                                PrimaryDirectionRegiomontanusStarPairSet&
+                                    set,
+                            bool in_zodiaco) {
+                            struct StarData {
+                                FixedStar star =
+                                    FixedStar::Sirius;
+                                RegioPairPoint point{};
+                                double self_w = 0.0;
+                            };
+                            std::vector<StarData> stars;
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kFixedStarCount;
+                                 ++index) {
+                                const FixedStar star =
+                                    static_cast<FixedStar>(
+                                        index);
+                                const auto position =
+                                    qizheng::western::
+                                        fixed_star_position(
+                                            *ephemeris, star,
+                                            pair_jd,
+                                            FixedStarPositionOptions{});
+                                if (!position) {
+                                    return false;
+                                }
+                                const double latitude =
+                                    in_zodiaco
+                                        ? 0.0
+                                        : position
+                                              ->ecliptic_latitude_deg;
+                                if (!std::isfinite(
+                                        position
+                                            ->ecliptic_longitude_deg) ||
+                                    !std::isfinite(latitude)) {
+                                    return false;
+                                }
+                                const auto point =
+                                    make_regio_pair_point(
+                                        position
+                                            ->ecliptic_longitude_deg,
+                                        latitude);
+                                if (!point) {
+                                    continue;
+                                }
+                                const auto self_w =
+                                    regio_pair_w(*point,
+                                                 *point);
+                                if (!self_w) {
+                                    continue;
+                                }
+                                stars.push_back(StarData{
+                                    star, *point, *self_w});
+                            }
+                            struct Expected {
+                                FixedStar significator =
+                                    FixedStar::Sirius;
+                                FixedStar promissor =
+                                    FixedStar::Sirius;
+                                double direct = 0.0;
+                                double converse = 0.0;
+                            };
+                            std::vector<Expected> expected;
+                            for (const auto& significator :
+                                 stars) {
+                                for (const auto& promissor :
+                                     stars) {
+                                    if (significator.star ==
+                                        promissor.star) {
+                                        continue;
+                                    }
+                                    const auto w_prom_under_sig =
+                                        regio_pair_w(
+                                            promissor.point,
+                                            significator
+                                                .point);
+                                    if (!w_prom_under_sig) {
+                                        continue;
+                                    }
+                                    const auto w_sig_under_prom =
+                                        regio_pair_w(
+                                            significator.point,
+                                            promissor.point);
+                                    if (!w_sig_under_prom) {
+                                        continue;
+                                    }
+                                    expected.push_back(
+                                        Expected{
+                                            significator.star,
+                                            promissor.star,
+                                            normalize_degrees(
+                                                *w_prom_under_sig -
+                                                significator
+                                                    .self_w),
+                                            normalize_degrees(
+                                                *w_sig_under_prom -
+                                                promissor.self_w),
+                                        });
+                                }
+                            }
+                            if (set.directions.size() !=
+                                expected.size()) {
+                                return false;
+                            }
+                            for (std::size_t index = 0;
+                                 index < expected.size();
+                                 ++index) {
+                                const auto& entry =
+                                    set.directions[index];
+                                const auto& want =
+                                    expected[index];
+                                if (entry.significator !=
+                                        want.significator ||
+                                    entry.promissor !=
+                                        want.promissor ||
+                                    !near(
+                                        entry.direct_arc_deg,
+                                        want.direct, 1e-8) ||
+                                    !near(
+                                        entry.converse_arc_deg,
+                                        want.converse, 1e-8) ||
+                                    !near(
+                                        entry.direct_years,
+                                        want.direct, 1e-8) ||
+                                    !near(
+                                        entry.converse_years,
+                                        want.converse == 0.0
+                                            ? 0.0
+                                            : -want.converse,
+                                        1e-8) ||
+                                    !near(
+                                        entry.direct_jd_tdb,
+                                        pair_jd +
+                                            want.direct *
+                                                365.2422,
+                                        1e-4) ||
+                                    !near(
+                                        entry.converse_jd_tdb,
+                                        pair_jd -
+                                            want.converse *
+                                                365.2422,
+                                        1e-4)) {
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                    const auto regio_pair_result =
+                        qizheng::western::
+                            primary_directions_between_fixed_stars_regiomontanus(
+                                *ephemeris, *natal,
+                                PrimaryDirectionOptions{},
+                                FixedStarPositionOptions{});
+                    if (!regio_pair_result ||
+                        !near(regio_pair_result->natal_jd_tdb,
+                              pair_jd, 1e-12) ||
+                        !near(regio_pair_result->ramc_deg,
+                              ramc, 1e-6) ||
+                        !near(
+                            regio_pair_result->arc_deg_per_year,
+                            1.0, 1e-12) ||
+                        !near(regio_pair_result->year_days,
+                              365.2422, 1e-12) ||
+                        regio_pair_result->frame !=
+                            PrimaryDirectionFrame::InMundo ||
+                        regio_pair_result->directions.size() >
+                            qizheng::western::kFixedStarCount *
+                                (qizheng::western::kFixedStarCount - 1)) {
+                        std::puts(
+                            "western primary directions "
+                            "Regiomontanus fixed star pairs header "
+                            "mismatch");
+                        ++failures;
+                    } else if (!verify_regio_pair_set(
+                                   *regio_pair_result, false)) {
+                        std::puts(
+                            "western primary directions "
+                            "Regiomontanus fixed star pairs value "
+                            "mismatch");
+                        ++failures;
+                    }
+                    PrimaryDirectionOptions zodiac_options;
+                    zodiac_options.frame =
+                        PrimaryDirectionFrame::InZodiaco;
+                    auto no_lat = *natal;
+                    for (auto& body : no_lat.bodies) {
+                        body.ecliptic.latitude_deg =
+                            std::nan("");
+                    }
+                    const auto regio_pair_zodiac =
+                        qizheng::western::
+                            primary_directions_between_fixed_stars_regiomontanus(
+                                *ephemeris, no_lat,
+                                zodiac_options,
+                                FixedStarPositionOptions{});
+                    if (!regio_pair_zodiac ||
+                        regio_pair_zodiac->frame !=
+                            PrimaryDirectionFrame::InZodiaco ||
+                        !verify_regio_pair_set(
+                            *regio_pair_zodiac, true)) {
+                        std::puts(
+                            "western primary directions "
+                            "Regiomontanus fixed star pairs "
+                            "in-zodiaco mismatch");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            primary_directions_between_fixed_stars_regiomontanus(
+                                *ephemeris, no_lat)) {
+                        std::puts(
+                            "western primary directions "
+                            "Regiomontanus fixed star pairs in-mundo "
+                            "NaN latitude accepted");
+                        ++failures;
+                    }
+                }
+                {
+                    using qizheng::western::FixedStar;
                     using qizheng::western::PrimaryDirectionFrame;
                     using qizheng::western::PrimaryDirectionFromStarSet;
                     using qizheng::western::PrimaryDirectionOptions;
