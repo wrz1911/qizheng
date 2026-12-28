@@ -4997,6 +4997,56 @@ make_western_fixed_star_auxiliary_point_directions_view_model(
     return view;
 }
 
+std::expected<WesternFixedStarMidpointDirectionsViewModel, std::string>
+make_western_fixed_star_midpoint_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options,
+    const western::FixedStarPositionOptions& star_options) {
+    const auto set =
+        western::primary_directions_from_fixed_stars_to_midpoints(
+            provider, chart, options, star_options);
+    if (!set) {
+        return std::unexpected(
+            "fixed star midpoint direction view: " +
+            set.error());
+    }
+    WesternFixedStarMidpointDirectionsViewModel view;
+    view.entries.reserve(set->directions.size());
+    for (const auto& direction : set->directions) {
+        std::string text{
+            western::fixed_star_name(direction.star)};
+        text += "→";
+        text += western::midpoint_anchor_name(direction.first);
+        text += "/";
+        text += western::midpoint_anchor_name(direction.second);
+        if (direction.opposite) {
+            text += " 对点";
+        }
+        text += " 直接 " +
+                fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " +
+                fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) +
+                " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        std::to_string(western::kFixedStarCount) +
+        " 颗固定恒星 · 66 对中点 · " +
+        std::to_string(view.entries.size()) +
+        " 条主限方向";
+    for (std::size_t index = 0; index < view.entries.size();
+         ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarContactViewModel, std::string>
 make_western_fixed_star_contact_view_model(
     const EphemerisProvider& provider,

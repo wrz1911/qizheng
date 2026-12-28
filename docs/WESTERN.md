@@ -6849,8 +6849,10 @@ const qizheng::western::Chart marks_a =
   （领域 API），应用视图与只读 LAP
   `state.fixed_star_auxiliary_point_directions`/
   `state.fixed_star_auxiliary_point_directions_list` 由 ADR-0469 接入（不改变
-  视觉）；固定恒星至本命中点主限由 ADR-0471 提供（领域 API，未接入应用/
-  LAP）；尚未接入盘面；
+  视觉）；固定恒星至本命中点主限由 ADR-0471 提供（领域 API），应用视图与
+  只读 LAP `state.fixed_star_midpoint_directions`/
+  `state.fixed_star_midpoint_directions_list` 由 ADR-0472 接入（不改变
+  视觉）；尚未接入盘面；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定

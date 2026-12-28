@@ -402,6 +402,21 @@ struct WesternFixedStarAuxiliaryPointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用固定恒星至本命中点主限语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 66 对中点 · N 条主限方向`；`entries` 按领域
+/// `primary_directions_from_fixed_stars_to_midpoints` 顺序（恒星枚举序、
+/// 中点对顺序、每对先 direct 后 opposite）保存每条
+/// `Achernar→太阳/月亮 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （对点条目标记 ` 对点`，位于中点名之后、` 直接` 之前）；恒星英文名、
+/// 中点对名、正逆弧与按时间键换算的年数三位小数（逆向年数取非负）；
+/// `entries_text` 以 ` · ` 连接。
+struct WesternFixedStarMidpointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用高奎林 36 扇区语义视图。
 ///
 /// `summary` 含正区/中性区计数，如 `高奎林 36 扇区 · 正区 5 · 中性区 5`；
@@ -1795,6 +1810,9 @@ struct WesternViewModel {
     /// 固定恒星至四辅助点主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAuxiliaryPointDirectionsViewModel>
         fixed_star_auxiliary_point_directions;
+    /// 固定恒星至本命中点主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarMidpointDirectionsViewModel>
+        fixed_star_midpoint_directions;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2412,6 +2430,25 @@ make_western_fixed_star_lot_directions_view_model(
 [[nodiscard]] std::expected<WesternFixedStarAuxiliaryPointDirectionsViewModel,
                             std::string>
 make_western_fixed_star_auxiliary_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星至本命中点主限语义视图。
+///
+/// 调用 `primary_directions_from_fixed_stars_to_midpoints(provider, chart,
+/// options, star_options)`（默认 1°/年、365.2422 天/年、`InMundo` 与计入
+/// 太阳引力偏折），对 60 颗 BSC5 子集恒星到本命 66 对中点（含对点，方向点
+/// 黄纬视为 0）给出 Placidus 比例半日弧正逆弧与年数；生成 `summary` 与逐条
+/// 文本（恒星英文名、中点对名、对点标记、正逆弧与年数三位小数，逆向年数
+/// 非负）；`entries_text` 以 ` · ` 连接。计算失败时返回带
+/// `fixed star midpoint direction view` 上下文的错误；需要本命中点前提；
+/// 不修改 `Chart`、不改变界面视觉或既有视图字段；不含十曜至恒星/中点、
+/// 恒星的其余方向点、解释文本或页面。
+[[nodiscard]] std::expected<WesternFixedStarMidpointDirectionsViewModel,
+                            std::string>
+make_western_fixed_star_midpoint_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},
