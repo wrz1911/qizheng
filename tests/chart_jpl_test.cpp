@@ -3087,6 +3087,54 @@ int main() {
                             "western ayanamsa Krishnamurti mismatch");
                         ++failures;
                     }
+                    const auto raman_anchor =
+                        qizheng::ayanamsa_deg(
+                            2419403.0,
+                            AyanamsaSystem::Raman,
+                            AyanamsaKind::Mean);
+                    const auto raman_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Raman,
+                            AyanamsaKind::Mean);
+                    const auto raman_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto raman_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Raman,
+                            AyanamsaKind::Mean);
+                    const auto raman_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!raman_anchor || !raman_value ||
+                        !raman_lahiri || !raman_2000 ||
+                        !raman_lahiri_2000 ||
+                        !near(*raman_anchor,
+                              21.0 + 11.0 / 60.0 +
+                                  29.0 / 3600.0,
+                              1e-12) ||
+                        !(*raman_value < *raman_lahiri) ||
+                        *raman_value >= 25.0 ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::Raman) != "Raman" ||
+                        !near(std::remainder(
+                                  *raman_value - *raman_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *raman_2000 -
+                                      *raman_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Raman mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

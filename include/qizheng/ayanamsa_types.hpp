@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 三个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 四个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -14,10 +14,14 @@ namespace qizheng {
 /// - `Krishnamurti`（KP）：J1900.0（JD 2415020.0 TT）的公开锚点
 ///   22°21′50″，按 P03 传播；不使用 KP 文献的 Newcomb 线性年率，故与
 ///   部分 KP 软件在 2000 年附近可能有约 20″ 的差异。
+/// - `Raman`：J1912.0（JD 2419403.0 TT）的公开锚点 21°11′29″，按 P03
+///   传播；不使用 Raman 文献的自身线性年率，部分软件在 2000 年附近可能
+///   有约 0.3′ 的差异。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
     Krishnamurti,
+    Raman,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

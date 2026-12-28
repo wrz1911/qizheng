@@ -1390,7 +1390,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--latitude DEG` | `0` | 西洋盘纬度，北纬为正、南纬为负；必须满足 −90 < φ < 90 |
 | `--longitude DEG` | `0` | 西洋盘经度，东经为正、西经为负；必须在 −180 到 180 之间 |
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
-| `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley`、`lahiri` 或 `krishnamurti`（`kp`） |
+| `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley`、`lahiri`、`krishnamurti`（`kp`）或 `raman` |
 | `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
 | `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）、`naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）或 `cardan`（59′12″/年，≈ 0.9866667°/年）；也接受 `Ptolemy 键`/`Naibod 键`/`Cardan 键`，非法值退出 2 |
 | `--partner-utc TIME` | 空 | 组合盘/关系盘第二盘 UTC 民用时；未给出第二盘时间时取第一盘时刻 |
@@ -2550,7 +2550,7 @@ kind = True)` 以显式体系与平/真种类调用
 黄经偏移 25.103° · 12 锚点`，`entries` 如 `太阳 本命 238.922° 恒星
 213.819°`，`entries_text` 以 ` · ` 连接；系统默认 Fagan/Bradley、种类
 默认真（热带真位置），调用方可显式传 `Lahiri`/`Mean`；主程序以启动参数
-`--ayanamsa-system`（`fagan-bradley`/`lahiri`/`krishnamurti`，`kp` 为别名）与 `--ayanamsa-kind`
+`--ayanamsa-system`（`fagan-bradley`/`lahiri`/`krishnamurti`/`raman`，`kp` 为别名）与 `--ayanamsa-kind`
 （`true`/`mean`）在本命视图初始构建与每次重建后填充
 `WesternViewModel::sidereal_chart`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；主盘仍为热带盘，不含 `ChartOptions::sidereal`
@@ -3616,16 +3616,19 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `western::sidereal_chart(chart, FaganBradley, True)`，核对
   `system`/`kind`、`ayanamsa_deg`、`ayanamsa_speed_deg_per_day`、
   `summary`（`恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 N.NNN° · 12 锚点`）、
-  12 条 `entries` 与 `entries_text`；另以 `Lahiri` + `Mean` 与
-  `Krishnamurti` + `Mean` 核对摘要与文本；非法体系枚举与已标记恒星盘返回
-  错误；真实 LAP 默认启动读取
+  12 条 `entries` 与 `entries_text`；另以 `Lahiri` + `Mean`、
+  `Krishnamurti` + `Mean` 与 `Raman` + `Mean` 核对摘要与文本；非法体系枚举
+  与已标记恒星盘返回错误；真实 LAP 默认启动读取
   `state.sidereal_chart`（`恒星黄道 · Fagan/Bradley · 真 · 黄经偏移
   25.103° · 12 锚点`）与 12 条列表（首条 `太阳 本命 238.922° 恒星
   213.819°`），`--ayanamsa-system lahiri --ayanamsa-kind mean` 启动读取
   `恒星黄道 · Lahiri · 平 · 黄经偏移 24.219° · 12 锚点`（首条 `太阳
   本命 238.922° 恒星 214.703°`），`--ayanamsa-system krishnamurti
   --ayanamsa-kind mean` 读取 `恒星黄道 · Krishnamurti · 平 · 黄经偏移
-  24.122° · 12 锚点`（首条 `太阳 本命 238.922° 恒星 214.800°`）；
+  24.122° · 12 锚点`（首条 `太阳 本命 238.922° 恒星 214.800°`），
+  `--ayanamsa-system raman --ayanamsa-kind mean` 读取 `恒星黄道 · Raman ·
+  平 · 黄经偏移 22.782° · 12 锚点`（首条 `太阳 本命 238.922° 恒星
+  216.140°`）；
 - 同一测试以桩 provider 核对 Spica 恒星黄道视图：独立调用
   `western::spica_sidereal_chart(provider, chart)` 比较 `ayanamsa_deg`、
   `ayanamsa_speed_deg_per_day`、12 条 `entries`、`entries_text` 与

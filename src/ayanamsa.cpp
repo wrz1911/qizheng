@@ -29,6 +29,11 @@ constexpr double kJ1900 = 2415020.0;
 constexpr double kKrishnamurtiJ1900Deg =
     22.0 + 21.0 / 60.0 + 50.0 / 3600.0;
 
+/// Raman 在 J1912.0 的公开锚定值 21°11′29″。
+constexpr double kJ1912 = 2419403.0;
+constexpr double kRamanJ1912Deg =
+    21.0 + 11.0 / 60.0 + 29.0 / 3600.0;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -65,6 +70,9 @@ struct Anchor {
             return true;
         case AyanamsaSystem::Krishnamurti:
             anchor = Anchor{kJ1900, kKrishnamurtiJ1900Deg};
+            return true;
+        case AyanamsaSystem::Raman:
+            anchor = Anchor{kJ1912, kRamanJ1912Deg};
             return true;
     }
     return false;
@@ -126,6 +134,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Lahiri";
         case AyanamsaSystem::Krishnamurti:
             return "Krishnamurti";
+        case AyanamsaSystem::Raman:
+            return "Raman";
     }
     return {};
 }

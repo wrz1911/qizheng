@@ -14718,6 +14718,26 @@ int main() {
                 "sidereal chart Krishnamurti/Mean mismatch");
             ++failures;
         }
+        const auto raman =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::Raman,
+                qizheng::AyanamsaKind::Mean);
+        const auto raman_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart, qizheng::AyanamsaSystem::Raman,
+                    qizheng::AyanamsaKind::Mean);
+        if (!raman || !raman_view ||
+            raman_view->system !=
+                qizheng::AyanamsaSystem::Raman ||
+            raman_view->kind != qizheng::AyanamsaKind::Mean ||
+            raman_view->summary.find(
+                "恒星黄道 · Raman · 平 · 黄经偏移 ") != 0 ||
+            raman_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts("sidereal chart Raman/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

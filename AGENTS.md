@@ -932,6 +932,17 @@ ctest --test-dir build-app --output-on-failure
   报错）与真实 LAP（240 条 12893 字符，首条 `Achernar→宿命点 直接
   24.681° 24.681 年 逆向 24.681° 24.681 年`，启动 7.92 秒）验证；见
   [ADR-0469](docs/adr/0469-app-fixed-star-auxiliary-point-directions-view-lap-state.md)；
+- 已实现西洋恒星黄道 Raman 体系：`AyanamsaSystem` 追加 `Raman`，
+  `src/ayanamsa.cpp` 以 J1912.0（JD 2419403.0 TT）的公开锚点
+  `21°11′29″` 按既有 IAU 2006/P03 总进动传播（不使用 Raman 自身线性
+  年率；`True` 仍加 IAU 2000B 黄经章动），名称返回 `Raman`；应用
+  `--ayanamsa-system` 接受 `raman`（及 `Raman`），默认仍
+  Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差恒定测试、应用
+  Raman+Mean 视图测试与真实 LAP（`恒星黄道 · Raman · 平 · 黄经偏移
+  22.782° · 12 锚点`，首条 `太阳 本命 238.922° 恒星 216.140°`，启动
+  8.61 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti 值、视图/LAP
+  格式、页面或盘种；见
+  [ADR-0470](docs/adr/0470-western-ayanamsa-raman.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2527,6 +2538,17 @@ ctest --test-dir build-app --output-on-failure
   报错）与真实 LAP（240 条 12893 字符，首条 `Achernar→宿命点 直接
   24.681° 24.681 年 逆向 24.681° 24.681 年`，启动 7.92 秒）验证；见
   [ADR-0469](docs/adr/0469-app-fixed-star-auxiliary-point-directions-view-lap-state.md)；
+- 已实现西洋恒星黄道 Raman 体系：`AyanamsaSystem` 追加 `Raman`，
+  `src/ayanamsa.cpp` 以 J1912.0（JD 2419403.0 TT）的公开锚点
+  `21°11′29″` 按既有 IAU 2006/P03 总进动传播（不使用 Raman 自身线性
+  年率；`True` 仍加 IAU 2000B 黄经章动），名称返回 `Raman`；应用
+  `--ayanamsa-system` 接受 `raman`（及 `Raman`），默认仍
+  Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差恒定测试、应用
+  Raman+Mean 视图测试与真实 LAP（`恒星黄道 · Raman · 平 · 黄经偏移
+  22.782° · 12 锚点`，首条 `太阳 本命 238.922° 恒星 216.140°`，启动
+  8.61 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti 值、视图/LAP
+  格式、页面或盘种；见
+  [ADR-0470](docs/adr/0470-western-ayanamsa-raman.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5213,7 +5235,7 @@ ctest --test-dir build-app --output-on-failure
   应用 Spica 定义恒星黄道语义视图与只读 LAP
   `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list` 由
   ADR-0443 接入（不改变视觉）；尚未接入盘种选择器或应用界面；
-  Raman、Yukteshwar 等其他 ayanamsa 体系仍未实现；
+  Yukteshwar 等其他 ayanamsa 体系仍未实现；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -5793,6 +5815,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 Raman 体系（2026-12-28，已实现）**：ADR-0467 已加入
+  Krishnamurti，缺口清单仍列 Raman/Yukteshwar 等。本轮新增 `Raman`，以
+  公开的 1912 年锚点 `21°11′29″`（J1912.0，JD 2419403.0 TT）按既有 P03
+  传播（不使用 Raman 自身线性年率，部分软件 2000 年附近可能约 0.3′
+  差异），`True` 仍加 IAU 2000B；应用接受 `raman`。验证：领域锚点 Mean
+  精确、名称、与 Lahiri 之差恒定；应用 Raman+Mean 视图；真实 LAP
+  `恒星黄道 · Raman · 平 · 黄经偏移 22.782° · 12 锚点`（首条 `太阳
+  本命 238.922° 恒星 216.140°`，启动 8.61 秒）；三套构建、CTest、
+  文档链接与 LAP 通过。决定见
+  [ADR-0470](docs/adr/0470-western-ayanamsa-raman.md)。
 - **应用固定恒星至四辅助点主限语义视图及只读 LAP 状态（2026-12-28，
   已实现）**：ADR-0468 已提供
   `primary_directions_from_fixed_stars_to_auxiliary_points`，但应用与 LAP
