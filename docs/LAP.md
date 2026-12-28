@@ -286,6 +286,8 @@ host 的 grant 提供：
 | `state.fixed_star_pair_directions_list` | 固定恒星之间主限（`恒星英文名→恒星英文名 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_cusp_directions` | 固定恒星至十二宫头主限摘要（`60 颗固定恒星 · 12 宫头 · N 条主限方向`）；视图不可用时为空 |
 | `state.fixed_star_cusp_directions_list` | 固定恒星至十二宫头主限（`恒星英文名→第N宫 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_lot_directions` | 固定恒星至七赫尔墨斯点主限摘要（`60 颗固定恒星 · 7 赫尔墨斯点 · N 条主限方向`）；视图不可用时为空 |
+| `state.fixed_star_lot_directions_list` | 固定恒星至七赫尔墨斯点主限（`恒星英文名→点名 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_contacts` | 固定恒星合相接触摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条合相接触`）；视图不可用时为空 |
 | `state.fixed_star_contacts_list` | 固定恒星合相接触（`恒星英文名 合相 锚点中文名 角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_angle_phased_aspects` | 固定恒星与上升/中天入相/出相摘要（`60 颗固定恒星 · 2 角点 · N 条入相出相相位`）；视图不可用时为空 |
@@ -766,6 +768,16 @@ options, star_options)`，对 60 颗 BSC5 子集恒星到十二宫头（角宫�
 字符（首条 `Achernar→第1宫 直接 234.431° 234.431 年 逆向 125.569°
 125.569 年`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或
 视觉。
+
+`state.fixed_star_lot_directions` 对应应用固定恒星至七赫尔墨斯点主限语义
+视图：以默认 `PrimaryDirectionOptions`（1°/年、365.2422 天/年、`InMundo`）
+与默认 `FixedStarPositionOptions` 调用
+`primary_directions_from_fixed_stars_to_hermetic_lots(provider, chart,
+options, star_options)`，对 60 颗 BSC5 子集恒星到七赫尔墨斯点（黄纬视为 0）
+求 Placidus 比例半日弧正逆弧与年数；格式如 `60 颗固定恒星 · 7 赫尔墨斯点 ·
+420 条主限方向`；`state.fixed_star_lot_directions_list` 为 420 条 22290
+字符（首条 `Achernar→福点 直接 46.884° 46.884 年 逆向 46.884° 46.884 年`）。
+只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_contacts` 对应应用固定恒星合相接触语义视图：以默认
 `FixedStarContactOptions`（`orb_deg=1.0`）调用
