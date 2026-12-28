@@ -714,6 +714,24 @@ ctest --test-dir build-app --output-on-failure
   与状态、页面、盘种、布局、绘制或截图；app 测试（逐条/摘要/NaN 宫头/
   自定义 orbs）与真实 LAP（42 条、1668 字符、启动 7.96 秒）验证；见
   [ADR-0454](docs/adr/0454-app-house-cusp-phased-aspect-view-lap-state.md)；
+- 已实现西洋主限时间键具名枚举、选项工厂与应用选项回显：新增
+  `PrimaryDirectionTimeKey`（`Ptolemy`/`Naibod`）、
+  `primary_direction_time_key_name`、`primary_direction_arc_deg_per_year`
+  （Ptolemy `1.0`、Naibod `360/365.2422`≈`0.9856473`、未知 `0.0`）与
+  `primary_direction_options_for_time_key`（只设速率，未知键交主限 API
+  报错）；`make_western_primary_directions_view_model` 增加
+  `PrimaryDirectionOptions` 参数（默认不变）并在
+  `WesternPrimaryDirectionsViewModel` 回显 `arc_deg_per_year`/`year_days`/
+  `frame`；主程序新增 `--primary-direction-time-key NAME`（`ptolemy` 默认
+  或 `naibod`，非法值退出 2），LAP 新增只读
+  `state.primary_direction_options`（默认 `Ptolemy 键 · 1.000000°/年 ·
+  365.2422 天/年 · 实际位置`；Naibod 为 `Naibod 键 · 0.985647°/年 · …`；
+  未知速率 `自定义速率`，主限视图不可用时为空）；不改既有主限弧算法、
+  结果、视图行、`state.primary_directions`/`state.primary_angle_directions`、
+  页面、盘种、布局、绘制或截图；桩盘（名称/速率/工厂/未知枚举）、应用
+  （默认/Naibod 回显、rows 与四角文本一致、零速率报错）与真实 LAP
+  （默认/naibod 启动 7.94/7.89 秒，主限汇总 494 字符，非法 mars 退出 2）
+  验证；见 [ADR-0455](docs/adr/0455-western-primary-direction-time-key.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1530,7 +1548,9 @@ ctest --test-dir build-app --output-on-failure
   由十曜视黄经/黄纬与真黄赤交角求 RA/δ，按本命地点求 RAMC、斜升差
   `asin(tan φ tan δ)`、OA/OD，再求十曜到中天/天底/上升/下降的直接与
   逆向弧；直接/逆向非精确时和为 360°，默认 1°/年（Ptolemy 键），
-  可用 Naibod `0.9856` 或其他正速率，`year_days` 默认 365.2422；
+  可用 Naibod `0.9856` 或其他正速率，`year_days` 默认 365.2422；时间键
+  具名枚举 `PrimaryDirectionTimeKey`（Ptolemy/Naibod）、名称/速率函数与
+  选项工厂见 ADR-0455；
   不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改 `Chart`、
   既有推运/相位、盘种、界面或 LAP；当时不包含行星至行星主限（后由
   ADR-0264 的 Placidus 比例半日弧提供）、黄道投影（后由 ADR-0255 提供）/
@@ -2089,6 +2109,24 @@ ctest --test-dir build-app --output-on-failure
   与状态、页面、盘种、布局、绘制或截图；app 测试（逐条/摘要/NaN 宫头/
   自定义 orbs）与真实 LAP（42 条、1668 字符、启动 7.96 秒）验证；见
   [ADR-0454](docs/adr/0454-app-house-cusp-phased-aspect-view-lap-state.md)；
+- 已实现西洋主限时间键具名枚举、选项工厂与应用选项回显：新增
+  `PrimaryDirectionTimeKey`（`Ptolemy`/`Naibod`）、
+  `primary_direction_time_key_name`、`primary_direction_arc_deg_per_year`
+  （Ptolemy `1.0`、Naibod `360/365.2422`≈`0.9856473`、未知 `0.0`）与
+  `primary_direction_options_for_time_key`（只设速率，未知键交主限 API
+  报错）；`make_western_primary_directions_view_model` 增加
+  `PrimaryDirectionOptions` 参数（默认不变）并在
+  `WesternPrimaryDirectionsViewModel` 回显 `arc_deg_per_year`/`year_days`/
+  `frame`；主程序新增 `--primary-direction-time-key NAME`（`ptolemy` 默认
+  或 `naibod`，非法值退出 2），LAP 新增只读
+  `state.primary_direction_options`（默认 `Ptolemy 键 · 1.000000°/年 ·
+  365.2422 天/年 · 实际位置`；Naibod 为 `Naibod 键 · 0.985647°/年 · …`；
+  未知速率 `自定义速率`，主限视图不可用时为空）；不改既有主限弧算法、
+  结果、视图行、`state.primary_directions`/`state.primary_angle_directions`、
+  页面、盘种、布局、绘制或截图；桩盘（名称/速率/工厂/未知枚举）、应用
+  （默认/Naibod 回显、rows 与四角文本一致、零速率报错）与真实 LAP
+  （默认/naibod 启动 7.94/7.89 秒，主限汇总 494 字符，非法 mars 退出 2）
+  验证；见 [ADR-0455](docs/adr/0455-western-primary-direction-time-key.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4810,7 +4848,8 @@ ctest --test-dir build-app --output-on-failure
 - 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433、ADR-0434）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
-  Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
+  Naibod 或自定义速率，`year_days` 默认 365.2422；时间键具名枚举
+  `PrimaryDirectionTimeKey`（Ptolemy/Naibod）与选项工厂见 ADR-0455；固定 40 条；
   `PrimaryDirectionFrame` 选择实际黄纬或黄道投影（黄纬视为 0）；另有
   行星至行星的 Placidus 比例半日弧（`primary_directions_between_bodies`，
   90 个有序对、正逆弧 [0,180]、支持 InMundo/InZodiaco）、黄道平行/
@@ -5343,6 +5382,30 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限时间键具名枚举、选项工厂与应用选项回显（2026-12-28，
+  已实现）**：已有 `PrimaryDirectionOptions::arc_deg_per_year` 默认 1.0
+  （Ptolemy）与 Naibod 约 0.9856 的手写说明（ADR-0202），但无具名枚举、
+  速率查询或选项工厂，应用主限汇总也固定用默认选项。本轮新增
+  `PrimaryDirectionTimeKey`（`Ptolemy`/`Naibod`）、
+  `primary_direction_time_key_name`、`primary_direction_arc_deg_per_year`
+  （Ptolemy 1.0、Naibod 360/365.2422≈0.9856473、未知 0.0）与
+  `primary_direction_options_for_time_key`（只设速率，未知键交主限 API
+  报错）；`make_western_primary_directions_view_model` 增加 options 参数
+  （默认不变）并在视图回显速率/年天数/口径；主程序新增
+  `--primary-direction-time-key NAME`（ptolemy 默认/naibod，非法 exit 2），
+  LAP 新增只读 `state.primary_direction_options`（默认 `Ptolemy 键 ·
+  1.000000°/年 · 365.2422 天/年 · 实际位置`；naibod 为 `Naibod 键 ·
+  0.985647°/年 · …`）；不改既有主限弧算法/结果/视图行/既有状态/页面。
+  调研：Naibod 键的公开说明参考 Kerykeion primary_directions_factory
+  （0.98564°/年，太阳平均日运动）、Caelus MCP directions
+  （0.9856473°/年）与 moira keys.py（0.9856473）；本轮按公开定义自行
+  计算 360/365.2422，不复制其代码/表格/字符串。验证：桩盘名称/速率/工厂
+  与未知枚举（western 2.31 秒）；应用默认与 Naibod 回显、rows 与四角
+  文本一致、零速率报错（qizheng.app 8.42 秒）；真实 LAP 默认/naibod
+  启动 7.94/7.89 秒，选项回显与预期一致、主限汇总均 494 字符、非法
+  mars 退出 2。三套构建零告警、CTest 19/19、20/20、20/20、文档链接与
+  LAP 通过。决定见
+  [ADR-0455](docs/adr/0455-western-primary-direction-time-key.md)。
 - **应用宫头之间入相/出相语义视图及只读 LAP 语义状态（2026-12-28，
   已实现）**：领域 `house_cusp_phased_aspects`（ADR-0453）上轮加入，但
   应用只显示星体/恒星入相出相。本轮新增
@@ -9496,7 +9559,8 @@ ctest --test-dir build-app --output-on-failure
   `PrimaryDirectionOptions`/`PrimaryDirection`/`PrimaryDirectionSet` 与
   `primary_directions`：十曜按 RA/δ、本命纬度 AD、OA/OD 求四角点弧；
   直接/逆向弧、Ptolemy/Naibod/自定义键与 TDB 符号日期；默认 1°/年、
-  `year_days=365.2422`，固定 40 条；极轴或极圈外不能升落的星体返回
+  `year_days=365.2422`，固定 40 条；时间键具名枚举/名称/速率/选项工厂
+  与未知枚举行为由 ADR-0455 的桩盘测试覆盖；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、

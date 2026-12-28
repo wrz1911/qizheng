@@ -6104,6 +6104,24 @@ enum class PrimaryDirectionFrame : std::uint8_t {
 [[nodiscard]] std::string_view primary_direction_frame_name(
     PrimaryDirectionFrame frame) noexcept;
 
+/// 主限弧/年换算的时间键。
+enum class PrimaryDirectionTimeKey : std::uint8_t {
+    /// Ptolemy 键：1° 弧 = 1 年。
+    Ptolemy,
+    /// Naibod 键：1 年 = 太阳平均日运动（按 365.2422 天的回归年，
+    /// 360°/365.2422 天 ≈ 0.9856473°，即 59′08.33″）。
+    Naibod,
+};
+
+/// 主限时间键名称（“Ptolemy 键”“Naibod 键”）；未知枚举值为空。
+[[nodiscard]] std::string_view primary_direction_time_key_name(
+    PrimaryDirectionTimeKey key) noexcept;
+
+/// 主限时间键对应的每年弧长（度）：Ptolemy 为 `1.0`，Naibod 为
+/// `360 / 365.2422`（约 `0.9856473`，59′08.33″）；未知枚举值返回 `0.0`。
+[[nodiscard]] double primary_direction_arc_deg_per_year(
+    PrimaryDirectionTimeKey key) noexcept;
+
 /// 主限弧方向选项。
 ///
 /// `arc_deg_per_year` 是每年对应的赤道弧长，须有限且大于 0。默认 `1.0`
@@ -6118,6 +6136,14 @@ struct PrimaryDirectionOptions {
     double year_days = 365.2422;
     PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
 };
+
+/// 按时间键构造主限选项：`arc_deg_per_year` 取该键速率，`year_days` 与
+/// `frame` 保持默认（365.2422、`InMundo`）；调用方仍可覆盖各字段。未知
+/// 枚举值得到速率 `0.0`，交由各主限 API 校验报错。不读取星历、不修改
+/// 任何输入。
+[[nodiscard]] PrimaryDirectionOptions
+primary_direction_options_for_time_key(
+    PrimaryDirectionTimeKey key) noexcept;
 
 /// 一颗星体到四角点之一的主限弧方向。
 ///

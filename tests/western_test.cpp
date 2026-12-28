@@ -32411,6 +32411,61 @@ int main() {
     }
 
     {
+        using qizheng::western::PrimaryDirectionFrame;
+        using qizheng::western::PrimaryDirectionTimeKey;
+        const auto unknown_key =
+            static_cast<PrimaryDirectionTimeKey>(99);
+        if (qizheng::western::primary_direction_time_key_name(
+                PrimaryDirectionTimeKey::Ptolemy) !=
+                "Ptolemy 键" ||
+            qizheng::western::primary_direction_time_key_name(
+                PrimaryDirectionTimeKey::Naibod) !=
+                "Naibod 键" ||
+            !qizheng::western::primary_direction_time_key_name(
+                 unknown_key)
+                 .empty()) {
+            std::puts(
+                "primary direction time key name mismatch");
+            ++failures;
+        }
+        const double ptolemy_rate =
+            qizheng::western::primary_direction_arc_deg_per_year(
+                PrimaryDirectionTimeKey::Ptolemy);
+        const double naibod_rate =
+            qizheng::western::primary_direction_arc_deg_per_year(
+                PrimaryDirectionTimeKey::Naibod);
+        if (!near_abs(ptolemy_rate, 1.0, 0.0) ||
+            !near_abs(naibod_rate, 360.0 / 365.2422,
+                      1e-15) ||
+            !near_abs(naibod_rate, 0.9856473, 1e-7) ||
+            qizheng::western::primary_direction_arc_deg_per_year(
+                unknown_key) != 0.0) {
+            std::puts(
+                "primary direction time key rate mismatch");
+            ++failures;
+        }
+        const auto ptolemy_options =
+            qizheng::western::primary_direction_options_for_time_key(
+                PrimaryDirectionTimeKey::Ptolemy);
+        const auto naibod_options =
+            qizheng::western::primary_direction_options_for_time_key(
+                PrimaryDirectionTimeKey::Naibod);
+        if (!near_abs(ptolemy_options.arc_deg_per_year, 1.0,
+                      0.0) ||
+            naibod_options.arc_deg_per_year != naibod_rate ||
+            !near_abs(naibod_options.year_days, 365.2422,
+                      1e-15) ||
+            naibod_options.frame !=
+                PrimaryDirectionFrame::InMundo ||
+            qizheng::western::primary_direction_options_for_time_key(
+                 unknown_key)
+                 .arc_deg_per_year != 0.0) {
+            std::puts(
+                "primary direction time key options mismatch");
+            ++failures;
+        }
+    }
+    {
         using qizheng::Body;
         using qizheng::GeoLocation;
         using qizheng::western::PrimaryDirectionOptions;

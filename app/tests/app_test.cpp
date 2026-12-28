@@ -1230,6 +1230,52 @@ int main() {
                           "non-finite ascendant");
                 ++failures;
             }
+            if (primary->arc_deg_per_year != 1.0 ||
+                primary->year_days != 365.2422 ||
+                primary->frame !=
+                    qizheng::western::
+                        PrimaryDirectionFrame::InMundo) {
+                std::puts(
+                    "primary directions default options echo mismatch");
+                ++failures;
+            }
+            const auto naibod_options =
+                qizheng::western::
+                    primary_direction_options_for_time_key(
+                        qizheng::western::
+                            PrimaryDirectionTimeKey::Naibod);
+            const auto naibod_view =
+                qizheng::app::
+                    make_western_primary_directions_view_model(
+                        provider, western_view->chart,
+                        naibod_options);
+            if (!naibod_view ||
+                naibod_view->arc_deg_per_year !=
+                    naibod_options.arc_deg_per_year ||
+                naibod_view->year_days != 365.2422 ||
+                naibod_view->frame != naibod_options.frame ||
+                naibod_view->rows.size() !=
+                    primary->rows.size() ||
+                naibod_view->angle_directions !=
+                    primary->angle_directions) {
+                std::fprintf(
+                    stderr,
+                    "primary directions naibod view: %s\n",
+                    !naibod_view
+                        ? naibod_view.error().c_str()
+                        : "options echo/rows mismatch");
+                ++failures;
+            }
+            auto bad_direction_options = naibod_options;
+            bad_direction_options.arc_deg_per_year = 0.0;
+            if (qizheng::app::
+                    make_western_primary_directions_view_model(
+                        provider, western_view->chart,
+                        bad_direction_options)) {
+                std::puts(
+                    "primary directions accepted zero rate");
+                ++failures;
+            }
         }
     }
     {

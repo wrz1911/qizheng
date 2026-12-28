@@ -216,6 +216,9 @@ struct Options {
         star_defined_ayanamsa;
     std::optional<qizheng::AyanamsaAnchor>
         ayanamsa_anchor;
+    qizheng::western::PrimaryDirectionTimeKey
+        primary_direction_time_key =
+            qizheng::western::PrimaryDirectionTimeKey::Ptolemy;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -256,6 +259,7 @@ void print_usage(const char* program) {
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
+        "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）或 naibod（太阳平均日运动，约 0.9856°/年）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -499,6 +503,21 @@ void print_usage(const char* program) {
     }
     if (lower == "true" || text == "真") {
         out = qizheng::AyanamsaKind::True;
+        return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool parse_primary_direction_time_key(
+    std::string_view text,
+    qizheng::western::PrimaryDirectionTimeKey& out) {
+    const std::string lower = lower_ascii(text);
+    if (lower == "ptolemy" || text == "Ptolemy 键") {
+        out = qizheng::western::PrimaryDirectionTimeKey::Ptolemy;
+        return true;
+    }
+    if (lower == "naibod" || text == "Naibod 键") {
+        out = qizheng::western::PrimaryDirectionTimeKey::Naibod;
         return true;
     }
     return false;
@@ -768,6 +787,13 @@ void print_usage(const char* program) {
             if (++index >= argc ||
                 !parse_ayanamsa_kind(argv[index],
                                      options.ayanamsa_kind)) {
+                return false;
+            }
+        } else if (argument == "--primary-direction-time-key") {
+            if (++index >= argc ||
+                !parse_primary_direction_time_key(
+                    argv[index],
+                    options.primary_direction_time_key)) {
                 return false;
             }
         } else if (argument == "--ayanamsa-anchor") {
@@ -2247,6 +2273,40 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->primary_directions
                               ->angle_directions
                         : std::string{}));
+    const auto primary_direction_options_text =
+        [](const qizheng::app::WesternViewModel* view) {
+            std::string text;
+            if (view == nullptr || !view->primary_directions) {
+                return text;
+            }
+            const auto& applied = *view->primary_directions;
+            if (applied.arc_deg_per_year ==
+                qizheng::western::primary_direction_arc_deg_per_year(
+                    qizheng::western::PrimaryDirectionTimeKey::Ptolemy)) {
+                text = "Ptolemy 键";
+            } else if (applied.arc_deg_per_year ==
+                       qizheng::western::
+                           primary_direction_arc_deg_per_year(
+                               qizheng::western::
+                                   PrimaryDirectionTimeKey::Naibod)) {
+                text = "Naibod 键";
+            } else {
+                text = "自定义速率";
+            }
+            char buffer[128];
+            std::snprintf(
+                buffer, sizeof buffer,
+                " · %.6f°/年 · %.4f 天/年 · %s",
+                applied.arc_deg_per_year, applied.year_days,
+                std::string{qizheng::western::
+                                primary_direction_frame_name(
+                                    applied.frame)}
+                    .c_str());
+            text += buffer;
+            return text;
+        };
+    add_state("state.primary_direction_options", "主限选项",
+              store(primary_direction_options_text(views.western)));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -4806,7 +4866,10 @@ int main(int argc, char** argv) {
         const auto primary_directions =
             qizheng::app::
                 make_western_primary_directions_view_model(
-                    *ephemeris, western_result->chart);
+                    *ephemeris, western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
         if (!primary_directions) {
             std::fprintf(stderr, "主限方向汇总失败: %s\n",
                          primary_directions.error().c_str());
@@ -6563,7 +6626,10 @@ int main(int argc, char** argv) {
                 qizheng::app::
                     make_western_primary_directions_view_model(
                         *ephemeris,
-                        next_western_result->chart);
+                        next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
             if (!primary_directions) {
                 std::fprintf(stderr, "主限方向汇总失败: %s\n",
                              primary_directions.error().c_str());

@@ -18755,6 +18755,32 @@ std::string_view primary_direction_frame_name(
     return std::string_view{};
 }
 
+std::string_view primary_direction_time_key_name(
+    PrimaryDirectionTimeKey key) noexcept {
+    switch (key) {
+        case PrimaryDirectionTimeKey::Ptolemy: return "Ptolemy 键";
+        case PrimaryDirectionTimeKey::Naibod: return "Naibod 键";
+    }
+    return std::string_view{};
+}
+
+double primary_direction_arc_deg_per_year(
+    PrimaryDirectionTimeKey key) noexcept {
+    switch (key) {
+        case PrimaryDirectionTimeKey::Ptolemy: return 1.0;
+        case PrimaryDirectionTimeKey::Naibod: return 360.0 / 365.2422;
+    }
+    return 0.0;
+}
+
+PrimaryDirectionOptions primary_direction_options_for_time_key(
+    PrimaryDirectionTimeKey key) noexcept {
+    PrimaryDirectionOptions options;
+    options.arc_deg_per_year =
+        primary_direction_arc_deg_per_year(key);
+    return options;
+}
+
 std::expected<PrimaryDirectionSet, std::string>
 primary_directions(const Chart& chart,
                    const PrimaryDirectionOptions& options) {

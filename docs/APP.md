@@ -1392,6 +1392,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
 | `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley` 或 `lahiri` |
 | `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
+| `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）或 `naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）；也接受 `Ptolemy 键`/`Naibod 键`，非法值退出 2 |
 | `--partner-utc TIME` | 空 | 组合盘/关系盘第二盘 UTC 民用时；未给出第二盘时间时取第一盘时刻 |
 | `--partner-ut1 TIME` | 空 | 组合盘/关系盘第二盘 UT1 民用时；与 `--partner-utc` 互斥 |
 | `--partner-jd-tdb VALUE` | 空 | 组合盘/关系盘第二盘 TDB 儒略日；须与 `--partner-jd-ut1` 成对使用 |
@@ -1701,15 +1702,18 @@ UT1/TT 后重建盘，复用 `progression_*` 字段生成“年数”行（负�
 “（逆向）”）、内圈本命十曜与推运→本命跨盘相位（前缀“三”）；`title`
 为 `三限推运`、`subtitle` 为 `三限推运 T II/minor · <宫制>`；当前只供
 LAP 语义状态与测试，不改变页面、盘种或布局；
-`make_western_primary_directions_view_model` 以默认
-`PrimaryDirectionOptions` 依次调用十五个主限方向 API（四角、星对、黄道
+`make_western_primary_directions_view_model` 以 `options`（默认
+`PrimaryDirectionOptions`：1°/年、365.2422 天/年、`InMundo`）依次调用
+十五个主限方向 API（四角、星对、黄道
 平行、宫头、联合、世界、世界反平行、赫尔墨斯点、辅助点、映点、宫头映点、
 月虚点、恒星、中点与扩展
 中点），
-汇总每族条数与直接弧范围并保存四角方向 40 条逐条文本；主程序在本命
-视图初始构建与每次重建后写入 `WesternViewModel::primary_directions`，
-只供只读 LAP 语义状态使用，不改变页面、盘种或布局；月虚点在此显式
-使用 `NodeModel::TrueNode`；
+汇总每族条数与直接弧范围并保存四角方向 40 条逐条文本，并在
+`arc_deg_per_year`/`year_days`/`frame` 回显本次采用的选项；主程序在本命
+视图初始构建与每次重建后以 `--primary-direction-time-key` 选定选项
+（默认 Ptolemy 1°/年；可选 Naibod `360/365.2422` ≈ 0.9856473°/年）构建并
+写入 `WesternViewModel::primary_directions`，只供只读 LAP 语义状态使用，
+不改变页面、盘种或布局；月虚点在此显式使用 `NodeModel::TrueNode`；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -2532,6 +2536,14 @@ kind = True)` 以 `sidereal_chart(chart, anchor, kind)`（ADR-0451）换算整�
 `state.anchored_sidereal_chart`/`state.anchored_sidereal_chart_list`（默认
 关闭时为空）；不改既有 Spica/system-kind/通用恒星定义视图与状态、页面、
 盘种或布局；
+`--primary-direction-time-key NAME`（默认 `ptolemy`）以
+`primary_direction_options_for_time_key` 构造主限选项并在初始与每次重建时
+传给 `make_western_primary_directions_view_model`；LAP 新增只读
+`state.primary_direction_options`（如 `Ptolemy 键 · 1.000000°/年 ·
+365.2422 天/年 · 实际位置` 或 `Naibod 键 · 0.985647°/年 · …`；未知速率
+显示 `自定义速率`，主限视图不可用时为空）；不改既有
+`state.primary_directions`/`state.primary_angle_directions`、页面、盘种或
+布局；
 `make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
 调用 `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
 节点黄经与平移后的十曜、上升/中天黄经，经 `chart_point_name` 生成本命/
@@ -2957,6 +2969,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   （辅助点 40 条 · 直接弧 0.063°–87.062° · 映点 200 条 · 直接弧
   0.074°–71.646° · 宫头映点 240 条 · 直接弧 0.313°–86.562° · 月虚点
   （真交点） 60 条）；
+- 同一测试核对主限时间键：默认视图回显 `1.0`/`365.2422`/`InMundo`；
+  `primary_direction_options_for_time_key(Naibod)` 视图回显 Naibod 速率，
+  15 行与四角方向文本与默认一致；零速率选项返回错误；真实 LAP 默认读取
+  `state.primary_direction_options` 为 `Ptolemy 键 · 1.000000°/年 ·
+  365.2422 天/年 · 实际位置`，`--primary-direction-time-key naibod` 启动
+  读取 `Naibod 键 · 0.985647°/年 · 365.2422 天/年 · 实际位置`（两次
+  `state.primary_directions` 均为 494 字符），非法 `mars` 退出 2；
   app 测试桩 provider 的 `barycentric_state` 提供圆形地球轨道与原点太阳
   供恒星视位置使用；
 - 同一测试用桩 provider 核对相位格局视图：默认与

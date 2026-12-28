@@ -101,10 +101,15 @@ struct WesternPrimaryDirectionRow {
 /// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
 /// 世界反平行、赫尔墨斯点、辅助点、映点、宫头映点、月虚点（真交点）、
 /// 恒星、中点与扩展中点十五条方向族的条数与直接弧范围；`angle_directions`
-/// 另存四角方向逐条文本。
+/// 另存四角方向逐条文本；`arc_deg_per_year`/`year_days`/`frame` 回显本次
+/// 汇总实际采用的主限选项（默认 1°/年、365.2422 天/年、`InMundo`）。
 struct WesternPrimaryDirectionsViewModel {
     std::vector<WesternPrimaryDirectionRow> rows;
     std::string angle_directions;
+    double arc_deg_per_year = 1.0;
+    double year_days = 365.2422;
+    western::PrimaryDirectionFrame frame =
+        western::PrimaryDirectionFrame::InMundo;
 };
 
 /// 应用相位格局语义视图。
@@ -1913,7 +1918,8 @@ make_western_view_model(const EphemerisProvider& provider,
 
 /// 由已建本命盘与星历 provider 构建主限方向汇总视图模型。
 ///
-/// 以默认 `PrimaryDirectionOptions` 依次调用十五个主限方向 API：
+/// 以 `options`（默认 `PrimaryDirectionOptions`：1°/年、365.2422 天/年、
+/// `InMundo`）依次调用十五个主限方向 API：
 /// `primary_directions`、`primary_directions_between_bodies`、
 /// `primary_directions_zodiacal_parallels`、
 /// `primary_directions_to_house_cusps`、
@@ -1934,7 +1940,8 @@ make_western_view_model(const EphemerisProvider& provider,
 [[nodiscard]] std::expected<WesternPrimaryDirectionsViewModel, std::string>
 make_western_primary_directions_view_model(
     const EphemerisProvider& provider,
-    const western::Chart& chart);
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

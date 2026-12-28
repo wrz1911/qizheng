@@ -1707,9 +1707,12 @@ make_western_comparison_view_model(
 std::expected<WesternPrimaryDirectionsViewModel, std::string>
 make_western_primary_directions_view_model(
     const EphemerisProvider& provider,
-    const western::Chart& chart) {
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
     WesternPrimaryDirectionsViewModel view;
-    const western::PrimaryDirectionOptions options{};
+    view.arc_deg_per_year = options.arc_deg_per_year;
+    view.year_days = options.year_days;
+    view.frame = options.frame;
     const auto row_value = [](const auto& set) {
         std::string value =
             std::to_string(set.directions.size()) + " 条";
