@@ -471,11 +471,23 @@ sidereal_longitude_deg, chart)` 返回 `StarDefinedSiderealChart`（`chart`、
   以避免重复转换；传入的 `Chart` 不被修改；
 - 需要 `jd_tt`、十曜黄经/速度、上升/中天与十二宫宫头有限，`system`/
   `kind` 已定义；不调用星历、不重新对 provider 做中心差分；不包含
-  其他 ayanamsa 体系、自定义锚点（锚点重载见 ADR-0430）或界面/LAP
+  其他 ayanamsa 体系、自定义锚点（锚点重载见下与 ADR-0451）或界面/LAP
   开关。见 [ADR-0231](adr/0231-western-sidereal-chart.md)。
 
+`qizheng::western::sidereal_chart(chart, anchor, kind)` 锚点重载返回
+`AnchoredSiderealChart`（`chart`、`anchor`、`kind`、`ayanamsa_deg`、
+`ayanamsa_speed_deg_per_day`）：以 `ayanamsa_deg(jd_tt, anchor, kind)`
+求偏移，按同一规则换算十曜/角度/宫头；结果
+`chart.request.options.sidereal` 置 `enabled=true`、`kind`、`anchor`
+（`system` 保留输入值，anchor 优先）。`SiderealOptions` 追加
+`std::optional<AyanamsaAnchor> anchor`：`enabled=true` 且 anchor 有值时
+`build_chart` 优先调用锚点重载；`enabled=false` 时忽略 anchor；默认空，
+既有 system/kind 行为不变。见
+[ADR-0451](adr/0451-western-sidereal-anchor-chart-options.md)。
+
 `ChartOptions::sidereal`（`SiderealOptions`）显式开启恒星黄道输出：
-`enabled=false` 默认热带，`system`/`kind` 选择体系与平/真。
+`enabled=false` 默认热带，`system`/`kind` 选择体系与平/真；可选
+`anchor`（`AyanamsaAnchor`）有值时优先于 `system`（`enabled=false` 时忽略）。
 `build_chart` 在启用时先建热带盘，再调用 `sidereal_chart`；输出
 `request.options.sidereal` 记录实际体系/平真。重置、戴维森、马盘与
 推运等把 `ChartOptions` 透传给 `build_chart` 的路径会遵循该选项；应用
@@ -4791,6 +4803,11 @@ const qizheng::western::Chart marks_a =
     以两套锚点在本命 TT 与系统重载差 ≤ 1e-12。
   - 真实 DE440s 核对本命 TT 的真/平 ayanamsa 与 GAST−GMST 推出的章动
     一致，并对本命太阳视黄经做热带↔恒星换算往返。
+  - 恒星黄道自定义锚点（ADR-0451）：桩盘以 Lahiri 锚点值调用
+    `sidereal_chart(source, anchor, Mean)` 与系统重载一致（1e-12）、回显
+    anchor/kind 与 `request.options.sidereal.anchor`，NaN 锚点与已标记输入
+    报错；`build_chart` 锚点选项与直接锚点重载一致并回显 anchor，
+    `enabled=false` 时保持热带；
   - 恒星黄道化 `Chart`（ADR-0231）：桩盘核对 Lahiri/Mean 的十曜黄经、
     星座/度数、速度与逆行重算、黄纬与落宫保留、上升/中天与十二宫头、
     相位与除恒星标记外的请求字段不变、源 `Chart` 不变；Fagan/Bradley/True
@@ -6252,7 +6269,8 @@ const qizheng::western::Chart marks_a =
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，
-  启用后输出恒星盘并记录请求标记）；Spica 定义动态 ayanamsa 由 ADR-0442
+  启用后输出恒星盘并记录请求标记）；自定义锚点（ADR-0430）已由
+  ADR-0451 接入 `SiderealOptions::anchor` 与 `build_chart`；Spica 定义动态 ayanamsa 由 ADR-0442
   在星历层提供（`spica_ayanamsa_deg`/`spica_sidereal_chart`，不写入
   `ChartOptions::sidereal`）；通用恒星定义动态 ayanamsa 由 ADR-0448 在
   星历层提供（任意 `FixedStar` + 指定黄经）；尚未接入盘种选择器、应用

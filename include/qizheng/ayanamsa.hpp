@@ -89,6 +89,37 @@ struct SiderealChart {
     double ayanamsa_speed_deg_per_day;
 };
 
+/// 以用户自定义锚点得到的恒星黄道盘与转换信息。
+///
+/// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头
+/// 均已按 `normalize(longitude − ayanamsa)` 换算；
+/// `chart.request.options.sidereal` 置为 `enabled=true`、`kind=kind`、
+/// `anchor=anchor`（`system` 保留输入值，anchor 优先）。`anchor` 与 `kind`
+/// 回显所用定义；`ayanamsa_deg` 为目标时刻值，
+/// `ayanamsa_speed_deg_per_day` 为 TT ±0.5 天中心差分速率。
+struct AnchoredSiderealChart {
+    Chart chart;
+    AyanamsaAnchor anchor;
+    AyanamsaKind kind;
+    double ayanamsa_deg;
+    double ayanamsa_speed_deg_per_day;
+};
+
+/// 将热带 `Chart` 转换为用户自定义锚点的恒星黄道盘。
+///
+/// 以 `chart.request.jd_tt`、`anchor` 与 `kind` 调用
+/// `ayanamsa_deg(jd_tt, anchor, kind)` 求 ayanamsa，并按
+/// `sidereal_chart(chart, system, kind)` 相同规则换算十曜黄经、星座/度数、
+/// 视黄经速度（减 ayanamsa 中心差分速率并重设逆行）、上升/中天与十二宫
+/// 宫头；黄纬、落宫、`Chart::orientation`、`ChartRequest` 其他字段与
+/// `Chart::aspects` 保留。输入 `request.options.sidereal.enabled` 已为真时
+/// 返回错误；`jd_tt`、锚点两项、`kind`、十曜黄经/速度、上升/中天与宫头
+/// 须有限/合法；错误带 `sidereal chart` 上下文。不调用星历、不修改传入
+/// `Chart`。
+[[nodiscard]] std::expected<AnchoredSiderealChart, std::string>
+sidereal_chart(const Chart& chart, const AyanamsaAnchor& anchor,
+               AyanamsaKind kind);
+
 /// 将热带 `Chart` 转换为恒星黄道盘。
 ///
 /// 以 `chart.request.jd_tt` 与显式 `system`/`kind` 求 ayanamsa，并按

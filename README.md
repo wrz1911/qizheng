@@ -85,7 +85,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > Parans 纬度带（与经度无关）领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
 > Parans 纬度带出生地筛选领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
 > 辅助点（宿命点/反宿命点/东升点/西降点）领域 API（未接入盘面；应用辅助点视图与只读 LAP 语义状态见 ADR-0349）、
-> 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri、ADR-0430 自定义锚点、ADR-0442 Spica 定义动态 ayanamsa 与 ADR-0448 通用恒星定义）领域 API（未接入盘面；应用恒星黄道视图与只读 LAP 语义状态见 ADR-0406；Spica 定义视图与只读 LAP 状态见 ADR-0443；通用恒星定义参数化应用视图见 ADR-0449、启动选项与只读 LAP 状态见 ADR-0450）、
+> 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri、ADR-0430 自定义锚点（ADR-0451 已接入 ChartOptions）、ADR-0442 Spica 定义动态 ayanamsa 与 ADR-0448 通用恒星定义）领域 API（未接入盘面；应用恒星黄道视图与只读 LAP 语义状态见 ADR-0406；Spica 定义视图与只读 LAP 状态见 ADR-0443；通用恒星定义参数化应用视图见 ADR-0449、启动选项与只读 LAP 状态见 ADR-0450）、
 > Chart 恒星黄道化领域 API（未接入盘面）、
 > 恒星黄道 ChartOptions/build_chart 选项领域 API（未接入盘面）、
 > 太阳附近状态（日核/焦伤/光束下/无）领域 API（未接入盘面）、
@@ -469,6 +469,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋辅助点（宿命点/反宿命点/东升点/西降点）：新增 `AuxiliaryPointKind`、`AuxiliaryPointPosition`、`AuxiliaryPointSet`、`auxiliary_points` 与 `auxiliary_point_name`；宿命点取主垂圈与黄道在西侧的交点（向量求交并选 `R·E < 0` 分支），东升点取赤道处上升点，两个对点各加 180°；每个点返回黄经、星座/度数与落宫；交点在天顶/天底时返回错误；不改 `Chart`、既有交点/莉莉丝虚点、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0215](docs/adr/0215-western-auxiliary-points.md)；
 - [x] 恒星黄道 ayanamsa：新增 `AyanamsaSystem`、`AyanamsaKind`、`ayanamsa_system_name`、`ayanamsa_kind_name`、`ayanamsa_deg`、`sidereal_longitude_deg` 与 `tropical_longitude_deg`；Fagan/Bradley 取 B1950.0 的 SVP 字面定义，Lahiri 取 J2000.0 官方锚定值，均用 IAU 2006/P03 总进动传播；真值另加 IAU 2000B 黄经章动；双向黄经换算；不改 `Chart`、宫头/角度、相位、盘种、应用界面、LAP 或截图；尚未接入盘种；见 [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)；
 - [x] 恒星黄道用户自定义 ayanamsa 锚点：新增 `AyanamsaAnchor{jd_tt, ayanamsa_deg}` 与 `ayanamsa_deg(jd_tt, anchor, kind)`、`sidereal_longitude_deg`/`tropical_longitude_deg` 的锚点重载；锚点值视为参考时刻平 ayanamsa，按 `normalize(anchor + P03(jd_tt) − P03(anchor.jd_tt) + (True 时 Δψ(jd_tt)))` 传播，`True` 只在目标日期加 IAU 2000B 章动；锚点两项须有限、`kind` 已定义；不改既有系统重载、`Chart`、`ChartOptions`、`sidereal_chart`、星历、盘种、界面或 LAP；桩盘（Lahiri/Fagan 锚点与系统一致、任意锚点、双向换算/回绕、错误路径）与真实 DE440s 测试；见 [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)；
+- [x] 恒星黄道自定义锚点接入 `SiderealOptions`/`build_chart`：`SiderealOptions` 追加 `std::optional<AyanamsaAnchor> anchor`（有值优先于 `system`，`enabled=false` 忽略）；新增 `AnchoredSiderealChart` 与 `sidereal_chart(chart, anchor, kind)` 重载（按既有规则换算整盘、回显 anchor/kind/速度）；`build_chart` 恒星分支在 anchor 有值时优先调用锚点重载；不改既有 system/kind 重载、`SiderealChart`、`Chart` 布局、`AyanamsaSystem`、应用或 LAP；桩测试（Lahiri 锚点等价、回显、NaN/已标记错误、build_chart 锚点与 `enabled=false` 热带）验证；见 [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
 - [x] 恒星黄道 Spica 定义动态 ayanamsa：新增 `qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)`（`normalize(Spica 视黄经 − 180°)`）、`SpicaSiderealChart` 与 `spica_sidereal_chart(provider, chart)`；在星历层按固定恒星表 Spica 视位置定义动态 ayanamsa 并换算十曜/上升/中天/宫头与速度，黄纬/落宫/相位保留；输入须未标记恒星黄道，结果 `request.options.sidereal` 保持关闭；不改 `AyanamsaSystem`/`SiderealOptions`/核心函数、应用或 LAP；真实 DE440s 测试（Spica 恒星黄经 180°、换算与错误路径）；见 [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)；
 - [x] 恒星黄道通用恒星定义动态 ayanamsa：新增 `qizheng::western::star_ayanamsa_deg(provider, star, sidereal_longitude_deg, jd_tdb)`（任意 `FixedStar` 视黄经减指定恒星黄经）、`StarDefinedSiderealChart` 与 `star_sidereal_chart(provider, star, sidereal_longitude_deg, chart)`；按 `sidereal_chart` 规则换算整盘并回显定义；输入须未标记恒星黄道、结果 `request.options.sidereal` 保持关闭；不改 Spica 特例、`AyanamsaSystem`/`SiderealOptions`、应用或 LAP；真实 DE440s 测试（Spica+180 等价、Regulus+150、错误路径）；见 [ADR-0448](docs/adr/0448-western-star-defined-ayanamsa.md)；
 - [x] 应用通用恒星定义动态 ayanamsa 参数化语义视图：新增 `WesternStarDefinedSiderealChartViewModel` 与 `make_western_star_defined_sidereal_chart_view_model(provider, chart, star, sidereal_longitude_deg)`，以 `star_sidereal_chart` 换算整盘，回显 `star`/指定黄经/ayanamsa/速度并生成 12 条锚点文本与 `恒星黄道 · <星名> 定义 N.NNN° · 黄经偏移 N.NNN° · 12 锚点` 摘要；参数化视图（无固定默认），主程序不自动构建、不新增 LAP 状态；不改 Spica/system-kind 视图、页面、盘种、布局、绘制或截图；app 测试（Spica+180 等价、Regulus+150、错误路径）验证；见 [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)；
@@ -761,6 +762,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   P03 传播并可选 IAU 2000B 章动；`sidereal_longitude_deg`/
   `tropical_longitude_deg` 另有锚点重载；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+  `SiderealOptions::anchor` 与 `sidereal_chart(chart, anchor, kind)`
+  （`AnchoredSiderealChart`）已接入 `build_chart`，见
+  [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
 - `qizheng::western::sidereal_chart(chart, system, kind)`：将热带
   `Chart` 的星体、星座、速度、上升/中天与宫头转换为恒星黄经并返回
   `SiderealChart`；不修改传入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1785,6 +1789,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0215](docs/adr/0215-western-auxiliary-points.md)：西洋辅助点（宿命点/反宿命点/东升点/西降点）
 - [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)：恒星黄道 ayanamsa（Fagan/Bradley、Lahiri）
 - [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)：恒星黄道用户自定义 ayanamsa 锚点
+- [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)：恒星黄道自定义锚点接入 SiderealOptions 与 Chart 构建
 - [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)：恒星黄道角宿一（Spica）定义动态 ayanamsa 与 Spica 恒星黄道盘
 - [ADR-0448](docs/adr/0448-western-star-defined-ayanamsa.md)：恒星黄道通用恒星定义动态 ayanamsa
 - [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)：应用通用恒星定义动态 ayanamsa 的参数化语义视图

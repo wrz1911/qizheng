@@ -661,6 +661,17 @@ ctest --test-dir build-app --output-on-failure
   （`regulus:150` 摘要 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移
   0.190° · 12 锚点`、12 条 344 字符，默认空，非法参数退出 2）验证；见
   [ADR-0450](docs/adr/0450-app-star-defined-ayanamsa-option-lap-state.md)；
+- 已实现恒星黄道自定义锚点接入 `SiderealOptions`/`build_chart`：
+  `SiderealOptions` 追加 `std::optional<AyanamsaAnchor> anchor`（有值优先于
+  `system`，`enabled=false` 时忽略）；新增 `AnchoredSiderealChart` 与
+  `sidereal_chart(chart, anchor, kind)` 重载（以
+  `ayanamsa_deg(jd_tt, anchor, kind)` 求偏移并按既有规则换算整盘，回显
+  anchor/kind/速度，结果 `request.options.sidereal` 置 enabled/kind/anchor）；
+  `build_chart` 恒星分支在 anchor 有值时优先调用锚点重载；不改既有
+  system/kind 重载、`SiderealChart`、`Chart` 布局、`AyanamsaSystem`、应用
+  或 LAP；桩测试（Lahiri 锚点等价、回显、NaN/已标记错误、`build_chart`
+  锚点与 `enabled=false` 热带）验证；见
+  [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1983,6 +1994,17 @@ ctest --test-dir build-app --output-on-failure
   （`regulus:150` 摘要 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移
   0.190° · 12 锚点`、12 条 344 字符，默认空，非法参数退出 2）验证；见
   [ADR-0450](docs/adr/0450-app-star-defined-ayanamsa-option-lap-state.md)；
+- 已实现恒星黄道自定义锚点接入 `SiderealOptions`/`build_chart`：
+  `SiderealOptions` 追加 `std::optional<AyanamsaAnchor> anchor`（有值优先于
+  `system`，`enabled=false` 时忽略）；新增 `AnchoredSiderealChart` 与
+  `sidereal_chart(chart, anchor, kind)` 重载（以
+  `ayanamsa_deg(jd_tt, anchor, kind)` 求偏移并按既有规则换算整盘，回显
+  anchor/kind/速度，结果 `request.options.sidereal` 置 enabled/kind/anchor）；
+  `build_chart` 恒星分支在 anchor 有值时优先调用锚点重载；不改既有
+  system/kind 重载、`SiderealChart`、`Chart` 布局、`AyanamsaSystem`、应用
+  或 LAP；桩测试（Lahiri 锚点等价、回显、NaN/已标记错误、`build_chart`
+  锚点与 `enabled=false` 热带）验证；见
+  [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4655,7 +4677,8 @@ ctest --test-dir build-app --output-on-failure
   Krusinski（ADR-0266）、Savard-A（ADR-0267）与
   Carter Poli-Equatorial（ADR-0268）；应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
-  领域 API（ADR-0216、ADR-0430 用户自定义锚点），并已由 ADR-0231 的 `sidereal_chart` 将热带
+  领域 API（ADR-0216、ADR-0430 用户自定义锚点，已由 ADR-0451 接入
+  `SiderealOptions::anchor`/`build_chart`），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
   （默认热带）；星位定义动态 ayanamsa 由 ADR-0442 在星历层提供
@@ -5234,6 +5257,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **恒星黄道自定义锚点接入 `SiderealOptions` 与 `Chart` 构建（2026-12-28，
+  已实现）**：ADR-0430 提供 `AyanamsaAnchor` 与三个锚点重载，但
+  `SiderealOptions` 只有 system/kind，自定义锚点未接入 `ChartOptions`。
+  本轮为 `SiderealOptions` 追加 `std::optional<AyanamsaAnchor> anchor`
+  （`enabled=true` 且有值时优先于 `system`，`enabled=false` 忽略），新增
+  `AnchoredSiderealChart` 与 `sidereal_chart(chart, anchor, kind)` 重载
+  （`ayanamsa_deg(jd_tt, anchor, kind)` 求偏移，按既有规则换算十曜/角度/
+  宫头，回显 anchor/kind/速度，结果 `request.options.sidereal` 置
+  enabled/kind/anchor），`build_chart` 恒星分支在 anchor 有值时优先调用
+  锚点重载；不改既有 system/kind 重载、`SiderealChart`、`Chart` 布局、
+  `AyanamsaSystem`、应用或 LAP。验证：桩盘以 Lahiri 锚点值调用锚点重载
+  与系统重载一致（1e-12）、回显/标记一致，NaN 锚点与已标记输入报错；
+  `build_chart` 锚点选项与直接锚点重载一致、`enabled=false` 保留热带；
+  `qizheng.western` 通过（2.09 秒）。三套构建零告警、CTest 19/19、20/20、
+  20/20、文档链接与 LAP 通过。决定见
+  [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)。
 - **应用通用恒星定义动态 ayanamsa 启动选项与只读 LAP 语义状态
   （2026-12-28，已实现）**：ADR-0449 提供参数化应用视图但无固定默认定义，
   主程序不自动构建。本轮新增启动参数 `--star-defined-ayanamsa STAR:DEG`

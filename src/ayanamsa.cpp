@@ -314,4 +314,89 @@ sidereal_chart(const Chart& chart, AyanamsaSystem system,
     return result;
 }
 
+std::expected<AnchoredSiderealChart, std::string>
+sidereal_chart(const Chart& chart, const AyanamsaAnchor& anchor,
+               AyanamsaKind kind) {
+    if (!std::isfinite(chart.request.jd_tt)) {
+        return std::unexpected(
+            "sidereal chart: jd_tt must be finite");
+    }
+    if (chart.request.options.sidereal.enabled) {
+        return std::unexpected(
+            "sidereal chart: input Chart is already marked "
+            "sidereal");
+    }
+    const auto offset =
+        ayanamsa_deg(chart.request.jd_tt, anchor, kind);
+    if (!offset) {
+        return std::unexpected(
+            "sidereal chart: " + offset.error());
+    }
+    const auto before = ayanamsa_deg(
+        chart.request.jd_tt - 0.5, anchor, kind);
+    if (!before) {
+        return std::unexpected(
+            "sidereal chart: " + before.error());
+    }
+    const auto after = ayanamsa_deg(
+        chart.request.jd_tt + 0.5, anchor, kind);
+    if (!after) {
+        return std::unexpected(
+            "sidereal chart: " + after.error());
+    }
+    const double ayanamsa_speed =
+        std::remainder(*after - *before, 360.0);
+    AnchoredSiderealChart result{
+        chart, anchor, kind, *offset, ayanamsa_speed};
+    for (auto& body : result.chart.bodies) {
+        if (!std::isfinite(
+                body.ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "sidereal chart: body longitude must be "
+                "finite");
+        }
+        if (!std::isfinite(
+                body.longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                "sidereal chart: body speed must be finite");
+        }
+        body.ecliptic.longitude_deg = normalize_degrees(
+            body.ecliptic.longitude_deg - *offset);
+        const auto zodiac =
+            zodiac_position(body.ecliptic.longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                "sidereal chart: " + zodiac.error());
+        }
+        body.zodiac = *zodiac;
+        body.longitude_speed_deg_per_day -=
+            ayanamsa_speed;
+        body.retrograde =
+            body.longitude_speed_deg_per_day < 0.0;
+    }
+    if (!std::isfinite(
+            result.chart.angles.ascendant_deg) ||
+        !std::isfinite(
+            result.chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "sidereal chart: angles must be finite");
+    }
+    result.chart.angles.ascendant_deg = normalize_degrees(
+        result.chart.angles.ascendant_deg - *offset);
+    result.chart.angles.midheaven_deg = normalize_degrees(
+        result.chart.angles.midheaven_deg - *offset);
+    for (double& cusp :
+         result.chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "sidereal chart: house cusps must be finite");
+        }
+        cusp = normalize_degrees(cusp - *offset);
+    }
+    result.chart.request.options.sidereal.enabled = true;
+    result.chart.request.options.sidereal.anchor = anchor;
+    result.chart.request.options.sidereal.kind = kind;
+    return result;
+}
+
 }  // namespace qizheng::western

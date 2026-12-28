@@ -20848,6 +20848,87 @@ int main() {
         }
     }
 
+    {
+        constexpr double kAnchorDeg =
+            23.0 + 51.0 / 60.0 + 25.53 / 3600.0;
+        const qizheng::AyanamsaAnchor anchor{
+            stub_request.jd_tt, kAnchorDeg};
+        qizheng::western::ChartOptions options;
+        options.sidereal.enabled = true;
+        options.sidereal.anchor = anchor;
+        const auto anchored_request =
+            qizheng::western::ChartRequest{
+                stub_request.jd_tdb,
+                stub_request.jd_ut1,
+                stub_request.jd_tt,
+                stub_request.location, options};
+        const auto anchored =
+            qizheng::western::build_chart(
+                provider, anchored_request);
+        const auto direct =
+            chart
+                ? qizheng::western::sidereal_chart(
+                      *chart, anchor,
+                      qizheng::AyanamsaKind::True)
+                : std::expected<
+                      qizheng::western::AnchoredSiderealChart,
+                      std::string>{
+                      std::unexpected(
+                          "missing stub chart")};
+        if (!anchored || !direct) {
+            std::fprintf(
+                stderr, "build chart anchor: %s\n",
+                !anchored
+                    ? anchored.error().c_str()
+                    : direct.error().c_str());
+            ++failures;
+        } else {
+            const bool same =
+                anchored->request.options.sidereal
+                        .enabled &&
+                anchored->request.options.sidereal
+                        .anchor &&
+                anchored->request.options.sidereal
+                        .anchor->jd_tt == anchor.jd_tt &&
+                anchored->request.options.sidereal
+                        .anchor->ayanamsa_deg ==
+                    anchor.ayanamsa_deg &&
+                near_abs(
+                    anchored->bodies[0]
+                        .ecliptic.longitude_deg,
+                    direct->chart.bodies[0]
+                        .ecliptic.longitude_deg,
+                    1e-12) &&
+                near_abs(
+                    anchored->angles.ascendant_deg,
+                    direct->chart.angles.ascendant_deg,
+                    1e-12) &&
+                anchored->aspects.size() ==
+                    direct->chart.aspects.size();
+            if (!same) {
+                std::puts(
+                    "build chart anchor mismatch");
+                ++failures;
+            }
+        }
+        auto tropical_request = anchored_request;
+        tropical_request.options.sidereal.enabled =
+            false;
+        const auto tropical =
+            qizheng::western::build_chart(
+                provider, tropical_request);
+        if (!tropical || !chart ||
+            tropical->bodies[0]
+                    .ecliptic.longitude_deg !=
+                chart->bodies[0]
+                    .ecliptic.longitude_deg) {
+            std::puts(
+                "build chart disabled anchor changed "
+                "tropical output");
+            ++failures;
+        }
+    }
+
     qizheng::western::ChartOptions custom_options;
     custom_options.aspect_orbs.sextile_deg = 3.0;
     const auto custom_chart = qizheng::western::build_chart(
@@ -38403,6 +38484,87 @@ int main() {
                     !sidereal_result->chart.bodies[1]
                          .retrograde,
                 "sidereal chart retrograde recomputation mismatch");
+            {
+                constexpr double kAnchorDeg =
+                    23.0 + 51.0 / 60.0 + 25.53 / 3600.0;
+                const qizheng::AyanamsaAnchor anchor{
+                    kSiderealJd, kAnchorDeg};
+                const auto anchored =
+                    qizheng::western::sidereal_chart(
+                        source, anchor, AyanamsaKind::Mean);
+                if (!anchored) {
+                    std::fprintf(
+                        stderr,
+                        "anchored sidereal chart: %s\n",
+                        anchored.error().c_str());
+                    ++failures;
+                } else {
+                    check(
+                        anchored->anchor.jd_tt ==
+                                anchor.jd_tt &&
+                            anchored->anchor.ayanamsa_deg ==
+                                anchor.ayanamsa_deg &&
+                            anchored->kind ==
+                                AyanamsaKind::Mean &&
+                            anchored->chart.request
+                                    .options.sidereal.enabled &&
+                            anchored->chart.request
+                                    .options.sidereal.anchor &&
+                            anchored->chart.request
+                                        .options.sidereal.anchor
+                                        ->jd_tt ==
+                                anchor.jd_tt &&
+                            anchored->chart.request
+                                        .options.sidereal.anchor
+                                        ->ayanamsa_deg ==
+                                anchor.ayanamsa_deg &&
+                            sidereal_result &&
+                            near_abs(
+                                anchored->ayanamsa_deg,
+                                sidereal_result
+                                    ->ayanamsa_deg,
+                                1e-12) &&
+                            near_abs(
+                                anchored
+                                    ->ayanamsa_speed_deg_per_day,
+                                sidereal_result
+                                    ->ayanamsa_speed_deg_per_day,
+                                1e-12) &&
+                            near_abs(
+                                anchored->chart.bodies[0]
+                                    .ecliptic.longitude_deg,
+                                sidereal_result->chart
+                                    .bodies[0]
+                                    .ecliptic.longitude_deg,
+                                1e-12) &&
+                            anchored->chart.bodies[0]
+                                    .retrograde ==
+                                sidereal_result->chart
+                                    .bodies[0].retrograde &&
+                            near_abs(
+                                anchored->chart.angles
+                                    .ascendant_deg,
+                                sidereal_result->chart
+                                    .angles.ascendant_deg,
+                                1e-12),
+                        "anchored sidereal chart mismatch");
+                }
+                auto bad_anchor = anchor;
+                bad_anchor.ayanamsa_deg = std::nan("");
+                check(
+                    !qizheng::western::sidereal_chart(
+                         source, bad_anchor,
+                         AyanamsaKind::Mean)
+                         .has_value(),
+                    "anchored sidereal chart accepted NaN anchor");
+                check(
+                    sidereal_result &&
+                        !qizheng::western::sidereal_chart(
+                             sidereal_result->chart,
+                             anchor, AyanamsaKind::Mean)
+                             .has_value(),
+                    "anchored sidereal chart accepted marked input");
+            }
             Chart true_chart = source;
             true_chart.request.jd_tdb =
                 kNutationJd;

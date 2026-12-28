@@ -3461,6 +3461,17 @@ build_chart(const EphemerisProvider& provider,
     if (request.options.sidereal.enabled) {
         Chart tropical = chart;
         tropical.request.options.sidereal = {};
+        if (request.options.sidereal.anchor) {
+            const auto sidereal = sidereal_chart(
+                tropical, *request.options.sidereal.anchor,
+                request.options.sidereal.kind);
+            if (!sidereal) {
+                return std::unexpected(
+                    "build chart sidereal: " +
+                    sidereal.error());
+            }
+            return sidereal->chart;
+        }
         const auto sidereal = sidereal_chart(
             tropical, request.options.sidereal.system,
             request.options.sidereal.kind);

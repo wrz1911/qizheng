@@ -344,6 +344,10 @@ struct SiderealOptions {
     bool enabled = false;
     AyanamsaSystem system = AyanamsaSystem::FaganBradley;
     AyanamsaKind kind = AyanamsaKind::True;
+    /// 可选用户自定义 ayanamsa 锚点（ADR-0430）。有值时优先于 `system`，
+    /// 由 `sidereal_chart(chart, anchor, kind)` 的锚点重载换算；`kind` 仍
+    /// 生效。`enabled=false` 时忽略。默认空，保持既有 system/kind 行为。
+    std::optional<AyanamsaAnchor> anchor;
 };
 
 /// 西洋本命盘计算选项。
