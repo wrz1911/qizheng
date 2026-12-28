@@ -29703,6 +29703,342 @@ int main() {
                                 angle_one_event));
                 }
                 {
+                    const double cusp_start = kJd;
+                    const double cusp_end = kJd + 400.0;
+                    const auto check_cusp_events =
+                        [&](const char* label,
+                            double range_start,
+                            double range_end,
+                            const auto& events) {
+                            if (!events || events->empty()) {
+                                std::fprintf(
+                                    stderr,
+                                    "transit house cusp %s: "
+                                    "no events\n",
+                                    label);
+                                return false;
+                            }
+                            std::array<bool, 12> covered{};
+                            double previous_jd = -INFINITY;
+                            int previous_house = -1;
+                            int previous_kind = -1;
+                            for (std::size_t index = 0;
+                                 index < events->size(); ++index) {
+                                const auto& event = (*events)[index];
+                                if (event.house < 1 ||
+                                    event.house > 12) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit house cusp %s: "
+                                        "house out of range\n",
+                                        label);
+                                    return false;
+                                }
+                                const auto position =
+                                    ephemeris
+                                        ->apparent_geocentric_ecliptic(
+                                            event.transit_body,
+                                            event.jd_tdb);
+                                if (!position) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit house cusp %s: "
+                                        "provider failed\n",
+                                        label);
+                                    return false;
+                                }
+                                const double longitude =
+                                    normalize_degrees(
+                                        position->longitude_deg);
+                                const double cusp_longitude =
+                                    normalize_degrees(
+                                        natal->houses
+                                            .cusp_longitudes_deg
+                                                [event.house -
+                                                 1]);
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        longitude -
+                                            cusp_longitude,
+                                        360.0));
+                                const int house_order =
+                                    static_cast<int>(
+                                        event.house);
+                                const int kind_order =
+                                    static_cast<int>(
+                                        event.kind);
+                                if (event.transit_body !=
+                                        qizheng::Body::Sun ||
+                                    event.jd_tdb <
+                                        range_start - 1e-6 ||
+                                    event.jd_tdb >
+                                        range_end + 1e-6 ||
+                                    !near(
+                                        event
+                                            .transit_longitude_deg,
+                                        longitude, 1e-6) ||
+                                    !near(event.separation_deg,
+                                          separation, 1e-6) ||
+                                    !near(
+                                        event.orb_deg,
+                                        std::abs(separation -
+                                                 event
+                                                     .exact_angle_deg),
+                                        1e-5) ||
+                                    event.orb_deg > 1e-4) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit house cusp %s: "
+                                        "event mismatch\n",
+                                        label);
+                                    return false;
+                                }
+                                if (event.jd_tdb <
+                                        previous_jd ||
+                                    (event.jd_tdb ==
+                                         previous_jd &&
+                                     (house_order <
+                                          previous_house ||
+                                      (house_order ==
+                                           previous_house &&
+                                       kind_order <
+                                           previous_kind)))) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit house cusp %s: "
+                                        "ordering mismatch\n",
+                                        label);
+                                    return false;
+                                }
+                                for (std::size_t prior = 0;
+                                     prior < index; ++prior) {
+                                    const auto& kept =
+                                        (*events)[prior];
+                                    if (kept.house ==
+                                            event.house &&
+                                        kept.kind ==
+                                            event.kind &&
+                                        std::abs(
+                                            kept.jd_tdb -
+                                            event.jd_tdb) <=
+                                            1e-5) {
+                                        std::fprintf(
+                                            stderr,
+                                            "transit house cusp %s: "
+                                            "duplicate event\n",
+                                            label);
+                                        return false;
+                                    }
+                                }
+                                covered[event.house - 1] = true;
+                                previous_jd = event.jd_tdb;
+                                previous_house = house_order;
+                                previous_kind = kind_order;
+                            }
+                            for (const bool value : covered) {
+                                if (!value) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit house cusp %s: "
+                                        "missing house coverage\n",
+                                        label);
+                                    return false;
+                                }
+                            }
+                            return true;
+                        };
+                    const auto cusp_events =
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end);
+                    if (!check_cusp_events(
+                            "range", cusp_start, cusp_end,
+                            cusp_events)) {
+                        ++failures;
+                    }
+                    qizheng::western::TransitSearchOptions
+                        cusp_minor;
+                    cusp_minor.aspect_orbs
+                        .semi_sextile_deg = 2.0;
+                    const auto cusp_minor_events =
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end,
+                                cusp_minor);
+                    if (!check_cusp_events(
+                            "minor range", cusp_start,
+                            cusp_end,
+                            cusp_minor_events)) {
+                        ++failures;
+                    } else {
+                        bool saw_semi = false;
+                        for (const auto& event :
+                             *cusp_minor_events) {
+                            if (event.kind ==
+                                qizheng::western::
+                                    AspectKind::
+                                        SemiSextile) {
+                                saw_semi = true;
+                                break;
+                            }
+                        }
+                        if (!saw_semi) {
+                            std::puts(
+                                "transit house cusp search "
+                                "missing semi-sextile event");
+                            ++failures;
+                        }
+                    }
+                    const auto angle_cross =
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end);
+                    if (!angle_cross || !cusp_events) {
+                        std::puts(
+                            "transit house cusp angle "
+                            "cross-check failed");
+                        ++failures;
+                    } else {
+                        bool matched = true;
+                        std::size_t house_one = 0;
+                        std::size_t house_ten = 0;
+                        for (const auto& event : *cusp_events) {
+                            if (event.house != 1 &&
+                                event.house != 10) {
+                                continue;
+                            }
+                            const bool is_asc =
+                                event.house == 1;
+                            if (is_asc) {
+                                ++house_one;
+                            } else {
+                                ++house_ten;
+                            }
+                            const auto point =
+                                is_asc
+                                    ? qizheng::western::
+                                          ChartPoint::
+                                              Ascendant
+                                    : qizheng::western::
+                                          ChartPoint::
+                                              Midheaven;
+                            const auto found =
+                                std::find_if(
+                                    angle_cross->begin(),
+                                    angle_cross->end(),
+                                    [&](const auto& other) {
+                                        return other.angle ==
+                                                   point &&
+                                               other.kind ==
+                                                   event.kind &&
+                                               std::abs(
+                                                   other.jd_tdb -
+                                                   event.jd_tdb) <=
+                                                   1e-5;
+                                    });
+                            if (found == angle_cross->end()) {
+                                matched = false;
+                                break;
+                            }
+                        }
+                        std::size_t angle_asc = 0;
+                        std::size_t angle_mc = 0;
+                        for (const auto& event :
+                             *angle_cross) {
+                            if (event.angle ==
+                                qizheng::western::
+                                    ChartPoint::Ascendant) {
+                                ++angle_asc;
+                            } else {
+                                ++angle_mc;
+                            }
+                        }
+                        if (!matched || house_one == 0 ||
+                            house_ten == 0 ||
+                            house_one != angle_asc ||
+                            house_ten != angle_mc) {
+                            std::puts(
+                                "transit house cusp angle "
+                                "cross-check failed");
+                            ++failures;
+                        }
+                    }
+                    failures += expect_error(
+                        "transit house cusp search zero step",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end,
+                                qizheng::western::
+                                    TransitSearchOptions{
+                                        0.0, 1024}));
+                    qizheng::western::TransitSearchOptions
+                        cusp_large_step;
+                    cusp_large_step.step_days = 2.0;
+                    failures += expect_error(
+                        "transit house cusp search step too large",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end,
+                                cusp_large_step));
+                    failures += expect_error(
+                        "transit house cusp search reversed range",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_end, cusp_start));
+                    failures += expect_error(
+                        "transit house cusp search unsupported body",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Earth,
+                                cusp_start, cusp_end));
+                    qizheng::western::TransitSearchOptions
+                        cusp_bad_orbs;
+                    cusp_bad_orbs.aspect_orbs.opposition_deg =
+                        -1.0;
+                    failures += expect_error(
+                        "transit house cusp search negative orb",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end,
+                                cusp_bad_orbs));
+                    auto bad_house_natal = *natal;
+                    bad_house_natal.houses
+                        .cusp_longitudes_deg[4] = std::nan("");
+                    failures += expect_error(
+                        "transit house cusp search non-finite cusp",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, bad_house_natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end));
+                    qizheng::western::TransitSearchOptions
+                        cusp_one_event;
+                    cusp_one_event.max_events = 1;
+                    failures += expect_error(
+                        "transit house cusp search max events",
+                        qizheng::western::
+                            find_transit_house_cusp_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                cusp_start, cusp_end,
+                                cusp_one_event));
+                }
+                {
                     constexpr double kMonth = 29.530588;
                     constexpr double kYear = 365.2422;
                     const auto check_ii_events =

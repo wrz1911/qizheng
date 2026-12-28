@@ -4838,6 +4838,37 @@ find_transit_angle_aspects(const EphemerisProvider& provider,
                            double start_jd_tdb, double end_jd_tdb,
                            const TransitSearchOptions& options = {});
 
+/// 一次流年→本命十二宫头的精确相位事件；`house` 为自第 1 宫起的宫头号
+/// （1..12）。
+struct TransitHouseCuspAspectEvent {
+    double jd_tdb = 0.0;
+    Body transit_body = Body::Sun;
+    std::uint8_t house = 1;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double transit_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找单个流年星体对本命十二宫头的
+/// 精确相位时刻。
+///
+/// 与 `find_transit_angle_aspects` 使用相同的 `TransitSearchOptions`
+/// （步长须为正且不超过 1.0 天、`max_events` 须为正、`aspect_orbs` 默认
+/// 五主相位、次相位字段显式启用）与根搜索；目标为本命
+/// `chart.houses.cusp_longitudes_deg[0..11]`（第 1..12 宫头）的固定黄经，
+/// 事件按 `jd_tdb`→`house`→`kind` 排序，同一 `house`/`kind` 在 `1e-5`
+/// 天内去重；只支持 `kBodyOrder` 十曜为流年体；十二宫头黄经须有限；
+/// 错误带 `transit house cusp search` 上下文。不含 `Chart::angles` 的
+/// 上升/中天、本命十曜、流年自身角度/宫位、流年星体之间的相位或按
+/// 容许度筛选。
+[[nodiscard]] std::expected<std::vector<TransitHouseCuspAspectEvent>, std::string>
+find_transit_house_cusp_aspects(const EphemerisProvider& provider,
+                                const Chart& natal, Body transit_body,
+                                double start_jd_tdb, double end_jd_tdb,
+                                const TransitSearchOptions& options = {});
+
 /// 关系盘的显式选项；默认沿用本命盘的五项主要相位容许度，调用方可按
 /// 关系盘口径显式覆盖。
 struct RelationshipOptions {

@@ -22682,6 +22682,275 @@ int main() {
     }
 
     if (chart) {
+        const auto house_events =
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0);
+        const auto expected_jd = [&](double target) {
+            return kStubBaseJd +
+                   normalize_degrees(target -
+                                     kStubLongitudes[0]) /
+                       0.95;
+        };
+        struct HouseExpectation {
+            unsigned house;
+            qizheng::western::AspectKind kind;
+            double target;
+        };
+        const std::array<HouseExpectation, 10> expected = {{
+            {3, qizheng::western::AspectKind::Conjunction,
+             43.838170786767},
+            {9, qizheng::western::AspectKind::Opposition,
+             43.838170786767},
+            {6, qizheng::western::AspectKind::Sextile,
+             52.076424987884},
+            {12, qizheng::western::AspectKind::Trine,
+             52.076424987884},
+            {1, qizheng::western::AspectKind::Square,
+             52.290970588487},
+            {7, qizheng::western::AspectKind::Square,
+             52.290970588487},
+            {4, qizheng::western::AspectKind::Conjunction,
+             68.494214103036},
+            {10, qizheng::western::AspectKind::Opposition,
+             68.494214103036},
+            {2, qizheng::western::AspectKind::Sextile,
+             69.688494589898},
+            {8, qizheng::western::AspectKind::Trine,
+             69.688494589898},
+        }};
+        if (!house_events ||
+            house_events->size() != expected.size()) {
+            std::puts(
+                "transit house cusp range search count mismatch");
+            ++failures;
+        } else {
+            bool bad = false;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                const auto& event = (*house_events)[index];
+                const double target_longitude =
+                    normalize_degrees(
+                        chart->houses
+                            .cusp_longitudes_deg
+                                [event.house - 1]);
+                if (event.house !=
+                        static_cast<unsigned>(
+                            expected[index].house) ||
+                    event.kind != expected[index].kind ||
+                    event.transit_body != qizheng::Body::Sun ||
+                    !near_abs(event.jd_tdb,
+                              expected_jd(
+                                  expected[index].target),
+                              1e-5) ||
+                    !near_abs(
+                        event.transit_longitude_deg,
+                        normalize_degrees(
+                            42.0 + 0.95 *
+                                       (event.jd_tdb -
+                                        kStubBaseJd)),
+                        1e-6) ||
+                    !near_abs(
+                        event.separation_deg,
+                        std::abs(std::remainder(
+                            event.transit_longitude_deg -
+                                target_longitude,
+                            360.0)),
+                        1e-6) ||
+                    event.orb_deg > 1e-4) {
+                    std::fprintf(
+                        stderr,
+                        "transit house cusp range search "
+                        "event %zu mismatch\n",
+                        index);
+                    bad = true;
+                    ++failures;
+                    break;
+                }
+            }
+            if (!bad) {
+                const auto angle_events =
+                    qizheng::western::
+                        find_transit_angle_aspects(
+                            provider, *chart,
+                            qizheng::Body::Sun,
+                            kStubBaseJd,
+                            kStubBaseJd + 30.0);
+                const auto expect_pair =
+                    [&](qizheng::western::ChartPoint point,
+                        unsigned house,
+                        qizheng::western::AspectKind kind) {
+                        if (!angle_events) {
+                            return false;
+                        }
+                        const auto angle_event =
+                            std::find_if(
+                                angle_events->begin(),
+                                angle_events->end(),
+                                [&](const auto& value) {
+                                    return value.angle ==
+                                               point &&
+                                           value.kind ==
+                                               kind;
+                                });
+                        const auto house_event =
+                            std::find_if(
+                                house_events->begin(),
+                                house_events->end(),
+                                [&](const auto& value) {
+                                    return value.house ==
+                                               house &&
+                                           value.kind ==
+                                               kind;
+                                });
+                        return angle_event !=
+                                   angle_events->end() &&
+                               house_event !=
+                                   house_events->end() &&
+                               near_abs(
+                                   angle_event->jd_tdb,
+                                   house_event->jd_tdb,
+                                   1e-9) &&
+                               near_abs(
+                                   angle_event
+                                       ->transit_longitude_deg,
+                                   house_event
+                                       ->transit_longitude_deg,
+                                   1e-9);
+                    };
+                if (!expect_pair(
+                        qizheng::western::ChartPoint::
+                            Ascendant,
+                        1,
+                        qizheng::western::AspectKind::
+                            Square) ||
+                    !expect_pair(
+                        qizheng::western::ChartPoint::
+                            Midheaven,
+                        10,
+                        qizheng::western::AspectKind::
+                            Opposition)) {
+                    std::puts(
+                        "transit house cusp / transit angle "
+                        "cross-check mismatch");
+                    ++failures;
+                }
+            }
+        }
+        qizheng::western::TransitSearchOptions house_minor;
+        house_minor.aspect_orbs.semi_sextile_deg = 2.0;
+        const auto house_minor_events =
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, house_minor);
+        if (!house_minor_events ||
+            house_minor_events->size() != 11) {
+            std::puts(
+                "transit house cusp range search minor count "
+                "mismatch");
+            ++failures;
+        } else {
+            const auto semi = std::find_if(
+                house_minor_events->begin(),
+                house_minor_events->end(),
+                [](const auto& event) {
+                    return event.house == 5 &&
+                           event.kind ==
+                               qizheng::western::AspectKind::
+                                   SemiSextile;
+                });
+            if (semi == house_minor_events->end() ||
+                !near_abs(semi->jd_tdb,
+                          expected_jd(59.699847025869),
+                          1e-5)) {
+                std::puts(
+                    "transit house cusp range search "
+                    "semi-sextile mismatch");
+                ++failures;
+            }
+        }
+        const auto house_empty =
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd);
+        if (!house_empty || !house_empty->empty()) {
+            std::puts(
+                "transit house cusp range search zero-length "
+                "mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions house_fine;
+        house_fine.step_days = 0.25;
+        const auto house_fine_events =
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, house_fine);
+        if (!house_fine_events ||
+            house_fine_events->size() != 10 ||
+            house_fine_events->front().house != 3 ||
+            house_fine_events->front().kind !=
+                qizheng::western::AspectKind::Conjunction) {
+            std::puts(
+                "transit house cusp range search custom step "
+                "mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions house_one;
+        house_one.max_events = 1;
+        failures += expect_error(
+            "transit house cusp search max events",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, house_one));
+        qizheng::western::TransitSearchOptions house_bad_step;
+        house_bad_step.step_days = 2.0;
+        failures += expect_error(
+            "transit house cusp search step too large",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, house_bad_step));
+        failures += expect_error(
+            "transit house cusp search zero step",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0,
+                qizheng::western::TransitSearchOptions{0.0,
+                                                       1024}));
+        failures += expect_error(
+            "transit house cusp search reversed range",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 30.0, kStubBaseJd));
+        failures += expect_error(
+            "transit house cusp search unsupported body",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Earth,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        qizheng::western::TransitSearchOptions house_bad_orbs;
+        house_bad_orbs.aspect_orbs.opposition_deg = -1.0;
+        failures += expect_error(
+            "transit house cusp search negative orb",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, house_bad_orbs));
+        auto bad_house_cusp = *chart;
+        bad_house_cusp.houses.cusp_longitudes_deg[4] =
+            std::nan("");
+        failures += expect_error(
+            "transit house cusp search non-finite cusp",
+            qizheng::western::find_transit_house_cusp_aspects(
+                provider, bad_house_cusp, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        StubProvider house_failing;
+        house_failing.fail_sun = true;
+        failures += expect_error(
+            "transit house cusp search provider failure",
+            qizheng::western::find_transit_house_cusp_aspects(
+                house_failing, *chart, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+    }
+
+    if (chart) {
         const qizheng::western::ProgressionSearchOptions default_options;
         const auto forward =
             qizheng::western::find_progression_aspects(

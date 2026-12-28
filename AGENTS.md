@@ -1209,6 +1209,18 @@ ctest --test-dir build-app --output-on-failure
   `太阳 本命 238.922° 恒星 218.313°`，启动 8.47 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0489](docs/adr/0489-western-ayanamsa-hipparchos.md)；
+- 已实现西洋流年宫头相位范围搜索：新增 `TransitHouseCuspAspectEvent` 与
+  `find_transit_house_cusp_aspects(provider, natal, transit_body,
+  start_jd_tdb, end_jd_tdb, options = {})`；目标为本命十二宫头
+  （`Chart::houses.cusp_longitudes_deg[0..11]`，`house` 为 1..12），复用
+  `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断）与同一目标生成/根搜索；事件按
+  `jd_tdb`→`house`→`kind` 排序并去重，支持逆行多次过境；不读取
+  `Chart::angles`、本命十曜或 `Chart::aspects`，流年体仅 `kBodyOrder`
+  十曜；错误带 `transit house cusp search` 上下文；不含流年星体间相位、
+  应用视图或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3081,6 +3093,18 @@ ctest --test-dir build-app --output-on-failure
   `太阳 本命 238.922° 恒星 218.313°`，启动 8.47 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0489](docs/adr/0489-western-ayanamsa-hipparchos.md)；
+- 已实现西洋流年宫头相位范围搜索：新增 `TransitHouseCuspAspectEvent` 与
+  `find_transit_house_cusp_aspects(provider, natal, transit_body,
+  start_jd_tdb, end_jd_tdb, options = {})`；目标为本命十二宫头
+  （`Chart::houses.cusp_longitudes_deg[0..11]`，`house` 为 1..12），复用
+  `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断）与同一目标生成/根搜索；事件按
+  `jd_tdb`→`house`→`kind` 排序并去重，支持逆行多次过境；不读取
+  `Chart::angles`、本命十曜或 `Chart::aspects`，流年体仅 `kBodyOrder`
+  十曜；错误带 `transit house cusp search` 上下文；不含流年星体间相位、
+  应用视图或 LAP；桩与真实 DE440s 测试；见
+  [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6356,6 +6380,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋流年宫头相位范围搜索（2026-12-28，已实现）**：ADR-0487 只覆盖
+  流年→本命上升/中天，缺口清单仍列流年对本命十二宫头。本轮按其根搜索
+  模式新增 `find_transit_house_cusp_aspects`：目标为本命十二宫头固定
+  黄经，`house` 1..12，复用 `TransitSearchOptions`/`AspectOrbs`，按
+  `jd_tdb`→`house`→`kind` 排序并去重；仅读宫头表，不读 `Chart::angles`，
+  与角度搜索在 cusp1=asc/cusp10=mc 时交叉一致。验证：桩（北京 2025
+  Placidus 10 条、半六合 11 条、0.25 天步长、错误路径）与真实 DE440s
+  （400 天太阳、独立重算黄经/角距/根残差 `1e-4°`、覆盖十二宫头、半六合、
+  排序与去重、与角度事件交叉一致、错误路径）；`qizheng.western` 2.17 秒、
+  `qizheng.chart_jpl` 4.47 秒；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)。
 - **西洋恒星黄道新增 Hipparchos 体系（2026-12-28，已实现）**：ADR-0486 已
   加入 De Luce，缺口清单仍列其他 ayanamsa。Swiss Ephemeris 公开 ayanamsa
   表的 `Hipparchos` 行给出 JD 1674484.0 TT（约公元前 128 年）的锚点
