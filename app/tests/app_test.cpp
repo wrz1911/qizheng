@@ -15646,6 +15646,183 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto domain =
+            qizheng::western::auxiliary_point_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto member_text =
+            [](qizheng::western::
+                   AspectPatternAuxiliaryPointMember member)
+            -> std::string {
+            const std::size_t index =
+                static_cast<std::size_t>(member);
+            if (index < qizheng::western::kBodyCount) {
+                return std::string{
+                    qizheng::western::chart_point_name(
+                        static_cast<qizheng::western::
+                                       ChartPoint>(index))};
+            }
+            return std::string{
+                qizheng::western::auxiliary_point_name(
+                    static_cast<qizheng::western::
+                                   AuxiliaryPointKind>(
+                        index -
+                        qizheng::western::kBodyCount))};
+        };
+        if (!domain || !view || view->aspects.empty() ||
+            view->aspects.size() != domain->aspects.size()) {
+            std::fprintf(
+                stderr,
+                "auxiliary point aspect view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain
+                           ? domain.error().c_str()
+                           : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            bool bad = false;
+            for (std::size_t index = 0;
+                 index < domain->aspects.size(); ++index) {
+                const auto& aspect = domain->aspects[index];
+                std::string expected =
+                    member_text(aspect.first);
+                expected += " ";
+                expected += std::string{
+                    qizheng::western::aspect_name(
+                        aspect.kind)};
+                expected += " ";
+                expected += member_text(aspect.second);
+                expected += " 分离 " +
+                    fixed3(aspect.separation_deg) + "°";
+                expected += " 容许 " +
+                    fixed3(aspect.orb_deg) + "°";
+                if (view->aspects[index] != expected) {
+                    std::puts(
+                        "auxiliary point aspect entry "
+                        "mismatch");
+                    bad = true;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (!bad &&
+                view->aspects_text != expected_text) {
+                std::puts(
+                    "auxiliary point aspect join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "十曜与四辅助点 · " +
+                std::to_string(domain->aspects.size()) +
+                " 条黄经相位";
+            if (!bad && view->summary != expected_summary) {
+                std::puts(
+                    "auxiliary point aspect summary "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::AspectOrbs semi_orbs;
+        semi_orbs.semi_sextile_deg = 8.0;
+        const auto semi_domain =
+            qizheng::western::auxiliary_point_aspects(
+                chart, semi_orbs);
+        const auto semi_view =
+            qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    chart, semi_orbs);
+        if (!semi_domain || !semi_view ||
+            semi_view->aspects.size() !=
+                semi_domain->aspects.size()) {
+            std::puts(
+                "auxiliary point aspect semi-sextile view "
+                "mismatch");
+            ++failures;
+        } else {
+            bool saw_semi = false;
+            for (const auto& aspect : semi_domain->aspects) {
+                if (aspect.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    saw_semi = true;
+                    break;
+                }
+            }
+            if (!saw_semi) {
+                std::puts(
+                    "auxiliary point aspect semi-sextile "
+                    "missing");
+                ++failures;
+            }
+        }
+        qizheng::western::AspectOrbs bad_orbs;
+        bad_orbs.square_deg = -1.0;
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    chart, bad_orbs)) {
+            std::puts(
+                "auxiliary point aspect view accepted "
+                "negative orb");
+            ++failures;
+        }
+        auto bad_aux_gast = chart;
+        bad_aux_gast.orientation.gast_deg = std::nan("");
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    bad_aux_gast)) {
+            std::puts(
+                "auxiliary point aspect view accepted "
+                "non-finite gast");
+            ++failures;
+        }
+        auto bad_aux_obliquity = chart;
+        bad_aux_obliquity.orientation.true_obliquity_deg =
+            0.0;
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    bad_aux_obliquity)) {
+            std::puts(
+                "auxiliary point aspect view accepted "
+                "invalid obliquity");
+            ++failures;
+        }
+        auto bad_aux_latitude = chart;
+        bad_aux_latitude.request.location.latitude_deg =
+            91.0;
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    bad_aux_latitude)) {
+            std::puts(
+                "auxiliary point aspect view accepted "
+                "invalid latitude");
+            ++failures;
+        }
+        auto bad_aux_cusp = chart;
+        bad_aux_cusp.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    bad_aux_cusp)) {
+            std::puts(
+                "auxiliary point aspect view accepted "
+                "non-finite cusp");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto fixed3 = [](double value) {
             char buffer[32];
             std::snprintf(buffer, sizeof buffer,

@@ -1884,6 +1884,18 @@ orbs = {})` 以默认 `AspectOrbs`（五主相位，容许度逐项覆盖，次�
 `赫尔墨斯点相位视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
 不调用星历、不修改 `Chart`、不改变页面、盘种或布局；不含上升/中天、
 十二宫头、月球虚点、恒星、中点、入相/出相或页面；
+`make_western_auxiliary_point_aspect_view_model(chart, orbs = {})` 以默认
+`AspectOrbs`（五主相位，容许度逐项覆盖，次相位字段显式启用）调用
+`auxiliary_point_aspects(chart, orbs)`，对十曜与四辅助点 14 个
+`AspectPatternAuxiliaryPointMember` 锚点生成每条
+`太阳 拱相 宿命点 分离 119.000° 容许 1.000°`（十曜按 `kBodyOrder` 中文名、
+四辅助点按 `auxiliary_point_name`、相位中文名、实际角距与容许度三位
+小数）；`summary` 如 `十曜与四辅助点 · 47 条黄经相位`，`aspects_text`
+以 ` · ` 连接；主程序在本命视图初始与每次重建后以默认容许度调用并写入
+`WesternViewModel::auxiliary_point_aspects`（失败打印 `辅助点相位视图
+失败` 并留空），只供只读 LAP 语义状态与测试使用；不调用星历、不修改
+`Chart`、不改变页面、盘种或布局；不含上升/中天、十二宫头、月球虚点、
+七赫尔墨斯点、恒星、中点、入相/出相或页面；
 `make_western_transit_angle_aspect_view_model(provider, natal, transit_body,
 start_jd_tdb, end_jd_tdb, options = {})` 以默认 `TransitSearchOptions`
 （步长 0.5 天、事件上限 1024、五主相位，次相位字段显式启用）调用
@@ -3316,6 +3328,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   上升与 NaN 宫头返回错误；真实 LAP 读取 `state.hermetic_lot_aspects`
   （`十曜与七赫尔墨斯点 · 夜盘 · 55 条黄经相位`）与
   `state.hermetic_lot_aspects_list`（1830 字符，首条 `太阳 合相 月亮
+  分离 7.779° 容许 7.779°`）；
+- 同一测试以测试本命盘独立调用 `auxiliary_point_aspects`，按十曜中文名、
+  `auxiliary_point_name`、相位中文名与三位小数拼装每条行与 `十曜与四辅助
+  点 · N 条黄经相位` 摘要，核对 `aspects`/`aspects_text`/`summary`；启用
+  `semi_sextile_deg = 8.0` 后与领域一致并出现半六合，负容许度、NaN
+  GAST、交角 0、纬度 91 与 NaN 宫头返回错误；真实 LAP 读取
+  `state.auxiliary_point_aspects`（`十曜与四辅助点 · 47 条黄经相位`）与
+  `state.auxiliary_point_aspects_list`（1578 字符，首条 `太阳 合相 月亮
   分离 7.779° 容许 7.779°`）；
 - 同一测试以测试本命盘时刻起 400 天的流年太阳—月亮独立调用
   `find_transit_pair_aspects`，按 UT1 民用时间、两体中文名、相位中文名与

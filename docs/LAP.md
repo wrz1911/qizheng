@@ -286,6 +286,8 @@ host 的 grant 提供：
 | `state.lunar_point_aspects_list` | 月球虚点参与黄经相位（`第一锚点 相位中文名 第二锚点 分离 …° 容许 …°`，十曜用中文名、虚点用 `lunar_point_name`，按 `AspectPatternMember` 枚举序，以 ` · ` 连接）；视图不可用时为空 |
 | `state.hermetic_lot_aspects` | 七赫尔墨斯点参与黄经相位摘要（`十曜与七赫尔墨斯点 · 昼/夜盘 · N 条黄经相位`）；视图不可用时为空 |
 | `state.hermetic_lot_aspects_list` | 七赫尔墨斯点参与黄经相位（`第一锚点 相位中文名 第二锚点 分离 …° 容许 …°`，十曜用中文名、七点用 `lot_name`，按 `AspectPatternLotMember` 枚举序，以 ` · ` 连接）；视图不可用时为空 |
+| `state.auxiliary_point_aspects` | 四辅助点参与黄经相位摘要（`十曜与四辅助点 · N 条黄经相位`）；视图不可用时为空 |
+| `state.auxiliary_point_aspects_list` | 四辅助点参与黄经相位（`第一锚点 相位中文名 第二锚点 分离 …° 容许 …°`，十曜用中文名、辅助点用 `auxiliary_point_name`，按 `AspectPatternAuxiliaryPointMember` 枚举序，以 ` · ` 连接）；视图不可用时为空 |
 | `state.transit_angle_aspects` | 流年星体对本命上升/中天的精确相位摘要（`流年 太阳 · 上升与中天 · N 条黄经相位`）；视图不可用时为空 |
 | `state.transit_angle_aspects_list` | 流年角度相位（`UT1 民用时间 UT1 太阳 相位中文名 上升/中天 分离 …° 容许 …°`，按 `jd_tdb`→`angle`→`kind`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.transit_house_cusp_aspects` | 流年星体对本命十二宫头的精确相位摘要（`流年 太阳 · 十二宫头 · N 条黄经相位`）；视图不可用时为空 |
@@ -796,6 +798,16 @@ node_model, orbs)`，对十曜与六月球虚点 16 个 `AspectPatternMember` �
 黄经相位`（夜盘时为 `夜盘`）；`state.hermetic_lot_aspects_list` 为 1830
 字符（首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`）。只读；本命视图
 缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.auxiliary_point_aspects` 对应应用四辅助点参与黄经相位语义视图：
+以默认 `AspectOrbs`（五主相位，容许度逐项覆盖，次相位字段显式启用）调用
+`auxiliary_point_aspects(chart, orbs)`，对十曜与四辅助点 14 个
+`AspectPatternAuxiliaryPointMember` 锚点生成每条 `太阳 拱相 宿命点
+分离 119.000° 容许 1.000°`（十曜按 `kBodyOrder` 中文名、四辅助点按
+`auxiliary_point_name`、相位中文名、实际角距与容许度三位小数）；格式如
+`十曜与四辅助点 · 47 条黄经相位`；`state.auxiliary_point_aspects_list`
+为 1578 字符（首条 `太阳 合相 月亮 分离 7.779° 容许 7.779°`）。只读；
+本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.transit_angle_aspects` 对应应用流年角度相位语义视图：以默认
 `TransitSearchOptions`（步长 0.5 天、事件上限 1024、五主相位，次相位字段

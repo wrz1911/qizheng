@@ -4967,6 +4967,58 @@ make_western_hermetic_lot_aspect_view_model(
     return view;
 }
 
+std::expected<WesternAuxiliaryPointAspectViewModel, std::string>
+make_western_auxiliary_point_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto set =
+        western::auxiliary_point_aspects(chart, orbs);
+    if (!set) {
+        return std::unexpected(
+            "auxiliary point aspect view: " + set.error());
+    }
+    const auto member_text =
+        [](western::AspectPatternAuxiliaryPointMember member)
+        -> std::string {
+        const std::size_t index =
+            static_cast<std::size_t>(member);
+        if (index < western::kBodyCount) {
+            return std::string{
+                western::chart_point_name(
+                    static_cast<western::ChartPoint>(index))};
+        }
+        return std::string{western::auxiliary_point_name(
+            static_cast<western::AuxiliaryPointKind>(
+                index - western::kBodyCount))};
+    };
+    WesternAuxiliaryPointAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text = member_text(aspect.first);
+        text += " ";
+        text += western::aspect_name(aspect.kind);
+        text += " ";
+        text += member_text(aspect.second);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) + "°";
+        text += " 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜与四辅助点 · " +
+        std::to_string(view.aspects.size()) +
+        " 条黄经相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternTransitAngleAspectViewModel, std::string>
 make_western_transit_angle_aspect_view_model(
     const EphemerisProvider& provider,

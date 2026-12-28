@@ -3385,6 +3385,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->hermetic_lot_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.auxiliary_point_aspects",
+              "辅助点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->auxiliary_point_aspects
+                        ? views.western
+                              ->auxiliary_point_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.auxiliary_point_aspects_list",
+              "辅助点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->auxiliary_point_aspects
+                        ? views.western
+                              ->auxiliary_point_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.transit_angle_aspects",
               "流年角度相位",
               store(views.western != nullptr &&
@@ -6306,6 +6324,19 @@ int main(int argc, char** argv) {
             western_result->hermetic_lot_aspects =
                 std::move(*hermetic_lot_aspect_view);
         }
+        const auto auxiliary_point_aspect_view =
+            qizheng::app::
+                make_western_auxiliary_point_aspect_view_model(
+                    western_result->chart);
+        if (!auxiliary_point_aspect_view) {
+            std::fprintf(
+                stderr,
+                "辅助点相位视图失败: %s\n",
+                auxiliary_point_aspect_view.error().c_str());
+        } else {
+            western_result->auxiliary_point_aspects =
+                std::move(*auxiliary_point_aspect_view);
+        }
         const auto transit_angle_aspect_view =
             qizheng::app::
                 make_western_transit_angle_aspect_view_model(
@@ -8376,6 +8407,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->hermetic_lot_aspects =
                     std::move(*hermetic_lot_aspect_view);
+            }
+            const auto auxiliary_point_aspect_view =
+                qizheng::app::
+                    make_western_auxiliary_point_aspect_view_model(
+                        next_western_result->chart);
+            if (!auxiliary_point_aspect_view) {
+                std::fprintf(
+                    stderr,
+                    "辅助点相位视图失败: %s\n",
+                    auxiliary_point_aspect_view.error().c_str());
+            } else {
+                next_western_result->auxiliary_point_aspects =
+                    std::move(*auxiliary_point_aspect_view);
             }
             const auto transit_angle_aspect_view =
                 qizheng::app::
