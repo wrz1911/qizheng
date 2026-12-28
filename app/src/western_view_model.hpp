@@ -197,6 +197,22 @@ struct WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Regiomontanus 极球法十曜至七赫尔墨斯点主限语义视图。
+///
+/// `summary` 为 `十曜 · 7 赫尔墨斯点 · 70 条 Regiomontanus 极球法主限弧`；
+/// `entries` 按领域 `primary_directions_to_hermetic_lots_regiomontanus`
+/// 顺序（星体枚举序、`LotKind` 顺序：福点、精神点、爱欲点、必然点、
+/// 勇气点、胜利点、复仇点）保存每条
+/// `太阳→福点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与七点中文名、正逆弧与按时间键换算的年数三位小数；逆向年数取
+/// 非负）；`entries_text` 以 ` · ` 连接。不调用星历、不修改 `Chart`；
+/// 不含其他方向点或其他体系、页面或 LAP 写入。
+struct WesternRegiomontanusLotDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2006,6 +2022,10 @@ struct WesternViewModel {
     /// 视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel>
         regiomontanus_house_cusp_antiscion_directions;
+    /// Regiomontanus 极球法十曜至七赫尔墨斯点主限语义汇总；仅本命视图由
+    /// 主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRegiomontanusLotDirectionsViewModel>
+        regiomontanus_lot_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2467,6 +2487,24 @@ make_western_regiomontanus_antiscion_directions_view_model(
 [[nodiscard]] std::expected<
     WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel, std::string>
 make_western_regiomontanus_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由本命盘构建 Regiomontanus 极球法十曜至七赫尔墨斯点主限语义视图。
+///
+/// 以 `options` 调用
+/// `primary_directions_to_hermetic_lots_regiomontanus(chart, options)`，按
+/// 领域顺序生成 70 条
+/// `太阳→福点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与七点中文名、正逆弧与年数三位小数；逆向年数取非负），
+/// `summary` 为 `十曜 · 7 赫尔墨斯点 · 70 条 Regiomontanus 极球法主限弧`，
+/// `entries_text` 以 ` · ` 连接；失败返回带
+/// `Regiomontanus lot direction view` 上下文的错误。不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含其他方向点或其他体系、
+/// 页面或 LAP 写入。
+[[nodiscard]] std::expected<
+    WesternRegiomontanusLotDirectionsViewModel, std::string>
+make_western_regiomontanus_lot_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 

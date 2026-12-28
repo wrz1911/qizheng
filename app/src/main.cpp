@@ -2871,6 +2871,20 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ->regiomontanus_house_cusp_antiscion_directions
                         ->entries_text
                   : std::string{}));
+    add_state("state.regiomontanus_lot_directions",
+              "Regiomontanus 七赫尔墨斯点主限",
+              store(views.western != nullptr &&
+                            views.western->regiomontanus_lot_directions
+                        ? views.western->regiomontanus_lot_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.regiomontanus_lot_directions_list",
+              "Regiomontanus 七赫尔墨斯点主限列表",
+              store(views.western != nullptr &&
+                            views.western->regiomontanus_lot_directions
+                        ? views.western->regiomontanus_lot_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -5842,6 +5856,22 @@ int main(int argc, char** argv) {
                 std::move(
                     *regiomontanus_house_cusp_antiscion_directions);
         }
+        const auto regiomontanus_lot_directions =
+            qizheng::app::
+                make_western_regiomontanus_lot_directions_view_model(
+                    western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!regiomontanus_lot_directions) {
+            std::fprintf(
+                stderr,
+                "Regiomontanus 七赫尔墨斯点主限视图失败: %s\n",
+                regiomontanus_lot_directions.error().c_str());
+        } else {
+            western_result->regiomontanus_lot_directions =
+                std::move(*regiomontanus_lot_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -7950,6 +7980,22 @@ int main(int argc, char** argv) {
                     ->regiomontanus_house_cusp_antiscion_directions =
                     std::move(
                         *regiomontanus_house_cusp_antiscion_directions);
+            }
+            const auto regiomontanus_lot_directions =
+                qizheng::app::
+                    make_western_regiomontanus_lot_directions_view_model(
+                        next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!regiomontanus_lot_directions) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus 七赫尔墨斯点主限视图失败: %s\n",
+                    regiomontanus_lot_directions.error().c_str());
+            } else {
+                next_western_result->regiomontanus_lot_directions =
+                    std::move(*regiomontanus_lot_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

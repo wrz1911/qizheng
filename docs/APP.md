@@ -1776,6 +1776,17 @@ LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其�
 打印 `Regiomontanus 宫头映点与对映点主限视图失败` 并留空），只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他方向点或
 其他体系、页面；
+`make_western_regiomontanus_lot_directions_view_model` 以 `options` 调用
+`primary_directions_to_hermetic_lots_regiomontanus(chart, options)`，按
+领域顺序生成 70 条 `太阳→福点 直接 …° … 年 逆向 …° … 年`（完整中文
+星体名与七点中文名、三位小数；逆向年数取非负），`summary` 为
+`十曜 · 7 赫尔墨斯点 · 70 条 Regiomontanus 极球法主限弧`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后按
+`--primary-direction-time-key` 构建并写入
+`WesternViewModel::regiomontanus_lot_directions`（失败打印
+`Regiomontanus 七赫尔墨斯点主限视图失败` 并留空），只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含其他方向点或其他体系、
+页面；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3336,6 +3347,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   首条 `太阳→第1宫 映点 直接 153.052° 153.052 年 逆向 206.948°
   206.948 年`，末条 `冥王星→第12宫 对映点 直接 294.886° 294.886 年
   逆向 65.114° 65.114 年`）；
+- 同一测试核对 Regiomontanus 七赫尔墨斯点主限视图：调用
+  `primary_directions_to_hermetic_lots_regiomontanus(chart)`，按完整中文
+  星体名与七点中文名、三位小数拼装每条 `太阳→福点` 文本、`entries_text`
+  与摘要并核对；零速率选项返回错误；真实 LAP 读取
+  `state.regiomontanus_lot_directions`/`_list`（`十曜 · 7 赫尔墨斯点 ·
+  70 条 Regiomontanus 极球法主限弧`，70 条 3628 字符，首条
+  `太阳→福点 直接 266.005° 266.005 年 逆向 93.995° 93.995 年`，末条
+  `冥王星→复仇点 直接 57.872° 57.872 年 逆向 302.128° 302.128 年`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取
