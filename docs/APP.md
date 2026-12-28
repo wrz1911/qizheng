@@ -1659,6 +1659,12 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 ` · ` 连接；失败（无效宫支）时三字段留空，不影响排盘；主程序另以只读
 LAP `state.wuxing_relations`/`state.wuxing_relations_list` 暴露，不改变
 页面、盘种或布局；
+并调用三参数 `dignity_set(body, palace, mansion)` 对十一曜求升殿（“殿”）
+视图：`dian_summary` 为 `升殿 N 曜`（无升殿为 `无升殿`），`dian_bodies`
+按 `ChartBody` 顺序每条为 `星曜单字 宿名`（示例盘 `木 井`），`dian_text`
+以 ` · ` 连接；查表失败时三字段留空，不影响排盘；`BodyRow::dignity` 仍只
+显示六种宫支表状态；主程序以只读 LAP `state.dian`/`state.dian_list`
+暴露，不改变页面、盘种或布局；
 `make_western_view_model` 调用 `western::build_chart` 并只做显示格式化；
 `make_western_return_view_model` 先用 `western::find_return` 求返照时刻，
 再以该时刻复用 `make_western_view_model` 并追加返照信息行；
@@ -2758,6 +2764,9 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   与 `qizheng::life_palace_wuxing_relations(view.chart.life.palace)` 按
   `ChartBody` 顺序独立拼装一致（示例盘：`命宫 申 水 · 恩 金 · 用 木、炁 ·
   仇 火、罗 · 难 土、计`）；
+  升殿视图核对 `dian_bodies`/`dian_text`/`dian_summary` 与三参数
+  `qizheng::dignity_set(body, palace, mansion)` 按 `ChartBody` 顺序独立
+  筛选一致（示例盘 `木 井`，`升殿 1 曜`）；
   星格视图核对 `star_pattern_names` 与
   `qizheng::star_patterns(view.chart, StarPatternContext{四柱月支, 已提交昼夜, 出生年干, 出生年支, 出生时支})`
   逐项一致，`star_pattern_natures` 与领域 `nature` 逐项一致，并核对

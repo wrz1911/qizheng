@@ -17,6 +17,7 @@
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
 #include "qizheng/wuxing.hpp"
+#include "qizheng/dignity.hpp"
 #include "time_input.hpp"
 
 namespace qizheng::app {
@@ -609,6 +610,49 @@ make_chart_view_model(const EphemerisProvider& provider,
         view.wuxing_summary =
             "命宫 " + palace_text + " · " +
             view.wuxing_text;
+    }
+    bool dian_ok = true;
+    for (std::size_t index = 0;
+         index < kChartBodyCount; ++index) {
+        const auto& position =
+            view.chart.bodies[index];
+        const auto dignities = dignity_set(
+            position.body, position.palace,
+            position.mansion.mansion);
+        if (!dignities) {
+            dian_ok = false;
+            break;
+        }
+        if (!dignities->contains(
+                DignityState::Dian)) {
+            continue;
+        }
+        std::string text{
+            chart_body_name(position.body)};
+        text += ' ';
+        text += mansion_name(
+            position.mansion.mansion);
+        view.dian_bodies.push_back(std::move(text));
+    }
+    if (dian_ok) {
+        view.dian_summary =
+            view.dian_bodies.empty()
+                ? "无升殿"
+                : "升殿 " +
+                      std::to_string(
+                          view.dian_bodies.size()) +
+                      " 曜";
+        for (std::size_t index = 0;
+             index < view.dian_bodies.size();
+             ++index) {
+            if (index != 0) {
+                view.dian_text += " · ";
+            }
+            view.dian_text +=
+                view.dian_bodies[index];
+        }
+    } else {
+        view.dian_bodies.clear();
     }
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";

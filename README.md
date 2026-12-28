@@ -14,7 +14,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主；应用语义视图与只读 LAP 状态见 ADR-0439）、庙旺查表与独立升殿、恩难查表、五行生克与命宫恩用仇难（应用语义视图与只读 LAP 状态见 ADR-0440）、大限起岁、宫段年数与十二段虚岁区间、
+> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主；应用语义视图与只读 LAP 状态见 ADR-0439）、庙旺查表与独立升殿（应用语义视图与只读 LAP 状态见 ADR-0441）、恩难查表、五行生克与命宫恩用仇难（应用语义视图与只读 LAP 状态见 ADR-0440）、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 144 条命名星格规则与
 > 244 个参数化星格展开（日月拱夹宫、日月拱夹星主、日月拱夹神煞、命主/身主入宫、财田官福妻嗣宫主守入宫、失躔垣/星殿垣、命身临神煞）、紫气推算、
@@ -318,6 +318,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 七政命身宫度摘要：`BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与 `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`；独立输出命宫/身宫的宫支、宫支阴阳、宫主（命主/身主）、命度/身度（宿与入宿度）与宿度主（度主）；命主/身主取宫支主星，阴阳按宫支奇偶，不改变命度/身度坐标、身宫取法或恩难表；桩与真实 DE440s 测试；见 [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
 - [x] 应用命宫/身宫宫度摘要视图及只读 LAP 语义状态：`ChartViewModel` 追加 `life_self_summary`、`life_self_lines`（2 条）与 `life_self_text`，由 `make_chart_view_model` 调用 `life_self_summary(chart)` 填充（查表失败留空、不影响排盘）；摘要如 `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`，两条完整文本如 `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度`；LAP 新增只读 `state.life_self`/`state.life_self_list`；不改变页面、盘种、布局、绘制或截图；app 测试独立拼装核对与真实 LAP（启动 7.90 秒）验证；见 [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
 - [x] 庙旺与升殿：GoodStar `dignity.json` 六状态（垣/庙/旺/乐/喜/怒）与多状态集合；新增 `DignityState::Dian`（殿）与带 `Mansion` 的 `dignity_set` 重载，按“宿度主等于本星”判定升殿（日月各四宿，四余不升殿）；两参数查表与 `Chart`/应用六状态输出不变；见 [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)；
+- [x] 应用七政升殿语义视图及只读 LAP 语义状态：`ChartViewModel` 追加 `dian_summary`、`dian_bodies` 与 `dian_text`，由 `make_chart_view_model` 对每颗星调用三参数 `dignity_set(body, palace, mansion)` 筛选 `DignityState::Dian`（按 `ChartBody` 顺序，如 `木 井`）；摘要 `升殿 N 曜` 或 `无升殿`；`BodyRow::dignity` 仍只显示六种宫支表状态；LAP 新增只读 `state.dian`/`state.dian_list`；不改变页面、盘种、布局、绘制或截图；app 测试独立筛选核对与真实 LAP（启动 7.91 秒）验证；见 [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
 - [x] 五行生克与命宫恩用仇难：新增 `WuXingRelation`、`WuXingRelationSet`、`wuxing_relation_name`、`wuxing_generates`、`wuxing_overcomes`、`chart_body_wuxing`、`life_palace_wuxing` 与 `life_palace_wuxing_relations`；普通十宫按宫五行与五曜四余生克，午宫按太阳、未宫按太阴专表；五曜四余五行与四余随正曜，日、月不参与普通五行；不回填、不替换 GoodStar 恩难表；见 [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
 - [x] 应用五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态：`ChartViewModel` 追加 `wuxing_summary`、`wuxing_relations`（4 条）与 `wuxing_text`，由 `make_chart_view_model` 调用 `life_palace_wuxing_relations(chart.life.palace)` 生成（失败留空、不影响排盘）；摘要如 `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`，四条完整文本如 `恩 金` 等；LAP 新增只读 `state.wuxing_relations`/`state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见 [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
@@ -1199,7 +1200,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   庙旺宫支表状态集合与名称（垣/庙/旺/乐/喜/怒）；带 `Mansion` 的三参数
   重载另按宿度主是否等于本星加入“殿”；见 [docs/DIGNITY.md](docs/DIGNITY.md)；
   `DignitySet` 保留全部匹配状态，不设优先级；字段见
-  `ChartBodyPosition::dignities`；
+  `ChartBodyPosition::dignities`；应用字段 `ChartViewModel::dian_*` 与
+  只读 LAP `state.dian`/`state.dian_list` 见
+  [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
 - `qizheng::helper_set(...)` / `helper_name(...)`：恩、难星曜集合与关系名称；
   四余随正曜继承，原表未列的恩/难组合为空；数据没有用/仇行；
 - `qizheng::life_palace_wuxing_relations(...)` / `WuXingRelationSet`
@@ -1528,6 +1531,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)：应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
 - [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)：应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态
 - [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)：应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态
+- [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)：应用七政升殿语义视图及只读 LAP 语义状态
 - [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)：应用 ACG 视图与只读 LAP 语义状态
 - [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)：应用固定恒星视位置视图与只读 LAP 语义状态
 - [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)：应用地方空间线视图与只读 LAP 语义状态

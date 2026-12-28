@@ -214,6 +214,8 @@ host 的 grant 提供：
 | `state.life_self_list` | 命宫、身宫两条完整文本（`命宫/身宫 宫支 阴阳 宫主 X 度主 Y 宿度 古度`，以 ` · ` 连接）；视图不可用或计算失败时为空 |
 | `state.wuxing_relations` | 命宫五行与恩用仇难摘要（`命宫 宫支 五行 · 恩 … · 用 … · 仇 … · 难 …`；午/未命宫记作太阳/太阴）；视图不可用或计算失败时为空 |
 | `state.wuxing_relations_list` | 恩、用、仇、难四条完整文本（`关系名 星曜…`，星曜以 `、` 连接，以 ` · ` 连接）；视图不可用或计算失败时为空 |
+| `state.dian` | 七政升殿摘要（`升殿 N 曜` 或 `无升殿`）；视图不可用或计算失败时为空 |
+| `state.dian_list` | 升殿条目（`星曜单字 宿名`，按 `ChartBody` 顺序，以 ` · ` 连接）；无升殿或视图不可用时为空 |
 | `state.star_patterns` | 当前七政命盘命中的星格名（应用传入已提交月支、昼夜与活动年柱，月相取命盘日月黄经差，年支神煞取 GoodStar 神煞表），按规则表顺序以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.star_pattern_natures` | 与 `state.star_patterns` 同序的吉/忌/未分，以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.star_pattern_summary` | 当前七政星格左栏分组摘要，按吉格/忌格/未分分行，行间以换行连接；无命中时为无命中文本，七政视图不可用时为空 |
@@ -498,6 +500,12 @@ host 的 grant 提供：
 `恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`），星曜按 `ChartBody` 顺序
 以 `、` 连接。只读；七政视图不可用或计算失败时为空；不改变页面、盘种
 或视觉。
+`state.dian` 对应应用七政升殿视图：对每颗星调用三参数
+`dignity_set(body, palace, mansion)`（先六种宫支表状态，再按宿度主判定
+“殿”），含 `DignityState::Dian` 的星曜按 `ChartBody` 顺序收集为
+`星曜单字 宿名`（如示例盘 `木 井`）；摘要为 `升殿 N 曜`，无升殿为
+`无升殿`，`state.dian_list` 以 ` · ` 连接。只读；七政视图不可用或计算
+失败时为空；不改变页面、盘种或视觉。
 `state.star_patterns` 由当前命盘调用
 `star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch, hour_branch})`
 生成（月支取当前四柱/节气月支或显式规则输入，昼夜取已提交值，年柱取

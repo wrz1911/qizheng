@@ -543,6 +543,15 @@ ctest --test-dir build-app --output-on-failure
   `state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；
   app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见
   [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
+- 已实现应用七政升殿语义视图及只读 LAP 语义状态：`ChartViewModel` 追加
+  `dian_summary`、`dian_bodies` 与 `dian_text`，由 `make_chart_view_model`
+  对每颗星调用三参数 `dignity_set(body, palace, mansion)` 筛选
+  `DignityState::Dian`（按 `ChartBody` 顺序收集 `星曜单字 宿名` 条目），
+  摘要 `升殿 N 曜` 或 `无升殿`（查表失败时留空、不影响排盘）；
+  `BodyRow::dignity` 仍只显示六种宫支表状态；LAP 新增只读 `state.dian`
+  与 `state.dian_list`；不改变页面、盘种、布局、绘制或截图；app 测试
+  独立筛选核对与真实 LAP（启动 7.91 秒，`升殿 1 曜`、`木 井`）验证；
+  见 [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1747,6 +1756,15 @@ ctest --test-dir build-app --output-on-failure
   `state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；
   app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见
   [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
+- 已实现应用七政升殿语义视图及只读 LAP 语义状态：`ChartViewModel` 追加
+  `dian_summary`、`dian_bodies` 与 `dian_text`，由 `make_chart_view_model`
+  对每颗星调用三参数 `dignity_set(body, palace, mansion)` 筛选
+  `DignityState::Dian`（按 `ChartBody` 顺序收集 `星曜单字 宿名` 条目），
+  摘要 `升殿 N 曜` 或 `无升殿`（查表失败时留空、不影响排盘）；
+  `BodyRow::dignity` 仍只显示六种宫支表状态；LAP 新增只读 `state.dian`
+  与 `state.dian_list`；不改变页面、盘种、布局、绘制或截图；app 测试
+  独立筛选核对与真实 LAP（启动 7.91 秒，`升殿 1 曜`、`木 井`）验证；
+  见 [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4925,7 +4943,9 @@ ctest --test-dir build-app --output-on-failure
   恩受制等组合判断、变五行或坐山化气五行；
 - 七政升殿已有独立领域 API（ADR-0197）：`DignityState::Dian` 与带
   `Mansion` 的 `dignity_set` 重载，按宿度主等于本星判定；两参数查表仍
-  只返回六种宫支表状态；尚未接入 `Chart`、页面或 LAP；不包含失殿/
+  只返回六种宫支表状态；应用语义视图（`ChartViewModel::dian_*`）与只读
+  LAP `state.dian`/`state.dian_list` 由 ADR-0441 接入（不改变视觉），
+  尚未接入 `Chart` 或页面；不包含失殿/
   失躔独立状态、强弱、加权或其他古籍异说；
 - 尚未实现天体视位置的 Topocentric 视差、IERS EOP/DUT1、本地时区/DST、
   基于距星另行定义的
@@ -4981,6 +5001,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用七政升殿语义视图及只读 LAP 语义状态（2026-12-28，已实现）**：
+  领域升殿（ADR-0197）此前应用只显示六种宫支表状态。本轮为
+  `ChartViewModel` 追加 `dian_summary`、`dian_bodies` 与 `dian_text`，
+  `make_chart_view_model` 对每颗星调用三参数
+  `dignity_set(body, palace, mansion)` 筛选 `DignityState::Dian` 并按
+  `ChartBody` 顺序生成 `星曜单字 宿名` 条目（如 `木 井`）；摘要
+  `升殿 N 曜` 或 `无升殿`（查表失败留空、不影响排盘）；`BodyRow::dignity`
+  仍只显示六种宫支表状态；LAP 新增只读 `state.dian` 与 `state.dian_list`，
+  既有状态/页面/盘种/布局/绘制/截图不变。验证：app 测试独立筛选核对
+  （`qizheng.app` 8.53 秒）；真实 LAP 启动 7.91 秒，
+  `state.dian` 为 `升殿 1 曜`，`state.dian_list` 为 `木 井`。三套构建
+  零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)。
 - **应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态
   （2026-12-28，已实现）**：七政领域 `life_palace_wuxing_relations`
   （ADR-0196）此前应用与 LAP 未使用。本轮为 `ChartViewModel` 追加

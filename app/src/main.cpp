@@ -3738,6 +3738,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->wuxing_text
                         : std::string{}));
+    add_state("state.dian", "七政升殿",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->dian_summary
+                        : std::string{}));
+    add_state("state.dian_list", "七政升殿列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->dian_text
+                        : std::string{}));
     const auto star_pattern_state =
         [](const qizheng::app::ChartViewModel* view) {
             std::string text;

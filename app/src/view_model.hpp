@@ -212,6 +212,13 @@ struct ChartViewModel {
     std::array<std::string, 4> wuxing_relations{};
     /// 四条 `wuxing_relations` 以 ` · ` 连接；计算失败时为空。
     std::string wuxing_text;
+    /// 升殿摘要，如 `升殿 2 曜`；无升殿为 `无升殿`；计算失败时为空。
+    std::string dian_summary;
+    /// 升殿条目（星曜单字名、空格、宿名，如 `金 亢`），按
+    /// `ChartBody` 顺序；无升殿或计算失败时为空。
+    std::vector<std::string> dian_bodies;
+    /// `dian_bodies` 以 ` · ` 连接；无升殿或计算失败时为空。
+    std::string dian_text;
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。

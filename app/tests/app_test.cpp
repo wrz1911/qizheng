@@ -19,6 +19,7 @@
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/wuxing.hpp"
+#include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/mansion_star.hpp"
 #include "qizheng/star_pattern.hpp"
@@ -16625,6 +16626,58 @@ int main() {
                 std::puts("wuxing view mismatch");
                 ++failures;
             }
+        }
+    }
+    {
+        std::vector<std::string> expected_bodies;
+        bool dian_ok = true;
+        for (std::size_t index = 0;
+             index < qizheng::kChartBodyCount; ++index) {
+            const auto& position =
+                view->chart.bodies[index];
+            const auto dignities =
+                qizheng::dignity_set(
+                    position.body,
+                    position.palace,
+                    position.mansion.mansion);
+            if (!dignities) {
+                dian_ok = false;
+                break;
+            }
+            if (!dignities->contains(
+                    qizheng::DignityState::Dian)) {
+                continue;
+            }
+            std::string text{
+                qizheng::chart_body_name(
+                    position.body)};
+            text += ' ';
+            text += qizheng::mansion_name(
+                position.mansion.mansion);
+            expected_bodies.push_back(std::move(text));
+        }
+        std::string expected_text;
+        for (std::size_t index = 0;
+             index < expected_bodies.size(); ++index) {
+            if (index != 0) {
+                expected_text += " · ";
+            }
+            expected_text += expected_bodies[index];
+        }
+        const std::string expected_summary =
+            !dian_ok ? std::string{}
+                     : (expected_bodies.empty()
+                            ? std::string{"无升殿"}
+                            : "升殿 " +
+                                  std::to_string(
+                                      expected_bodies.size()) +
+                                  " 曜");
+        if (!dian_ok ||
+            view->dian_bodies != expected_bodies ||
+            view->dian_text != expected_text ||
+            view->dian_summary != expected_summary) {
+            std::puts("dian view mismatch");
+            ++failures;
         }
     }
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
