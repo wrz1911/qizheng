@@ -547,6 +547,89 @@ dhruva_galactic_center_ayanamsa_deg(
         position->polar_longitude_deg - 246.6666666667);
 }
 
+namespace {
+
+/// 银极方向（ICRS 赤经/赤纬，度）。
+struct GalacticPoleRecord {
+    double ra_deg = 0.0;
+    double dec_deg = 0.0;
+};
+
+/// IAU 1958 银极在 ICRS 中的方向：RA 192.85948°、Dec +27.12825°
+/// （Hipparcos 定义；由 B1950 的 192.25°/+27.4° 岁差到 J2000）。
+constexpr GalacticPoleRecord kGalacticPoleIau1958{
+    192.85948, 27.12825};
+
+/// Liu/Zhu/Zhang 2010（A&A，doi:10.1051/0004-6361/201014961）给出的现代
+/// 银极在 ICRS 中的方向：RA 12h51m36.7151981s = 192.9029799°、
+/// Dec +27°06′11.193172″ = 27.1031092°。
+constexpr GalacticPoleRecord kGalacticPoleModern{
+    192.9029799167, 27.1031092144};
+
+/// 日期真黄经（度）下的银极方向：仅做 ICRS→日期真赤道（岁差、章动、
+/// 框架偏差），不含周年光行差与太阳引力偏折（银极是固定方向，不是光）。
+[[nodiscard]] std::expected<double, std::string>
+galactic_pole_longitude_deg(const GalacticPoleRecord& pole,
+                            double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected("jd_tdb must be finite");
+    }
+    const double ra = pole.ra_deg * kPi / 180.0;
+    const double dec = pole.dec_deg * kPi / 180.0;
+    const Vec3 icrs{
+        std::cos(dec) * std::cos(ra),
+        std::cos(dec) * std::sin(ra),
+        std::sin(dec)};
+    const Vec3 eq =
+        detail::icrs_to_true_equator_of_date(icrs, jd_tdb);
+    const double eps = detail::true_obliquity_rad(jd_tdb);
+    const double ye = eq.y * std::cos(eps) + eq.z * std::sin(eps);
+    return normalize_degrees(
+        std::atan2(ye, eq.x) * 180.0 / kPi);
+}
+
+}  // namespace
+
+std::expected<double, std::string>
+galactic_equator_iau1958_ayanamsa_deg(double jd_tdb) {
+    const auto longitude = galactic_pole_longitude_deg(
+        kGalacticPoleIau1958, jd_tdb);
+    if (!longitude) {
+        return std::unexpected(
+            "galactic equator ayanamsa: " +
+            longitude.error());
+    }
+    // IAU 1958 银极黄经在日期真黄经下约 180°，银道面与黄道的节点在其
+    // +90°；令节点位于恒星黄经 240°（射手 0°），即银极黄经 − 150°。
+    return normalize_degrees(*longitude - 150.0);
+}
+
+std::expected<double, std::string>
+galactic_equator_ayanamsa_deg(double jd_tdb) {
+    const auto longitude = galactic_pole_longitude_deg(
+        kGalacticPoleModern, jd_tdb);
+    if (!longitude) {
+        return std::unexpected(
+            "galactic equator ayanamsa: " +
+            longitude.error());
+    }
+    return normalize_degrees(*longitude - 150.0);
+}
+
+std::expected<double, std::string>
+galactic_equator_mula_ayanamsa_deg(double jd_tdb) {
+    const auto longitude = galactic_pole_longitude_deg(
+        kGalacticPoleModern, jd_tdb);
+    if (!longitude) {
+        return std::unexpected(
+            "galactic equator ayanamsa: " +
+            longitude.error());
+    }
+    // 银道面把黄道割在 Mula 中段（射手 6°40′ = 246.6667°），即比
+    // 「节点在射手 0°」再减去 6°40′。
+    return normalize_degrees(*longitude - 150.0 - 6.6666666667);
+}
+
 std::expected<SpicaSiderealChart, std::string>
 spica_sidereal_chart(const EphemerisProvider& provider,
                      const Chart& chart) {

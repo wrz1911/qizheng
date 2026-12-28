@@ -7870,6 +7870,80 @@ int main() {
                     }
                 }
                 {
+                    const auto iau1958 =
+                        qizheng::western::
+                            galactic_equator_iau1958_ayanamsa_deg(
+                                2451545.0);
+                    const auto modern =
+                        qizheng::western::
+                            galactic_equator_ayanamsa_deg(
+                                2451545.0);
+                    const auto mula =
+                        qizheng::western::
+                            galactic_equator_mula_ayanamsa_deg(
+                                2451545.0);
+                    const auto iau1958_2100 =
+                        qizheng::western::
+                            galactic_equator_iau1958_ayanamsa_deg(
+                                2451545.0 + 36525.0);
+                    const auto modern_2100 =
+                        qizheng::western::
+                            galactic_equator_ayanamsa_deg(
+                                2451545.0 + 36525.0);
+                    if (!iau1958 || !modern || !mula ||
+                        !iau1958_2100 || !modern_2100) {
+                        std::puts(
+                            "western galactic equator ayanamsa "
+                            "missing");
+                        ++failures;
+                    } else {
+                        const bool ok =
+                            near(*iau1958, 30.0184, 0.03) &&
+                            near(*modern, 30.0713, 0.03) &&
+                            near(*mula, 23.4046, 0.03) &&
+                            near(
+                                std::remainder(
+                                    *mula - *modern, 360.0),
+                                -6.6666666667, 1e-9) &&
+                            near(
+                                std::remainder(
+                                    *modern - *iau1958,
+                                    360.0),
+                                0.05287, 0.005) &&
+                            near(
+                                std::remainder(
+                                    *iau1958_2100 -
+                                        *iau1958,
+                                    360.0),
+                                1.3972, 0.02) &&
+                            near(
+                                std::remainder(
+                                    *modern_2100 - *modern,
+                                    360.0),
+                                1.3972, 0.02);
+                        if (!ok) {
+                            std::puts(
+                                "western galactic equator "
+                                "ayanamsa mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            galactic_equator_iau1958_ayanamsa_deg(
+                                std::nan("")) ||
+                        qizheng::western::
+                            galactic_equator_ayanamsa_deg(
+                                std::nan("")) ||
+                        qizheng::western::
+                            galactic_equator_mula_ayanamsa_deg(
+                                std::nan(""))) {
+                        std::puts(
+                            "western galactic equator ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(

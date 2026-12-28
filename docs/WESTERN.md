@@ -600,6 +600,23 @@ ICRS 坐标（RA 266.4168371°、Dec −29.0078106°）与 0 自行，视位置�
 等）尚未实现。见
 [ADR-0509](adr/0509-western-galactic-center-ayanamsas.md)。
 
+银道面/银极口径的三个动态入口（Swiss 公开文档第 31/32/33 号，只依赖
+TT 儒略日，不调用星历）：
+`galactic_equator_iau1958_ayanamsa_deg`（银极 IAU 1958，黄经 − 150°，
+节点在射手 0°）、`galactic_equator_ayanamsa_deg`（2010 现代银极，
+− 150°）与 `galactic_equator_mula_ayanamsa_deg`（现代银极 − 150° − 6°40′，
+Ardra，银道面割黄道于 Mula 中段）。银极坐标取公开 ICRS 值：IAU 1958
+（Hipparcos）RA 192.85948°、Dec +27.12825°；2010 现代（Liu/Zhu/Zhang，
+A&A 2011）RA 192.9029799°、Dec 27.1031092°；换算只做 ICRS→日期真赤道
+（岁差、章动与框架偏差）再转日期真黄道，不含周年光行差与太阳引力偏折；
+内部 `reduction.hpp` 公开 `true_obliquity_rad`。错误带
+`galactic equator ayanamsa` 上下文；不改 `AyanamsaSystem`、`Chart`，
+未接入应用或 LAP。J2000 结果约 30.019355°/30.072222°/23.405555°，
+Swiss 2.10.03 为 30.02317°/30.07609°/23.40943°（差约 0.0038°≈14″，
+为章动口径差）；银极不在黄道上，其黄经百年变化约 1.4094°，略大于纯
+黄道点的 1.3972°。见
+[ADR-0510](adr/0510-western-galactic-equator-ayanamsas.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -5538,6 +5555,10 @@ const qizheng::western::Chart marks_a =
     26.84220°/356.84220°/22.46526°/20.03523°（±0.05°）；0 Cap = 0 Sag −
     30°、Gil Brand = 0 Sag − 4.37694°（1e-9）；J2000→J2100 0 Sag 变化约
     1.4020°、Dhruva 极投影变化约 1.4641°（±0.02°）；NaN TDB 返回错误。
+  - 银道面动态 ayanamsa（ADR-0510）：J2000 约 30.0194°/30.0722°/23.4056°
+    （±0.03°）；Mula = Galactic Equator − 6°40′（1e-9）；现代 − IAU 1958
+    约 0.05287°；J2000→J2100 变化约 1.4094°（测试以 1.3972° ± 0.02°
+    容差覆盖交角效应）；NaN TDB 返回错误。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7137,8 +7158,9 @@ const qizheng::western::Chart marks_a =
   其他 ayanamsa 体系仍未实现（动态星位口径的 True Citra 与 True Mula
   已由 ADR-0507 提供；True Revati 与 True Pushya 已由 ADR-0508 提供，
   使用内部 BSC5 记录而不扩充公开 60 颗目录；银心口径四个体系已由
-  ADR-0509 提供（内部 Sgr A* 记录）；公开恒星目录扩充与银道面/银极口径
-  （Galactic Equator IAU 1958、2010 银极、Ardra 等）未做）；
+  ADR-0509 提供（内部 Sgr A* 记录）；银道面/银极口径三个体系（IAU 1958、
+  2010 银极、Ardra）已由 ADR-0510 提供；公开恒星目录扩充、True Sheoran
+  与 Djwhal Khul/J.N. Bhasin 等其余体系未做）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

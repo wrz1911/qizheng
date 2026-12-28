@@ -238,6 +238,25 @@ galactic_center_gil_brand_ayanamsa_deg(
 dhruva_galactic_center_ayanamsa_deg(
     const EphemerisProvider& provider, double jd_tdb);
 
+/// 银道面口径（Swiss Ephemeris 公开文档 31/32/33）：以银极方向与黄道
+/// 交点定义动态 ayanamsa，仅需 TT 儒略日（不调用星历）。
+///
+/// 银极方向只做 ICRS→日期真赤道（岁差、章动与框架偏差），不含周年光行差
+/// 与太阳引力偏折。`galactic_equator_iau1958_ayanamsa_deg`：
+/// `normalize(λ_银极(IAU 1958) − 150°)`，对应银道面节点位于恒星黄经
+/// 240°（射手 0°；IAU 1958 银极 ICRS RA 192.85948°、Dec +27.12825°）；
+/// `galactic_equator_ayanamsa_deg`：同一构造但使用 Liu/Zhu/Zhang 2010
+/// 现代银极（ICRS RA 192.9029799°、Dec +27.1031092°）；
+/// `galactic_equator_mula_ayanamsa_deg`：现代银极再减 6°40′（Ardra：
+/// 银道面把黄道割在 Mula 中段 = 射手 6°40′）。要求 `jd_tdb` 有限；错误
+/// 带 `galactic equator ayanamsa` 上下文；不修改 `Chart`、`AyanamsaSystem`。
+[[nodiscard]] std::expected<double, std::string>
+galactic_equator_iau1958_ayanamsa_deg(double jd_tdb);
+[[nodiscard]] std::expected<double, std::string>
+galactic_equator_ayanamsa_deg(double jd_tdb);
+[[nodiscard]] std::expected<double, std::string>
+galactic_equator_mula_ayanamsa_deg(double jd_tdb);
+
 /// 由 Spica 定义 ayanamsa 得到的恒星黄道盘。
 ///
 /// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头

@@ -1504,6 +1504,21 @@ ctest --test-dir build-app --output-on-failure
   30°、Gil Brand = 0 Sag − 4.37694°、百年变化 1.4020°/1.4641°、NaN
   路径）验证；银道面/银极口径未做；见
   [ADR-0509](docs/adr/0509-western-galactic-center-ayanamsas.md)；
+- 已实现西洋恒星黄道银道面动态 ayanamsa（IAU 1958、2010 银极、Ardra）：
+  `include/qizheng/western_stars.hpp` 新增
+  `galactic_equator_iau1958_ayanamsa_deg`、`galactic_equator_ayanamsa_deg`
+  与 `galactic_equator_mula_ayanamsa_deg`（只依赖 TT 儒略日、不调用星历）；
+  银极取公开 ICRS 坐标（IAU 1958：RA 192.85948°、Dec +27.12825°；
+  Liu/Zhu/Zhang 2010：RA 192.9029799°、Dec 27.1031092°），只做
+  ICRS→日期真赤道（岁差、章动、框架偏差）→日期真黄道换算，不含周年
+  光行差与太阳引力偏折；公式为银极真黄经 − 150°（再减 6°40′ 得 Ardra）；
+  `src/ephemeris/reduction.hpp` 公开内部 `true_obliquity_rad`；错误带
+  `galactic equator ayanamsa` 上下文；不改 `AyanamsaSystem`、`Chart`、
+  应用或 LAP；测试（J2000 约 30.0194°/30.0722°/23.4056°、Mula = Galactic
+  Equator − 6°40′、现代 − IAU 1958 约 0.05287°、J2000→J2100 约
+  1.4094°、NaN 路径）；与 Swiss 2.10.03 同名模式差约 0.0038°（≈14″，
+  章动口径差）；见
+  [ADR-0510](docs/adr/0510-western-galactic-equator-ayanamsas.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3671,6 +3686,21 @@ ctest --test-dir build-app --output-on-failure
   30°、Gil Brand = 0 Sag − 4.37694°、百年变化 1.4020°/1.4641°、NaN
   路径）验证；银道面/银极口径未做；见
   [ADR-0509](docs/adr/0509-western-galactic-center-ayanamsas.md)；
+- 已实现西洋恒星黄道银道面动态 ayanamsa（IAU 1958、2010 银极、Ardra）：
+  `include/qizheng/western_stars.hpp` 新增
+  `galactic_equator_iau1958_ayanamsa_deg`、`galactic_equator_ayanamsa_deg`
+  与 `galactic_equator_mula_ayanamsa_deg`（只依赖 TT 儒略日、不调用星历）；
+  银极取公开 ICRS 坐标（IAU 1958：RA 192.85948°、Dec +27.12825°；
+  Liu/Zhu/Zhang 2010：RA 192.9029799°、Dec 27.1031092°），只做
+  ICRS→日期真赤道（岁差、章动、框架偏差）→日期真黄道换算，不含周年
+  光行差与太阳引力偏折；公式为银极真黄经 − 150°（再减 6°40′ 得 Ardra）；
+  `src/ephemeris/reduction.hpp` 公开内部 `true_obliquity_rad`；错误带
+  `galactic equator ayanamsa` 上下文；不改 `AyanamsaSystem`、`Chart`、
+  应用或 LAP；测试（J2000 约 30.0194°/30.0722°/23.4056°、Mula = Galactic
+  Equator − 6°40′、现代 − IAU 1958 约 0.05287°、J2000→J2100 约
+  1.4094°、NaN 路径）；与 Swiss 2.10.03 同名模式差约 0.0038°（≈14″，
+  章动口径差）；见
+  [ADR-0510](docs/adr/0510-western-galactic-equator-ayanamsas.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6946,6 +6976,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道银道面动态 ayanamsa（IAU 1958、2010 银极、Ardra）（2026-12-28，已实现）**：
+  Swiss 公开文档第 31/32/33 号以银道面与黄道交点定义 ayanamsa：银极黄经
+  − 150°（节点在射手 0°），2010 现代银极再减 6°40′ 得 Ardra。本轮以
+  公开 ICRS 银极（IAU 1958：192.85948°/+27.12825°；Liu/Zhu/Zhang 2010：
+  192.9029799°/27.1031092°，A&A 2011 doi:10.1051/0004-6361/201014961）
+  实现，只做 ICRS→日期真赤道→真黄道换算（无光行差/偏折），并在内部
+  reduction 公开 `true_obliquity_rad`。验证：J2000 约
+  30.019355°/30.072222°/23.405555°（与 Swiss 2.10.03 差约 0.0038°≈14″，
+  章动口径差）；关系与百年变化（约 1.4094°，银极不在黄道上的几何效应）
+  与 NaN 路径；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0510](docs/adr/0510-western-galactic-equator-ayanamsas.md)。
 - **西洋恒星黄道银心动态 ayanamsa（四个银心口径）（2026-12-28，已实现）**：
   Swiss 公开文档给出第 17（银心在射手 0°）、40（Cochrane，摩羯 0°）、30
   （Gil Brand，天蝎 0° 与水瓶 0° 之间黄金分割点）、36（Wilhelm，沿日期

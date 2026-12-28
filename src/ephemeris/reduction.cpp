@@ -269,6 +269,14 @@ struct PrecessionAngles {
 
 }  // namespace
 
+double true_obliquity_rad(double jd_tdb) noexcept {
+    const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
+    double dpsi = 0.0;
+    double deps = 0.0;
+    tyme::nutation2000b::compute(t, dpsi, deps);
+    return mean_obliquity(t) + deps;
+}
+
 Vec3 icrs_to_true_equator_of_date(const Vec3& direction, double jd_tdb) {
     const double t = (jd_tdb - kJ2000) / kDaysPerCentury;
     double true_obliquity = 0.0;
