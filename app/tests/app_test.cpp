@@ -1064,20 +1064,23 @@ int main() {
             qizheng::app::
                 make_western_primary_directions_view_model(
                     provider, western_view->chart);
-        if (!primary || primary->rows.size() != 15) {
+        if (!primary || primary->rows.size() != 24) {
             std::fprintf(stderr, "primary directions view: %s\n",
                          !primary
                              ? primary.error().c_str()
                              : "row count mismatch");
             ++failures;
         } else {
-            constexpr std::array<std::string_view, 15>
+            constexpr std::array<std::string_view, 24>
                 kLabels = {
                     "角度", "星对", "黄道平行", "宫头",
                     "联合", "世界", "世界反平行", "赫尔墨斯点",
                     "辅助点", "映点", "宫头映点",
                     "月虚点（真交点）", "恒星", "中点",
-                    "扩展中点",
+                    "扩展中点", "恒星至角度", "恒星之间",
+                    "恒星至宫头", "恒星至七点", "恒星至辅助点",
+                    "恒星至中点", "恒星至映点",
+                    "恒星至宫头映点", "恒星至虚点",
                 };
             for (std::size_t index = 0;
                  index < kLabels.size(); ++index) {
@@ -1135,6 +1138,77 @@ int main() {
                     14, extended_midpoints->directions.size(),
                     "extended midpoints");
             }
+            const auto check_star_count =
+                [&](std::size_t index,
+                    const auto& set,
+                    const char* label) {
+                    if (!set) {
+                        std::fprintf(stderr,
+                                     "primary directions %s: %s\n",
+                                     label,
+                                     set.error().c_str());
+                        ++failures;
+                        return;
+                    }
+                    check_count(index,
+                                set->directions.size(),
+                                label);
+                };
+            check_star_count(
+                15,
+                qizheng::western::
+                    primary_directions_from_fixed_stars(
+                        provider, western_view->chart),
+                "fixed star angles");
+            check_star_count(
+                16,
+                qizheng::western::
+                    primary_directions_between_fixed_stars(
+                        provider, western_view->chart),
+                "fixed star pairs");
+            check_star_count(
+                17,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_house_cusps(
+                        provider, western_view->chart),
+                "fixed star cusps");
+            check_star_count(
+                18,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_hermetic_lots(
+                        provider, western_view->chart),
+                "fixed star lots");
+            check_star_count(
+                19,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_auxiliary_points(
+                        provider, western_view->chart),
+                "fixed star auxiliary points");
+            check_star_count(
+                20,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_midpoints(
+                        provider, western_view->chart),
+                "fixed star midpoints");
+            check_star_count(
+                21,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_antiscia(
+                        provider, western_view->chart),
+                "fixed star antiscia");
+            check_star_count(
+                22,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                        provider, western_view->chart),
+                "fixed star house cusp antiscia");
+            check_star_count(
+                23,
+                qizheng::western::
+                    primary_directions_from_fixed_stars_to_lunar_points(
+                        provider, western_view->chart,
+                        qizheng::western::NodeModel::TrueNode),
+                "fixed star lunar points");
             const auto parallels =
                 qizheng::western::
                     primary_directions_zodiacal_parallels(

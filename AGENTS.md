@@ -1087,6 +1087,16 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（360 条 19391 字符，首条 `Achernar→北交点 直接 38.242° 38.242
   年 逆向 38.242° 38.242 年`，启动 7.99 秒）验证；见
   [ADR-0479](docs/adr/0479-app-fixed-star-lunar-point-directions-view-lap-state.md)；
+- 已实现应用主限方向汇总加入固定恒星方向族：
+  `make_western_primary_directions_view_model` 在原有 15 个十曜方向族后
+  追加 9 个固定恒星方向族行（`恒星至角度`、`恒星之间`、`恒星至宫头`、
+  `恒星至七点`、`恒星至辅助点`、`恒星至中点`、`恒星至映点`、`恒星至宫头
+  映点`、`恒星至虚点`），`rows` 由 15 行变为 24 行，
+  `state.primary_directions` 自动包含新行；既有 15 族顺序/文本、四角方向
+  文本、选项回显与 LAP 键不变，不改页面、盘种或视觉；app 测试（24 行标签
+  与 9 族条数）与真实 LAP（`state.primary_directions` 817 字符、24 族，
+  启动 7.95 秒）验证；见
+  [ADR-0480](docs/adr/0480-app-primary-directions-summary-fixed-star-families.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2837,6 +2847,16 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（360 条 19391 字符，首条 `Achernar→北交点 直接 38.242° 38.242
   年 逆向 38.242° 38.242 年`，启动 7.99 秒）验证；见
   [ADR-0479](docs/adr/0479-app-fixed-star-lunar-point-directions-view-lap-state.md)；
+- 已实现应用主限方向汇总加入固定恒星方向族：
+  `make_western_primary_directions_view_model` 在原有 15 个十曜方向族后
+  追加 9 个固定恒星方向族行（`恒星至角度`、`恒星之间`、`恒星至宫头`、
+  `恒星至七点`、`恒星至辅助点`、`恒星至中点`、`恒星至映点`、`恒星至宫头
+  映点`、`恒星至虚点`），`rows` 由 15 行变为 24 行，
+  `state.primary_directions` 自动包含新行；既有 15 族顺序/文本、四角方向
+  文本、选项回显与 LAP 键不变，不改页面、盘种或视觉；app 测试（24 行标签
+  与 9 族条数）与真实 LAP（`state.primary_directions` 817 字符、24 族，
+  启动 7.95 秒）验证；见
+  [ADR-0480](docs/adr/0480-app-primary-directions-summary-fixed-star-families.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5611,7 +5631,8 @@ ctest --test-dir build-app --output-on-failure
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
   由 ADR-0327 追加、世界反平行后由 ADR-0416 追加、映点族后由 ADR-0427
-  追加、宫头映点族后由 ADR-0434 追加，共 15 族），主限页面
+  追加、宫头映点族后由 ADR-0434 追加、固定恒星方向族后由 ADR-0480 追加，
+  共 24 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
   （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426、十二宫头映点与对映点
   已由 ADR-0433 接入）；
@@ -6111,6 +6132,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总加入固定恒星方向族（2026-12-28，已实现）**：已有 15 个
+  十曜方向族进入主限方向汇总；2026 年新增的 9 个固定恒星方向族只在各自
+  视图/状态中。本轮在 `make_western_primary_directions_view_model` 中追加
+  `恒星至角度`、`恒星之间`、`恒星至宫头`、`恒星至七点`、`恒星至辅助点`、
+  `恒星至中点`、`恒星至映点`、`恒星至宫头映点`、`恒星至虚点` 9 行（行值
+  仍为 `N 条 · 直接弧 min°–max°`），`rows` 15→24，`state.primary_directions`
+  自动包含；既有 15 族与四角文本、选项回显、LAP 键不变；任一恒星族失败时
+  带其错误上下文返回。验证：app 测试 24 行标签与 9 族条数（分别与领域 API
+  独立比较）；真实 LAP 默认启动 7.95 秒，`state.primary_directions` 817
+  字符、24 族（恒星族条数 240/3540/720/420/240/7920/1200/1440/360）；三套
+  构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0480](docs/adr/0480-app-primary-directions-summary-fixed-star-families.md)。
 - **应用固定恒星至六月球虚点主限语义视图及只读 LAP 状态（2026-12-28，
   已实现）**：ADR-0478 已提供
   `primary_directions_from_fixed_stars_to_lunar_points`，但应用与 LAP 没有

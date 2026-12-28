@@ -100,7 +100,9 @@ struct WesternPrimaryDirectionRow {
 ///
 /// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
 /// 世界反平行、赫尔墨斯点、辅助点、映点、宫头映点、月虚点（真交点）、
-/// 恒星、中点与扩展中点十五条方向族的条数与直接弧范围；`angle_directions`
+/// 恒星、中点、扩展中点、恒星至角度、恒星之间、恒星至宫头、恒星至七点、
+/// 恒星至辅助点、恒星至中点、恒星至映点、恒星至宫头映点与恒星至虚点
+/// 二十四条方向族的条数与直接弧范围；`angle_directions`
 /// 另存四角方向 40 条弧文本（`日→中天 直接 … 逆向 …`），`angle_years`
 /// 另存同一 40 条按所选时间键换算的年数与符号 TDB 日期
 /// （`日→中天 直接 X.XXX 年（JD N.NNN） 逆向 Y.YYY 年（JD M.MMM）`；
@@ -2074,7 +2076,7 @@ make_western_view_model(const EphemerisProvider& provider,
 /// 由已建本命盘与星历 provider 构建主限方向汇总视图模型。
 ///
 /// 以 `options`（默认 `PrimaryDirectionOptions`：1°/年、365.2422 天/年、
-/// `InMundo`）依次调用十五个主限方向 API：
+/// `InMundo`）依次调用二十四个主限方向 API：
 /// `primary_directions`、`primary_directions_between_bodies`、
 /// `primary_directions_zodiacal_parallels`、
 /// `primary_directions_to_house_cusps`、
@@ -2088,8 +2090,17 @@ make_western_view_model(const EphemerisProvider& provider,
 /// `primary_directions_to_lunar_points`（应用在此显式选择
 /// `NodeModel::TrueNode`）、`primary_directions_to_fixed_stars`、
 /// `primary_directions_to_midpoints` 与
-/// `primary_directions_to_extended_midpoints`；每族汇总条数与直接弧
-/// 最小值/最大值，
+/// `primary_directions_to_extended_midpoints`，以及
+/// `primary_directions_from_fixed_stars`、
+/// `primary_directions_between_fixed_stars`、
+/// `primary_directions_from_fixed_stars_to_house_cusps`、
+/// `primary_directions_from_fixed_stars_to_hermetic_lots`、
+/// `primary_directions_from_fixed_stars_to_auxiliary_points`、
+/// `primary_directions_from_fixed_stars_to_midpoints`、
+/// `primary_directions_from_fixed_stars_to_antiscia`、
+/// `primary_directions_from_fixed_stars_to_house_cusp_antiscia` 与
+/// `primary_directions_from_fixed_stars_to_lunar_points`（应用在此显式
+/// 选择 `NodeModel::TrueNode`）；每族汇总条数与直接弧最小值/最大值，
 /// 并另存四角方向 40 条逐条文本。任一方向族失败时返回带其错误上下文的
 /// 错误；不修改 `Chart`、不改变界面视觉或既有视图字段。
 [[nodiscard]] std::expected<WesternPrimaryDirectionsViewModel, std::string>

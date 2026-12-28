@@ -1918,6 +1918,107 @@ make_western_primary_directions_view_model(
     view.rows.push_back(
         WesternPrimaryDirectionRow{"扩展中点",
                                    row_value(*extended_midpoints)});
+    const auto star_angles =
+        western::primary_directions_from_fixed_stars(
+            provider, chart, options);
+    if (!star_angles) {
+        return std::unexpected(
+            "primary directions from fixed stars: " +
+            star_angles.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至角度",
+                                   row_value(*star_angles)});
+    const auto star_pairs =
+        western::primary_directions_between_fixed_stars(
+            provider, chart, options);
+    if (!star_pairs) {
+        return std::unexpected(
+            "primary directions between fixed stars: " +
+            star_pairs.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星之间",
+                                   row_value(*star_pairs)});
+    const auto star_cusps =
+        western::primary_directions_from_fixed_stars_to_house_cusps(
+            provider, chart, options);
+    if (!star_cusps) {
+        return std::unexpected(
+            "primary directions from fixed stars to house cusps: " +
+            star_cusps.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至宫头",
+                                   row_value(*star_cusps)});
+    const auto star_lots =
+        western::primary_directions_from_fixed_stars_to_hermetic_lots(
+            provider, chart, options);
+    if (!star_lots) {
+        return std::unexpected(
+            "primary directions from fixed stars to hermetic lots: " +
+            star_lots.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至七点",
+                                   row_value(*star_lots)});
+    const auto star_auxiliary =
+        western::primary_directions_from_fixed_stars_to_auxiliary_points(
+            provider, chart, options);
+    if (!star_auxiliary) {
+        return std::unexpected(
+            "primary directions from fixed stars to auxiliary "
+            "points: " +
+            star_auxiliary.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至辅助点",
+                                   row_value(*star_auxiliary)});
+    const auto star_midpoints =
+        western::primary_directions_from_fixed_stars_to_midpoints(
+            provider, chart, options);
+    if (!star_midpoints) {
+        return std::unexpected(
+            "primary directions from fixed stars to midpoints: " +
+            star_midpoints.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至中点",
+                                   row_value(*star_midpoints)});
+    const auto star_antiscia =
+        western::primary_directions_from_fixed_stars_to_antiscia(
+            provider, chart, options);
+    if (!star_antiscia) {
+        return std::unexpected(
+            "primary directions from fixed stars to antiscia: " +
+            star_antiscia.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至映点",
+                                   row_value(*star_antiscia)});
+    const auto star_house_cusp_antiscia =
+        western::primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+            provider, chart, options);
+    if (!star_house_cusp_antiscia) {
+        return std::unexpected(
+            "primary directions from fixed stars to house cusp "
+            "antiscia: " +
+            star_house_cusp_antiscia.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至宫头映点",
+                                   row_value(*star_house_cusp_antiscia)});
+    const auto star_lunar_points =
+        western::primary_directions_from_fixed_stars_to_lunar_points(
+            provider, chart, western::NodeModel::TrueNode, options);
+    if (!star_lunar_points) {
+        return std::unexpected(
+            "primary directions from fixed stars to lunar points: " +
+            star_lunar_points.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"恒星至虚点",
+                                   row_value(*star_lunar_points)});
     return view;
 }
 
