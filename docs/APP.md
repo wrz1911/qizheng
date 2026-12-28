@@ -1697,6 +1697,16 @@ LAP 语义状态与测试，不改变页面、盘种或布局；
 `WesternViewModel::aspect_patterns`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；默认不含可选五分相/七分相/Huber 族、角点/
 虚点参与及其他格局变体；
+`make_western_house_cusp_aspect_pattern_view_model` 以 `options`（默认
+`AspectPatternOptions`）调用 `aspect_patterns_with_house_cusps` 生成十曜 +
+十二宫头（22 点）格局：文本格式与十曜格局一致，但成员除中文星体名外还
+可含 `第N宫头`（N=1..12，如 `大三角 太阳、月亮、第1宫头`、`星群（白羊）
+太阳、月亮、第1宫头`）；`summary` 形如 `N 条相位格局：…`（无格局时为
+`无相位格局`）；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::house_cusp_aspect_patterns`（失败打印
+`宫头参与相位格局视图失败` 并留空），只供只读 LAP 语义状态与测试使用，
+不读取 `Chart::angles`、不改变页面、盘种或布局；既有 `aspect_patterns`
+与 `state.aspect_patterns` 不变；
 `make_western_acg_view_model` 以默认 `AstrocartographyOptions` 调用
 `astrocartography` 与 `astrocartography_proximities`，按领域顺序生成
 40 条线文本（中天/天底为 `太阳 中天 经度 123.456°`，上升/下降为
@@ -2837,6 +2847,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取
   `state.aspect_patterns`（26 条，含 `大三角 太阳、木星、土星`、
   `星群（天蝎） 太阳、水星、金星` 等）；
+- 同一测试核对宫头参与相位格局视图（22 点桩盘）：十曜 0°/120°/其余 10°、
+  第一宫头 240°、其余宫头 10° 时 `patterns` 含
+  `大三角 太阳、月亮、第1宫头` 且摘要含同文；白羊 0°/5°/第一宫头 10° 的
+  盘含 `星群（白羊） 太阳、月亮、第1宫头`；NaN 宫头返回错误；真实 LAP
+  读取 `state.house_cusp_aspect_patterns`（557 条，含 `大三角 第1宫头、
+  第5宫头、第9宫头` 等）；
 - 同一测试用桩 provider 核对 ACG 视图：40 条线逐条文本/汇总与领域
   `astrocartography` 独立拼装一致、地点最近线字段/文本与领域
   `astrocartography_proximities` 一致、空地点列表时仍 40 条线且

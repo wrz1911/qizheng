@@ -1370,6 +1370,104 @@ int main() {
         }
     }
     {
+        using qizheng::Body;
+        using qizheng::western::AspectPatternOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](const std::array<double, 10>& body_lons,
+                const std::array<double, 12>& cusp_lons) {
+                qizheng::western::Chart chart{
+                    request, qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t i = 0; i < 10; ++i) {
+                    chart.bodies[i].body =
+                        qizheng::western::kBodyOrder[i];
+                    chart.bodies[i].ecliptic.longitude_deg =
+                        body_lons[i];
+                }
+                for (std::size_t i = 0; i < 12; ++i) {
+                    chart.houses.cusp_longitudes_deg[i] =
+                        cusp_lons[i];
+                }
+                return chart;
+            };
+        const auto has_pattern =
+            [&](const qizheng::app::
+                    WesternAspectPatternViewModel& view,
+                const std::string& text) {
+                return std::find(view.patterns.begin(),
+                                 view.patterns.end(),
+                                 text) != view.patterns.end();
+            };
+        std::array<double, 10> body_lons = {
+            0.0, 120.0, 10.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        std::array<double, 12> cusp_lons = {
+            240.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        AspectPatternOptions options;
+        options.min_stellium_bodies = 22;
+        const auto chart =
+            make_chart(body_lons, cusp_lons);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_aspect_pattern_view_model(
+                    chart, options);
+        if (!view ||
+            !has_pattern(*view,
+                         "大三角 太阳、月亮、第1宫头") ||
+            !contains(view->summary,
+                      "大三角 太阳、月亮、第1宫头")) {
+            std::fprintf(
+                stderr,
+                "house cusp aspect pattern view: %s\n",
+                !view ? view.error().c_str()
+                      : "text mismatch");
+            ++failures;
+        }
+        std::array<double, 10> stellium_bodies = {
+            0.0, 5.0, 40.0, 70.0, 100.0,
+            130.0, 160.0, 190.0, 220.0, 250.0,
+        };
+        std::array<double, 12> stellium_cusps = {
+            10.0, 30.0, 60.0, 90.0, 120.0, 150.0,
+            180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
+        };
+        const auto stellium_view =
+            qizheng::app::
+                make_western_house_cusp_aspect_pattern_view_model(
+                    make_chart(stellium_bodies,
+                               stellium_cusps));
+        if (!stellium_view ||
+            !has_pattern(
+                *stellium_view,
+                "星群（白羊） 太阳、月亮、第1宫头")) {
+            std::fprintf(
+                stderr,
+                "house cusp aspect pattern view stellium: %s\n",
+                stellium_view
+                    ? "text mismatch"
+                    : stellium_view.error().c_str());
+            ++failures;
+        }
+        auto bad = chart;
+        bad.houses.cusp_longitudes_deg[2] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_house_cusp_aspect_pattern_view_model(
+                    bad, options)) {
+            std::puts(
+                "house cusp aspect pattern view accepted "
+                "NaN cusp");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto domain =
             qizheng::western::astrocartography(chart);

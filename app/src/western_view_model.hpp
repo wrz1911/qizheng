@@ -1564,6 +1564,10 @@ struct WesternViewModel {
     std::optional<WesternPrimaryDirectionsViewModel> primary_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
+    /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
+    /// 其他盘种或失败时为空。
+    std::optional<WesternAspectPatternViewModel>
+        house_cusp_aspect_patterns;
     /// ACG 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgViewModel> acg;
     /// 高奎林 36 扇区语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1835,6 +1839,21 @@ make_western_primary_directions_view_model(
 /// `Chart::aspects`、不修改 `Chart`、不改变界面视觉或既有视图字段。
 [[nodiscard]] std::expected<WesternAspectPatternViewModel, std::string>
 make_western_aspect_pattern_view_model(
+    const western::Chart& chart,
+    const western::AspectPatternOptions& options = {});
+
+/// 由已建本命盘构建宫头参与的相位格局语义视图。
+///
+/// 以 `options`（默认 `AspectPatternOptions`）调用
+/// `aspect_patterns_with_house_cusps`，点集为十曜与十二宫头（22 点），
+/// 按领域顺序生成每条格局文本：十曜使用中文星体名，宫头使用
+/// `第N宫头`（N=1..12）；星群带共同星座，如
+/// `大三角 太阳、月亮、第1宫头`、`星群（白羊） 太阳、月亮、第1宫头`；
+/// `summary` 为 `N 条相位格局：…`（以 ` · ` 连接），无格局时为
+/// `无相位格局`；不读取 `Chart::angles`、不调用星历、不修改 `Chart`，
+/// 失败返回带 `house cusp aspect pattern view` 上下文的错误。
+[[nodiscard]] std::expected<WesternAspectPatternViewModel, std::string>
+make_western_house_cusp_aspect_pattern_view_model(
     const western::Chart& chart,
     const western::AspectPatternOptions& options = {});
 

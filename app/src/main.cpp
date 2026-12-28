@@ -2156,6 +2156,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->aspect_patterns
                               ->summary
                         : std::string{}));
+    add_state("state.house_cusp_aspect_patterns", "宫头参与相位格局",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_aspect_patterns
+                        ? views.western
+                              ->house_cusp_aspect_patterns
+                              ->summary
+                        : std::string{}));
     add_state("state.acg_lines", "ACG 地理线",
               store(views.western != nullptr &&
                             views.western->acg
@@ -4594,6 +4602,19 @@ int main(int argc, char** argv) {
             western_result->aspect_patterns =
                 std::move(*aspect_patterns);
         }
+        const auto house_cusp_aspect_patterns =
+            qizheng::app::
+                make_western_house_cusp_aspect_pattern_view_model(
+                    western_result->chart);
+        if (!house_cusp_aspect_patterns) {
+            std::fprintf(
+                stderr,
+                "宫头参与相位格局视图失败: %s\n",
+                house_cusp_aspect_patterns.error().c_str());
+        } else {
+            western_result->house_cusp_aspect_patterns =
+                std::move(*house_cusp_aspect_patterns);
+        }
         const auto acg =
             qizheng::app::make_western_acg_view_model(
                 western_result->chart,
@@ -6216,6 +6237,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->aspect_patterns =
                     std::move(*aspect_patterns);
+            }
+            const auto house_cusp_aspect_patterns =
+                qizheng::app::
+                    make_western_house_cusp_aspect_pattern_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_aspect_patterns) {
+                std::fprintf(
+                    stderr,
+                    "宫头参与相位格局视图失败: %s\n",
+                    house_cusp_aspect_patterns.error().c_str());
+            } else {
+                next_western_result
+                    ->house_cusp_aspect_patterns =
+                    std::move(*house_cusp_aspect_patterns);
             }
             const auto acg =
                 qizheng::app::make_western_acg_view_model(
