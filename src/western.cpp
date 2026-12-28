@@ -20736,6 +20736,40 @@ constexpr double kRegiomontanusPoleEpsilon = 1e-12;
         right_ascension_deg - ascensional_difference);
 }
 
+struct RegiomontanusPoint {
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+    double pole_deg = 0.0;
+};
+
+/// 由黄道坐标求 Regiomontanus 位置圈数据（日期真赤道 RA/δ 与带符号极）。
+/// 天球极或南北地平点使数据不唯一时返回空。
+[[nodiscard]] std::optional<RegiomontanusPoint>
+regiomontanus_point_deg(
+    double longitude_deg, double latitude_deg,
+    double obliquity_deg, double geographic_latitude_deg,
+    double ramc_deg) noexcept {
+    const AstrocartographyEquatorial equatorial =
+        equatorial_from_ecliptic(
+            longitude_deg, latitude_deg, obliquity_deg);
+    if (std::abs(equatorial.declination_deg) >=
+        90.0 - 1e-12) {
+        return std::nullopt;
+    }
+    const auto pole = regiomontanus_pole_deg(
+        equatorial.right_ascension_deg,
+        equatorial.declination_deg,
+        geographic_latitude_deg, ramc_deg);
+    if (!pole) {
+        return std::nullopt;
+    }
+    return RegiomontanusPoint{
+        equatorial.right_ascension_deg,
+        equatorial.declination_deg,
+        *pole,
+    };
+}
+
 struct PrimaryDirectionRadical {
     double right_ascension_deg = 0.0;
     double declination_deg = 0.0;
@@ -22047,6 +22081,233 @@ primary_directions_to_house_cusps(
                 PrimaryDirectionCusp{
                     body,
                     cusp,
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
+std::expected<PrimaryDirectionRegiomontanusCuspSet, std::string>
+primary_directions_to_house_cusps_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "Regiomontanus primary directions to house cusps";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + " " + detail;
+    };
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(message(angles.error()));
+    }
+    const double ramc = angles->ramc_deg;
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    const double geographic_latitude =
+        chart.request.location.latitude_deg;
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    std::array<RegiomontanusPoint, kBodyCount> bodies{};
+    std::array<double, kBodyCount> body_self_w{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(message(
+                "requires all ten body positions"));
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            (!in_zodiaco && !std::isfinite(latitude))) {
+            return std::unexpected(message(
+                "requires finite ecliptic coordinates for all ten "
+                "bodies"));
+        }
+        const auto point = regiomontanus_point_deg(
+            longitude, in_zodiaco ? 0.0 : latitude,
+            obliquity, geographic_latitude, ramc);
+        if (!point) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for " +
+                std::string(qizheng::body_name(body))));
+        }
+        bodies[index] = *point;
+        const auto self_w = regiomontanus_w_deg(
+            point->right_ascension_deg,
+            point->declination_deg, point->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for " +
+                std::string(qizheng::body_name(body)) +
+                " under the Regiomontanus pole of " +
+                std::string(qizheng::body_name(body))));
+        }
+        body_self_w[index] = *self_w;
+    }
+
+    const auto target_index_for_cusp =
+        [](std::uint8_t cusp) -> int {
+        switch (cusp) {
+            case 1: return 2;   // Ascendant
+            case 4: return 1;   // Imum Coeli
+            case 7: return 3;   // Descendant
+            case 10: return 0;  // Midheaven
+            default: return -1;
+        }
+    };
+    std::array<RegiomontanusPoint, kHouseCount> cusps{};
+    std::array<double, kHouseCount> cusp_self_w{};
+    for (std::size_t cusp = 1;
+         cusp <= kHouseCount; ++cusp) {
+        const std::uint8_t cusp_number =
+            static_cast<std::uint8_t>(cusp);
+        if (target_index_for_cusp(cusp_number) >= 0) {
+            continue;
+        }
+        const std::size_t cusp_index = cusp - 1;
+        const double longitude =
+            chart.houses.cusp_longitudes_deg[cusp_index];
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(message(
+                "requires finite ecliptic longitude for cusp " +
+                std::to_string(cusp)));
+        }
+        const auto point = regiomontanus_point_deg(
+            longitude, 0.0, obliquity,
+            geographic_latitude, ramc);
+        if (!point) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for "
+                "cusp " +
+                std::to_string(cusp)));
+        }
+        cusps[cusp_index] = *point;
+        const auto self_w = regiomontanus_w_deg(
+            point->right_ascension_deg,
+            point->declination_deg, point->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for cusp " +
+                std::to_string(cusp) +
+                " under the Regiomontanus pole of cusp " +
+                std::to_string(cusp)));
+        }
+        cusp_self_w[cusp_index] = *self_w;
+    }
+
+    PrimaryDirectionRegiomontanusCuspSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kBodyCount * kHouseCount);
+    for (std::size_t body_index = 0;
+         body_index < kBodyCount; ++body_index) {
+        const Body body = kBodyOrder[body_index];
+        for (std::size_t cusp = 1;
+             cusp <= kHouseCount; ++cusp) {
+            const std::size_t cusp_index = cusp - 1;
+            const std::uint8_t cusp_number =
+                static_cast<std::uint8_t>(cusp);
+            const int target_index =
+                target_index_for_cusp(cusp_number);
+            if (target_index >= 0) {
+                const PrimaryDirection& source =
+                    angles->directions
+                        [body_index * 4 +
+                         static_cast<std::size_t>(
+                             target_index)];
+                result.directions.push_back(
+                    PrimaryDirectionRegiomontanusCusp{
+                        body,
+                        cusp_number,
+                        source.direct_arc_deg,
+                        source.converse_arc_deg,
+                        source.direct_years,
+                        source.converse_years,
+                        source.direct_jd_tdb,
+                        source.converse_jd_tdb,
+                    });
+                continue;
+            }
+            const auto w_cusp_under_body =
+                regiomontanus_w_deg(
+                    cusps[cusp_index].right_ascension_deg,
+                    cusps[cusp_index].declination_deg,
+                    bodies[body_index].pole_deg);
+            if (!w_cusp_under_body) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for cusp " +
+                    std::to_string(cusp) +
+                    " under the Regiomontanus pole of " +
+                    std::string(qizheng::body_name(body))));
+            }
+            const auto w_body_under_cusp =
+                regiomontanus_w_deg(
+                    bodies[body_index].right_ascension_deg,
+                    bodies[body_index].declination_deg,
+                    cusps[cusp_index].pole_deg);
+            if (!w_body_under_cusp) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for " +
+                    std::string(qizheng::body_name(body)) +
+                    " under the Regiomontanus pole of cusp " +
+                    std::to_string(cusp)));
+            }
+            double direct_arc = normalize_degrees(
+                *w_cusp_under_body -
+                body_self_w[body_index]);
+            if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                direct_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                direct_arc = 0.0;
+            }
+            double converse_arc = normalize_degrees(
+                *w_body_under_cusp -
+                cusp_self_w[cusp_index]);
+            if (converse_arc < kPrimaryDirectionArcEpsilon ||
+                converse_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(message(
+                    "produces a non-finite direction or date"));
+            }
+            result.directions.push_back(
+                PrimaryDirectionRegiomontanusCusp{
+                    body,
+                    cusp_number,
                     direct_arc,
                     converse_arc,
                     direct_years,

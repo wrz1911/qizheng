@@ -37238,6 +37238,797 @@ int main() {
                                 missing_cusp_body, options));
                 }
                 {
+                    using qizheng::western::PrimaryDirectionFrame;
+                    auto regio_cusp_chart = chart;
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kHouseCount;
+                         ++index) {
+                        regio_cusp_chart.houses
+                            .cusp_longitudes_deg[index] =
+                            normalize_degrees(
+                                radical_angles
+                                        ->ascendant_deg +
+                                30.0 *
+                                    static_cast<double>(
+                                        index));
+                    }
+                    struct RegioCuspPoint {
+                        double ra = 0.0;
+                        double dec = 0.0;
+                        double ha = 0.0;
+                        bool eastern = false;
+                        double pole = 0.0;
+                    };
+                    struct RegioCuspExpected {
+                        std::array<
+                            RegioCuspPoint,
+                            qizheng::western::kBodyCount>
+                            bodies{};
+                        std::array<
+                            RegioCuspPoint,
+                            qizheng::western::kHouseCount>
+                            cusps{};
+                    };
+                    const auto make_regio_cusp_point =
+                        [&](double longitude,
+                            double latitude,
+                            double phi) {
+                            const double longitude_rad =
+                                longitude *
+                                std::numbers::pi / 180.0;
+                            const double latitude_rad =
+                                latitude *
+                                std::numbers::pi / 180.0;
+                            const double obliquity_rad =
+                                kObliquity *
+                                std::numbers::pi / 180.0;
+                            const double cos_latitude =
+                                std::cos(latitude_rad);
+                            const double sin_latitude =
+                                std::sin(latitude_rad);
+                            const double x =
+                                cos_latitude *
+                                std::cos(longitude_rad);
+                            const double y =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::cos(obliquity_rad) -
+                                sin_latitude *
+                                    std::sin(obliquity_rad);
+                            const double z =
+                                cos_latitude *
+                                    std::sin(longitude_rad) *
+                                    std::sin(obliquity_rad) +
+                                sin_latitude *
+                                    std::cos(obliquity_rad);
+                            const double ra =
+                                normalize_degrees(
+                                    std::atan2(y, x) *
+                                    180.0 /
+                                    std::numbers::pi);
+                            const double dec =
+                                std::asin(std::clamp(
+                                    z, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            double ha =
+                                normalize_degrees(130.0 - ra);
+                            if (ha > 180.0) {
+                                ha -= 360.0;
+                            }
+                            const bool eastern = ha < 0.0;
+                            const double ha_rad =
+                                ha * std::numbers::pi / 180.0;
+                            const double dec_rad =
+                                dec * std::numbers::pi / 180.0;
+                            const double phi_rad =
+                                phi * std::numbers::pi / 180.0;
+                            const double transverse =
+                                std::cos(dec_rad) *
+                                std::sin(ha_rad);
+                            const double meridional =
+                                std::cos(phi_rad) *
+                                    std::cos(dec_rad) *
+                                    std::cos(ha_rad) +
+                                std::sin(phi_rad) *
+                                    std::sin(dec_rad);
+                            const double norm = std::hypot(
+                                transverse, meridional);
+                            const double pole =
+                                std::asin(std::clamp(
+                                    std::sin(phi_rad) *
+                                        (std::abs(transverse) /
+                                         norm),
+                                    -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            return RegioCuspPoint{
+                                ra, dec, ha, eastern, pole};
+                        };
+                    const auto regio_cusp_w =
+                        [&](const RegioCuspPoint& point,
+                            const RegioCuspPoint& significator) {
+                            const double argument =
+                                std::tan(
+                                    point.dec *
+                                    std::numbers::pi / 180.0) *
+                                std::tan(
+                                    significator.pole *
+                                    std::numbers::pi / 180.0);
+                            const double ad =
+                                std::asin(std::clamp(
+                                    argument, -1.0, 1.0)) *
+                                180.0 / std::numbers::pi;
+                            return significator.eastern
+                                       ? normalize_degrees(
+                                             point.ra - ad)
+                                       : normalize_degrees(
+                                             point.ra + ad);
+                        };
+                    const auto make_regio_cusp_expected =
+                        [&](double phi, bool in_zodiaco) {
+                            RegioCuspExpected expected{};
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kBodyCount;
+                                 ++index) {
+                                expected.bodies[index] =
+                                    make_regio_cusp_point(
+                                        longitudes[index],
+                                        in_zodiaco
+                                            ? 0.0
+                                            : latitudes[index],
+                                        phi);
+                            }
+                            for (std::size_t index = 0;
+                                 index <
+                                 qizheng::western::kHouseCount;
+                                 ++index) {
+                                expected.cusps[index] =
+                                    make_regio_cusp_point(
+                                        regio_cusp_chart
+                                            .houses
+                                            .cusp_longitudes_deg
+                                                [index],
+                                        0.0, phi);
+                            }
+                            return expected;
+                        };
+                    const auto regio_cusp_find =
+                        [&](const auto& set,
+                            std::size_t body_index,
+                            std::uint8_t cusp)
+                        -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusCusp* {
+                        for (const auto& direction :
+                             set.directions) {
+                            if (direction.body ==
+                                    qizheng::western::
+                                        kBodyOrder[body_index] &&
+                                direction.cusp == cusp) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto check_regio_cusp_set =
+                        [&](const auto& set,
+                            const auto& angles,
+                            const auto& expected,
+                            const char* message) {
+                            for (std::size_t body_index = 0;
+                                 body_index <
+                                 qizheng::western::kBodyCount;
+                                 ++body_index) {
+                                for (std::uint8_t cusp = 1;
+                                     cusp <=
+                                     qizheng::western::kHouseCount;
+                                     ++cusp) {
+                                    const auto& entry =
+                                        set->directions
+                                            [body_index *
+                                                 12 +
+                                             (cusp - 1)];
+                                    check(
+                                        entry.body ==
+                                                qizheng::
+                                                    western::
+                                                        kBodyOrder
+                                                            [body_index] &&
+                                            entry.cusp == cusp,
+                                        message);
+                                    int target_index = -1;
+                                    switch (cusp) {
+                                        case 1:
+                                            target_index = 2;
+                                            break;
+                                        case 4:
+                                            target_index = 1;
+                                            break;
+                                        case 7:
+                                            target_index = 3;
+                                            break;
+                                        case 10:
+                                            target_index = 0;
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                    if (target_index >= 0) {
+                                        const auto& angle_entry =
+                                            angles->directions
+                                                [body_index *
+                                                     4 +
+                                                 static_cast<
+                                                     std::size_t>(
+                                                     target_index)];
+                                        check(
+                                            near_abs(
+                                                entry
+                                                    .direct_arc_deg,
+                                                angle_entry
+                                                    .direct_arc_deg,
+                                                1e-9) &&
+                                                near_abs(
+                                                    entry
+                                                        .converse_arc_deg,
+                                                    angle_entry
+                                                        .converse_arc_deg,
+                                                    1e-9) &&
+                                                near_abs(
+                                                    entry
+                                                        .direct_years,
+                                                    angle_entry
+                                                        .direct_years,
+                                                    1e-12) &&
+                                                near_abs(
+                                                    entry
+                                                        .converse_years,
+                                                    angle_entry
+                                                        .converse_years,
+                                                    1e-12) &&
+                                                near_abs(
+                                                    entry
+                                                        .direct_jd_tdb,
+                                                    angle_entry
+                                                        .direct_jd_tdb,
+                                                    1e-6) &&
+                                                near_abs(
+                                                    entry
+                                                        .converse_jd_tdb,
+                                                    angle_entry
+                                                        .converse_jd_tdb,
+                                                    1e-6),
+                                            message);
+                                    } else {
+                                        const auto& body_point =
+                                            expected.bodies
+                                                [body_index];
+                                        const auto& cusp_point =
+                                            expected.cusps
+                                                [cusp - 1];
+                                        const double direct =
+                                            normalize_degrees(
+                                                regio_cusp_w(
+                                                    cusp_point,
+                                                    body_point) -
+                                                regio_cusp_w(
+                                                    body_point,
+                                                    body_point));
+                                        const double converse =
+                                            normalize_degrees(
+                                                regio_cusp_w(
+                                                    body_point,
+                                                    cusp_point) -
+                                                regio_cusp_w(
+                                                    cusp_point,
+                                                    cusp_point));
+                                        check(
+                                            entry
+                                                    .direct_arc_deg >=
+                                                0.0 &&
+                                            entry
+                                                    .direct_arc_deg <
+                                                360.0 &&
+                                            entry
+                                                    .converse_arc_deg >=
+                                                0.0 &&
+                                            entry
+                                                    .converse_arc_deg <
+                                                360.0 &&
+                                            near_abs(
+                                                entry
+                                                    .direct_arc_deg,
+                                                direct, 1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-6),
+                                            message);
+                                    }
+                                    check(
+                                        near_abs(
+                                            entry.direct_years,
+                                            entry.direct_arc_deg,
+                                            1e-9) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                -entry
+                                                     .converse_arc_deg,
+                                                1e-9) &&
+                                            near_abs(
+                                                entry.direct_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                            .direct_years *
+                                                        365.2422,
+                                                1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                            .converse_years *
+                                                        365.2422,
+                                                1e-6),
+                                        message);
+                                }
+                            }
+                        };
+                    const auto regio_cusp_north =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart, options);
+                    if (!regio_cusp_north) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus cusps: %s\n",
+                            regio_cusp_north.error().c_str());
+                        ++failures;
+                    } else {
+                        check(
+                            near_abs(regio_cusp_north
+                                             ->natal_jd_tdb,
+                                     2451545.0, 1e-12) &&
+                                near_abs(
+                                    regio_cusp_north->ramc_deg,
+                                    130.0, 1e-9) &&
+                                near_abs(
+                                    regio_cusp_north
+                                        ->arc_deg_per_year,
+                                    1.0, 1e-12) &&
+                                near_abs(
+                                    regio_cusp_north
+                                        ->year_days,
+                                    365.2422, 1e-12) &&
+                                regio_cusp_north->frame ==
+                                    PrimaryDirectionFrame::
+                                        InMundo &&
+                                regio_cusp_north
+                                        ->directions.size() ==
+                                    qizheng::western::
+                                            kBodyCount *
+                                        qizheng::western::
+                                            kHouseCount,
+                            "Regiomontanus cusp header mismatch");
+                        const auto expected_north =
+                            make_regio_cusp_expected(40.0,
+                                                     false);
+                        check_regio_cusp_set(
+                            regio_cusp_north, result,
+                            expected_north,
+                            "Regiomontanus cusp north mismatch");
+                        const auto* sun_cusp_two =
+                            regio_cusp_find(
+                                *regio_cusp_north, 0, 2);
+                        const auto* sun_cusp_eleven =
+                            regio_cusp_find(
+                                *regio_cusp_north, 0, 11);
+                        const auto* moon_cusp_three =
+                            regio_cusp_find(
+                                *regio_cusp_north, 1, 3);
+                        const auto* mercury_cusp_five =
+                            regio_cusp_find(
+                                *regio_cusp_north, 2, 5);
+                        const auto* mars_cusp_twelve =
+                            regio_cusp_find(
+                                *regio_cusp_north, 4, 12);
+                        const auto* jupiter_cusp_eight =
+                            regio_cusp_find(
+                                *regio_cusp_north, 5, 8);
+                        const auto* saturn_cusp_six =
+                            regio_cusp_find(
+                                *regio_cusp_north, 6, 6);
+                        const auto* pluto_cusp_two =
+                            regio_cusp_find(
+                                *regio_cusp_north, 9, 2);
+                        check(
+                            sun_cusp_two &&
+                                near_abs(
+                                    sun_cusp_two
+                                        ->direct_arc_deg,
+                                    109.69979284510941,
+                                    1e-6) &&
+                                near_abs(
+                                    sun_cusp_two
+                                        ->converse_arc_deg,
+                                    222.0795763408536,
+                                    1e-6) &&
+                                sun_cusp_eleven &&
+                                near_abs(
+                                    sun_cusp_eleven
+                                        ->direct_arc_deg,
+                                    23.807579150709216,
+                                    1e-6) &&
+                                near_abs(
+                                    sun_cusp_eleven
+                                        ->converse_arc_deg,
+                                    333.80717371483684,
+                                    1e-6) &&
+                                moon_cusp_three &&
+                                near_abs(
+                                    moon_cusp_three
+                                        ->direct_arc_deg,
+                                    321.96456409010983,
+                                    1e-6) &&
+                                near_abs(
+                                    moon_cusp_three
+                                        ->converse_arc_deg,
+                                    35.713080528175965,
+                                    1e-6) &&
+                                mercury_cusp_five &&
+                                near_abs(
+                                    mercury_cusp_five
+                                        ->direct_arc_deg,
+                                    123.04779939805047,
+                                    1e-6) &&
+                                near_abs(
+                                    mercury_cusp_five
+                                        ->converse_arc_deg,
+                                    235.43914431155392,
+                                    1e-6) &&
+                                mars_cusp_twelve &&
+                                near_abs(
+                                    mars_cusp_twelve
+                                        ->direct_arc_deg,
+                                    261.5878005214898,
+                                    1e-6) &&
+                                near_abs(
+                                    mars_cusp_twelve
+                                        ->converse_arc_deg,
+                                    104.56018647276849,
+                                    1e-6) &&
+                                jupiter_cusp_eight &&
+                                near_abs(
+                                    jupiter_cusp_eight
+                                        ->direct_arc_deg,
+                                    18.172370077928903,
+                                    1e-6) &&
+                                near_abs(
+                                    jupiter_cusp_eight
+                                        ->converse_arc_deg,
+                                    341.74823763638955,
+                                    1e-6) &&
+                                saturn_cusp_six &&
+                                near_abs(
+                                    saturn_cusp_six
+                                        ->direct_arc_deg,
+                                    225.5982889027468,
+                                    1e-6) &&
+                                near_abs(
+                                    saturn_cusp_six
+                                        ->converse_arc_deg,
+                                    146.53020749164276,
+                                    1e-6) &&
+                                pluto_cusp_two &&
+                                near_abs(
+                                    pluto_cusp_two
+                                        ->direct_arc_deg,
+                                    211.44473441874362,
+                                    1e-6) &&
+                                near_abs(
+                                    pluto_cusp_two
+                                        ->converse_arc_deg,
+                                    111.78024374675022,
+                                    1e-6),
+                            "Regiomontanus cusp north anchor mismatch");
+                    }
+                    const auto regio_cusp_zodiac =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart,
+                                zodiac_options);
+                    const auto zodiac_cusp_angles =
+                        qizheng::western::
+                            primary_directions(
+                                regio_cusp_chart,
+                                zodiac_options);
+                    if (!regio_cusp_zodiac ||
+                        !zodiac_cusp_angles) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus cusp zodiac failed\n");
+                        ++failures;
+                    } else {
+                        check(
+                            regio_cusp_zodiac->frame ==
+                                    PrimaryDirectionFrame::
+                                        InZodiaco &&
+                                regio_cusp_zodiac
+                                        ->directions.size() ==
+                                    120,
+                            "Regiomontanus cusp zodiac header mismatch");
+                        check_regio_cusp_set(
+                            regio_cusp_zodiac,
+                            zodiac_cusp_angles,
+                            make_regio_cusp_expected(
+                                40.0, true),
+                            "Regiomontanus cusp zodiac mismatch");
+                        const auto* zodiac_jupiter_eight =
+                            regio_cusp_find(
+                                *regio_cusp_zodiac, 5, 8);
+                        check(
+                            zodiac_jupiter_eight &&
+                                near_abs(
+                                    zodiac_jupiter_eight
+                                        ->direct_arc_deg,
+                                    21.05825151245972,
+                                    1e-6) &&
+                                near_abs(
+                                    zodiac_jupiter_eight
+                                        ->converse_arc_deg,
+                                    339.53521311086183,
+                                    1e-6),
+                            "Regiomontanus cusp zodiac anchor mismatch");
+                    }
+                    auto regio_cusp_nan =
+                        regio_cusp_chart;
+                    regio_cusp_nan.bodies[5]
+                        .ecliptic.latitude_deg = std::nan("");
+                    const auto regio_cusp_zodiac_nan =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_nan,
+                                zodiac_options);
+                    check(regio_cusp_zodiac_nan &&
+                              regio_cusp_zodiac_nan
+                                      ->directions.size() ==
+                                  120,
+                          "Regiomontanus cusp in-zodiaco should ignore "
+                          "latitude");
+                    failures += expect_error(
+                        "Regiomontanus cusp non-finite latitude",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_nan, options));
+                    auto regio_cusp_south_chart =
+                        regio_cusp_chart;
+                    regio_cusp_south_chart.request.location
+                        .latitude_deg = -35.0;
+                    const auto regio_cusp_south =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_south_chart,
+                                options);
+                    const auto south_cusp_angles =
+                        qizheng::western::
+                            primary_directions(
+                                regio_cusp_south_chart,
+                                options);
+                    if (!regio_cusp_south ||
+                        !south_cusp_angles) {
+                        std::fprintf(
+                            stderr,
+                            "Regiomontanus cusp south failed\n");
+                        ++failures;
+                    } else {
+                        check_regio_cusp_set(
+                            regio_cusp_south,
+                            south_cusp_angles,
+                            make_regio_cusp_expected(
+                                -35.0, false),
+                            "Regiomontanus cusp south mismatch");
+                        const auto* south_sun_two =
+                            regio_cusp_find(
+                                *regio_cusp_south, 0, 2);
+                        const auto* south_jupiter_eight =
+                            regio_cusp_find(
+                                *regio_cusp_south, 5, 8);
+                        const auto* south_mars_twelve =
+                            regio_cusp_find(
+                                *regio_cusp_south, 4, 12);
+                        check(
+                            south_sun_two &&
+                                near_abs(
+                                    south_sun_two
+                                        ->direct_arc_deg,
+                                    109.69979284510941,
+                                    1e-6) &&
+                                near_abs(
+                                    south_sun_two
+                                        ->converse_arc_deg,
+                                    278.8503974537942,
+                                    1e-6) &&
+                                south_jupiter_eight &&
+                                near_abs(
+                                    south_jupiter_eight
+                                        ->direct_arc_deg,
+                                    19.20597867583981,
+                                    1e-6) &&
+                                near_abs(
+                                    south_jupiter_eight
+                                        ->converse_arc_deg,
+                                    340.77960310287136,
+                                    1e-6) &&
+                                south_mars_twelve &&
+                                near_abs(
+                                    south_mars_twelve
+                                        ->direct_arc_deg,
+                                    285.51245864436527,
+                                    1e-6) &&
+                                near_abs(
+                                    south_mars_twelve
+                                        ->converse_arc_deg,
+                                    75.04016968766567,
+                                    1e-6),
+                            "Regiomontanus cusp south anchor mismatch");
+                    }
+                    qizheng::western::
+                        PrimaryDirectionOptions regio_cusp_naibod{
+                            0.9856, 365.25};
+                    const auto naibod_cusps =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart,
+                                regio_cusp_naibod);
+                    if (naibod_cusps) {
+                        const auto* entry =
+                            regio_cusp_find(
+                                *naibod_cusps, 0, 2);
+                        check(entry &&
+                                  near_abs(
+                                      entry->direct_arc_deg,
+                                      109.69979284510941,
+                                      1e-6) &&
+                                  near_abs(
+                                      entry->direct_years,
+                                      entry->direct_arc_deg /
+                                          0.9856,
+                                      1e-9) &&
+                                  near_abs(
+                                      entry->converse_years,
+                                      -entry->converse_arc_deg /
+                                          0.9856,
+                                      1e-9) &&
+                                  near_abs(
+                                      entry->direct_jd_tdb,
+                                      2451545.0 +
+                                          entry->direct_years *
+                                              365.25,
+                                      1e-6) &&
+                                  near_abs(
+                                      naibod_cusps
+                                          ->arc_deg_per_year,
+                                      0.9856, 1e-12) &&
+                                  near_abs(
+                                      naibod_cusps->year_days,
+                                      365.25, 1e-12),
+                              "Regiomontanus cusp time key mismatch");
+                    } else {
+                        ++failures;
+                    }
+                    qizheng::western::
+                        PrimaryDirectionOptions bad_regio_cusp =
+                            options;
+                    bad_regio_cusp.arc_deg_per_year = 0.0;
+                    const auto bad_regio_cusp_result =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart,
+                                bad_regio_cusp);
+                    failures += expect_error(
+                        "Regiomontanus cusp zero rate",
+                        bad_regio_cusp_result);
+                    if (bad_regio_cusp_result &&
+                        bad_regio_cusp_result.error().find(
+                            "Regiomontanus primary directions "
+                            "to house cusps") ==
+                            std::string::npos) {
+                        std::puts(
+                            "Regiomontanus cusp error context missing");
+                        ++failures;
+                    }
+                    bad_regio_cusp = options;
+                    bad_regio_cusp.year_days = 0.0;
+                    failures += expect_error(
+                        "Regiomontanus cusp zero year days",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart,
+                                bad_regio_cusp));
+                    bad_regio_cusp = options;
+                    bad_regio_cusp.frame =
+                        static_cast<PrimaryDirectionFrame>(2);
+                    failures += expect_error(
+                        "Regiomontanus cusp invalid frame",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_chart,
+                                bad_regio_cusp));
+                    auto regio_cusp_missing = regio_cusp_chart;
+                    regio_cusp_missing.bodies[4].body =
+                        Body::Sun;
+                    failures += expect_error(
+                        "Regiomontanus cusp missing body",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_missing, options));
+                    auto regio_cusp_nan_cusp =
+                        regio_cusp_chart;
+                    regio_cusp_nan_cusp.houses
+                        .cusp_longitudes_deg[1] =
+                        std::nan("");
+                    failures += expect_error(
+                        "Regiomontanus cusp non-finite cusp",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_nan_cusp, options));
+                    auto regio_cusp_angle_nan =
+                        regio_cusp_chart;
+                    for (const std::size_t index :
+                         {std::size_t{0},
+                          std::size_t{3},
+                          std::size_t{6},
+                          std::size_t{9}}) {
+                        regio_cusp_angle_nan.houses
+                            .cusp_longitudes_deg[index] =
+                            std::nan("");
+                    }
+                    const auto regio_cusp_angle_nan_result =
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_angle_nan, options);
+                    check(regio_cusp_angle_nan_result &&
+                              regio_cusp_angle_nan_result
+                                      ->directions.size() ==
+                                  120,
+                          "Regiomontanus cusp angle cusps "
+                          "should not be read");
+                    auto regio_cusp_high = regio_cusp_chart;
+                    regio_cusp_high.request.location
+                        .latitude_deg = 80.0;
+                    failures += expect_error(
+                        "Regiomontanus cusp high latitude",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_high, options));
+                    auto regio_cusp_horizon = regio_cusp_chart;
+                    regio_cusp_horizon.bodies[4]
+                        .ecliptic.longitude_deg =
+                        160.40844036314576;
+                    regio_cusp_horizon.bodies[4]
+                        .ecliptic.latitude_deg =
+                        -63.98758644475846;
+                    failures += expect_error(
+                        "Regiomontanus cusp horizon-point body",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_horizon, options));
+                    auto regio_cusp_pole_body =
+                        regio_cusp_chart;
+                    regio_cusp_pole_body.bodies[4]
+                        .ecliptic.longitude_deg = 90.0;
+                    regio_cusp_pole_body.bodies[4]
+                        .ecliptic.latitude_deg =
+                        90.0 - kObliquity;
+                    failures += expect_error(
+                        "Regiomontanus cusp celestial pole body",
+                        qizheng::western::
+                            primary_directions_to_house_cusps_regiomontanus(
+                                regio_cusp_pole_body, options));
+                }
+                {
                     using qizheng::western::
                         PrimaryDirectionFrame;
                     struct RaptRadical {

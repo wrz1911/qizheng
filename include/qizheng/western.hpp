@@ -6861,6 +6861,68 @@ primary_directions_to_house_cusps(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个宫头的 Regiomontanus 极球法主限弧。
+///
+/// 四角宫头（1/4/7/10）沿用 `primary_directions` 的 RA/OA/OD 目标法，
+/// 结果与 `primary_directions` 同一星体同一角点一致；其余八个宫头
+/// （2、3、5、6、8、9、11、12）以 `chart.houses.cusp_longitudes_deg[cusp-1]`
+/// （黄纬视为 0）为 promissor、星体为 significator，按 Regiomontanus
+/// 极球法求弧：星体与宫头各自先求位置圈的带符号极高度
+/// `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_body}(cusp) − W_{P_body}(body))`，逆向弧为
+/// `normalize(W_{P_cusp}(body) − W_{P_cusp}(cusp))`。两弧均在 `[0,360)`，
+/// 不必互补；四角宫头的弧在 `[0,360)`，非零时正逆互补为 360°。
+/// 1e-9° 内的弧视为 0；`direct_years` 非负、`converse_years` 非正
+/// （精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusCusp {
+    Body body = Body::Sun;
+    /// 宫头编号 1..12。
+    std::uint8_t cusp = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至十二宫头的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按宫头编号 1..12
+/// 排列，固定 120 条；`ramc_deg` 为地方视恒星时；`frame` 回显采用的
+/// 坐标口径。
+struct PrimaryDirectionRegiomontanusCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusCusp> directions;
+};
+
+/// 由本命盘求十曜至十二宫头的 Regiomontanus 极球法主限弧。
+///
+/// 采用与 `primary_directions_to_house_cusps` 相同的时间键与坐标选项：
+/// `frame` 决定星体坐标口径（`InMundo` 用视黄纬，`InZodiaco` 黄纬视为 0），
+/// 宫头始终是黄道上的点。四角宫头直接沿用 `primary_directions` 的对应
+/// 结果，不读取 `houses` 中这四个宫头的黄经；其余八个宫头读取
+/// `chart.houses.cusp_longitudes_deg` 的黄经并视为黄纬 0。
+///
+/// 需要 `primary_directions` 的全部前提（选项、本命时刻、GAST、真黄赤
+/// 交角、地理位置、十曜坐标与可升落条件等）；非角宫头黄经须有限；
+/// 十曜与非角宫头的位置圈极及其对相关星体/宫头的斜升坐标须有定义，
+/// 任一不满足时返回错误，错误带
+/// `Regiomontanus primary directions to house cusps` 上下文。
+/// 不读取速度、`Chart::aspects` 或 GMST；不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含行星至行星、平行/反平行、其他方向点
+/// （恒星、虚点、中点、阿拉伯点）、其他时间键、解释文本、页面或 LAP。见
+/// [ADR-0523](../../docs/adr/0523-western-regiomontanus-house-cusps.md)。
+[[nodiscard]] std::expected<PrimaryDirectionRegiomontanusCuspSet, std::string>
+primary_directions_to_house_cusps_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体（受推星）到另一颗星体（参照星）的 Placidian rapt parallel 弧。
 ///
 /// `promissor` 是公开公式中的 “planet applying to the angle”，即被推动
