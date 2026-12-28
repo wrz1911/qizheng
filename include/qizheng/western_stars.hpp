@@ -1044,4 +1044,61 @@ primary_directions_to_fixed_stars(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至四角点之一的主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)` 的日期真黄道/真赤道位置：`InMundo` 用视黄经与视黄纬，
+/// `InZodiaco` 只用视黄经（黄纬视为 0）；由日期真赤道 RA/δ 与真黄赤交角
+/// 求斜升差 `AD = asin(tan φ tan δ)`、`OA = RA − AD`、`OD = RA + AD`，
+/// 方向弧与 `primary_directions` 相同：中天 `RA − RAMC`、天底
+/// `RA − (RAMC + 180°)`、上升 `OA − (RAMC + 90°)`、下降
+/// `OD − (RAMC + 270°)`，归一到 `[0,360)`，`1e-9°` 内视为 0；直接/逆向
+/// 非精确时互补为 360°。年与日期按 `PrimaryDirectionOptions` 的时间键与
+/// `year_days` 映射。
+struct PrimaryDirectionFromStar {
+    FixedStar star = FixedStar::Sirius;
+    PrimaryDirectionTarget target = PrimaryDirectionTarget::Midheaven;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至四角点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按目标枚举
+/// 顺序（中天、天底、上升、下降）排列，最多 240 条（在本命纬度不能升落
+/// 或半天弧退化的恒星跳过，不产生条目）；`ramc_deg` 为地方视恒星时；
+/// `frame` 回显采用的坐标口径。
+struct PrimaryDirectionFromStarSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionFromStar> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至四角点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。只读取本命
+/// TDB、地球定向的 GAST 与真黄赤交角、地理经纬度与各恒星的
+/// `fixed_star_position`，不读取十曜、宫头、速度或 `Chart::aspects`，不
+/// 调用 `primary_directions`、不修改 `Chart`。选项、本命 TDB、地球定向、
+/// 地点、恒星坐标非有限，或 `fixed_star_position` 失败时返回带
+/// `primary directions from fixed stars` 上下文的错误；在本命纬度不能
+/// 升落（`tan φ tan δ` 超出 `[-1,1]`) 或天球极/半天弧退化的恒星跳过。
+/// 只含恒星至四角点，不含十曜至恒星（另由 `primary_directions_to_fixed_stars`
+/// 提供）、恒星之间、恒星至其他方向点、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionFromStarSet, std::string>
+primary_directions_from_fixed_stars(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
