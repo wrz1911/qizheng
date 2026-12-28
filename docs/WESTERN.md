@@ -330,10 +330,11 @@ LAP；应用仍以 UTC/UT1 输入。
   宫头 1/10 取上升/中天，4/7 为其对宫。若 `normalize(上升 − 中天)` 落在
   `[180°, 360°)`（上升位于中天之前一侧的差为负），先把上升与中天各加
   180°；若中天在地平线下（`|φ − δ_MC| > 90°`，`δ_MC = atan(sin LAST tan ε)`），
-  再为第 2/3/5/6/8/9/11/12 宫头各加 180°。该宫制需要太阳视赤纬，只能经
+  再为第 2/3/5/6/8/9/11/12 宫头各加 180°。领域 `house_cusps` 只能经
   五参重载 `house_cusps(system, last, true_obliquity, latitude,
-  sun_declination_deg)` 计算；四参重载对它返回错误，不静默回退。太阳
-  赤纬须有限且位于 `(-90, 90)`；球面三角的 `c < 1e-6°` 退化时返回错误。
+  sun_declination_deg)` 计算该宫制；四参重载对它返回错误，不静默回退；
+  `build_chart` 会自动以 provider 求太阳视赤纬并调用五参重载（ADR-0515）。
+  太阳赤纬须有限且位于 `(-90, 90)`；球面三角的 `c < 1e-6°` 退化时返回错误。
   Swiss Ephemeris 2.10.03 的 I 在同一组输入下（含高纬轴交换与中天翻转）
   与本实现一致；其 Makransky 变体 `i` 未提供。
 
@@ -760,6 +761,14 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
+`ChartOptions::house_system` 为 `SunshineTreindl` 时，`build_chart` 另以
+provider 的太阳视黄经/黄纬（`jd_tdb`）与真黄赤交角换算太阳视赤纬，再调用
+五参 `house_cusps`；provider 失败或太阳黄经/黄纬非有限时返回
+`houses: sun declination:` 错误。其他宫制仍只调用四参 `house_cusps`，
+不增加星历调用。仍以四参 `house_cusps` 重算宫头的
+`house_cusp_phased_aspects`、`fixed_star_cusp_phased_aspects` 与组合盘
+参考地点等遇到 Sunshine 返回明确错误，不静默回退。
+
 ### 星体容许度与入相/出相（Aspect Application and Body Orbs）
 
 `western::phased_aspects(chart, options)` 按星体容许度独立求主要相位的
@@ -797,6 +806,9 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   地点、真黄赤交角）重算并中心差分；若 `options.sidereal.enabled`，再减
   所用 ayanamsa 的 ±0.001 天速率（`anchor` 有值时用锚点，否则
   `system`/`kind`）；
+- `HouseSystem::SunshineTreindl` 需要太阳视赤纬；本函数不调用星历、只用
+  四参 `house_cusps` 重算宫头，遇到该宫制返回错误（带
+  `house cusp phased aspects` 上下文，不静默回退）；
 - 以 `aspect_core::aspect_application` 按两宫头黄经与速度判定
   `Applying`/`Separating`/`Neither`；需要 UT1/TT 有限、地点经度有限且
   纬度在 `(-90, 90)`、十二宫头有限、宫制与容许度合法；不读取
@@ -2781,7 +2793,8 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   宫头 1..12 排列，每星每宫头至多一条；`FixedStarCuspPhasedAspect`
   含 `house`（1..12）；需要 TDB/UT1/TT 有限、地点合法、12 宫头有限、
   容许度合法，provider/地球定向/`house_cusps`（如高纬 Placidus 不可
-  定义）/ayanamsa 失败报错；
+  定义）/ayanamsa 失败报错；`HouseSystem::SunshineTreindl` 需要太阳视赤纬，
+  本函数仍以四参 `house_cusps` 重算宫头，遇到该宫制返回错误（不静默回退）；
 - `fixed_star_pair_aspects(provider, jd_tdb, options)` 在目标 TDB 一次求
   全部 60 颗恒星的视黄经，对 `first < second` 的每一对按 `AspectOrbs`
   求最佳黄经相位（默认主相位，含合相；次相位可显式启用）；结果按
@@ -5536,6 +5549,13 @@ const qizheng::western::Chart marks_a =
     ±20° 太阳赤纬退化输入报错；四参调用、太阳赤纬 NaN/±90°/越界与
     LAST/交角/纬度非法报错；五参对 Placidus/整宫制/Porphyry/Horizontal
     与四参一致；
+  - Sunshine（Treindl）接入 `build_chart`（ADR-0515）：桩 provider 核对
+    `build_chart` 以 provider 太阳视位置与真黄赤交角求赤纬后与直接五参
+    `house_cusps` 的 12 宫头一致（1e-9°）；provider 太阳失败与太阳黄经
+    非有限返回 `houses: sun declination:` 错误；`house_cusp_phased_aspects`
+    对 Sunshine 盘报错。真实 DE440s 在 kJd、北京构建 Sunshine 盘：太阳
+    视赤纬 −19.917688722° 对 Swiss 2.10.03 的 −19.917688698°（差约 2.4e-8°，
+    阈值 1e-7°），宫头与直接五参一致（1e-12°）；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - 高奎林 36 扇区（ADR-0287）：LAST {0,100,210} × 交角 {23.4,10} ×
     纬度 {0,40,−30} 共 18 组，核对扇区起点 1/10/19/28 等于上升/中天/
@@ -7211,7 +7231,7 @@ const qizheng::western::Chart marks_a =
   支持逆向；相位范围搜索复用流年引擎，分别按 T I/T II 时间键反算目标
   日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
   应用三限盘种、页面与更多时间键变体；
-- 更多少见宫制（Sunshine/Treindl 已由 ADR-0514 提供领域 API；Makransky 变体 `i` 等尚未实现）；
+- 更多少见宫制（Sunshine/Treindl 已由 ADR-0514 提供领域 API、由 ADR-0515 接入 build_chart 自动求太阳视赤纬；Makransky 变体 `i` 等尚未实现）；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
   ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
   ADR-0503、ADR-0504、ADR-0506：Fagan/Bradley、Lahiri、Krishnamurti、Raman、

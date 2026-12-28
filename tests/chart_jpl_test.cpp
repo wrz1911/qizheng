@@ -459,6 +459,111 @@ int main() {
     int failures = 0;
 
     {
+        const auto tt = qizheng::tt_jd_from_tdb(kJd);
+        const auto ut1 = qizheng::ut1_jd_from_tdb(kJd);
+        if (!tt || !ut1) {
+            std::puts("sunshine chart time conversion failed");
+            ++failures;
+        } else {
+            qizheng::western::ChartOptions options;
+            options.house_system =
+                qizheng::western::HouseSystem::SunshineTreindl;
+            const qizheng::GeoLocation beijing{39.9042, 116.4074};
+            const auto sunshine = qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    kJd, *ut1, *tt, beijing, options});
+            if (!sunshine) {
+                std::fprintf(stderr, "sunshine chart: %s\n",
+                             sunshine.error().c_str());
+                ++failures;
+            } else {
+                const auto sun =
+                    ephemeris->apparent_geocentric_ecliptic(
+                        qizheng::Body::Sun, kJd);
+                if (!sun) {
+                    std::fprintf(stderr,
+                                 "sunshine Sun position: %s\n",
+                                 sun.error().c_str());
+                    ++failures;
+                } else {
+                    constexpr double kPi = std::numbers::pi;
+                    const double obliquity =
+                        sunshine->orientation.true_obliquity_deg *
+                        kPi / 180.0;
+                    const double longitude =
+                        sun->longitude_deg * kPi / 180.0;
+                    const double latitude =
+                        sun->latitude_deg * kPi / 180.0;
+                    const double declination =
+                        std::asin(std::clamp(
+                            std::sin(latitude) *
+                                    std::cos(obliquity) +
+                                std::cos(latitude) *
+                                    std::sin(obliquity) *
+                                    std::sin(longitude),
+                            -1.0, 1.0)) *
+                        180.0 / kPi;
+                    // Swiss Ephemeris 2.10.03 swe_calc(kJd, SE_SUN,
+                    // SEFLG_SWIEPH|SEFLG_EQUATORIAL) at TDB kJd.
+                    constexpr double kSwissSunDeclination =
+                        -19.917688698;
+                    if (!near(declination,
+                              kSwissSunDeclination, 1e-7)) {
+                        std::fprintf(
+                            stderr,
+                            "sunshine Sun declination %.9f "
+                            "(Swiss %.9f)\n",
+                            declination,
+                            kSwissSunDeclination);
+                        ++failures;
+                    }
+                    const auto expected =
+                        qizheng::western::house_cusps(
+                            qizheng::western::HouseSystem::
+                                SunshineTreindl,
+                            qizheng::
+                                local_apparent_sidereal_time_deg(
+                                    sunshine->orientation.gast_deg,
+                                    beijing),
+                            sunshine->orientation
+                                .true_obliquity_deg,
+                            beijing.latitude_deg,
+                            declination);
+                    if (!expected) {
+                        std::fprintf(
+                            stderr,
+                            "sunshine expected cusps: %s\n",
+                            expected.error().c_str());
+                        ++failures;
+                    } else {
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kHouseCount;
+                             ++index) {
+                            if (!near(
+                                    sunshine->houses
+                                        .cusp_longitudes_deg
+                                            [index],
+                                    expected
+                                        ->cusp_longitudes_deg
+                                            [index],
+                                    1e-12)) {
+                                std::fprintf(
+                                    stderr,
+                                    "sunshine chart cusp %zu "
+                                    "mismatch\n",
+                                    index + 1);
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    {
         const auto summary = qizheng::life_self_summary(*chart);
         const auto life_ruler =
             qizheng::branch_ruler(chart->life.palace);

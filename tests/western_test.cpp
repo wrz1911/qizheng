@@ -22364,6 +22364,137 @@ int main() {
         }
     }
 
+    qizheng::western::ChartOptions sunshine_options;
+    sunshine_options.house_system =
+        qizheng::western::HouseSystem::SunshineTreindl;
+    const auto sunshine_chart = qizheng::western::build_chart(
+        provider,
+        qizheng::western::ChartRequest{
+            kStubBaseJd, 2460889.0000007767, 2460889.0008007409,
+            beijing, sunshine_options});
+    if (!sunshine_chart) {
+        std::fprintf(stderr, "sunshine chart: %s\n",
+                     sunshine_chart.error().c_str());
+        ++failures;
+    } else {
+        const auto orientation = qizheng::earth_orientation(
+            2460889.0000007767, 2460889.0008007409);
+        const auto sun = provider.apparent_geocentric_ecliptic(
+            qizheng::Body::Sun, kStubBaseJd);
+        if (!orientation || !sun) {
+            std::puts(
+                "sunshine chart prerequisites missing");
+            ++failures;
+        } else {
+            constexpr double kPi = std::numbers::pi;
+            const double obliquity =
+                orientation->true_obliquity_deg * kPi / 180.0;
+            const double longitude =
+                sun->longitude_deg * kPi / 180.0;
+            const double latitude =
+                sun->latitude_deg * kPi / 180.0;
+            const double sin_declination =
+                std::sin(latitude) * std::cos(obliquity) +
+                std::cos(latitude) * std::sin(obliquity) *
+                    std::sin(longitude);
+            const double declination =
+                std::asin(std::clamp(
+                    sin_declination, -1.0, 1.0)) *
+                180.0 / kPi;
+            const auto expected =
+                qizheng::western::house_cusps(
+                    qizheng::western::HouseSystem::SunshineTreindl,
+                    qizheng::local_apparent_sidereal_time_deg(
+                        orientation->gast_deg, beijing),
+                    orientation->true_obliquity_deg,
+                    beijing.latitude_deg, declination);
+            if (!expected) {
+                std::fprintf(
+                    stderr,
+                    "sunshine chart expected cusps: %s\n",
+                    expected.error().c_str());
+                ++failures;
+            } else {
+                for (std::size_t index = 0;
+                     index < qizheng::western::kHouseCount;
+                     ++index) {
+                    if (!near_angle(
+                            sunshine_chart->houses
+                                .cusp_longitudes_deg[index],
+                            expected->cusp_longitudes_deg[index],
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "sunshine chart cusp %zu mismatch\n",
+                            index + 1);
+                        ++failures;
+                    }
+                }
+            }
+        }
+        const auto phased =
+            qizheng::western::house_cusp_phased_aspects(
+                *sunshine_chart);
+        if (phased) {
+            std::puts(
+                "sunshine chart house cusp phased aspects "
+                "unexpectedly succeeded");
+            ++failures;
+        } else if (phased.error().find(
+                       "sunshine house cusps require solar "
+                       "declination") == std::string::npos) {
+            std::fprintf(
+                stderr,
+                "sunshine chart phased error context: %s\n",
+                phased.error().c_str());
+            ++failures;
+        }
+    }
+    {
+        StubProvider failing_sun_provider;
+        failing_sun_provider.fail_sun = true;
+        const auto failing = qizheng::western::build_chart(
+            failing_sun_provider,
+            qizheng::western::ChartRequest{
+                kStubBaseJd, 2460889.0000007767,
+                2460889.0008007409, beijing,
+                sunshine_options});
+        if (failing) {
+            std::puts(
+                "sunshine chart accepted Sun provider failure");
+            ++failures;
+        } else if (failing.error().find("sun declination") ==
+                   std::string::npos) {
+            std::fprintf(
+                stderr,
+                "sunshine chart Sun failure context: %s\n",
+                failing.error().c_str());
+            ++failures;
+        }
+    }
+    {
+        StubProvider nonfinite_sun_provider;
+        nonfinite_sun_provider.longitudes[0] = std::nan("");
+        const auto failing = qizheng::western::build_chart(
+            nonfinite_sun_provider,
+            qizheng::western::ChartRequest{
+                kStubBaseJd, 2460889.0000007767,
+                2460889.0008007409, beijing,
+                sunshine_options});
+        if (failing) {
+            std::puts(
+                "sunshine chart accepted non-finite Sun position");
+            ++failures;
+        } else if (failing.error().find("sun declination") ==
+                   std::string::npos) {
+            std::fprintf(
+                stderr,
+                "sunshine chart non-finite Sun context: %s\n",
+                failing.error().c_str());
+            ++failures;
+        }
+    }
+
     if (chart) {
         const double transit_jd = kStubBaseJd + 10.0;
         const auto transit = qizheng::western::build_transit_chart(

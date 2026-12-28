@@ -1422,6 +1422,21 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine 宫制接入 `build_chart`：`src/western.cpp` 新增内部
+  辅助 `sun_declination_for_chart(provider, jd_tdb, true_obliquity_deg)`，
+  以 `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb)` 的太阳视
+  黄经/黄纬与真黄赤交角按 `δ = asin(sinβ cosε + cosβ sinε sinλ)` 求太阳
+  视赤纬；`build_chart` 仅在 `ChartOptions::house_system ==
+  SunshineTreindl` 时调用五参 `house_cusps`，其他宫制仍走四参、不增加
+  星历调用；太阳位置非有限、交角非法或 provider 失败返回
+  `houses: sun declination:` 错误；透传 `ChartOptions` 的建盘路径自动
+  支持，`house_cusp_phased_aspects`/`fixed_star_cusp_phased_aspects`/
+  组合盘参考地点等仍四参重算宫头的路径对 Sunshine 返回明确错误；不改
+  `Chart`、`ChartOptions`、应用选择器、LAP、页面或既有宫制行为；桩测试
+  （宫头与直接五参一致 1e-9°、Sun 失败/非有限、相位函数报错）与真实
+  DE440s 测试（kJd 北京太阳视赤纬 −19.917688722° 对 Swiss 2.10.03 的
+  −19.917688698°，阈值 1e-7°；宫头与直接五参一致 1e-12°）验证；见
+  [ADR-0515](docs/adr/0515-western-sunshine-chart-integration.md)；
 - 已实现西洋 Sunshine（Treindl）宫制：`HouseSystem` 末尾追加
   `SunshineTreindl`；新增五参 `house_cusps(system, last, true_obliquity,
   latitude, sun_declination_deg)`，四参对 Sunshine 返回错误（不静默回退），
@@ -2007,7 +2022,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载）；另有高奎林 36 扇区领域 API
+  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载，build_chart 已自动求太阳视赤纬，ADR-0515）；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
@@ -3668,6 +3683,21 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine 宫制接入 `build_chart`：`src/western.cpp` 新增内部
+  辅助 `sun_declination_for_chart(provider, jd_tdb, true_obliquity_deg)`，
+  以 `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb)` 的太阳视
+  黄经/黄纬与真黄赤交角按 `δ = asin(sinβ cosε + cosβ sinε sinλ)` 求太阳
+  视赤纬；`build_chart` 仅在 `ChartOptions::house_system ==
+  SunshineTreindl` 时调用五参 `house_cusps`，其他宫制仍走四参、不增加
+  星历调用；太阳位置非有限、交角非法或 provider 失败返回
+  `houses: sun declination:` 错误；透传 `ChartOptions` 的建盘路径自动
+  支持，`house_cusp_phased_aspects`/`fixed_star_cusp_phased_aspects`/
+  组合盘参考地点等仍四参重算宫头的路径对 Sunshine 返回明确错误；不改
+  `Chart`、`ChartOptions`、应用选择器、LAP、页面或既有宫制行为；桩测试
+  （宫头与直接五参一致 1e-9°、Sun 失败/非有限、相位函数报错）与真实
+  DE440s 测试（kJd 北京太阳视赤纬 −19.917688722° 对 Swiss 2.10.03 的
+  −19.917688698°，阈值 1e-7°；宫头与直接五参一致 1e-12°）验证；见
+  [ADR-0515](docs/adr/0515-western-sunshine-chart-integration.md)；
 - 已实现西洋 Sunshine（Treindl）宫制：`HouseSystem` 末尾追加
   `SunshineTreindl`；新增五参 `house_cusps(system, last, true_obliquity,
   latitude, sun_declination_deg)`，四参对 Sunshine 返回错误（不静默回退），
@@ -6501,7 +6531,7 @@ ctest --test-dir build-app --output-on-failure
   Krusinski（ADR-0266）、Savard-A（ADR-0267）、
   Carter Poli-Equatorial（ADR-0268）、APC（ADR-0280）、
   Natural Gradient（ADR-0281）、Horizontal（ADR-0505）与
-  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载）；
+  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬）；
   应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制（如 Sunshine 的 Makransky 变体）
   尚未实现；恒星黄道 ayanamsa 已有独立
@@ -7108,6 +7138,16 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Sunshine 宫制接入 build_chart（2026-12-28，已实现）**：
+  ADR-0514 提供五参 `house_cusps` 与 Sunshine 几何，但 `build_chart` 仍
+  调用四参，ChartOptions 设 Sunshine 会报错。本轮新增内部
+  `sun_declination_for_chart`，由 provider 的太阳视黄经/黄纬（`jd_tdb`）与
+  真黄赤交角求太阳视赤纬；仅在宫制为 `SunshineTreindl` 时走五参重载，
+  其他宫制不增加星历调用；错误带 `houses: sun declination:`；其余四参重算
+  路径保持明确报错，应用选择器/LAP/页面不变。验证：桩测试与真实 DE440s
+  （太阳视赤纬 −19.917688722° 对 Swiss −19.917688698°，宫头与五参一致）；
+  三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0515](docs/adr/0515-western-sunshine-chart-integration.md)。
 - **西洋 Sunshine（Treindl）宫制（2026-12-28，已实现）**：
   缺口清单“宫制”仍记更多少见宫制；Sunshine 需要太阳视赤纬，四参
   `house_cusps` 无法表达。本轮追加 `HouseSystem::SunshineTreindl` 与五参

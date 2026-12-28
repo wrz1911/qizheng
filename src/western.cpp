@@ -3718,6 +3718,49 @@ gauquelin_sector_statistics(const Chart& chart) {
     return result;
 }
 
+namespace {
+
+/// 由太阳视黄经/黄纬与真黄赤交角求太阳视赤纬（度）。
+[[nodiscard]] std::expected<double, std::string>
+sun_declination_for_chart(
+    const EphemerisProvider& provider, double jd_tdb,
+    double true_obliquity_deg) {
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "sun declination: " + sun.error());
+    }
+    if (!std::isfinite(sun->longitude_deg) ||
+        !std::isfinite(sun->latitude_deg)) {
+        return std::unexpected(
+            "sun declination: require finite ecliptic longitude "
+            "and latitude");
+    }
+    if (!std::isfinite(true_obliquity_deg) ||
+        !(true_obliquity_deg > 0.0 &&
+          true_obliquity_deg < 90.0)) {
+        return std::unexpected(
+            "sun declination: true obliquity must be in (0, 90) "
+            "degrees");
+    }
+    const double obliquity =
+        true_obliquity_deg * kPi / 180.0;
+    const double longitude =
+        sun->longitude_deg * kPi / 180.0;
+    const double latitude =
+        sun->latitude_deg * kPi / 180.0;
+    const double sin_declination =
+        std::sin(latitude) * std::cos(obliquity) +
+        std::cos(latitude) * std::sin(obliquity) *
+            std::sin(longitude);
+    return std::asin(
+               std::clamp(sin_declination, -1.0, 1.0)) *
+           180.0 / kPi;
+}
+
+}  // namespace
+
 std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider,
             const ChartRequest& request) {
@@ -3751,9 +3794,27 @@ build_chart(const EphemerisProvider& provider,
     if (!angles_result) {
         return std::unexpected("angles: " + angles_result.error());
     }
-    const auto houses_result = house_cusps(
-        request.options.house_system, last,
-        orientation->true_obliquity_deg, request.location.latitude_deg);
+    const auto houses_result =
+        [&]() -> std::expected<HouseCusps, std::string> {
+        if (request.options.house_system !=
+            HouseSystem::SunshineTreindl) {
+            return house_cusps(
+                request.options.house_system, last,
+                orientation->true_obliquity_deg,
+                request.location.latitude_deg);
+        }
+        const auto sun_declination =
+            sun_declination_for_chart(
+                provider, request.jd_tdb,
+                orientation->true_obliquity_deg);
+        if (!sun_declination) {
+            return std::unexpected(sun_declination.error());
+        }
+        return house_cusps(
+            HouseSystem::SunshineTreindl, last,
+            orientation->true_obliquity_deg,
+            request.location.latitude_deg, *sun_declination);
+    }();
     if (!houses_result) {
         return std::unexpected("houses: " + houses_result.error());
     }

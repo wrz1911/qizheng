@@ -453,6 +453,11 @@ gauquelin_sector_statistics(const Chart& chart);
 /// 若为六项次相位提供了非负容许度则一并匹配。多类相位同时落在容许度内
 /// 时，取角距误差最小者。
 ///
+/// `ChartOptions::house_system` 为 `SunshineTreindl` 时，另以 provider 的
+/// 太阳视黄经、黄纬与真黄赤交角换算太阳视赤纬并调用五参 `house_cusps`；
+/// provider 失败或黄经/黄纬非有限时返回带 `houses: sun declination:`
+/// 上下文的错误。其他宫制仍走四参 `house_cusps`，不增加星历调用。
+///
 /// `ChartOptions::sidereal.enabled` 为真时，先按热带黄经建盘，再调用
 /// `sidereal_chart` 把星体、星座、速度、上升/中天与宫头转换为恒星
 /// 黄经；输出 `request.options.sidereal` 记录实际体系与平/真。默认关闭，
