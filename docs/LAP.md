@@ -443,7 +443,7 @@ host 的 grant 提供：
 | `state.medieval_profection_lot_aspects_list` | 中世纪小限福点/精神点精确相位事件（`年龄 N.NNN 岁 福点/精神点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects` | 中世纪小限七赫尔墨斯点精确相位搜索摘要（`小限赫尔墨斯点相位 N 条 · 年龄 A.AAA–B.BBB 岁`）；视图不可用时为空 |
 | `state.medieval_profection_hermetic_lot_aspects_list` | 中世纪小限七赫尔墨斯点精确相位事件（`年龄 N.NNN 岁 赫尔墨斯点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
-| `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri|Krishnamurti|Raman|Yukteshwar|Usha/Shashi|De Luce · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
+| `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri|Krishnamurti|Raman|Yukteshwar|Usha/Shashi|De Luce|Hipparchos · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.sidereal_chart_list` | 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.spica_sidereal_chart` | Spica 定义动态 ayanamsa 恒星黄道盘摘要（`恒星黄道 · Spica 定义 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.spica_sidereal_chart_list` | Spica 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
@@ -1479,7 +1479,8 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 
 `state.sidereal_chart` 对应应用恒星黄道（ayanamsa）语义视图：以启动参数
 `--ayanamsa-system`（`fagan-bradley` 默认、`lahiri`、`krishnamurti`/`kp`、
-`raman`、`yukteshwar`、`usha-shashi` 或 `de-luce`）与 `--ayanamsa-kind`（`true` 默认或 `mean`）调用
+`raman`、`yukteshwar`、`usha-shashi`、`de-luce` 或 `hipparchos`）与
+`--ayanamsa-kind`（`true` 默认或 `mean`）调用
 `western::sidereal_chart(chart, system, kind)`；摘要如 `恒星黄道 ·
 Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`（Lahiri/平为 `恒星
 黄道 · Lahiri · 平 · 黄经偏移 24.219° · 12 锚点`，Krishnamurti/平为
@@ -1487,13 +1488,15 @@ Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`（Lahiri/平为 `恒
 `恒星黄道 · Raman · 平 · 黄经偏移 22.782° · 12 锚点`，Yukteshwar/平为
 `恒星黄道 · Yukteshwar · 平 · 黄经偏移 22.749° · 12 锚点`，Usha/Shashi/平为
 `恒星黄道 · Usha/Shashi · 平 · 黄经偏移 20.419° · 12 锚点`，De Luce/平为
-`恒星黄道 · De Luce · 平 · 黄经偏移 28.177° · 12 锚点`），
+`恒星黄道 · De Luce · 平 · 黄经偏移 28.177° · 12 锚点`，Hipparchos/平为
+`恒星黄道 · Hipparchos · 平 · 黄经偏移 20.609° · 12 锚点`），
 `state.sidereal_chart_list` 为 12 条（首条 `太阳 本命 238.922° 恒星
 213.819°`，Lahiri/平首条 `太阳 本命 238.922° 恒星 214.703°`，
 Krishnamurti/平首条 `太阳 本命 238.922° 恒星 214.800°`，Raman/平首条
 `太阳 本命 238.922° 恒星 216.140°`，Yukteshwar/平首条 `太阳 本命
 238.922° 恒星 216.173°`，Usha/Shashi/平首条 `太阳 本命 238.922° 恒星
-218.503°`，De Luce/平首条 `太阳 本命 238.922° 恒星 210.745°`）。
+218.503°`，De Luce/平首条 `太阳 本命 238.922° 恒星 210.745°`，
+Hipparchos/平首条 `太阳 本命 238.922° 恒星 218.313°`）。
 只读；
 本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变页面、盘种或视觉。
 `state.spica_sidereal_chart` 对应应用 Spica 定义动态 ayanamsa 恒星黄道

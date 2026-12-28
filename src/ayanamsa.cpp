@@ -51,6 +51,12 @@ constexpr double kUshaShashiJ1900Deg =
 /// Astrology》1963 p.5；Swiss Ephemeris 2.09 后按该历元零值 + 标准岁差。
 constexpr double kDeLuceZeroEpoch = 1721057.5;
 
+/// Hipparchos 的公开锚点：JD 1674484.0 TT（约公元前 128 年）的
+/// ayanamsa −9°20′（−9.33333°）；Swiss Ephemeris 公开 ayanamsa 表的
+/// `Hipparchos` 行。按 P03 传播，负值经 `[0, 360)` 归一化。
+constexpr double kHipparchosEpoch = 1674484.0;
+constexpr double kHipparchosDeg = -9.33333;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -100,6 +106,9 @@ struct Anchor {
             return true;
         case AyanamsaSystem::DeLuce:
             anchor = Anchor{kDeLuceZeroEpoch, 0.0};
+            return true;
+        case AyanamsaSystem::Hipparchos:
+            anchor = Anchor{kHipparchosEpoch, kHipparchosDeg};
             return true;
     }
     return false;
@@ -169,6 +178,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Usha/Shashi";
         case AyanamsaSystem::DeLuce:
             return "De Luce";
+        case AyanamsaSystem::Hipparchos:
+            return "Hipparchos";
     }
     return {};
 }

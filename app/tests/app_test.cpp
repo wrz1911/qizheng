@@ -15682,6 +15682,30 @@ int main() {
             std::puts("sidereal chart De Luce/Mean mismatch");
             ++failures;
         }
+        const auto hipparchos =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::Hipparchos,
+                qizheng::AyanamsaKind::Mean);
+        const auto hipparchos_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::Hipparchos,
+                    qizheng::AyanamsaKind::Mean);
+        if (!hipparchos || !hipparchos_view ||
+            hipparchos_view->system !=
+                qizheng::AyanamsaSystem::Hipparchos ||
+            hipparchos_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            hipparchos_view->summary.find(
+                "恒星黄道 · Hipparchos · 平 · 黄经偏移 ") !=
+                0 ||
+            hipparchos_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Hipparchos/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

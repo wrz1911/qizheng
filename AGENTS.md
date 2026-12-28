@@ -1197,6 +1197,18 @@ ctest --test-dir build-app --output-on-failure
   08:51:58 UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`，启动 8.61 秒）
   验证；见
   [ADR-0488](docs/adr/0488-app-transit-angle-aspects-view-lap-state.md)；
+- 已实现西洋恒星黄道 Hipparchos 体系：`AyanamsaSystem` 追加 `Hipparchos`，
+  `src/ayanamsa.cpp` 以 JD 1674484.0 TT 的公开锚点 −9°20′（−9.33333°；
+  Swiss Ephemeris 公开 ayanamsa 表的 `Hipparchos` 行）按既有 IAU 2006/P03
+  总进动传播（`True` 仍加 IAU 2000B 黄经章动），结果归一化到 `[0, 360)`
+  （锚点 Mean 为 `350°40′00″`），名称返回 `Hipparchos`；应用
+  `--ayanamsa-system` 接受 `hipparchos`（及 `hipparchus`、`Hipparchos`、
+  `Hipparchus`），默认仍 Fagan/Bradley；新增领域锚点/名称/J2000 范围与
+  与 Lahiri 差恒定测试、应用 Hipparchos+Mean 视图测试与真实 LAP
+  （`恒星黄道 · Hipparchos · 平 · 黄经偏移 20.609° · 12 锚点`，首条
+  `太阳 本命 238.922° 恒星 218.313°`，启动 8.47 秒）；不改既有体系值、
+  视图/LAP 格式、页面或盘种；见
+  [ADR-0489](docs/adr/0489-western-ayanamsa-hipparchos.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3057,6 +3069,18 @@ ctest --test-dir build-app --output-on-failure
   08:51:58 UT1 太阳 冲相 中天 分离 180.000° 容许 0.000°`，启动 8.61 秒）
   验证；见
   [ADR-0488](docs/adr/0488-app-transit-angle-aspects-view-lap-state.md)；
+- 已实现西洋恒星黄道 Hipparchos 体系：`AyanamsaSystem` 追加 `Hipparchos`，
+  `src/ayanamsa.cpp` 以 JD 1674484.0 TT 的公开锚点 −9°20′（−9.33333°；
+  Swiss Ephemeris 公开 ayanamsa 表的 `Hipparchos` 行）按既有 IAU 2006/P03
+  总进动传播（`True` 仍加 IAU 2000B 黄经章动），结果归一化到 `[0, 360)`
+  （锚点 Mean 为 `350°40′00″`），名称返回 `Hipparchos`；应用
+  `--ayanamsa-system` 接受 `hipparchos`（及 `hipparchus`、`Hipparchos`、
+  `Hipparchus`），默认仍 Fagan/Bradley；新增领域锚点/名称/J2000 范围与
+  与 Lahiri 差恒定测试、应用 Hipparchos+Mean 视图测试与真实 LAP
+  （`恒星黄道 · Hipparchos · 平 · 黄经偏移 20.609° · 12 锚点`，首条
+  `太阳 本命 238.922° 恒星 218.313°`，启动 8.47 秒）；不改既有体系值、
+  视图/LAP 格式、页面或盘种；见
+  [ADR-0489](docs/adr/0489-western-ayanamsa-hipparchos.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6332,6 +6356,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 Hipparchos 体系（2026-12-28，已实现）**：ADR-0486 已
+  加入 De Luce，缺口清单仍列其他 ayanamsa。Swiss Ephemeris 公开 ayanamsa
+  表的 `Hipparchos` 行给出 JD 1674484.0 TT（约公元前 128 年）的锚点
+  −9°20′（−9.33333°）。本轮按本库“公开锚点 + P03”模型实现：该负值锚点经
+  归一化（Mean 为 `350°40′00″`），P03 传播，True 加 IAU 2000B，J2000
+  约 20.38°；应用接受 `hipparchos`/`hipparchus`。验证：领域锚点 Mean
+  精确、名称、J2000 在 15°..25°、与 Lahiri 差恒定；应用 Hipparchos+Mean
+  视图；真实 LAP `恒星黄道 · Hipparchos · 平 · 黄经偏移 20.609° · 12 锚点`
+  （首条 `太阳 本命 238.922° 恒星 218.313°`，启动 8.47 秒）；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0489](docs/adr/0489-western-ayanamsa-hipparchos.md)。
 - **应用流年角度相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0487 已提供 `find_transit_angle_aspects`，但应用与 LAP 没有对应
   视图。本轮新增 `WesternTransitAngleAspectViewModel` 与

@@ -3305,6 +3305,57 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto hipparchos_anchor =
+                        qizheng::ayanamsa_deg(
+                            1674484.0,
+                            AyanamsaSystem::Hipparchos,
+                            AyanamsaKind::Mean);
+                    const auto hipparchos_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Hipparchos,
+                            AyanamsaKind::Mean);
+                    const auto hipparchos_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Hipparchos,
+                            AyanamsaKind::Mean);
+                    const auto hipparchos_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto hipparchos_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!hipparchos_anchor ||
+                        !hipparchos_value ||
+                        !hipparchos_2000 ||
+                        !hipparchos_lahiri ||
+                        !hipparchos_lahiri_2000 ||
+                        !near(*hipparchos_anchor,
+                              360.0 - 9.33333, 1e-9) ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::Hipparchos) !=
+                            "Hipparchos" ||
+                        !(*hipparchos_2000 > 15.0) ||
+                        !(*hipparchos_2000 < 25.0) ||
+                        !near(std::remainder(
+                                  *hipparchos_value -
+                                      *hipparchos_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *hipparchos_2000 -
+                                      *hipparchos_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Hipparchos "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

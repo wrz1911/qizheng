@@ -10,7 +10,7 @@
 
 namespace qizheng {
 
-/// ayanamsa 体系名称："Fagan/Bradley"、"Lahiri"、"Krishnamurti"、"Raman"、"Yukteshwar"、"Usha/Shashi"、"De Luce"；未知枚举值为空。
+/// ayanamsa 体系名称："Fagan/Bradley"、"Lahiri"、"Krishnamurti"、"Raman"、"Yukteshwar"、"Usha/Shashi"、"De Luce"、"Hipparchos"；未知枚举值为空。
 [[nodiscard]] std::string_view
 ayanamsa_system_name(AyanamsaSystem system) noexcept;
 
