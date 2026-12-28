@@ -4419,6 +4419,41 @@ chart, node_model, options, star_options)`（声明在 `western_stars.hpp`，
   其他时间键、解释文本、页面或 LAP。见
   [ADR-0321](adr/0321-western-primary-direction-extended-midpoints.md)。
 
+### 主限：十曜至扩展中点（含七赫尔墨斯点）（Regiomontanus 极球法）
+
+`western::primary_directions_to_extended_midpoints_regiomontanus(chart, options)`
+求十曜至扩展中点的 Regiomontanus 极球法主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`），固定
+3420 条：
+
+- 方向点取 `chart_midpoints_extended(chart)` 的 171 对中点（19 锚点：十曜、
+  上升、中天与七赫尔墨斯点），每对取 `direct_longitude_deg` 与
+  `opposite_longitude_deg`，均视为黄纬 0；星体为 significator、点为
+  promissor；星体坐标按 `options.frame`（`InMundo` 实际黄纬、`InZodiaco`
+  黄纬视为 0）；
+- 星体与点各自先求位置圈带符号极高度 `P = asin(Q_z/|Q|)` 与斜升坐标
+  `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`（公式见
+  “行星至行星（Regiomontanus 极球法）”节），直接弧
+  `normalize(W_{P_body}(point) − W_{P_body}(body))`、逆向弧
+  `normalize(W_{P_point}(body) − W_{P_point}(point))`；两弧在 `[0,360)`
+  且不必互补；1e-9° 内视为 0；
+- `PrimaryDirectionRegiomontanusExtendedMidpoint` 保存 `body`/`first`/
+  `second`/`opposite`/正逆弧/年数/TDB；
+  `PrimaryDirectionRegiomontanusExtendedMidpointSet` 保存本命 TDB、
+  `ramc_deg`、选项、`frame` 与 `directions`；`directions` 按
+  `kBodyOrder` 排列星体、再按 `chart_midpoints_extended` 的中点对顺序
+  （`first < second`）与极点（direct、opposite）排列，固定 3420 条；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `chart_midpoints_extended(chart)`（继承十曜、上升/中天与宫头有限、
+  `hermetic_lots` 的七古典行星、地球定向、真黄赤交角与地点前提）；
+  342 个方向点黄经须有限，十曜与 342 个点的位置圈极及对相关星体/点的
+  斜升坐标须有定义，否则返回带
+  `Regiomontanus primary directions to extended midpoints` 上下文的错误；
+- 不读取速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+  既有主限 API、盘种或界面；不包含其他方向点、其他半日弧体系、其他
+  时间键、解释文本、页面或 LAP。见
+  [ADR-0531](adr/0531-western-regiomontanus-extended-midpoints.md)。
+
 ### 关系盘（relationship/合盘）
 
 `western::build_relationship_chart(base, partner, options)` 由两张已建
@@ -6299,6 +6334,18 @@ const qizheng::western::Chart marks_a =
     1320 条正逆弧、年数与 TDB；`InZodiaco` 十曜黄纬 NaN 按 0 重算，
     `InMundo` 报错；覆盖上升/宫头非有限、零速率与缺曜；真实 DE440s
     逐条独立重算。
+- 主限十曜至扩展中点 Regiomontanus 极球法（ADR-0531）：
+  - 桩盘（40°N/30°E、GAST 100°、`Angles{100°,10°}`、30° 等宫宫头）以
+    独立“绝对极 + 东/西判定”公式逐对核对 3420 条正逆弧、年数与 TDB
+    （1e-6°）；覆盖南纬 −35° 与 `InZodiaco`；锚点 Sun→Sun/Moon
+    26.490093235°/331.927262155°（direct）、Sun→Sun/Fortune
+    32.427875616°/325.491622875°、Sun→Fortune/Spirit
+    116.761812135°/251.573090719°、Moon→Moon/Fortune
+    5.736382543°/354.277473452°、Pluto→Ascendant/Fortune
+    336.820612903°/22.437121128°；南纬 −35° 与 `InZodiaco` 锚点；
+  - `InZodiaco`（太阳黄纬有限、其他星体黄纬 NaN）按 0 重算不报错；
+    非有限星体黄纬、非有限太阳黄纬（InZodiaco）、非有限上升/中天、
+    非有限宫头、缺曜与零速率（含错误上下文）报错。
 - 主限十曜至扩展中点（ADR-0321）：
   - 桩盘以 `chart_midpoints_extended` 的 171 对 direct/opposite 黄经为
     方向点，逐条独立重算 3420 条正逆弧、年数与 TDB；`InZodiaco` 非太阳
@@ -7963,7 +8010,7 @@ const qizheng::western::Chart marks_a =
 - 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0522、ADR-0523、ADR-0525、ADR-0526、ADR-0527、ADR-0528）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
-  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点与本命中点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条、宫头映点/对映点 240 条、月球虚点 60 条、本命中点 1320 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530）与黄道平行/反平行族（等赤纬
+  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点与扩展中点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条、宫头映点/对映点 240 条、月球虚点 60 条、本命中点 1320 条、扩展中点 3420 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
@@ -8014,7 +8061,7 @@ const qizheng::western::Chart marks_a =
   应用视图与只读 LAP `state.fixed_star_lunar_point_directions`/
   `state.fixed_star_lunar_point_directions_list` 由 ADR-0479 接入（不改变
   视觉）；尚未接入盘面；
-  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点与本命中点已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530 提供）、
+  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点与扩展中点已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531 提供）、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
   恒星、66 对本命中点与 171 对扩展中点之外）；

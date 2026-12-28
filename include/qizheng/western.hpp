@@ -7889,4 +7889,70 @@ primary_directions_to_extended_midpoints(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个扩展中点极点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `chart_midpoints_extended(chart)` 每对中点的
+/// `direct_longitude_deg`（`opposite=false`）与
+/// `opposite_longitude_deg`（`opposite=true`），视为黄纬 0；锚点
+/// `first`/`second` 为 `ExtendedMidpointAnchor`（十曜、上升、中天与
+/// 七个赫尔墨斯点）。星体为 significator、方向点为 promissor：星体与点
+/// 各自先求位置圈的带符号极高度 `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_body}(point) − W_{P_body}(body))`，逆向弧为
+/// `normalize(W_{P_point}(body) − W_{P_point}(point))`。两弧在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusExtendedMidpoint {
+    Body body = Body::Sun;
+    ExtendedMidpointAnchor first =
+        ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second =
+        ExtendedMidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至扩展中点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `body`（`kBodyOrder`）、`chart_midpoints_extended` 的
+/// 中点对顺序（`first < second`）、每对先 `direct` 后 `opposite` 排列，
+/// 固定 3420 条（10 × 171 × 2）；`ramc_deg` 为地方视恒星时；`frame` 回显
+/// 采用的坐标口径。
+struct PrimaryDirectionRegiomontanusExtendedMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusExtendedMidpoint> directions;
+};
+
+/// 由本命盘求十曜至扩展中点（含七赫尔墨斯点的 171 对，含对点）的
+/// Regiomontanus 极球法主限弧。
+///
+/// 采用与 `primary_directions_to_extended_midpoints` 相同的时间键与坐标
+/// 选项：`frame` 决定星体坐标口径（`InMundo` 用视黄纬，`InZodiaco`
+/// 黄纬视为 0），方向点始终是黄道上的点（黄纬 0）。
+///
+/// 需要 `primary_directions` 的全部前提与 `chart_midpoints_extended` 的
+/// 全部前提（十曜、上升、中天、十二宫头有限，以及 `hermetic_lots` 的
+/// 七古典行星、地球定向、真黄赤交角与地点等前提）；342 个方向点黄经
+/// 须有限；十曜与 342 个点的位置圈极及对相关星体/点的斜升坐标须有
+/// 定义，否则返回带
+/// `Regiomontanus primary directions to extended midpoints` 上下文的错误。
+/// 不读取速度、`Chart::aspects` 或 GMST；不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含其他方向点、其他半日弧体系、其他
+/// 时间键、解释文本、页面或 LAP。见
+/// [ADR-0531](../../docs/adr/0531-western-regiomontanus-extended-midpoints.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 }  // namespace qizheng::western
