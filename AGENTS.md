@@ -648,6 +648,19 @@ ctest --test-dir build-app --output-on-failure
   （Spica+180 与 Spica 视图等价、Regulus+150 与领域一致、非法恒星/NaN
   指定黄经/已标记恒星盘错误）验证；见
   [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)；
+- 已实现应用通用恒星定义动态 ayanamsa 启动选项与只读 LAP 语义状态：
+  新增启动参数 `--star-defined-ayanamsa STAR:DEG`（默认关闭；星名按固定
+  恒星目录英文名归一化匹配，忽略大小写/空格/连字符/下划线，黄经须有限）与
+  `StarDefinedAyanamsaOption`；启用时主程序在本命视图初始与每次重建后调用
+  `make_western_star_defined_sidereal_chart_view_model` 写入
+  `WesternViewModel::star_defined_sidereal_chart`（失败打印
+  `通用恒星定义视图失败` 并留空）；LAP 新增只读
+  `state.star_defined_sidereal_chart` 与
+  `state.star_defined_sidereal_chart_list`（默认关闭时为空）；不改既有
+  Spica/system-kind 视图/状态、页面、盘种、布局、绘制或截图；真实 LAP
+  （`regulus:150` 摘要 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移
+  0.190° · 12 锚点`、12 条 344 字符，默认空，非法参数退出 2）验证；见
+  [ADR-0450](docs/adr/0450-app-star-defined-ayanamsa-option-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1957,6 +1970,19 @@ ctest --test-dir build-app --output-on-failure
   （Spica+180 与 Spica 视图等价、Regulus+150 与领域一致、非法恒星/NaN
   指定黄经/已标记恒星盘错误）验证；见
   [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)；
+- 已实现应用通用恒星定义动态 ayanamsa 启动选项与只读 LAP 语义状态：
+  新增启动参数 `--star-defined-ayanamsa STAR:DEG`（默认关闭；星名按固定
+  恒星目录英文名归一化匹配，忽略大小写/空格/连字符/下划线，黄经须有限）与
+  `StarDefinedAyanamsaOption`；启用时主程序在本命视图初始与每次重建后调用
+  `make_western_star_defined_sidereal_chart_view_model` 写入
+  `WesternViewModel::star_defined_sidereal_chart`（失败打印
+  `通用恒星定义视图失败` 并留空）；LAP 新增只读
+  `state.star_defined_sidereal_chart` 与
+  `state.star_defined_sidereal_chart_list`（默认关闭时为空）；不改既有
+  Spica/system-kind 视图/状态、页面、盘种、布局、绘制或截图；真实 LAP
+  （`regulus:150` 摘要 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移
+  0.190° · 12 锚点`、12 条 344 字符，默认空，非法参数退出 2）验证；见
+  [ADR-0450](docs/adr/0450-app-star-defined-ayanamsa-option-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4637,7 +4663,8 @@ ctest --test-dir build-app --output-on-failure
   `ChartOptions::sidereal`）；通用恒星定义动态 ayanamsa 由 ADR-0448 提供
   （`star_ayanamsa_deg`/`star_sidereal_chart`，任意 `FixedStar` + 指定
   黄经，不改 `ChartOptions::sidereal`）；应用通用恒星定义参数化语义视图
-  由 ADR-0449 接入（不新增 LAP 状态、主程序不自动构建）；应用 Spica 定义恒星黄道语义视图与只读 LAP
+  由 ADR-0449 接入，启动选项与只读 LAP 状态由 ADR-0450 接入（默认关闭）；
+  应用 Spica 定义恒星黄道语义视图与只读 LAP
   `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list` 由
   ADR-0443 接入（不改变视觉）；尚未接入盘种选择器或应用界面；
   其他 ayanamsa 体系仍未实现；
@@ -5207,6 +5234,26 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用通用恒星定义动态 ayanamsa 启动选项与只读 LAP 语义状态
+  （2026-12-28，已实现）**：ADR-0449 提供参数化应用视图但无固定默认定义，
+  主程序不自动构建。本轮新增启动参数 `--star-defined-ayanamsa STAR:DEG`
+  （默认关闭；`STAR` 按 `fixed_star_catalog()` 英文名归一化匹配，忽略
+  大小写/空格/连字符/下划线，`DEG` 须有限）与 `StarDefinedAyanamsaOption`；
+  启用时主程序在本命视图初始与每次重建后调用
+  `make_western_star_defined_sidereal_chart_view_model` 写入
+  `WesternViewModel::star_defined_sidereal_chart`（失败打印
+  `通用恒星定义视图失败` 并留空）；LAP 新增只读
+  `state.star_defined_sidereal_chart` 与
+  `state.star_defined_sidereal_chart_list`（默认关闭时为空）；不改
+  Spica/system-kind 视图/状态、页面、盘种、布局、绘制/截图。验证：真实
+  LAP 以 `--app-arg=--star-defined-ayanamsa --app-arg=regulus:150` 启动
+  （7.93 秒），`state.star_defined_sidereal_chart` 为
+  `恒星黄道 · Regulus 定义 150.000° · 黄经偏移 0.190° · 12 锚点`，列表
+  12 条 344 字符（首条 `太阳 本命 238.922° 恒星 238.732°`）；默认启动
+  （7.92 秒）两状态为空；`bogus:150`、`regulus:abc`、`regulus` 均以退出码
+  2 被拒绝。三套构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP
+  通过。决定见
+  [ADR-0450](docs/adr/0450-app-star-defined-ayanamsa-option-lap-state.md)。
 - **应用通用恒星定义动态 ayanamsa 参数化语义视图（2026-12-28，已实现）**：
   领域通用恒星定义（ADR-0448）已有 `star_ayanamsa_deg`/`star_sidereal_chart`，
   但应用恒星黄道视图只有 system/kind 与固定 Spica 入口。本轮新增

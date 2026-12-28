@@ -1816,6 +1816,10 @@ struct WesternViewModel {
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternSpicaSiderealChartViewModel>
         spica_sidereal_chart;
+    /// 通用恒星定义动态 ayanamsa 恒星黄道盘语义汇总；仅本命视图在
+    /// `--star-defined-ayanamsa` 启用时由主程序填充，其他情况为空。
+    std::optional<WesternStarDefinedSiderealChartViewModel>
+        star_defined_sidereal_chart;
     /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHarmonicChartViewModel>
         harmonic_chart;
