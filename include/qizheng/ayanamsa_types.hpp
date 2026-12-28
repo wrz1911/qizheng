@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 二十三个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 三十三个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -85,6 +85,34 @@ namespace qizheng {
 /// - `BabylonianAldebaran`：JD 1684532.5 TT（公元前 100 年 Aldebaran 位于
 ///   金牛 15°）的公开锚点 −4.44138598°（Swiss Ephemeris 公开 ayanamsa 表
 ///   的 `Babylonian/Aldebaran = 15 Tau` 行），按 P03 传播；负值归一化。
+/// - `J2000`：J2000.0（JD 2451545.0 TT）的零 ayanamsa 锚点（0°；Swiss
+///   Ephemeris 公开 ayanamsa 表的 `J2000` 行），按 P03 传播。
+/// - `J1900`：J1900.0（JD 2415020.0 TT）的零 ayanamsa 锚点（0°；Swiss
+///   Ephemeris 公开 ayanamsa 表的 `J1900` 行），按 P03 传播。
+/// - `B1950`：B1950.0（JD 2433282.42345905 TT）的零 ayanamsa 锚点（0°；
+///   Swiss Ephemeris 公开 ayanamsa 表的 `B1950` 行），按 P03 传播。
+/// - `Aryabhata522`：JD 1911797.740782065 TT（Kali 3623 = 522 CE，Ujjain，
+///   Kali 午夜与 Suryasiddhanta 年长；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Aryabhata 522` 行）的零 ayanamsa 锚点（0°），按 P03 传播。
+/// - `Lahiri1940`：J1900.0（JD 2415020.0 TT）的公开锚点 22.44597222°
+///   （《Panchanga Darpan》；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Lahiri 1940` 行），按 P03 传播；不使用其 Newcomb 线性多项式。
+/// - `LahiriVP285`：JD 1825235.2458513028 TT（285 CE mean sun 入白羊；
+///   Swiss Ephemeris 公开 ayanamsa 表的 `Lahiri VP285` 行）的零 ayanamsa
+///   锚点（0°），按 P03 传播。
+/// - `KrishnamurtiVP291`：JD 1827424.752255678 TT（mean equinox 291；
+///   D. Senthilathiban 2019；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Krishnamurti-Senthilathiban` 行）的零 ayanamsa 锚点（0°），按 P03
+///   传播。
+/// - `LahiriICRC`：JD 2435553.5 TT（1956，Calendar Reform Committee）的
+///   公开锚点 23.25° − 0.00464207°（Swiss Ephemeris 公开 ayanamsa 表的
+///   `Lahiri ICRC` 行），按 P03 传播；不使用其 Newcomb 多项式。
+/// - `SkydramMardyks`：JD 2451079.734892 TT（秋分与银道赤道/极对齐；
+///   R. Mardyks；Swiss Ephemeris 公开 ayanamsa 表的 `Skydram (Mardyks)`
+///   行）的公开锚点 30°，按 P03 传播。
+/// - `GalacticEquatorFiorenza`：JD 2451544.5 TT 的公开锚点 25°（N.A.
+///   Fiorenza；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Galactic Equator (Fiorenza)` 行），按 P03 传播。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
@@ -109,6 +137,16 @@ enum class AyanamsaSystem : std::uint8_t {
     BabylonianHuber,
     BabylonianEtaPiscium,
     BabylonianAldebaran,
+    J2000,
+    J1900,
+    B1950,
+    Aryabhata522,
+    Lahiri1940,
+    LahiriVP285,
+    KrishnamurtiVP291,
+    LahiriICRC,
+    SkydramMardyks,
+    GalacticEquatorFiorenza,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

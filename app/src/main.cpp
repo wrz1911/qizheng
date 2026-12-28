@@ -255,7 +255,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
-        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium 或 babylonian-aldebaran\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium、babylonian-aldebaran、j2000、j1900、b1950、aryabhata-522、lahiri-1940、lahiri-vp285、krishnamurti-vp291、lahiri-icrc、skydram 或 galactic-equator-fiorenza\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
@@ -622,6 +622,70 @@ void print_usage(const char* program) {
         text == "Babylonian/Aldebaran = 15 Tau" ||
         text == "BabylonianAldebaran") {
         out = qizheng::AyanamsaSystem::BabylonianAldebaran;
+        return true;
+    }
+    if (lower == "j2000" || text == "J2000") {
+        out = qizheng::AyanamsaSystem::J2000;
+        return true;
+    }
+    if (lower == "j1900" || text == "J1900") {
+        out = qizheng::AyanamsaSystem::J1900;
+        return true;
+    }
+    if (lower == "b1950" || text == "B1950") {
+        out = qizheng::AyanamsaSystem::B1950;
+        return true;
+    }
+    if (lower == "aryabhata-522" ||
+        lower == "aryabhata_522" ||
+        text == "Aryabhata 522" ||
+        text == "Aryabhata522") {
+        out = qizheng::AyanamsaSystem::Aryabhata522;
+        return true;
+    }
+    if (lower == "lahiri-1940" ||
+        lower == "lahiri_1940" ||
+        text == "Lahiri 1940" ||
+        text == "Lahiri1940") {
+        out = qizheng::AyanamsaSystem::Lahiri1940;
+        return true;
+    }
+    if (lower == "lahiri-vp285" ||
+        lower == "lahiri_vp285" ||
+        text == "Lahiri VP285" ||
+        text == "LahiriVP285") {
+        out = qizheng::AyanamsaSystem::LahiriVP285;
+        return true;
+    }
+    if (lower == "krishnamurti-vp291" ||
+        lower == "krishnamurti_vp291" ||
+        lower == "krishnamurti-senthilathiban" ||
+        text == "Krishnamurti VP291" ||
+        text == "Krishnamurti-Senthilathiban" ||
+        text == "KrishnamurtiVP291") {
+        out = qizheng::AyanamsaSystem::KrishnamurtiVP291;
+        return true;
+    }
+    if (lower == "lahiri-icrc" ||
+        lower == "lahiri_icrc" ||
+        text == "Lahiri ICRC" ||
+        text == "LahiriICRC") {
+        out = qizheng::AyanamsaSystem::LahiriICRC;
+        return true;
+    }
+    if (lower == "skydram" || lower == "skydram-mardyks" ||
+        lower == "skydram_mardyks" || lower == "mardyks" ||
+        text == "Skydram (Mardyks)" ||
+        text == "SkydramMardyks") {
+        out = qizheng::AyanamsaSystem::SkydramMardyks;
+        return true;
+    }
+    if (lower == "galactic-equator-fiorenza" ||
+        lower == "galactic_equator_fiorenza" ||
+        lower == "fiorenza" ||
+        text == "Galactic Equator (Fiorenza)" ||
+        text == "GalacticEquatorFiorenza") {
+        out = qizheng::AyanamsaSystem::GalacticEquatorFiorenza;
         return true;
     }
     return false;

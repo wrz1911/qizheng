@@ -429,14 +429,19 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
   `BabylonianBritton`、`VettiusValens`、`Suryasiddhanta`、
   `SuryasiddhantaMeanSun`、`Aryabhata`、`AryabhataMeanSun`、`SSRevati`、
   `SSCitra`、`BabylonianKugler1`、`BabylonianKugler2`、`BabylonianKugler3`、
-  `BabylonianHuber`、`BabylonianEtaPiscium` 与 `BabylonianAldebaran`；
-  `ayanamsa_system_name` 返回
+  `BabylonianHuber`、`BabylonianEtaPiscium`、`BabylonianAldebaran`、
+  `J2000`、`J1900`、`B1950`、`Aryabhata522`、`Lahiri1940`、`LahiriVP285`、
+  `KrishnamurtiVP291`、`LahiriICRC`、`SkydramMardyks` 与
+  `GalacticEquatorFiorenza`；`ayanamsa_system_name` 返回
   “Fagan/Bradley”“Lahiri”“Krishnamurti”“Raman”“Yukteshwar”“Usha/Shashi”
   “De Luce”“Hipparchos”“Sassanian”“Babylonian/Britton”
   “Vettius Valens”“Suryasiddhanta”“Suryasiddhanta, mean Sun”“Aryabhata”
   “Aryabhata, mean Sun”“SS Revati”“SS Citra”“Babylonian/Kugler 1”
   “Babylonian/Kugler 2”“Babylonian/Kugler 3”“Babylonian/Huber”
-  “Babylonian/Eta Piscium”“Babylonian/Aldebaran = 15 Tau”；
+  “Babylonian/Eta Piscium”“Babylonian/Aldebaran = 15 Tau”“J2000”“J1900”
+  “B1950”“Aryabhata 522”“Lahiri 1940”“Lahiri VP285”
+  “Krishnamurti-Senthilathiban”“Lahiri ICRC”“Skydram (Mardyks)”
+  “Galactic Equator (Fiorenza)”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
@@ -491,7 +496,22 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
   为黄道零点；`Babylonian/Eta Piscium` 行），归一化为 `354°55′15″`；
   Babylonian/Aldebaran 取 JD 1684532.5 TT 的 −4.44138598°（公元前 100 年
   Aldebaran 位于金牛 15°；`Babylonian/Aldebaran = 15 Tau` 行），归一化为
-  `355°33′31″`；二十三者都用 IAU 2006/P03 总进动黄经从锚点传播；
+  `355°33′31″`；J2000 取 J2000.0（JD 2451545.0 TT）的零锚点（0°；Swiss
+  表 `J2000` 行），按 P03 传播；J1900 取 J1900.0（JD 2415020.0 TT）的零
+  锚点（0°；`J1900` 行）；B1950 取 B1950.0（JD 2433282.42345905 TT）的零
+  锚点（0°；`B1950` 行）；Aryabhata 522 取 JD 1911797.740782065 TT（Kali
+  3623 = 522 CE，Ujjain）的零锚点（0°；`Aryabhata 522` 行）；Lahiri 1940
+  取 J1900.0 的 22.44597222°（《Panchanga Darpan》；`Lahiri 1940` 行），
+  按 P03 传播而不使用其 Newcomb 多项式；Lahiri VP285 取
+  JD 1825235.2458513028 TT（285 CE mean sun 入白羊）的零锚点（0°；
+  `Lahiri VP285` 行）；Krishnamurti-Senthilathiban 取
+  JD 1827424.752255678 TT（mean equinox 291；D. Senthilathiban 2019）的
+  零锚点（0°；`Krishnamurti-Senthilathiban` 行）；Lahiri ICRC 取
+  JD 2435553.5 TT 的 23.25° − 0.00464207°（`Lahiri ICRC` 行），按 P03
+  传播而不使用其 Newcomb 多项式；Skydram (Mardyks) 取 JD 2451079.734892
+  TT 的 30°（秋分与银道赤道/极对齐；`Skydram (Mardyks)` 行）；Galactic
+  Equator (Fiorenza) 取 JD 2451544.5 TT 的 25°（`Galactic Equator
+  (Fiorenza)` 行）；三十三者都用 IAU 2006/P03 总进动黄经从锚点传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -5426,7 +5446,10 @@ const qizheng::western::Chart marks_a =
     体系（Babylonian/Kugler 1/2/3、Huber、Eta Piscium、Aldebaran = 15 Tau）
     以表驱动核对锚点 Mean、名称、J2000 范围（Kugler 1 23°..24°、Kugler 2/
     Huber/Eta Piscium/Aldebaran 24°..25.5°、Kugler 3 25°..26.5°）与对
-    Lahiri 差恒定；
+    Lahiri 差恒定；十个剩余有锚点体系（J2000、J1900、B1950、Aryabhata 522、
+    Lahiri 1940、Lahiri VP285、Krishnamurti-Senthilathiban、Lahiri ICRC、
+    Skydram (Mardyks)、Galactic Equator (Fiorenza)）以表驱动核对锚点 Mean、
+    名称、J2000 范围与对 Lahiri 差恒定；
   - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
     `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
     到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
@@ -7037,12 +7060,15 @@ const qizheng::western::Chart marks_a =
 - 更多少见宫制；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
   ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
-  ADR-0503、ADR-0504：Fagan/Bradley、Lahiri、Krishnamurti、Raman、
+  ADR-0503、ADR-0504、ADR-0506：Fagan/Bradley、Lahiri、Krishnamurti、Raman、
   Yukteshwar、Usha/Shashi、De Luce、Hipparchos、Sassanian、
   Babylonian/Britton、Vettius Valens、Suryasiddhanta、Suryasiddhanta,
   mean Sun、Aryabhata、Aryabhata, mean Sun、SS Revati、SS Citra、
-  Babylonian/Kugler 1/2/3、Babylonian/Huber、Babylonian/Eta Piscium 与
-  Babylonian/Aldebaran = 15 Tau 的平/真 ayanamsa、双向黄经换算），并已提供
+  Babylonian/Kugler 1/2/3、Babylonian/Huber、Babylonian/Eta Piscium、
+  Babylonian/Aldebaran = 15 Tau、J2000、J1900、B1950、Aryabhata 522、
+  Lahiri 1940、Lahiri VP285、Krishnamurti-Senthilathiban、Lahiri ICRC、
+  Skydram (Mardyks) 与 Galactic Equator (Fiorenza) 的平/真 ayanamsa、
+  双向黄经换算），并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，

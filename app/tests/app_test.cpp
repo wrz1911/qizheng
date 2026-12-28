@@ -16735,6 +16735,53 @@ int main() {
                 ++failures;
             }
         }
+        struct RemainingViewCase {
+            qizheng::AyanamsaSystem system;
+            const char* name;
+        };
+        const RemainingViewCase remaining_views[] = {
+            {qizheng::AyanamsaSystem::J2000, "J2000"},
+            {qizheng::AyanamsaSystem::J1900, "J1900"},
+            {qizheng::AyanamsaSystem::B1950, "B1950"},
+            {qizheng::AyanamsaSystem::Aryabhata522,
+             "Aryabhata 522"},
+            {qizheng::AyanamsaSystem::Lahiri1940, "Lahiri 1940"},
+            {qizheng::AyanamsaSystem::LahiriVP285,
+             "Lahiri VP285"},
+            {qizheng::AyanamsaSystem::KrishnamurtiVP291,
+             "Krishnamurti-Senthilathiban"},
+            {qizheng::AyanamsaSystem::LahiriICRC,
+             "Lahiri ICRC"},
+            {qizheng::AyanamsaSystem::SkydramMardyks,
+             "Skydram (Mardyks)"},
+            {qizheng::AyanamsaSystem::GalacticEquatorFiorenza,
+             "Galactic Equator (Fiorenza)"},
+        };
+        for (const auto& item : remaining_views) {
+            const auto chart_view =
+                qizheng::western::sidereal_chart(
+                    chart, item.system,
+                    qizheng::AyanamsaKind::Mean);
+            const auto view =
+                qizheng::app::
+                    make_western_sidereal_chart_view_model(
+                        chart, item.system,
+                        qizheng::AyanamsaKind::Mean);
+            const std::string prefix =
+                std::string{"恒星黄道 · "} + item.name +
+                " · 平 · 黄经偏移 ";
+            if (!chart_view || !view ||
+                view->system != item.system ||
+                view->kind != qizheng::AyanamsaKind::Mean ||
+                view->summary.find(prefix) != 0 ||
+                view->entries_text.find("太阳 本命 ") ==
+                    std::string::npos) {
+                std::printf(
+                    "sidereal chart %s/Mean mismatch\n",
+                    item.name);
+                ++failures;
+            }
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

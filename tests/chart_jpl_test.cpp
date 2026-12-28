@@ -3654,6 +3654,87 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    struct RemainingAnchorCase {
+                        AyanamsaSystem system;
+                        double anchor_jd_tt;
+                        double anchor_deg;
+                        double j2000_min;
+                        double j2000_max;
+                        const char* name;
+                    };
+                    const RemainingAnchorCase remaining_cases[] = {
+                        {AyanamsaSystem::J2000, 2451545.0, 0.0,
+                         -0.01, 0.01, "J2000"},
+                        {AyanamsaSystem::J1900, 2415020.0, 0.0,
+                         1.0, 2.0, "J1900"},
+                        {AyanamsaSystem::B1950, 2433282.42345905,
+                         0.0, 0.5, 1.0, "B1950"},
+                        {AyanamsaSystem::Aryabhata522,
+                         1911797.740782065, 0.0, 20.0, 21.0,
+                         "Aryabhata 522"},
+                        {AyanamsaSystem::Lahiri1940, 2415020.0,
+                         22.44597222, 23.0, 24.0, "Lahiri 1940"},
+                        {AyanamsaSystem::LahiriVP285,
+                         1825235.2458513028, 0.0, 23.0, 25.0,
+                         "Lahiri VP285"},
+                        {AyanamsaSystem::KrishnamurtiVP291,
+                         1827424.752255678, 0.0, 23.0, 25.0,
+                         "Krishnamurti-Senthilathiban"},
+                        {AyanamsaSystem::LahiriICRC, 2435553.5,
+                         23.24535793, 23.0, 24.0,
+                         "Lahiri ICRC"},
+                        {AyanamsaSystem::SkydramMardyks,
+                         2451079.734892, 30.0, 30.0, 31.0,
+                         "Skydram (Mardyks)"},
+                        {AyanamsaSystem::GalacticEquatorFiorenza,
+                         2451544.5, 25.0, 25.0, 26.0,
+                         "Galactic Equator (Fiorenza)"},
+                    };
+                    for (const auto& item : remaining_cases) {
+                        const double anchor_expected =
+                            item.anchor_deg;
+                        const auto anchor = qizheng::ayanamsa_deg(
+                            item.anchor_jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto value = qizheng::ayanamsa_deg(
+                            natal->request.jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto j2000 = qizheng::ayanamsa_deg(
+                            2451545.0, item.system,
+                            AyanamsaKind::Mean);
+                        const auto lahiri =
+                            qizheng::ayanamsa_deg(
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        const auto lahiri_2000 =
+                            qizheng::ayanamsa_deg(
+                                2451545.0,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        if (!anchor || !value || !j2000 ||
+                            !lahiri || !lahiri_2000 ||
+                            !near(*anchor, anchor_expected, 1e-9) ||
+                            qizheng::ayanamsa_system_name(
+                                item.system) != item.name ||
+                            !(*j2000 > item.j2000_min) ||
+                            !(*j2000 < item.j2000_max) ||
+                            !near(std::remainder(
+                                      *value - *lahiri, 360.0),
+                                  std::remainder(
+                                      *j2000 - *lahiri_2000,
+                                      360.0),
+                                  1e-10)) {
+                            std::printf(
+                                "western ayanamsa %s mismatch\n",
+                                item.name);
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::SolarProximityKind;
                     const auto proximities =
                         qizheng::western::solar_proximities(

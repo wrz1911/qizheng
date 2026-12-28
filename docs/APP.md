@@ -1390,7 +1390,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--latitude DEG` | `0` | 西洋盘纬度，北纬为正、南纬为负；必须满足 −90 < φ < 90 |
 | `--longitude DEG` | `0` | 西洋盘经度，东经为正、西经为负；必须在 −180 到 180 之间 |
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
-| `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley`、`lahiri`、`krishnamurti`（`kp`）、`raman`、`yukteshwar`、`usha-shashi`、`de-luce`、`hipparchos`、`sassanian`、`babylonian-britton` 或 `vettius-valens`、`suryasiddhanta`、`suryasiddhanta-mean-sun`、`aryabhata`、`aryabhata-mean-sun`、`ss-revati`、`ss-citra`、`babylonian-kugler-1`、`babylonian-kugler-2`、`babylonian-kugler-3`、`babylonian-huber`、`babylonian-eta-piscium` 或 `babylonian-aldebaran` |
+| `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley`、`lahiri`、`krishnamurti`（`kp`）、`raman`、`yukteshwar`、`usha-shashi`、`de-luce`、`hipparchos`、`sassanian`、`babylonian-britton` 或 `vettius-valens`、`suryasiddhanta`、`suryasiddhanta-mean-sun`、`aryabhata`、`aryabhata-mean-sun`、`ss-revati`、`ss-citra`、`babylonian-kugler-1`、`babylonian-kugler-2`、`babylonian-kugler-3`、`babylonian-huber`、`babylonian-eta-piscium`、`babylonian-aldebaran`、`j2000`、`j1900`、`b1950`、`aryabhata-522`、`lahiri-1940`、`lahiri-vp285`、`krishnamurti-vp291`、`lahiri-icrc`、`skydram` 或 `galactic-equator-fiorenza` |
 | `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
 | `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）、`naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）或 `cardan`（59′12″/年，≈ 0.9866667°/年）；也接受 `Ptolemy 键`/`Naibod 键`/`Cardan 键`，非法值退出 2 |
 | `--partner-utc TIME` | 空 | 组合盘/关系盘第二盘 UTC 民用时；未给出第二盘时间时取第一盘时刻 |
@@ -2706,7 +2706,7 @@ kind = True)` 以显式体系与平/真种类调用
 黄经偏移 25.103° · 12 锚点`，`entries` 如 `太阳 本命 238.922° 恒星
 213.819°`，`entries_text` 以 ` · ` 连接；系统默认 Fagan/Bradley、种类
 默认真（热带真位置），调用方可显式传 `Lahiri`/`Mean`；主程序以启动参数
-`--ayanamsa-system`（`fagan-bradley`/`lahiri`/`krishnamurti`/`raman`/`yukteshwar`/`usha-shashi`/`de-luce`/`hipparchos`/`sassanian`/`babylonian-britton`/`vettius-valens`/`suryasiddhanta`/`suryasiddhanta-mean-sun`/`aryabhata`/`aryabhata-mean-sun`/`ss-revati`/`ss-citra`/`babylonian-kugler-1`/`babylonian-kugler-2`/`babylonian-kugler-3`/`babylonian-huber`/`babylonian-eta-piscium`/`babylonian-aldebaran`，`kp` 为别名）与 `--ayanamsa-kind`
+`--ayanamsa-system`（`fagan-bradley`/`lahiri`/`krishnamurti`/`raman`/`yukteshwar`/`usha-shashi`/`de-luce`/`hipparchos`/`sassanian`/`babylonian-britton`/`vettius-valens`/`suryasiddhanta`/`suryasiddhanta-mean-sun`/`aryabhata`/`aryabhata-mean-sun`/`ss-revati`/`ss-citra`/`babylonian-kugler-1`/`babylonian-kugler-2`/`babylonian-kugler-3`/`babylonian-huber`/`babylonian-eta-piscium`/`babylonian-aldebaran`/`j2000`/`j1900`/`b1950`/`aryabhata-522`/`lahiri-1940`/`lahiri-vp285`/`krishnamurti-vp291`/`lahiri-icrc`/`skydram`/`galactic-equator-fiorenza`，`kp` 为别名）与 `--ayanamsa-kind`
 （`true`/`mean`）在本命视图初始构建与每次重建后填充
 `WesternViewModel::sidereal_chart`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；主盘仍为热带盘，不含 `ChartOptions::sidereal`
@@ -3924,7 +3924,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   首条太阳本命均为 238.922°），六个巴比伦重建体系以 `--ayanamsa-kind
   mean` 逐一读取（Babylonian/Kugler 1 23.895°、Kugler 2 25.295°、
   Kugler 3 26.145°、Huber 25.095°、Eta Piscium 24.884°、Aldebaran 25.120°，
-  首条太阳本命均为 238.922°）；
+  首条太阳本命均为 238.922°），十个剩余有锚点体系以 `--ayanamsa-kind mean`
+  逐一读取（J2000 0.362°、J1900 1.758°、B1950 1.060°、Aryabhata 522
+  20.937°、Lahiri 1940 24.204°、Lahiri VP285 24.225°、
+  Krishnamurti-Senthilathiban 24.142°、Lahiri ICRC 24.219°、Skydram
+  (Mardyks) 30.379°、Galactic Equator (Fiorenza) 25.362°，首条太阳本命
+  均为 238.922°）；
 - 同一测试以桩 provider 核对 Spica 恒星黄道视图：独立调用
   `western::spica_sidereal_chart(provider, chart)` 比较 `ayanamsa_deg`、
   `ayanamsa_speed_deg_per_day`、12 条 `entries`、`entries_text` 与

@@ -116,6 +116,45 @@ constexpr double kBabylonianEtaPisciumDeg = -5.079167;
 /// −4.44138598°（公元前 100 年 Aldebaran 位于金牛 15°；Swiss 表同名行）。
 constexpr double kBabylonianAldebaranDeg = -4.44138598;
 
+/// J2000/J1900/B1950 的零 ayanamsa 锚点（Swiss Ephemeris 公开 ayanamsa 表
+/// 的同名行），按 P03 传播。
+constexpr double kB1950Epoch = 2433282.42345905;
+
+/// Aryabhata 522 的零 ayanamsa 锚点：JD 1911797.740782065 TT（Kali 3623 =
+/// 522 CE，Ujjain，Kali 午夜与 Suryasiddhanta 年长；Swiss 表
+/// `Aryabhata 522` 行），按 P03 传播。
+constexpr double kAryabhata522Epoch = 1911797.740782065;
+
+/// Lahiri 1940 的公开锚点：J1900.0（JD 2415020.0 TT）的 22.44597222°
+/// （《Panchanga Darpan》；Swiss 表 `Lahiri 1940` 行），按 P03 传播；不使用
+/// 其 Newcomb 多项式。
+constexpr double kLahiri1940Deg = 22.44597222;
+
+/// Lahiri VP285 的零 ayanamsa 锚点：JD 1825235.2458513028 TT（285 CE mean
+/// sun 入白羊；Swiss 表 `Lahiri VP285` 行），按 P03 传播。
+constexpr double kLahiriVP285Epoch = 1825235.2458513028;
+
+/// Krishnamurti-Senthilathiban 的零 ayanamsa 锚点：JD 1827424.752255678 TT
+/// （mean equinox 291；D. Senthilathiban 2019；Swiss 表
+/// `Krishnamurti-Senthilathiban` 行），按 P03 传播。
+constexpr double kKrishnamurtiVP291Epoch = 1827424.752255678;
+
+/// Lahiri ICRC 的公开锚点：JD 2435553.5 TT（1956）的 23.25° −
+/// 0.00464207°（Swiss 表 `Lahiri ICRC` 行），按 P03 传播；不使用其 Newcomb
+/// 多项式。
+constexpr double kLahiriICRCEpoch = 2435553.5;
+constexpr double kLahiriICRCDeg = 23.25 - 0.00464207;
+
+/// Skydram (Mardyks) 的公开锚点：JD 2451079.734892 TT 的 30°（秋分与银道
+/// 赤道/极对齐；Swiss 表 `Skydram (Mardyks)` 行），按 P03 传播。
+constexpr double kSkydramEpoch = 2451079.734892;
+constexpr double kSkydramDeg = 30.0;
+
+/// Galactic Equator (Fiorenza) 的公开锚点：JD 2451544.5 TT 的 25°（Swiss 表
+/// `Galactic Equator (Fiorenza)` 行），按 P03 传播。
+constexpr double kFiorenzaEpoch = 2451544.5;
+constexpr double kFiorenzaDeg = 25.0;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -226,6 +265,37 @@ struct Anchor {
             anchor = Anchor{kBabylonianKuglerEpoch,
                             kBabylonianAldebaranDeg};
             return true;
+        case AyanamsaSystem::J2000:
+            anchor = Anchor{kJ2000, 0.0};
+            return true;
+        case AyanamsaSystem::J1900:
+            anchor = Anchor{kJ1900, 0.0};
+            return true;
+        case AyanamsaSystem::B1950:
+            anchor = Anchor{kB1950Epoch, 0.0};
+            return true;
+        case AyanamsaSystem::Aryabhata522:
+            anchor = Anchor{kAryabhata522Epoch, 0.0};
+            return true;
+        case AyanamsaSystem::Lahiri1940:
+            anchor = Anchor{kJ1900, kLahiri1940Deg};
+            return true;
+        case AyanamsaSystem::LahiriVP285:
+            anchor = Anchor{kLahiriVP285Epoch, 0.0};
+            return true;
+        case AyanamsaSystem::KrishnamurtiVP291:
+            anchor = Anchor{kKrishnamurtiVP291Epoch, 0.0};
+            return true;
+        case AyanamsaSystem::LahiriICRC:
+            anchor = Anchor{kLahiriICRCEpoch,
+                            kLahiriICRCDeg};
+            return true;
+        case AyanamsaSystem::SkydramMardyks:
+            anchor = Anchor{kSkydramEpoch, kSkydramDeg};
+            return true;
+        case AyanamsaSystem::GalacticEquatorFiorenza:
+            anchor = Anchor{kFiorenzaEpoch, kFiorenzaDeg};
+            return true;
     }
     return false;
 }
@@ -326,6 +396,26 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Babylonian/Eta Piscium";
         case AyanamsaSystem::BabylonianAldebaran:
             return "Babylonian/Aldebaran = 15 Tau";
+        case AyanamsaSystem::J2000:
+            return "J2000";
+        case AyanamsaSystem::J1900:
+            return "J1900";
+        case AyanamsaSystem::B1950:
+            return "B1950";
+        case AyanamsaSystem::Aryabhata522:
+            return "Aryabhata 522";
+        case AyanamsaSystem::Lahiri1940:
+            return "Lahiri 1940";
+        case AyanamsaSystem::LahiriVP285:
+            return "Lahiri VP285";
+        case AyanamsaSystem::KrishnamurtiVP291:
+            return "Krishnamurti-Senthilathiban";
+        case AyanamsaSystem::LahiriICRC:
+            return "Lahiri ICRC";
+        case AyanamsaSystem::SkydramMardyks:
+            return "Skydram (Mardyks)";
+        case AyanamsaSystem::GalacticEquatorFiorenza:
+            return "Galactic Equator (Fiorenza)";
     }
     return {};
 }

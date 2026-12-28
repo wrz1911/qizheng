@@ -1435,6 +1435,27 @@ ctest --test-dir build-app --output-on-failure
   南纬/部分恒星时输出相对公开定义翻转 180° 的边界（本库按定义取东点）；
   不改 `Chart`、既有宫制结果、界面或视觉；见
   [ADR-0505](docs/adr/0505-western-horizontal-house-system.md)；
+- 已实现西洋恒星黄道剩余有锚点体系：`AyanamsaSystem` 追加 `J2000`、
+  `J1900`、`B1950`、`Aryabhata522`、`Lahiri1940`、`LahiriVP285`、
+  `KrishnamurtiVP291`、`LahiriICRC`、`SkydramMardyks`、
+  `GalacticEquatorFiorenza`；`src/ayanamsa.cpp` 按 Swiss Ephemeris 公开
+  ayanamsa 表同名行给出锚点（J2000/J1900/B1950 零锚点、Aryabhata 522/
+  VP285/VP291 零锚点、Lahiri 1940 22.44597222°、Lahiri ICRC
+  23.25°−0.00464207°、Skydram 30°、Fiorenza 25°），按既有 IAU 2006/P03
+  总进动传播并归一化（Lahiri 1940/ICRC 不使用 Newcomb 多项式，按 P03
+  可能有角秒级差异），名称返回 `J2000`、`J1900`、`B1950`、`Aryabhata 522`、
+  `Lahiri 1940`、`Lahiri VP285`、`Krishnamurti-Senthilathiban`、
+  `Lahiri ICRC`、`Skydram (Mardyks)`、`Galactic Equator (Fiorenza)`；
+  应用 `--ayanamsa-system` 接受 `j2000`、`j1900`、`b1950`、`aryabhata-522`、
+  `lahiri-1940`、`lahiri-vp285`、`krishnamurti-vp291`、`lahiri-icrc`、
+  `skydram`、`galactic-equator-fiorenza`（及下划线与名称写法），默认仍
+  Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、J2000 范围、对 Lahiri
+  差恒定）、应用十体系 +Mean 视图测试与真实 LAP（十次启动 8.46–8.93 秒，
+  J2000 0.362°、J1900 1.758°、B1950 1.060°、Aryabhata 522 20.937°、
+  Lahiri 1940 24.204°、Lahiri VP285 24.225°、Krishnamurti-Senthilathiban
+  24.142°、Lahiri ICRC 24.219°、Skydram 30.379°、Fiorenza 25.362°）；
+  不改既有体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0506](docs/adr/0506-western-ayanamsa-remaining-anchors.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3533,6 +3554,27 @@ ctest --test-dir build-app --output-on-failure
   南纬/部分恒星时输出相对公开定义翻转 180° 的边界（本库按定义取东点）；
   不改 `Chart`、既有宫制结果、界面或视觉；见
   [ADR-0505](docs/adr/0505-western-horizontal-house-system.md)；
+- 已实现西洋恒星黄道剩余有锚点体系：`AyanamsaSystem` 追加 `J2000`、
+  `J1900`、`B1950`、`Aryabhata522`、`Lahiri1940`、`LahiriVP285`、
+  `KrishnamurtiVP291`、`LahiriICRC`、`SkydramMardyks`、
+  `GalacticEquatorFiorenza`；`src/ayanamsa.cpp` 按 Swiss Ephemeris 公开
+  ayanamsa 表同名行给出锚点（J2000/J1900/B1950 零锚点、Aryabhata 522/
+  VP285/VP291 零锚点、Lahiri 1940 22.44597222°、Lahiri ICRC
+  23.25°−0.00464207°、Skydram 30°、Fiorenza 25°），按既有 IAU 2006/P03
+  总进动传播并归一化（Lahiri 1940/ICRC 不使用 Newcomb 多项式，按 P03
+  可能有角秒级差异），名称返回 `J2000`、`J1900`、`B1950`、`Aryabhata 522`、
+  `Lahiri 1940`、`Lahiri VP285`、`Krishnamurti-Senthilathiban`、
+  `Lahiri ICRC`、`Skydram (Mardyks)`、`Galactic Equator (Fiorenza)`；
+  应用 `--ayanamsa-system` 接受 `j2000`、`j1900`、`b1950`、`aryabhata-522`、
+  `lahiri-1940`、`lahiri-vp285`、`krishnamurti-vp291`、`lahiri-icrc`、
+  `skydram`、`galactic-equator-fiorenza`（及下划线与名称写法），默认仍
+  Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、J2000 范围、对 Lahiri
+  差恒定）、应用十体系 +Mean 视图测试与真实 LAP（十次启动 8.46–8.93 秒，
+  J2000 0.362°、J1900 1.758°、B1950 1.060°、Aryabhata 522 20.937°、
+  Lahiri 1940 24.204°、Lahiri VP285 24.225°、Krishnamurti-Senthilathiban
+  24.142°、Lahiri ICRC 24.219°、Skydram 30.379°、Fiorenza 25.362°）；
+  不改既有体系值、视图/LAP 格式、页面或盘种；见
+  [ADR-0506](docs/adr/0506-western-ayanamsa-remaining-anchors.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6808,6 +6850,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增剩余有锚点体系（2026-12-28，已实现）**：
+  ADR-0504 后 `AyanamsaSystem` 已有 23 个体系；Swiss Ephemeris 公开
+  ayanamsa 表仍列若干明确给出历元与锚点的体系：`J2000`、`J1900`、`B1950`
+  零锚点，`Aryabhata 522`、`Lahiri 1940`、`Lahiri VP285`、
+  `Krishnamurti-Senthilathiban`、`Lahiri ICRC`、`Skydram (Mardyks)` 与
+  `Galactic Equator (Fiorenza)`。本轮按“公开锚点 + P03”模型批量实现：
+  Lahiri 1940/ICRC 不使用 Newcomb 多项式（统一 P03，可能有角秒级差异），
+  J2000 参考值约 0°–30.02°；应用接受十个别名。验证：领域表驱动核对锚点
+  Mean、名称、J2000 范围与对 Lahiri 差恒定；应用十体系 +Mean 视图；真实
+  LAP 十次启动 8.46–8.93 秒（J2000 0.362°、J1900 1.758°、B1950 1.060°、
+  Aryabhata 522 20.937°、Lahiri 1940 24.204°、Lahiri VP285 24.225°、
+  Krishnamurti-Senthilathiban 24.142°、Lahiri ICRC 24.219°、Skydram
+  30.379°、Fiorenza 25.362°，首条太阳本命均为 238.922°）；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0506](docs/adr/0506-western-ayanamsa-remaining-anchors.md)。
 - **西洋 Horizontal（Azimuthal）宫制（2026-12-28，已实现）**：
   ADR-0281 后宫制 21 种，缺口仍列 Horizontal/Azimuthal。公开定义（Swiss
   Ephemeris 文档 5.2.9；Ralph William Holden, "The Elements of House
