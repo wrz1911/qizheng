@@ -1255,6 +1255,24 @@ struct WesternSpicaSiderealChartViewModel {
     std::string entries_text;
 };
 
+/// 应用通用恒星定义动态 ayanamsa 的恒星黄道盘语义视图。
+///
+/// `star`/`sidereal_longitude_deg` 回显定义；`ayanamsa_deg` 为
+/// `chart.request.jd_tdb` 处的值，`ayanamsa_speed_deg_per_day` 取 TDB ±0.5
+/// 天中心差分；`summary` 形如
+/// `恒星黄道 · Regulus 定义 150.000° · 黄经偏移 12.345° · 12 锚点`；
+/// `entries` 按 `ChartPoint` 顺序保存每条 `太阳 本命 238.922° 恒星
+/// 215.070°`；`entries_text` 以 ` · ` 连接。
+struct WesternStarDefinedSiderealChartViewModel {
+    western::FixedStar star = western::FixedStar::Spica;
+    double sidereal_longitude_deg = 0.0;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用泛音盘（harmonic chart）语义视图。
 ///
 /// `summary` 含谐波数、锚点数与相位数，如 `泛音盘 H5 · 12 锚点 · 0 相位`；
@@ -3092,6 +3110,24 @@ make_western_sidereal_chart_view_model(
 make_western_spica_sidereal_chart_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart);
+
+/// 由已建本命盘、provider、固定恒星与指定恒星黄经构建通用星位定义恒星
+/// 黄道盘视图。
+///
+/// 以 `star_sidereal_chart(provider, star, sidereal_longitude_deg, chart)`
+/// 换算整盘，回显 `star` 与 `sidereal_longitude_deg`，按 `ChartPoint` 顺序
+/// 生成 12 条 `锚点 本命 X° 恒星 Y°` 文本与
+/// `恒星黄道 · <星名> 定义 N.NNN° · 黄经偏移 N.NNN° · 12 锚点` 摘要；
+/// 失败返回带 `star defined sidereal chart view` 上下文的错误。只读、
+/// 不修改 `Chart`、不改变既有 Spica 或 system/kind 恒星黄道视图；本函数
+/// 为参数化视图（无固定默认恒星/黄经），主程序不自动构建它、不新增 LAP
+/// 状态，由调用方或测试显式调用。
+[[nodiscard]] std::expected<WesternStarDefinedSiderealChartViewModel, std::string>
+make_western_star_defined_sidereal_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::FixedStar star,
+    double sidereal_longitude_deg);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

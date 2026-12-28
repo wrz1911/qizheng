@@ -2489,6 +2489,16 @@ kind = True)` 以显式体系与平/真种类调用
 （失败打印 `Spica 恒星黄道视图失败` 并留空），只供只读 LAP 语义状态与
 测试使用；不含 system/kind（Spica 模式不以 `SiderealOptions` 记录），
 不改变既有恒星黄道视图、页面、盘种或布局；
+`make_western_star_defined_sidereal_chart_view_model(provider, chart,
+star, sidereal_longitude_deg)` 以 `star_sidereal_chart`（ADR-0448）换算整盘，
+生成 `WesternStarDefinedSiderealChartViewModel`（`star`、
+`sidereal_longitude_deg`、`ayanamsa_deg`、`ayanamsa_speed_deg_per_day`、
+`summary`、`entries`、`entries_text`）；`summary` 如
+`恒星黄道 · Regulus 定义 150.000° · 黄经偏移 12.345° · 12 锚点`，`entries`
+按 `ChartPoint` 顺序为 12 条 `锚点 本命 X° 恒星 Y°`；本函数为参数化视图
+（无固定默认恒星/黄经），主程序不自动构建它、不新增 LAP 状态，调用方或
+测试可显式调用；失败返回带 `star defined sidereal chart view` 上下文的
+错误；不改既有 Spica/system-kind 恒星黄道视图、页面、盘种或布局；
 `make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
 调用 `build_draconic_chart(provider, chart, NodeModel::TrueNode)`，读取
 节点黄经与平移后的十曜、上升/中天黄经，经 `chart_point_name` 生成本命/
@@ -3440,6 +3450,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `state.spica_sidereal_chart`（`恒星黄道 · Spica 定义 · 黄经偏移
   24.199° · 12 锚点`）与 12 条列表（343 字符，首条 `太阳 本命
   238.922° 恒星 214.723°`）；
+- 同一测试以桩 provider 核对通用恒星定义视图：以 Spica + 180° 调用
+  `make_western_star_defined_sidereal_chart_view_model` 核对 `star`/
+  `sidereal_longitude_deg`、ayanamsa/速度/12 条 `entries`/`entries_text` 与
+  Spica 视图一致、摘要前缀 `恒星黄道 · Spica 定义 180.000° · 黄经偏移 `；
+  以 Regulus + 150° 核对与 `star_sidereal_chart` 的 ayanamsa/速度一致、
+  12 条与摘要前缀 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移 `；非法
+  `FixedStar`、NaN 指定黄经与已标记恒星盘返回错误；本视图不新增 LAP 状态；
 - 同一测试以桩 provider 独立调用 `build_draconic_chart(provider, chart,
   NodeModel::TrueNode)` 核对龙首盘视图：按 `chart_point_name` 与三位小数
   逐条拼期望，比较 `entries`、`entries_text` 与 `summary`；上升黄经 NaN

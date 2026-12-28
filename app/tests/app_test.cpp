@@ -14147,6 +14147,109 @@ int main() {
         }
     }
     {
+        using qizheng::western::FixedStar;
+        const auto& chart = western_view->chart;
+        const auto spica_view =
+            qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    provider, chart);
+        const auto generic_spica =
+            qizheng::app::
+                make_western_star_defined_sidereal_chart_view_model(
+                    provider, chart, FixedStar::Spica,
+                    180.0);
+        if (!spica_view || !generic_spica) {
+            std::fprintf(
+                stderr,
+                "star defined sidereal view: %s\n",
+                !generic_spica
+                    ? generic_spica.error().c_str()
+                    : spica_view.error().c_str());
+            ++failures;
+        } else if (
+            generic_spica->star != FixedStar::Spica ||
+            generic_spica->sidereal_longitude_deg != 180.0 ||
+            generic_spica->ayanamsa_deg !=
+                spica_view->ayanamsa_deg ||
+            generic_spica->ayanamsa_speed_deg_per_day !=
+                spica_view
+                    ->ayanamsa_speed_deg_per_day ||
+            generic_spica->entries !=
+                spica_view->entries ||
+            generic_spica->entries_text !=
+                spica_view->entries_text ||
+            generic_spica->summary.find(
+                "恒星黄道 · Spica 定义 180.000° · 黄经偏移 ") !=
+                0) {
+            std::puts(
+                "star defined sidereal view Spica mismatch");
+            ++failures;
+        }
+        const auto regulus_set =
+            qizheng::western::star_sidereal_chart(
+                provider, FixedStar::Regulus, 150.0,
+                chart);
+        const auto regulus_view =
+            qizheng::app::
+                make_western_star_defined_sidereal_chart_view_model(
+                    provider, chart, FixedStar::Regulus,
+                    150.0);
+        if (!regulus_set || !regulus_view) {
+            std::fprintf(
+                stderr,
+                "star defined sidereal view regulus: %s\n",
+                !regulus_view
+                    ? regulus_view.error().c_str()
+                    : regulus_set.error().c_str());
+            ++failures;
+        } else if (
+            regulus_view->star != FixedStar::Regulus ||
+            regulus_view->sidereal_longitude_deg !=
+                150.0 ||
+            regulus_view->ayanamsa_deg !=
+                regulus_set->ayanamsa_deg ||
+            regulus_view->ayanamsa_speed_deg_per_day !=
+                regulus_set
+                    ->ayanamsa_speed_deg_per_day ||
+            regulus_view->entries.size() !=
+                qizheng::western::kChartPointCount ||
+            regulus_view->summary.find(
+                "恒星黄道 · Regulus 定义 150.000° · "
+                "黄经偏移 ") != 0) {
+            std::puts(
+                "star defined sidereal view Regulus mismatch");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_star_defined_sidereal_chart_view_model(
+                    provider, chart,
+                    static_cast<FixedStar>(999), 150.0)) {
+            std::puts(
+                "star defined sidereal view accepted invalid star");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_star_defined_sidereal_chart_view_model(
+                    provider, chart, FixedStar::Spica,
+                    std::nan(""))) {
+            std::puts(
+                "star defined sidereal view accepted NaN "
+                "sidereal longitude");
+            ++failures;
+        }
+        auto marked = chart;
+        marked.request.options.sidereal.enabled = true;
+        if (qizheng::app::
+                make_western_star_defined_sidereal_chart_view_model(
+                    provider, marked, FixedStar::Spica,
+                    180.0)) {
+            std::puts(
+                "star defined sidereal view accepted marked "
+                "sidereal chart");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);
