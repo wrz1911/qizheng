@@ -6624,7 +6624,8 @@ const qizheng::western::Chart marks_a =
   `primary_direction_options_for_time_key` 由 ADR-0455 提供；应用主限
   汇总视图支持 `PrimaryDirectionOptions` 参数与选项回显，启动参数
   `--primary-direction-time-key` 与只读 LAP `state.primary_direction_options`
-  见 ADR-0455；尚未接入盘面；
+  见 ADR-0455；应用主限四角方向年数与符号 TDB 日期视图及只读 LAP
+  `state.primary_angle_years` 由 ADR-0457 接入（不改变视觉）；尚未接入盘面；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定

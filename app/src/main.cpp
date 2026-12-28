@@ -2277,6 +2277,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->primary_directions
                               ->angle_directions
                         : std::string{}));
+    add_state("state.primary_angle_years", "主限四角方向年数",
+              store(views.western != nullptr &&
+                            views.western->primary_directions
+                        ? views.western->primary_directions
+                              ->angle_years
+                        : std::string{}));
     const auto primary_direction_options_text =
         [](const qizheng::app::WesternViewModel* view) {
             std::string text;

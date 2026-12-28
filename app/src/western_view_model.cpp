@@ -1760,6 +1760,19 @@ make_western_primary_directions_view_model(
             " 直接 " + fixed(direction.direct_arc_deg, 3) +
             "° 逆向 " +
             fixed(direction.converse_arc_deg, 3) + "°";
+        if (!view.angle_years.empty()) {
+            view.angle_years += " · ";
+        }
+        view.angle_years +=
+            std::string{kBodyShortNames[index]} + "→" +
+            std::string{western::primary_direction_target_name(
+                direction.target)} +
+            " 直接 " + fixed(direction.direct_years, 3) +
+            " 年（JD " +
+            fixed(direction.direct_jd_tdb, 3) + "） 逆向 " +
+            fixed(std::abs(direction.converse_years), 3) +
+            " 年（JD " +
+            fixed(direction.converse_jd_tdb, 3) + "）";
     }
     const auto between =
         western::primary_directions_between_bodies(

@@ -1709,7 +1709,9 @@ LAP 语义状态与测试，不改变页面、盘种或布局；
 月虚点、恒星、中点与扩展
 中点），
 汇总每族条数与直接弧范围并保存四角方向 40 条逐条文本，并在
-`arc_deg_per_year`/`year_days`/`frame` 回显本次采用的选项；主程序在本命
+`arc_deg_per_year`/`year_days`/`frame` 回显本次采用的选项；`angle_years`
+另存同一 40 条按时间键换算的 `日→中天 直接 X.XXX 年（JD N.NNN） 逆向
+Y.YYY 年（JD M.MMM）`（逆向年数非负，多条以 ` · ` 连接）；主程序在本命
 视图初始构建与每次重建后以 `--primary-direction-time-key` 选定选项
 （默认 Ptolemy 1°/年；可选 Naibod `360/365.2422` ≈ 0.9856473°/年或 Cardan `59′12″` ≈ 0.9866667°/年）构建并
 写入 `WesternViewModel::primary_directions`，只供只读 LAP 语义状态使用，
@@ -2542,7 +2544,8 @@ kind = True)` 以 `sidereal_chart(chart, anchor, kind)`（ADR-0451）换算整�
 `state.primary_direction_options`（如 `Ptolemy 键 · 1.000000°/年 ·
 365.2422 天/年 · 实际位置`、`Naibod 键 · 0.985647°/年 · …` 或
 `Cardan 键 · 0.986667°/年 · …`；未知速率
-显示 `自定义速率`，主限视图不可用时为空）；不改既有
+显示 `自定义速率`，主限视图不可用时为空）以及
+`state.primary_angle_years`；不改既有
 `state.primary_directions`/`state.primary_angle_directions`、页面、盘种或
 布局；
 `make_western_draconic_chart_view_model` 以显式 `NodeModel::TrueNode`
@@ -2979,6 +2982,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   位置`，`cardan` 启动读取 `Cardan 键 · 0.986667°/年 · 365.2422 天/年 ·
   实际位置`（三次 `state.primary_directions` 均为 494 字符），非法 `mars`
   退出 2；
+- 同一测试核对主限四角年数视图：默认 `angle_years` 首条与领域
+  `primary_directions` 的 `direct_years`/`direct_jd_tdb`/`converse_years`/
+  `converse_jd_tdb` 独立格式化一致且 `→` 数为 40；Naibod 与 Cardan 视图
+  的 `angle_years` 非空且与默认不同；真实 LAP 三次启动的
+  `state.primary_angle_years` 均 40 条 2569 字符，首条分别为 `日→中天
+  直接 176.448 年（JD 2525446.812） 逆向 183.552 年（JD 2393959.620）`、
+  `179.018 年` 与 `178.833 年`；
   app 测试桩 provider 的 `barycentric_state` 提供圆形地球轨道与原点太阳
   供恒星视位置使用；
 - 同一测试用桩 provider 核对相位格局视图：默认与

@@ -101,11 +101,15 @@ struct WesternPrimaryDirectionRow {
 /// `rows` 按固定顺序给出角度、星对、黄道平行、宫头、联合、世界、
 /// 世界反平行、赫尔墨斯点、辅助点、映点、宫头映点、月虚点（真交点）、
 /// 恒星、中点与扩展中点十五条方向族的条数与直接弧范围；`angle_directions`
-/// 另存四角方向逐条文本；`arc_deg_per_year`/`year_days`/`frame` 回显本次
-/// 汇总实际采用的主限选项（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 另存四角方向 40 条弧文本（`日→中天 直接 … 逆向 …`），`angle_years`
+/// 另存同一 40 条按所选时间键换算的年数与符号 TDB 日期
+/// （`日→中天 直接 X.XXX 年（JD N.NNN） 逆向 Y.YYY 年（JD M.MMM）`；
+/// 逆向年数取非负绝对值）；`arc_deg_per_year`/`year_days`/`frame` 回显
+/// 本次汇总实际采用的主限选项（默认 1°/年、365.2422 天/年、`InMundo`）。
 struct WesternPrimaryDirectionsViewModel {
     std::vector<WesternPrimaryDirectionRow> rows;
     std::string angle_directions;
+    std::string angle_years;
     double arc_deg_per_year = 1.0;
     double year_days = 365.2422;
     western::PrimaryDirectionFrame frame =

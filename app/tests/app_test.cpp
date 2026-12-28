@@ -1221,6 +1221,34 @@ int main() {
                           "mismatch");
                 ++failures;
             }
+            const auto pd_set =
+                qizheng::western::primary_directions(
+                    western_view->chart);
+            if (!pd_set || pd_set->directions.empty()) {
+                std::fprintf(stderr,
+                             "primary directions years: %s\n",
+                             !pd_set ? pd_set.error().c_str()
+                                     : "no directions");
+                ++failures;
+            } else {
+                const auto& first = pd_set->directions.front();
+                char buffer[200];
+                std::snprintf(
+                    buffer, sizeof buffer,
+                    "日→中天 直接 %.3f 年（JD %.3f） 逆向 %.3f 年（JD %.3f）",
+                    first.direct_years, first.direct_jd_tdb,
+                    std::abs(first.converse_years),
+                    first.converse_jd_tdb);
+                const auto year_arrow_count =
+                    std::count(primary->angle_years.begin(),
+                               primary->angle_years.end(),
+                               static_cast<char>('\xe2'));
+                if (primary->angle_years.rfind(buffer, 0) != 0 ||
+                    year_arrow_count != 40) {
+                    std::puts("primary directions year text mismatch");
+                    ++failures;
+                }
+            }
             auto bad_chart = western_view->chart;
             bad_chart.angles.ascendant_deg = std::nan("");
             if (qizheng::app::
@@ -1257,7 +1285,10 @@ int main() {
                 naibod_view->rows.size() !=
                     primary->rows.size() ||
                 naibod_view->angle_directions !=
-                    primary->angle_directions) {
+                    primary->angle_directions ||
+                naibod_view->angle_years.empty() ||
+                naibod_view->angle_years ==
+                    primary->angle_years) {
                 std::fprintf(
                     stderr,
                     "primary directions naibod view: %s\n",
@@ -1284,7 +1315,10 @@ int main() {
                 cardan_view->rows.size() !=
                     primary->rows.size() ||
                 cardan_view->angle_directions !=
-                    primary->angle_directions) {
+                    primary->angle_directions ||
+                cardan_view->angle_years.empty() ||
+                cardan_view->angle_years ==
+                    primary->angle_years) {
                 std::fprintf(
                     stderr,
                     "primary directions cardan view: %s\n",

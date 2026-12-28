@@ -744,6 +744,16 @@ ctest --test-dir build-app --output-on-failure
   15 行与四角文本一致）与真实 LAP（cardan 启动 7.88 秒、主限汇总 494
   字符、非法 mars 退出 2）验证；见
   [ADR-0456](docs/adr/0456-western-primary-direction-cardan-time-key.md)；
+- 已实现应用主限四角方向年数与符号 TDB 日期视图：`WesternPrimaryDirectionsViewModel`
+  新增 `angle_years`（与 `angle_directions` 同序的 40 条
+  `日→中天 直接 X.XXX 年（JD N.NNN） 逆向 Y.YYY 年（JD M.MMM）`，
+  逆向年数非负），在既有四角方向循环中按选项速率/年天数生成；主程序新增
+  只读 LAP `state.primary_angle_years`；不改既有 `angle_directions`/
+  `state.primary_directions`/`state.primary_angle_directions`、页面或盘种；
+  app 测试（默认首条与领域独立格式化一致、Naibod/Cardan 与默认不同）与
+  真实 LAP（默认/naibod/cardan 均 40 条 2569 字符，首条 176.448/179.018/
+  178.833 年）验证；见
+  [ADR-0457](docs/adr/0457-app-primary-angle-years-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2151,6 +2161,16 @@ ctest --test-dir build-app --output-on-failure
   15 行与四角文本一致）与真实 LAP（cardan 启动 7.88 秒、主限汇总 494
   字符、非法 mars 退出 2）验证；见
   [ADR-0456](docs/adr/0456-western-primary-direction-cardan-time-key.md)；
+- 已实现应用主限四角方向年数与符号 TDB 日期视图：`WesternPrimaryDirectionsViewModel`
+  新增 `angle_years`（与 `angle_directions` 同序的 40 条
+  `日→中天 直接 X.XXX 年（JD N.NNN） 逆向 Y.YYY 年（JD M.MMM）`，
+  逆向年数非负），在既有四角方向循环中按选项速率/年天数生成；主程序新增
+  只读 LAP `state.primary_angle_years`；不改既有 `angle_directions`/
+  `state.primary_directions`/`state.primary_angle_directions`、页面或盘种；
+  app 测试（默认首条与领域独立格式化一致、Naibod/Cardan 与默认不同）与
+  真实 LAP（默认/naibod/cardan 均 40 条 2569 字符，首条 176.448/179.018/
+  178.833 年）验证；见
+  [ADR-0457](docs/adr/0457-app-primary-angle-years-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5407,6 +5427,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限四角方向年数与符号 TDB 日期视图（2026-12-28，已实现）**：
+  ADR-0455/0456 让主限选项可选 Ptolemy/Naibod/Cardan 并回显，但应用
+  `angle_directions` 仍只有弧度，时间键不影响任何主限文本。本轮新增
+  `WesternPrimaryDirectionsViewModel::angle_years`，在既有四角方向
+  40 条循环中生成 `日→中天 直接 176.448 年（JD 2525446.812） 逆向
+  183.552 年（JD 2393959.620）`（逆向年数非负），LAP 新增只读
+  `state.primary_angle_years`；默认/naibod/cardan 首条分别 176.448/
+  179.018/178.833 年，均 40 条 2569 字符；不改既有 `angle_directions`/
+  `state.primary_directions`/`state.primary_angle_directions`、页面、
+  盘种或布局。验证：app 测试与领域 `primary_directions` 独立格式化一致、
+  Naibod/Cardan 与默认不同（qizheng.app 8.49 秒）；真实 LAP 三次启动
+  与非法 mars 退出 2。三套构建零告警、CTest 19/19、20/20、20/20、
+  文档链接与 LAP 通过。决定见
+  [ADR-0457](docs/adr/0457-app-primary-angle-years-view-lap-state.md)。
 - **西洋主限 Cardan 时间键（2026-12-28，已实现）**：ADR-0455 已有
   `PrimaryDirectionTimeKey` 的 Ptolemy（1°/年）与 Naibod（360/365.2422 ≈
   0.9856473°/年），但 Cardan 键（1 年 = 59′12″ 弧 = 0.986666…°/年）只能
@@ -9604,7 +9638,9 @@ ctest --test-dir build-app --output-on-failure
   直接/逆向弧、Ptolemy/Naibod/自定义键与 TDB 符号日期；默认 1°/年、
   `year_days=365.2422`，固定 40 条；时间键具名枚举/名称/速率/选项工厂
   与未知枚举行为由 ADR-0455 的桩盘测试覆盖，Cardan 键（59′12″/年 ≈
-  0.9866667）由 ADR-0456 追加并于桩盘/应用/真实 LAP 验证；极轴或极圈外不能升落的星体返回
+  0.9866667）由 ADR-0456 追加并于桩盘/应用/真实 LAP 验证；应用主限
+  四角方向年数与符号 TDB 日期视图及只读 LAP `state.primary_angle_years`
+  由 ADR-0457 接入（app 测试与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、
