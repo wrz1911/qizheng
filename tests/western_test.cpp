@@ -43044,6 +43044,359 @@ int main() {
                     provider, missing_body,
                     NodeModel::TrueNode,
                     PrimaryDirectionOptions{}));
+        {
+            struct RegioLunarPoint {
+                double ra = 0.0;
+                double dec = 0.0;
+                double ha = 0.0;
+                bool eastern = false;
+                double pole = 0.0;
+            };
+            const auto make_regio_lunar_point =
+                [&](double longitude, double latitude,
+                    double phi) {
+                    const double longitude_rad =
+                        longitude *
+                        std::numbers::pi / 180.0;
+                    const double latitude_rad =
+                        latitude *
+                        std::numbers::pi / 180.0;
+                    const double obliquity_rad =
+                        kObliquity *
+                        std::numbers::pi / 180.0;
+                    const double cos_latitude =
+                        std::cos(latitude_rad);
+                    const double sin_latitude =
+                        std::sin(latitude_rad);
+                    const double x =
+                        cos_latitude *
+                        std::cos(longitude_rad);
+                    const double y =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::cos(obliquity_rad) -
+                        sin_latitude *
+                            std::sin(obliquity_rad);
+                    const double z =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::sin(obliquity_rad) +
+                        sin_latitude *
+                            std::cos(obliquity_rad);
+                    const double ra =
+                        normalize_degrees(
+                            std::atan2(y, x) *
+                            180.0 /
+                            std::numbers::pi);
+                    const double dec =
+                        std::asin(std::clamp(
+                            z, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    double ha =
+                        normalize_degrees(130.0 - ra);
+                    if (ha > 180.0) {
+                        ha -= 360.0;
+                    }
+                    const bool eastern = ha < 0.0;
+                    const double ha_rad =
+                        ha * std::numbers::pi / 180.0;
+                    const double dec_rad =
+                        dec * std::numbers::pi / 180.0;
+                    const double phi_rad =
+                        phi * std::numbers::pi / 180.0;
+                    const double transverse =
+                        std::cos(dec_rad) *
+                        std::sin(ha_rad);
+                    const double meridional =
+                        std::cos(phi_rad) *
+                            std::cos(dec_rad) *
+                            std::cos(ha_rad) +
+                        std::sin(phi_rad) *
+                            std::sin(dec_rad);
+                    const double norm = std::hypot(
+                        transverse, meridional);
+                    const double pole =
+                        std::asin(std::clamp(
+                            std::sin(phi_rad) *
+                                (std::abs(transverse) /
+                                 norm),
+                            -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    return RegioLunarPoint{
+                        ra, dec, ha, eastern, pole};
+                };
+            const auto regio_lunar_w =
+                [&](const RegioLunarPoint& point,
+                    const RegioLunarPoint& significator) {
+                    const double argument =
+                        std::tan(
+                            point.dec *
+                            std::numbers::pi / 180.0) *
+                        std::tan(
+                            significator.pole *
+                            std::numbers::pi / 180.0);
+                    const double ad =
+                        std::asin(std::clamp(
+                            argument, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    return significator.eastern
+                               ? normalize_degrees(
+                                     point.ra - ad)
+                               : normalize_degrees(
+                                     point.ra + ad);
+                };
+            const auto check_regio_lunar =
+                [&](const qizheng::western::Chart&
+                        check_chart,
+                    NodeModel model,
+                    bool zodiac,
+                    const char* message) {
+                    const auto lunar =
+                        qizheng::western::
+                            lunar_point_positions(
+                                provider,
+                                check_chart.request
+                                    .jd_tdb,
+                                check_chart.houses,
+                                model);
+                    if (!lunar) {
+                        check(false, message);
+                        return;
+                    }
+                    PrimaryDirectionOptions options;
+                    if (zodiac) {
+                        options.frame =
+                            PrimaryDirectionFrame::
+                                InZodiaco;
+                    }
+                    const auto result =
+                        qizheng::western::
+                            primary_directions_to_lunar_points_regiomontanus(
+                                provider, check_chart,
+                                model, options);
+                    if (!result ||
+                        result->directions.size() != 60) {
+                        check(false, message);
+                        return;
+                    }
+                    check(
+                        near_abs(
+                            result->natal_jd_tdb,
+                            kStubBaseJd, 1e-12) &&
+                            near_abs(
+                                result->ramc_deg,
+                                130.0, 1e-9) &&
+                            near_abs(
+                                result
+                                    ->arc_deg_per_year,
+                                1.0, 1e-12) &&
+                            near_abs(
+                                result->year_days,
+                                365.2422, 1e-12) &&
+                            result->frame ==
+                                (zodiac
+                                     ? PrimaryDirectionFrame::
+                                           InZodiaco
+                                     : PrimaryDirectionFrame::
+                                           InMundo) &&
+                            result->node_model == model,
+                        message);
+                    const double phi =
+                        check_chart.request.location
+                            .latitude_deg;
+                    std::array<
+                        RegioLunarPoint,
+                        qizheng::western::kBodyCount>
+                        bodies{};
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        bodies[index] =
+                            make_regio_lunar_point(
+                                kLongitudes[index],
+                                zodiac
+                                    ? 0.0
+                                    : kLatitudes[index],
+                                phi);
+                    }
+                    std::array<RegioLunarPoint, 6>
+                        point_points{};
+                    for (std::size_t index = 0;
+                         index < 6; ++index) {
+                        point_points[index] =
+                            make_regio_lunar_point(
+                                lunar->positions[index]
+                                    .longitude_deg,
+                                0.0, phi);
+                    }
+                    for (std::size_t body_index = 0;
+                         body_index <
+                         qizheng::western::
+                             kBodyCount;
+                         ++body_index) {
+                        for (std::size_t point_index = 0;
+                             point_index < 6;
+                             ++point_index) {
+                            const auto& entry =
+                                result->directions
+                                    [body_index * 6 +
+                                     point_index];
+                            check(
+                                entry.body ==
+                                        qizheng::western::
+                                            kBodyOrder
+                                                [body_index] &&
+                                    entry.point ==
+                                        lunar->positions
+                                            [point_index]
+                                            .kind,
+                                message);
+                            const double direct =
+                                normalize_degrees(
+                                    regio_lunar_w(
+                                        point_points
+                                            [point_index],
+                                        bodies
+                                            [body_index]) -
+                                    regio_lunar_w(
+                                        bodies
+                                            [body_index],
+                                        bodies
+                                            [body_index]));
+                            const double converse =
+                                normalize_degrees(
+                                    regio_lunar_w(
+                                        bodies
+                                            [body_index],
+                                        point_points
+                                            [point_index]) -
+                                    regio_lunar_w(
+                                        point_points
+                                            [point_index],
+                                        point_points
+                                            [point_index]));
+                            check(
+                                entry.direct_arc_deg >=
+                                        0.0 &&
+                                    entry.direct_arc_deg <
+                                        360.0 &&
+                                    entry.converse_arc_deg >=
+                                        0.0 &&
+                                    entry.converse_arc_deg <
+                                        360.0 &&
+                                    near_abs(
+                                        entry
+                                            .direct_arc_deg,
+                                        direct,
+                                        1e-6) &&
+                                    near_abs(
+                                        entry
+                                            .converse_arc_deg,
+                                        converse,
+                                        1e-6),
+                                message);
+                            check(
+                                near_abs(
+                                    entry.direct_years,
+                                    entry
+                                        .direct_arc_deg,
+                                    1e-9) &&
+                                    near_abs(
+                                        entry
+                                            .converse_years,
+                                        -entry
+                                             .converse_arc_deg,
+                                        1e-9) &&
+                                    near_abs(
+                                        entry
+                                            .direct_jd_tdb,
+                                        kStubBaseJd +
+                                            entry
+                                                    .direct_years *
+                                                365.2422,
+                                        1e-6) &&
+                                    near_abs(
+                                        entry
+                                            .converse_jd_tdb,
+                                        kStubBaseJd +
+                                            entry
+                                                    .converse_years *
+                                                365.2422,
+                                        1e-6),
+                                message);
+                        }
+                    }
+                };
+            check_regio_lunar(
+                chart, NodeModel::TrueNode, false,
+                "Regiomontanus lunar true mismatch");
+            check_regio_lunar(
+                chart, NodeModel::MeanNode, false,
+                "Regiomontanus lunar mean mismatch");
+            auto south_chart = chart;
+            south_chart.request.location
+                .latitude_deg = -35.0;
+            check_regio_lunar(
+                south_chart, NodeModel::TrueNode,
+                false,
+                "Regiomontanus lunar south mismatch");
+            check_regio_lunar(
+                zodiac_chart, NodeModel::MeanNode,
+                true,
+                "Regiomontanus lunar zodiac mismatch");
+            StubProvider failing;
+            failing.fail_lunar_points = true;
+            failures += expect_error(
+                "Regiomontanus lunar provider failure",
+                qizheng::western::
+                    primary_directions_to_lunar_points_regiomontanus(
+                        failing, chart,
+                        NodeModel::TrueNode,
+                        PrimaryDirectionOptions{}));
+            StubProvider non_finite_lunar;
+            non_finite_lunar.lunar_longitudes[0] =
+                std::nan("");
+            failures += expect_error(
+                "Regiomontanus lunar non-finite",
+                qizheng::western::
+                    primary_directions_to_lunar_points_regiomontanus(
+                        non_finite_lunar, chart,
+                        NodeModel::TrueNode,
+                        PrimaryDirectionOptions{}));
+            PrimaryDirectionOptions
+                bad_regio_lunar_options;
+            bad_regio_lunar_options.arc_deg_per_year =
+                0.0;
+            const auto bad_regio_lunar_result =
+                qizheng::western::
+                    primary_directions_to_lunar_points_regiomontanus(
+                        provider, chart,
+                        NodeModel::TrueNode,
+                        bad_regio_lunar_options);
+            failures += expect_error(
+                "Regiomontanus lunar zero rate",
+                bad_regio_lunar_result);
+            if (bad_regio_lunar_result &&
+                bad_regio_lunar_result.error().find(
+                    "Regiomontanus primary directions to "
+                    "lunar points") ==
+                    std::string::npos) {
+                std::puts(
+                    "Regiomontanus lunar error context missing");
+                ++failures;
+            }
+            auto regio_lunar_missing = chart;
+            regio_lunar_missing.bodies[4].body =
+                Body::Sun;
+            failures += expect_error(
+                "Regiomontanus lunar missing body",
+                qizheng::western::
+                    primary_directions_to_lunar_points_regiomontanus(
+                        provider, regio_lunar_missing,
+                        NodeModel::TrueNode,
+                        PrimaryDirectionOptions{}));
+        }
     }
 
     {

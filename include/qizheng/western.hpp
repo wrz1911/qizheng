@@ -7645,6 +7645,69 @@ primary_directions_to_lunar_points(
     NodeModel node_model,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个月球虚点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)` 的六个黄经并视为黄纬 0；星体为 significator、
+/// 点为 promissor。星体与点各自先求位置圈的带符号极高度
+/// `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_body}(point) − W_{P_body}(body))`，逆向弧为
+/// `normalize(W_{P_point}(body) − W_{P_point}(point))`。两弧均在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusLunarPoint {
+    Body body = Body::Sun;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至六月球虚点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `LunarPointKind`
+/// 顺序（北交点、南交点、平莉莉丝、真莉莉丝、平近地点、真近地点）排列，
+/// 固定 60 条；`ramc_deg` 为地方视恒星时；`frame` 与 `node_model` 回显
+/// 采用的坐标口径与交点取法。
+struct PrimaryDirectionRegiomontanusLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionRegiomontanusLunarPoint> directions;
+};
+
+/// 由星历 provider 与本命盘求十曜至六月球虚点的 Regiomontanus 极球法
+/// 主限弧。
+///
+/// 采用与 `primary_directions_to_lunar_points` 相同的时间键与坐标选项：
+/// `frame` 决定星体坐标口径（`InMundo` 用视黄纬，`InZodiaco` 黄纬视为 0），
+/// 方向点始终是黄道上的点（黄纬 0）；`node_model` 决定真/平交点。
+///
+/// 需要 `primary_directions` 的全部前提与 `lunar_point_positions` 的全部
+/// 前提（provider 可求虚点位置，交点取法有效，宫头有限并覆盖全部虚点）；
+/// 六个虚点黄经须有限；十曜与六点的位置圈极及对相关星体/点的斜升坐标
+/// 须有定义，任一不满足时返回带
+/// `Regiomontanus primary directions to lunar points` 上下文的错误。
+/// 不读取速度、`Chart::aspects` 或 GMST；不修改 `Chart`、既有主限 API、
+/// 盘种或界面；只在求虚点位置时调用 provider。不包含恒星、七赫尔墨斯点、
+/// 四辅助点、中点或其他阿拉伯点作为方向点、其他半日弧体系、其他时间键、
+/// 解释文本、页面或 LAP。见
+/// [ADR-0529](../../docs/adr/0529-western-regiomontanus-lunar-points.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusLunarPointSet, std::string>
+primary_directions_to_lunar_points_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体至一个本命中点极点（direct 或 opposite）的主限弧。
 ///
 /// 方向点取 `chart_midpoints(chart)` 的 66 对中点：每个中点对取
