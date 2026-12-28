@@ -3503,6 +3503,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->fixed_star_midpoint_directions
                               ->entries_text
                         : std::string{}));
+    add_state("state.fixed_star_antiscion_directions",
+              "固定恒星映点主限",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_antiscion_directions
+                        ? views.western
+                              ->fixed_star_antiscion_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.fixed_star_antiscion_directions_list",
+              "固定恒星映点主限列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->fixed_star_antiscion_directions
+                        ? views.western
+                              ->fixed_star_antiscion_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_contacts", "固定恒星合相接触",
               store(views.western != nullptr &&
                             views.western->fixed_star_contacts
@@ -5997,6 +6015,19 @@ int main(int argc, char** argv) {
             western_result->fixed_star_midpoint_directions =
                 std::move(*fixed_star_midpoint_directions);
         }
+        const auto fixed_star_antiscion_directions =
+            qizheng::app::
+                make_western_fixed_star_antiscion_directions_view_model(
+                    *ephemeris, western_result->chart);
+        if (!fixed_star_antiscion_directions) {
+            std::fprintf(
+                stderr,
+                "固定恒星映点主限视图失败: %s\n",
+                fixed_star_antiscion_directions.error().c_str());
+        } else {
+            western_result->fixed_star_antiscion_directions =
+                std::move(*fixed_star_antiscion_directions);
+        }
         auto phased_aspects =
             qizheng::app::
                 make_western_phased_aspect_view_model(
@@ -7910,6 +7941,23 @@ int main(int argc, char** argv) {
                     ->fixed_star_midpoint_directions =
                     std::move(
                         *fixed_star_midpoint_directions);
+            }
+            const auto fixed_star_antiscion_directions =
+                qizheng::app::
+                    make_western_fixed_star_antiscion_directions_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!fixed_star_antiscion_directions) {
+                std::fprintf(
+                    stderr,
+                    "固定恒星映点主限视图失败: %s\n",
+                    fixed_star_antiscion_directions
+                        .error().c_str());
+            } else {
+                next_western_result
+                    ->fixed_star_antiscion_directions =
+                    std::move(
+                        *fixed_star_antiscion_directions);
             }
             auto phased_aspects =
                 qizheng::app::

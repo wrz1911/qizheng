@@ -1002,6 +1002,23 @@ ctest --test-dir build-app --output-on-failure
   盘种或界面；错误带 `primary directions from fixed stars to antiscia`
   上下文；真实 DE440s 测试；见
   [ADR-0474](docs/adr/0474-western-primary-direction-fixed-stars-to-antiscia.md)；
+- 已实现应用固定恒星至映点与对映点主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarAntiscionDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_antiscion_directions_view_model(provider,
+  chart, options = {}, star_options = {})`，调用
+  `primary_directions_from_fixed_stars_to_antiscia` 生成每条
+  `Achernar→太阳 映点 直接 27.483° 27.483 年 逆向 27.483° 27.483 年`
+  （来源星为中文曜名，类别为映点/对映点）、摘要 `60 颗固定恒星 · 20 映点 ·
+  N 条主限方向` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_antiscion_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星映点主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_antiscion_directions` 与
+  `state.fixed_star_antiscion_directions_list`；不改既有固定恒星/主限视图与
+  状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）与
+  真实 LAP（1200 条 67273 字符，首条 `Achernar→太阳 映点 直接 27.483°
+  27.483 年 逆向 27.483° 27.483 年`，启动 7.94 秒）验证；见
+  [ADR-0475](docs/adr/0475-app-fixed-star-antiscion-directions-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2667,6 +2684,23 @@ ctest --test-dir build-app --output-on-failure
   盘种或界面；错误带 `primary directions from fixed stars to antiscia`
   上下文；真实 DE440s 测试；见
   [ADR-0474](docs/adr/0474-western-primary-direction-fixed-stars-to-antiscia.md)；
+- 已实现应用固定恒星至映点与对映点主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarAntiscionDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_antiscion_directions_view_model(provider,
+  chart, options = {}, star_options = {})`，调用
+  `primary_directions_from_fixed_stars_to_antiscia` 生成每条
+  `Achernar→太阳 映点 直接 27.483° 27.483 年 逆向 27.483° 27.483 年`
+  （来源星为中文曜名，类别为映点/对映点）、摘要 `60 颗固定恒星 · 20 映点 ·
+  N 条主限方向` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_antiscion_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星映点主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_antiscion_directions` 与
+  `state.fixed_star_antiscion_directions_list`；不改既有固定恒星/主限视图与
+  状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）与
+  真实 LAP（1200 条 67273 字符，首条 `Achernar→太阳 映点 直接 27.483°
+  27.483 年 逆向 27.483° 27.483 年`，启动 7.94 秒）验证；见
+  [ADR-0475](docs/adr/0475-app-fixed-star-antiscion-directions-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5937,6 +5971,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星至映点与对映点主限语义视图及只读 LAP 状态（2026-12-28，
+  已实现）**：ADR-0474 已提供
+  `primary_directions_from_fixed_stars_to_antiscia`，但应用与 LAP 没有对应
+  视图。本轮新增 `WesternFixedStarAntiscionDirectionsViewModel` 与
+  `make_western_fixed_star_antiscion_directions_view_model`，星名用英文、
+  来源星用中文曜名、类别用映点/对映点，摘要 `60 颗固定恒星 · 20 映点 · N 条
+  主限方向`；主程序初始/重建构建，LAP 新增只读
+  `state.fixed_star_antiscion_directions` 与
+  `state.fixed_star_antiscion_directions_list`。验证：app 测试（桩 provider、
+  零速率）；真实 LAP 1200 条 67273 字符（首条 `Achernar→太阳 映点 直接
+  27.483° 27.483 年 逆向 27.483° 27.483 年`，启动 7.94 秒）；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0475](docs/adr/0475-app-fixed-star-antiscion-directions-view-lap-state.md)。
 - **西洋主限固定恒星至映点与对映点（2026-12-28，已实现）**：已有十曜至
   映点与对映点（ADR-0426）与固定恒星至四辅助点/本命中点等，但固定恒星到
   十曜映点与对映点没有 API。本轮新增 `PrimaryDirectionStarAntiscion`/`Set`
@@ -10415,7 +10462,10 @@ ctest --test-dir build-app --output-on-failure
   `state.fixed_star_midpoint_directions_list` 由 ADR-0472 接入（`qizheng.app`
   与真实 LAP 验证）；固定恒星至十曜映点与对映点
   （`PrimaryDirectionStarAntiscion`/`Set`）由 ADR-0474 提供并由真实
-  DE440s 测试覆盖；极轴或极圈外不能升落的星体返回
+  DE440s 测试覆盖，应用语义视图与只读 LAP
+  `state.fixed_star_antiscion_directions`/
+  `state.fixed_star_antiscion_directions_list` 由 ADR-0475 接入（`qizheng.app`
+  与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、
