@@ -6699,7 +6699,11 @@ const qizheng::western::Chart marks_a =
   `state.primary_angle_years` 由 ADR-0457 接入（不改变视觉）；固定恒星至
   四角点主限由 ADR-0458 提供（领域 API），应用语义视图与只读 LAP
   `state.fixed_star_angle_directions`/`state.fixed_star_angle_directions_list`
-  由 ADR-0459 接入（不改变视觉）；尚未接入盘面；
+  由 ADR-0459 接入（不改变视觉）；固定恒星之间主限（
+  `primary_directions_between_fixed_stars`，最多 3540 条、正逆弧）由
+  ADR-0460 提供，应用视图与只读 LAP
+  `state.fixed_star_pair_directions`/`state.fixed_star_pair_directions_list`
+  由 ADR-0461 接入（不改变视觉）；尚未接入盘面；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定

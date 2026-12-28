@@ -801,6 +801,22 @@ ctest --test-dir build-app --output-on-failure
   API、盘种或界面；错误带 `primary directions between fixed stars`
   上下文；真实 DE440s 测试；见
   [ADR-0460](docs/adr/0460-western-primary-direction-between-fixed-stars.md)；
+- 已实现应用固定恒星之间主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarPairDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_pair_directions_view_model(provider, chart,
+  options = {}, star_options = {})`，调用
+  `primary_directions_between_fixed_stars` 生成 `Achernar→Acubens 直接
+  39.159° 39.159 年 逆向 39.159° 39.159 年`、摘要 `60 颗固定恒星 ·
+  N 条主限弧` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_pair_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星之间主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_pair_directions` 与
+  `state.fixed_star_pair_directions_list`；不改既有固定恒星/主限视图
+  与状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）
+  与真实 LAP（3540 条 202671 字符，首条 `Achernar→Acubens 直接
+  39.159° 39.159 年 逆向 39.159° 39.159 年`，启动 7.97 秒）验证；见
+  [ADR-0461](docs/adr/0461-app-fixed-star-pair-primary-directions-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2265,6 +2281,22 @@ ctest --test-dir build-app --output-on-failure
   API、盘种或界面；错误带 `primary directions between fixed stars`
   上下文；真实 DE440s 测试；见
   [ADR-0460](docs/adr/0460-western-primary-direction-between-fixed-stars.md)；
+- 已实现应用固定恒星之间主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarPairDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_pair_directions_view_model(provider, chart,
+  options = {}, star_options = {})`，调用
+  `primary_directions_between_fixed_stars` 生成 `Achernar→Acubens 直接
+  39.159° 39.159 年 逆向 39.159° 39.159 年`、摘要 `60 颗固定恒星 ·
+  N 条主限弧` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_pair_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星之间主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_pair_directions` 与
+  `state.fixed_star_pair_directions_list`；不改既有固定恒星/主限视图
+  与状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）
+  与真实 LAP（3540 条 202671 字符，首条 `Achernar→Acubens 直接
+  39.159° 39.159 年 逆向 39.159° 39.159 年`，启动 7.97 秒）验证；见
+  [ADR-0461](docs/adr/0461-app-fixed-star-pair-primary-directions-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5525,6 +5557,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星之间主限语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0460 已提供 `primary_directions_between_fixed_stars`，但应用与 LAP
+  没有对应视图。本轮新增 `WesternFixedStarPairDirectionsViewModel` 与
+  `make_western_fixed_star_pair_directions_view_model`，按领域顺序生成
+  `Achernar→Acubens 直接 39.159° 39.159 年 逆向 39.159° 39.159 年` 与
+  `60 颗固定恒星 · 3540 条主限弧`，`WesternViewModel` 追加可选
+  `fixed_star_pair_directions`，主程序初始/重建构建，LAP 新增只读
+  `state.fixed_star_pair_directions`/`state.fixed_star_pair_directions_list`。
+  验证：app 测试（桩 provider 独立拼装一致、零速率报错，`qizheng.app`
+  8.23 秒）；真实 LAP 启动 7.97 秒，摘要 3540 条、列表 202671 字符、
+  首条与预期一致；不改既有状态/页面。三套构建零告警、CTest 19/19、20/20、
+  20/20、文档链接与 LAP 通过。决定见
+  [ADR-0461](docs/adr/0461-app-fixed-star-pair-primary-directions-view-lap-state.md)。
 - **西洋主限固定恒星之间（Placidus 比例半日弧）（2026-12-28，已实现）**：
   已有十曜至固定恒星（ADR-0317）与恒星至四角点（ADR-0458），但恒星两两
   之间没有主限 API。本轮新增 `PrimaryDirectionStarPair`/`Set` 与
@@ -9787,7 +9832,9 @@ ctest --test-dir build-app --output-on-failure
   `state.fixed_star_angle_directions`/`state.fixed_star_angle_directions_list`
   由 ADR-0459 接入（`qizheng.app` 与真实 LAP 验证）；固定恒星之间
   （`PrimaryDirectionStarPair`/`Set`）由 ADR-0460 提供并由真实 DE440s
-  测试覆盖；极轴或极圈外不能升落的星体返回
+  测试覆盖，应用语义视图与只读 LAP
+  `state.fixed_star_pair_directions`/`state.fixed_star_pair_directions_list`
+  由 ADR-0461 接入（`qizheng.app` 与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、

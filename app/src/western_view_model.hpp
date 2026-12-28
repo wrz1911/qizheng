@@ -348,6 +348,20 @@ struct WesternFixedStarAngleDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用固定恒星之间主限语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · N 条主限弧`；`entries` 按领域
+/// `primary_directions_between_fixed_stars` 顺序（significator 枚举序、
+/// promissor 枚举序，跳过同一恒星）保存每条
+/// `Achernar→Adhara 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （恒星英文名、正逆弧与按时间键换算的年数三位小数；逆向年数取非负）；
+/// `entries_text` 以 ` · ` 连接。
+struct WesternFixedStarPairDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用高奎林 36 扇区语义视图。
 ///
 /// `summary` 含正区/中性区计数，如 `高奎林 36 扇区 · 正区 5 · 中性区 5`；
@@ -1729,6 +1743,9 @@ struct WesternViewModel {
     /// 固定恒星至四角点主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAngleDirectionsViewModel>
         fixed_star_angle_directions;
+    /// 固定恒星之间主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarPairDirectionsViewModel>
+        fixed_star_pair_directions;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2270,6 +2287,24 @@ make_western_fixed_star_cusp_phased_aspect_view_model(
 [[nodiscard]] std::expected<WesternFixedStarAngleDirectionsViewModel,
                             std::string>
 make_western_fixed_star_angle_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星之间主限语义视图。
+///
+/// 调用 `primary_directions_between_fixed_stars(provider, chart, options,
+/// star_options)`（默认 1°/年、365.2422 天/年、`InMundo` 与计入太阳引力
+/// 偏折），对 60 颗 BSC5 子集恒星两两有序 `(significator, promissor)` 给出
+/// Placidus 比例半日弧正逆弧与年数；生成 `summary` 与逐条文本（恒星英文名
+/// 正逆弧与年数三位小数，逆向年数非负）；`entries_text` 以 ` · ` 连接。
+/// 计算失败时返回带 `fixed star pair direction view` 上下文的错误；不依赖
+/// 十曜、宫头或速度；不修改 `Chart`、不改变界面视觉或既有视图字段；不含
+/// 十曜至恒星、恒星至四角点、其他方向点、解释文本或页面。
+[[nodiscard]] std::expected<WesternFixedStarPairDirectionsViewModel,
+                            std::string>
+make_western_fixed_star_pair_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},
