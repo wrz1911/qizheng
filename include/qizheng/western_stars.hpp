@@ -1280,4 +1280,63 @@ primary_directions_from_fixed_stars_to_hermetic_lots(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个辅助点（宿命点/反宿命点/东升点/西降点）的主限弧。
+///
+/// `point` 为 `AuxiliaryPointKind` 之一；方向点取 `auxiliary_points(chart)`
+/// 的黄经（黄纬视为 0），按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；弧在 `[0,180]`，
+/// `1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，日期按
+/// `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarAuxiliaryPoint {
+    FixedStar star = FixedStar::Sirius;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至四辅助点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按
+/// `AuxiliaryPointKind` 顺序（宿命点、反宿命点、东升点、西降点）排列，
+/// 最多 240 条（在本命纬度不能升落或半天弧/子午距退化的恒星跳过，不产生
+/// 条目）；`ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionStarAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStarAuxiliaryPoint> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至四辅助点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。恒星取
+/// `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+/// `auxiliary_points(chart)` 的四个黄经（黄纬视为 0），按 Placidus 比例
+/// 半日弧（同 `primary_directions_to_auxiliary_points`）。需要
+/// `auxiliary_points` 的全部前提（GAST、真黄赤交角、地点、宫头等）与
+/// 恒星/选项校验；`auxiliary_points`、选项、本命 TDB、地球定向、地点、
+/// 恒星坐标、恒星位置或辅助点黄经/半日弧非法时带
+/// `primary directions from fixed stars to auxiliary points` 上下文报错；
+/// 在本命纬度不能升落或半天弧退化的恒星跳过。只读取本命 TDB、GAST、
+/// 真黄赤交角、地理经纬度、四辅助点与各恒星的 `fixed_star_position`，
+/// 不读取十曜黄纬或速度（`auxiliary_points` 所需的上升/中天等除外）、
+/// 不修改 `Chart`。只含恒星至四辅助点，不含十曜至恒星/辅助点、恒星至
+/// 四角点/宫头/七赫尔墨斯点、恒星之间、其他方向点、解释文本、页面或
+/// LAP。需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarAuxiliaryPointSet, std::string>
+primary_directions_from_fixed_stars_to_auxiliary_points(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western

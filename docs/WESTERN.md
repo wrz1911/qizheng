@@ -3470,6 +3470,38 @@ chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
   时不可用。见
   [ADR-0464](adr/0464-western-primary-direction-fixed-stars-to-hermetic-lots.md)。
 
+### 主限：固定恒星至四辅助点
+
+`western::primary_directions_from_fixed_stars_to_auxiliary_points(provider,
+chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求六十固定恒星至四辅助点的主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）与
+`FixedStarPositionOptions`，最多 240 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+  `auxiliary_points(chart)` 的四点黄经（黄纬视为 0）；
+- 按 `AD = asin(tan φ tan δ)`、日/夜半弧、子午距求 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`，弧在 `[0,180]`、
+  `1e-9°` 内视为 0；年数与符号 TDB 按时间键与 `year_days` 映射；
+- 需要 `auxiliary_points` 的全部前提（GAST、真黄赤交角、地点、宫头等）；
+  `auxiliary_points`、选项、TDB、GAST、交角、地点、恒星坐标或辅助点黄经/
+  半日弧非法时带
+  `primary directions from fixed stars to auxiliary points` 上下文报错；
+  在本命纬度不能升落或半天弧/子午距退化的恒星跳过；
+- 结果按 `FixedStar` 目录顺序、每个恒星内按 `AuxiliaryPointKind` 顺序
+  （宿命点、反宿命点、东升点、西降点）排列，最多 `60 × 4 = 240` 条；
+  `PrimaryDirectionStarAuxiliaryPoint` 保存 `star`/`point`/正逆弧/年数/TDB，
+  `PrimaryDirectionStarAuxiliaryPointSet` 保存本命 TDB、`ramc_deg`、选项、
+  `frame` 与 `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度、四辅助点与恒星位置，不
+  读取速度或 `Chart::aspects`，不调用其他主限 API，不修改 `Chart`；不含
+  十曜至恒星/辅助点、恒星至四角点/宫头/七赫尔墨斯点、恒星之间、其他方向
+  点、其他体系、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接
+  `Qizheng::Core` 时不可用。见
+  [ADR-0468](adr/0468-western-primary-direction-fixed-stars-to-auxiliary-points.md)。
+
 ### 主限：十曜至本命中点（含对点）
 
 `western::primary_directions_to_midpoints(chart, options)` 求十曜至
