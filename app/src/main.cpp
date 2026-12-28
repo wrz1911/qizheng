@@ -256,7 +256,7 @@ void print_usage(const char* program) {
         "                     comparison（比较盘）\n"
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
-        "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
+        "  --house-system NAME 西洋宫制：placidus（默认）、whole-sign、porphyry、equal、alcabitius、campanus、regiomontanus、koch、equal-mc、morinus、topocentric、vehlow、meridian、pullen-sd、pullen-sr、sripati、krusinski、savard-a、carter、apc、natural-gradient、horizontal、sunshine-treindl 或 sunshine-makransky\n"
         "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium、babylonian-aldebaran、j2000、j1900、b1950、aryabhata-522、lahiri-1940、lahiri-vp285、krishnamurti-vp291、lahiri-icrc、skydram、galactic-equator-fiorenza、djwhal-khul 或 jn-bhasin\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
@@ -466,19 +466,157 @@ void print_usage(const char* program) {
     return false;
 }
 
+[[nodiscard]] std::string house_system_token(
+    std::string_view text) {
+    const std::string lower = lower_ascii(text);
+    std::string token;
+    token.reserve(lower.size());
+    for (const char c : lower) {
+        if (c == '-' || c == '_' || c == ' ' ||
+            c == '(' || c == ')') {
+            continue;
+        }
+        token.push_back(c);
+    }
+    return token;
+}
+
 [[nodiscard]] bool parse_house_system(
     std::string_view text, qizheng::western::HouseSystem& out) {
-    const std::string lower = lower_ascii(text);
-    if (lower == "placidus" || text == "普拉西德") {
-        out = qizheng::western::HouseSystem::Placidus;
+    const std::string token = house_system_token(text);
+    using qizheng::western::HouseSystem;
+    if (token == "placidus" || text == "普拉西德") {
+        out = HouseSystem::Placidus;
         return true;
     }
-    if (lower == "whole-sign" || lower == "whole_sign" ||
-        lower == "wholesign" || text == "整宫制") {
-        out = qizheng::western::HouseSystem::WholeSign;
+    if (token == "wholesign" || text == "整宫制") {
+        out = HouseSystem::WholeSign;
+        return true;
+    }
+    if (token == "porphyry") {
+        out = HouseSystem::Porphyry;
+        return true;
+    }
+    if (token == "equal") {
+        out = HouseSystem::Equal;
+        return true;
+    }
+    if (token == "alcabitius") {
+        out = HouseSystem::Alcabitius;
+        return true;
+    }
+    if (token == "campanus") {
+        out = HouseSystem::Campanus;
+        return true;
+    }
+    if (token == "regiomontanus") {
+        out = HouseSystem::Regiomontanus;
+        return true;
+    }
+    if (token == "koch") {
+        out = HouseSystem::Koch;
+        return true;
+    }
+    if (token == "equalmc") {
+        out = HouseSystem::EqualMC;
+        return true;
+    }
+    if (token == "morinus") {
+        out = HouseSystem::Morinus;
+        return true;
+    }
+    if (token == "topocentric") {
+        out = HouseSystem::Topocentric;
+        return true;
+    }
+    if (token == "vehlow") {
+        out = HouseSystem::Vehlow;
+        return true;
+    }
+    if (token == "meridian") {
+        out = HouseSystem::Meridian;
+        return true;
+    }
+    if (token == "pullensd") {
+        out = HouseSystem::PullenSD;
+        return true;
+    }
+    if (token == "pullensr") {
+        out = HouseSystem::PullenSR;
+        return true;
+    }
+    if (token == "sripati") {
+        out = HouseSystem::Sripati;
+        return true;
+    }
+    if (token == "krusinski") {
+        out = HouseSystem::Krusinski;
+        return true;
+    }
+    if (token == "savarda" || token == "savard") {
+        out = HouseSystem::SavardA;
+        return true;
+    }
+    if (token == "carter" || token == "carterpoliequatorial") {
+        out = HouseSystem::Carter;
+        return true;
+    }
+    if (token == "apc") {
+        out = HouseSystem::Apc;
+        return true;
+    }
+    if (token == "naturalgradient") {
+        out = HouseSystem::NaturalGradient;
+        return true;
+    }
+    if (token == "horizontal") {
+        out = HouseSystem::Horizontal;
+        return true;
+    }
+    if (token == "sunshinetreindl") {
+        out = HouseSystem::SunshineTreindl;
+        return true;
+    }
+    if (token == "sunshinemakransky" || token == "sunshinealt") {
+        out = HouseSystem::SunshineMakransky;
         return true;
     }
     return false;
+}
+
+[[nodiscard]] std::string_view house_system_id(
+    qizheng::western::HouseSystem system) noexcept {
+    using qizheng::western::HouseSystem;
+    switch (system) {
+        case HouseSystem::Placidus: return "placidus";
+        case HouseSystem::WholeSign: return "whole_sign";
+        case HouseSystem::Porphyry: return "porphyry";
+        case HouseSystem::Equal: return "equal";
+        case HouseSystem::Alcabitius: return "alcabitius";
+        case HouseSystem::Campanus: return "campanus";
+        case HouseSystem::Regiomontanus: return "regiomontanus";
+        case HouseSystem::Koch: return "koch";
+        case HouseSystem::EqualMC: return "equal_mc";
+        case HouseSystem::Morinus: return "morinus";
+        case HouseSystem::Topocentric: return "topocentric";
+        case HouseSystem::Vehlow: return "vehlow";
+        case HouseSystem::Meridian: return "meridian";
+        case HouseSystem::PullenSD: return "pullen_sd";
+        case HouseSystem::PullenSR: return "pullen_sr";
+        case HouseSystem::Sripati: return "sripati";
+        case HouseSystem::Krusinski: return "krusinski";
+        case HouseSystem::SavardA: return "savard_a";
+        case HouseSystem::Carter: return "carter";
+        case HouseSystem::Apc: return "apc";
+        case HouseSystem::NaturalGradient:
+            return "natural_gradient";
+        case HouseSystem::Horizontal: return "horizontal";
+        case HouseSystem::SunshineTreindl:
+            return "sunshine_treindl";
+        case HouseSystem::SunshineMakransky:
+            return "sunshine_makransky";
+    }
+    return "unknown";
 }
 
 [[nodiscard]] bool parse_ayanamsa_system(
@@ -2285,10 +2423,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                   ? "utc"
                   : "ut1");
     add_state("state.input_house_system", "输入宫制",
-              state.input_house_system ==
-                      qizheng::western::HouseSystem::Placidus
-                  ? "placidus"
-                  : "whole_sign");
+              store(std::string{house_system_id(
+                  state.input_house_system)}));
     add_state("state.input_day_birth", "输入昼夜（卦气）",
               state.input_day_birth ? "day" : "night");
     add_state("state.partner_open", "第二盘面板展开",
@@ -2428,10 +2564,8 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(qizheng::app::format_coordinate(
                   current.location.longitude_deg)));
     add_state("state.house_system", "当前宫制",
-              current.house_system ==
-                      qizheng::western::HouseSystem::Placidus
-                  ? "placidus"
-                  : "whole_sign");
+              store(std::string{house_system_id(
+                  current.house_system)}));
     add_state("state.day_birth", "当前昼夜（卦气）",
               current.day_birth ? "day" : "night");
     add_state("state.return_target_text", "已提交返照目标时刻",
@@ -6725,7 +6859,7 @@ int main(int argc, char** argv) {
         const auto house_cusp_phased_view =
             qizheng::app::
                 make_western_house_cusp_phased_aspect_view_model(
-                    western_result->chart);
+                    *ephemeris, western_result->chart);
         if (!house_cusp_phased_view) {
             std::fprintf(
                 stderr,
@@ -8838,6 +8972,7 @@ int main(int argc, char** argv) {
             const auto house_cusp_phased_view =
                 qizheng::app::
                     make_western_house_cusp_phased_aspect_view_model(
+                        *ephemeris,
                         next_western_result->chart);
             if (!house_cusp_phased_view) {
                 std::fprintf(

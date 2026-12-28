@@ -395,8 +395,12 @@ Swiss 2.10.03 'i' 参考样本（含 89°S 与 80°N 轴翻转、58.5°N 的 md=
 provider 宫头相位路径同 Treindl（ADR-0515/0516）。
 
 领域 `HouseSystem` 枚举已包含以上二十四种值；应用输入面板的宫制选择器
-当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
-后续 UI 阶段接入。
+仍只提供 Placidus 与整宫制，但启动参数 `--house-system` 已接受全部 24 种
+规范名（大小写与连字符/下划线/空格/括号变体，如 `sunshine-treindl`、
+`sunshine-makransky`、`natural-gradient`、`equal-mc`；默认 `placidus`），
+LAP `state.house_system`/`state.input_house_system` 返回规范 id；应用宫头
+相位视图改用带 provider 的重载，Sunshine 两解可用（ADR-0518）。界面
+选择器扩展与页面中的宫制显示仍留待 UI 阶段。
 
 新增 Koch、Equal(MC)、Morinus、Topocentric 的决定与验证见
 [ADR-0157](adr/0157-western-house-systems-completion.md)。
@@ -7312,8 +7316,9 @@ const qizheng::western::Chart marks_a =
   均已在本库提供领域入口（35 个静态 + 12 个动态）；动态 12 个的统一枚举
   与整盘换算入口由 ADR-0512 提供（未接入应用或 LAP）；公开恒星目录扩充
   未做）；
-- 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
-  宫制尚未接入界面或 LAP；
+- 应用输入面板的宫制选择器仍只有 Placidus/整宫制；新增宫制已由启动
+  参数 `--house-system` 与 LAP 状态接入（ADR-0518），但尚未接入界面
+  选择器或页面；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；

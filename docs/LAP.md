@@ -174,7 +174,7 @@ host 的 grant 提供：
 | `state.input_focus` | 文本框焦点：`none`、`time`、`local_time`、`year_pillar`、`month_branch`、`hour_branch`、`latitude`、`longitude`、`flow_age`、`return_target`、`target_time` |
 | `state.input_picker` | 干支选择菜单状态：`none`、`year_stem`、`year_branch`、`month_branch` 或 `hour_branch` |
 | `state.input_time_basis` | 面板当前选中的 UTC/UT1（草稿选择） |
-| `state.input_house_system` | 面板当前选中的宫制（草稿选择） |
+| `state.input_house_system` | 面板/输入草稿宫制规范 id（与 `state.house_system` 同一取值集合；面板选择器仍只提供 Placidus/整宫制，CLI 可设置其余宫制） |
 | `state.input_day_birth` | 面板当前选中的昼夜（草稿选择）：`day`/`night` |
 | `state.partner_open` | 第二盘面板是否展开 |
 | `state.partner_input_error` | 第二盘提交校验/换算错误；空字符串表示无错误 |
@@ -203,7 +203,7 @@ host 的 grant 提供：
 | `state.time_basis` | 已提交时间基准：`utc`/`ut1` |
 | `state.latitude` | 已提交纬度（四位小数） |
 | `state.longitude` | 已提交经度（四位小数） |
-| `state.house_system` | 已提交宫制：`placidus`/`whole_sign` |
+| `state.house_system` | 已提交宫制规范 id：`placidus`、`whole_sign`、`porphyry`、`equal`、`alcabitius`、`campanus`、`regiomontanus`、`koch`、`equal_mc`、`morinus`、`topocentric`、`vehlow`、`meridian`、`pullen_sd`、`pullen_sr`、`sripati`、`krusinski`、`savard_a`、`carter`、`apc`、`natural_gradient`、`horizontal`、`sunshine_treindl` 或 `sunshine_makransky`（默认 `placidus`；对应 `--house-system` 全部 24 种） |
 | `state.day_birth` | 已提交昼夜：`day`/`night` |
 | `state.local_time_text` | 已提交四柱用时文本；空表示沿用显式年/月/时柱 |
 | `state.four_pillars_active` | 四柱用时是否正在驱动七政年/月/时柱 |
@@ -519,8 +519,10 @@ host 的 grant 提供：
 | `state.relationship_filter_body` | 筛选面板草稿星体序号：`0` 全部、`1` 日、`2` 月、`3` 水、`4` 金、`5` 火、`6` 木、`7` 土、`8` 天、`9` 海、`10` 冥（与 `western::kBodyOrder` 一致）；关闭面板后保留草稿值 |
 
 `input.*` 只在面板打开时投影。`state.input_time_basis` 与
-`state.input_house_system` 反映面板选择，即使已取消也可能保留上次草稿
-值；已提交值以 `state.time_basis` 与 `state.house_system` 为准。
+`state.input_house_system` 反映面板/输入草稿，即使已取消也可能保留上次
+草稿值；`state.input_house_system` 与 `state.house_system` 使用相同的
+24 种规范 id（见上表）。已提交值以 `state.time_basis` 与
+`state.house_system` 为准。
 `state.input_day_birth` 同样是面板草稿，已提交值以 `state.day_birth` 为准；
 `state.guaqi` 由已提交年干、昼夜和命盘中的太阳/太阴宫支计算。
 `state.time_text` 使用应用的民用时格式（秒与日期之间是空格；解析同时
@@ -756,8 +758,10 @@ Huber 族；本命视图缺失或计算失败时为空；只读，不改变页�
 出相/无、实际角距、偏差与容许度上限）。只读；本命视图缺失或计算失败
 时为空；不改变页面、盘种或视觉。
 `state.house_cusp_phased_aspects` 对应应用宫头之间入相/出相语义视图：以
-默认 `AspectOrbs` 调用 `house_cusp_phased_aspects`，按 `first < second`
-宫头对生成 `第N宫头 相位名 第M宫头 入相/出相 分离 X.XXX° 偏差 Y.YYY°`；
+默认 `AspectOrbs` 调用 `house_cusp_phased_aspects`（Sunshine 两解走带
+provider 重载、由星历在 `jd_tdb ± 0.001` 天求太阳视赤纬），按
+`first < second` 宫头对生成 `第N宫头 相位名 第M宫头 入相/出相 分离 X.XXX°
+偏差 Y.YYY°`；
 格式如 `12 宫头 · 相位容许度 · 42 条入相出相相位`；
 `state.house_cusp_phased_aspects_list` 为 42 条（首条 `第1宫头 六合
 第3宫头 入相 分离 64.362° 偏差 4.362°`）。只读；本命视图缺失或计算失败

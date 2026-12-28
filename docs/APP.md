@@ -1389,7 +1389,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--chart-kind NAME` | `qizheng` | 启动盘种：`qizheng`/`western`/`solar-return`/`lunar-return`/`transit`/`progression`/`composite`/`relationship`，也接受对应中文名 |
 | `--latitude DEG` | `0` | 西洋盘纬度，北纬为正、南纬为负；必须满足 −90 < φ < 90 |
 | `--longitude DEG` | `0` | 西洋盘经度，东经为正、西经为负；必须在 −180 到 180 之间 |
-| `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
+| `--house-system NAME` | `placidus` | 西洋宫制：`placidus`（默认）、`whole-sign`、`porphyry`、`equal`、`alcabitius`、`campanus`、`regiomontanus`、`koch`、`equal-mc`、`morinus`、`topocentric`、`vehlow`、`meridian`、`pullen-sd`、`pullen-sr`、`sripati`、`krusinski`、`savard-a`、`carter`、`apc`、`natural-gradient`、`horizontal`、`sunshine-treindl` 或 `sunshine-makransky`；解析忽略大小写并忽略连字符/下划线/空格/括号（也接受 `savard`、`carter-poli-equatorial`、`sunshine-alt`）；Sunshine 两种宫制由星历自动求太阳视赤纬；输入面板选择器仍只提供 Placidus/整宫制，LAP 宫制 id 见 [LAP.md](LAP.md) |
 | `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley`、`lahiri`、`krishnamurti`（`kp`）、`raman`、`yukteshwar`、`usha-shashi`、`de-luce`、`hipparchos`、`sassanian`、`babylonian-britton` 或 `vettius-valens`、`suryasiddhanta`、`suryasiddhanta-mean-sun`、`aryabhata`、`aryabhata-mean-sun`、`ss-revati`、`ss-citra`、`babylonian-kugler-1`、`babylonian-kugler-2`、`babylonian-kugler-3`、`babylonian-huber`、`babylonian-eta-piscium`、`babylonian-aldebaran`、`j2000`、`j1900`、`b1950`、`aryabhata-522`、`lahiri-1940`、`lahiri-vp285`、`krishnamurti-vp291`、`lahiri-icrc`、`skydram`、`galactic-equator-fiorenza`、`djwhal-khul` 或 `jn-bhasin` |
 | `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
 | `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）、`naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）或 `cardan`（59′12″/年，≈ 0.9866667°/年）；也接受 `Ptolemy 键`/`Naibod 键`/`Cardan 键`，非法值退出 2 |
@@ -1426,11 +1426,14 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 不是任意城市或隐藏地点；当前只有西洋盘使用地点，七政四余后续的日月升落
 等规则再共用。`--chart-kind` 只决定启动时显示哪个盘种，之后可在顶部菜单
 切换；西洋盘仍要求能由当前时间、地点和宫制构建，否则只在西洋页显示
-不可用说明。`--house-system` 只影响西洋盘，七政四余宫制不变。
+不可用说明。`--house-system` 只影响西洋盘，七政四余宫制不变；启动参数
+已接受全部 24 种宫制（大小写与连字符/下划线/空格/括号变体），输入面板
+选择器仍只提供 Placidus/整宫制；Sunshine 两种宫制由星历自动求太阳视赤纬。
 `--ayanamsa-system`/`--ayanamsa-kind` 只影响恒星黄道语义视图与 LAP 状态（默认 Fagan/Bradley 与真），主盘仍为热带盘。
 `--agency` 只用于开发和验收，具体能力、命令与输入示例见 [LAP.md](LAP.md)。
-应用内面板与命令行共用经纬度范围和宫制取值，提交后使用同一视图重建
-路径；非法值不会进入领域计算。
+应用内面板与命令行共用经纬度范围；宫制由命令行接受全部 24 种，面板
+选择器仍只提供 Placidus/整宫制，提交后使用同一视图重建路径；非法值不会
+进入领域计算。
 
 ## 输入与时间边界
 
@@ -3966,6 +3969,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   12 条与摘要前缀 `恒星黄道 · Regulus 定义 150.000° · 黄经偏移 `；非法
   `FixedStar`、NaN 指定黄经与已标记恒星盘返回错误；本视图本身参数化，启动
   参数与 LAP 状态见下；
+- 真实 LAP 验证 `--house-system` 宫制启动选项：`sunshine-treindl`
+  启动后 `state.house_system` 为 `sunshine_treindl`，
+  `state.house_cusp_phased_aspects` 为
+  `12 宫头 · 相位容许度 · 42 条入相出相相位`；`sunshine-makransky`
+  同为 42 条，`horizontal` 为 12 条；非法 `bogus` 以退出码 2 被拒绝；
+  应用测试核对 Sunshine 无 provider 宫头相位视图报错、provider 视图与
+  领域结果一致；
 - 真实 LAP 验证通用恒星定义启动选项：带 `--star-defined-ayanamsa regulus:150`
   启动读取 `state.star_defined_sidereal_chart` 为 `恒星黄道 · Regulus 定义
   150.000° · 黄经偏移 0.190° · 12 锚点`、`state.star_defined_sidereal_chart_list`

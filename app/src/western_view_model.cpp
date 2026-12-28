@@ -5313,20 +5313,14 @@ make_western_transit_pair_aspect_view_model(
     return view;
 }
 
-std::expected<WesternPhasedAspectViewModel, std::string>
-make_western_house_cusp_phased_aspect_view_model(
-    const western::Chart& chart,
-    const western::AspectOrbs& orbs) {
-    const auto set =
-        western::house_cusp_phased_aspects(chart, orbs);
-    if (!set) {
-        return std::unexpected(
-            "house cusp phased aspect view: " +
-            set.error());
-    }
+namespace {
+
+WesternPhasedAspectViewModel
+house_cusp_phased_aspect_view_from_set(
+    const western::HouseCuspPhasedAspectSet& set) {
     WesternPhasedAspectViewModel view;
-    view.aspects.reserve(set->aspects.size());
-    for (const auto& aspect : set->aspects) {
+    view.aspects.reserve(set.aspects.size());
+    for (const auto& aspect : set.aspects) {
         std::string text{"第"};
         text += std::to_string(
             static_cast<unsigned>(aspect.first));
@@ -5357,6 +5351,37 @@ make_western_house_cusp_phased_aspect_view_model(
         view.aspects_text += view.aspects[index];
     }
     return view;
+}
+
+}  // namespace
+
+std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_house_cusp_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto set =
+        western::house_cusp_phased_aspects(chart, orbs);
+    if (!set) {
+        return std::unexpected(
+            "house cusp phased aspect view: " +
+            set.error());
+    }
+    return house_cusp_phased_aspect_view_from_set(*set);
+}
+
+std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_house_cusp_phased_aspect_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto set =
+        western::house_cusp_phased_aspects(provider, chart, orbs);
+    if (!set) {
+        return std::unexpected(
+            "house cusp phased aspect view: " +
+            set.error());
+    }
+    return house_cusp_phased_aspect_view_from_set(*set);
 }
 
 std::expected<WesternFixedStarPhasedAspectViewModel, std::string>

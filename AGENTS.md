@@ -1422,6 +1422,18 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现应用宫制启动选项扩展到全部 24 种与宫头相位 provider 视图：
+  `app/src/main.cpp` 的 `parse_house_system` 改为忽略大小写并忽略连字符/
+  下划线/空格/括号后匹配 24 种规范名（含中文“普拉西德”“整宫制”，非法值
+  退出 2），新增 `house_system_id` 供 LAP 两个宫制状态返回规范 id；
+  `--house-system` 帮助文本同步；`app/src/western_view_model.hpp/.cpp`
+  新增带 provider 的 `make_western_house_cusp_phased_aspect_view_model`
+  重载并抽取共享渲染辅助，主程序初始与重建改用该重载，Sunshine 两解可用；
+  输入面板选择器、页面、布局、绘制与截图不变；app 测试（provider 视图、
+  Sunshine 无 provider 报错/provider 视图与领域一致）与真实 LAP
+  （`sunshine-treindl` 42 条、`sunshine-makransky` 42 条、`horizontal`
+  12 条、`bogus` 退出 2）验证；见
+  [ADR-0518](docs/adr/0518-app-house-system-options-and-cusp-view.md)；
 - 已实现西洋 Sunshine（Makransky）宫制变体：`HouseSystem` 末尾追加
   `SunshineMakransky`；四参 `house_cusps` 对两种 Sunshine 都报需要太阳
   赤纬，五参按枚举分派；`src/western.cpp` 的 Makransky 分支按 Swiss
@@ -2053,7 +2065,7 @@ ctest --test-dir build-app --output-on-failure
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
-  应用输入面板目前仍只提供 Placidus/整宫制）；
+  应用输入面板目前仍只提供 Placidus/整宫制，但 `--house-system` 已接受全部 24 种（ADR-0518））；
   天王/海王/冥王视位置参照已加入
   `qizheng.jpl`；测试见 `qizheng.western` 与
   [docs/WESTERN.md](docs/WESTERN.md)；
@@ -3710,6 +3722,18 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现应用宫制启动选项扩展到全部 24 种与宫头相位 provider 视图：
+  `app/src/main.cpp` 的 `parse_house_system` 改为忽略大小写并忽略连字符/
+  下划线/空格/括号后匹配 24 种规范名（含中文“普拉西德”“整宫制”，非法值
+  退出 2），新增 `house_system_id` 供 LAP 两个宫制状态返回规范 id；
+  `--house-system` 帮助文本同步；`app/src/western_view_model.hpp/.cpp`
+  新增带 provider 的 `make_western_house_cusp_phased_aspect_view_model`
+  重载并抽取共享渲染辅助，主程序初始与重建改用该重载，Sunshine 两解可用；
+  输入面板选择器、页面、布局、绘制与截图不变；app 测试（provider 视图、
+  Sunshine 无 provider 报错/provider 视图与领域一致）与真实 LAP
+  （`sunshine-treindl` 42 条、`sunshine-makransky` 42 条、`horizontal`
+  12 条、`bogus` 退出 2）验证；见
+  [ADR-0518](docs/adr/0518-app-house-system-options-and-cusp-view.md)；
 - 已实现西洋 Sunshine（Makransky）宫制变体：`HouseSystem` 末尾追加
   `SunshineMakransky`；四参 `house_cusps` 对两种 Sunshine 都报需要太阳
   赤纬，五参按枚举分派；`src/western.cpp` 的 Makransky 分支按 Swiss
@@ -6588,7 +6612,8 @@ ctest --test-dir build-app --output-on-failure
   Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬；ADR-0516 已支持宫头入相/出相 provider 重载与固定恒星宫头相位）与
   Sunshine/Makransky（ADR-0517，Swiss 'i' 替代解）；
   应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Placidus/整宫制（`--house-system` 已接受全部 24 种，ADR-0518）；更多少见
+  宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216、ADR-0430 用户自定义锚点，已由 ADR-0451 接入
   `SiderealOptions::anchor`/`build_chart`；应用自定义锚点视图、启动选项与
   只读 LAP 状态由 ADR-0452 接入，默认关闭），并已由 ADR-0231 的 `sidereal_chart` 将热带
@@ -7192,6 +7217,14 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用宫制启动选项与宫头相位 provider 视图（2026-12-28，已实现）**：
+  领域已有 24 种宫制，但应用 `--house-system` 只解析两种且 LAP 状态把
+  非 Placidus 一律报为 `whole_sign`。本轮把 CLI 解析扩展到全部 24 种并
+  修正 LAP 状态 id；应用宫头入相/出相视图改用领域 provider 重载，
+  Sunshine 两解在该视图可用。验证：app 测试与真实 LAP（Sunshine 与
+  Horizontal 的宫制 id、宫头相位摘要 42/42/12 条，非法值退出 2）；
+  三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0518](docs/adr/0518-app-house-system-options-and-cusp-view.md)。
 - **西洋 Sunshine（Makransky）宫制变体（2026-12-28，已实现）**：
   Sunshine 的两个公开解中只实现了 Treindl；本轮按 Swiss 2.10.03 'i'
   追加 `SunshineMakransky`：半日弧三等分偏移、`a`/`b`/`c`/`f`/`zd`/

@@ -2612,9 +2612,24 @@ make_western_transit_pair_aspect_view_model(
 /// `summary` 为 `12 宫头 · 相位容许度 · N 条入相出相相位`；`aspects_text`
 /// 以 ` · ` 连接；失败返回带 `house cusp phased aspect view` 上下文的
 /// 错误。不调用星历、不修改 `Chart`、不改变既有星体/恒星入相出相视图；
-/// 复用 `WesternPhasedAspectViewModel` 结构。
+/// 复用 `WesternPhasedAspectViewModel` 结构。无 provider 重载遇到
+/// `SunshineTreindl`/`SunshineMakransky`（需要太阳视赤纬）会返回错误；
+/// 需要 Sunshine 时使用下方带 provider 的重载。
 [[nodiscard]] std::expected<WesternPhasedAspectViewModel, std::string>
 make_western_house_cusp_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
+
+/// 带星历 provider 的十二宫头入相/出相相位语义视图重载。
+///
+/// 以 `house_cusp_phased_aspects(provider, chart, orbs)` 求相位集合并按
+/// 相同格式生成字段；`SunshineTreindl`/`SunshineMakransky` 在建盘时刻与
+/// `jd_tdb ± 0.001` 天由 provider 太阳视位置求太阳赤纬，其他宫制不调用
+/// provider；错误带 `house cusp phased aspect view` 上下文；不修改 `Chart`、
+/// 不改变既有视图函数、字段或 LAP 状态。
+[[nodiscard]] std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_house_cusp_phased_aspect_view_model(
+    const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::AspectOrbs& orbs = {});
 

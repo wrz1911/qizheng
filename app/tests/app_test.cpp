@@ -15915,6 +15915,68 @@ int main() {
                 "custom orbs");
             ++failures;
         }
+        const auto provider_view =
+            qizheng::app::
+                make_western_house_cusp_phased_aspect_view_model(
+                    provider, chart);
+        if (!provider_view) {
+            std::fprintf(
+                stderr,
+                "house cusp phased aspect provider view: %s\n",
+                provider_view.error().c_str());
+            ++failures;
+        }
+    }
+    {
+        auto sunshine_options = western_request.options;
+        sunshine_options.house_system =
+            qizheng::western::HouseSystem::SunshineTreindl;
+        const qizheng::western::ChartRequest sunshine_request{
+            western_request.jd_tdb, western_request.jd_ut1,
+            western_request.jd_tt, western_request.location,
+            sunshine_options};
+        const auto sunshine_chart =
+            qizheng::western::build_chart(
+                provider, sunshine_request);
+        if (!sunshine_chart) {
+            std::fprintf(
+                stderr, "sunshine app chart: %s\n",
+                sunshine_chart.error().c_str());
+            ++failures;
+        } else {
+            if (qizheng::app::
+                    make_western_house_cusp_phased_aspect_view_model(
+                        *sunshine_chart)) {
+                std::puts(
+                    "house cusp phased aspect view accepted "
+                    "Sunshine without provider");
+                ++failures;
+            }
+            const auto domain =
+                qizheng::western::house_cusp_phased_aspects(
+                    provider, *sunshine_chart);
+            const auto view =
+                qizheng::app::
+                    make_western_house_cusp_phased_aspect_view_model(
+                        provider, *sunshine_chart);
+            if (!domain || !view) {
+                std::fprintf(
+                    stderr,
+                    "sunshine house cusp phased view: %s\n",
+                    view ? "domain failed"
+                         : view.error().c_str());
+                ++failures;
+            } else if (
+                view->aspects.size() != domain->aspects.size() ||
+                view->summary !=
+                    "12 宫头 · 相位容许度 · " +
+                        std::to_string(view->aspects.size()) +
+                        " 条入相出相相位") {
+                std::puts(
+                    "sunshine house cusp phased view mismatch");
+                ++failures;
+            }
+        }
     }
     {
         const auto& chart = western_view->chart;
