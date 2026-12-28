@@ -5008,6 +5008,80 @@ make_western_transit_house_cusp_aspect_view_model(
     return view;
 }
 
+std::expected<WesternTransitPairAspectViewModel, std::string>
+make_western_transit_pair_aspect_view_model(
+    const EphemerisProvider& provider,
+    Body first_body,
+    Body second_body,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const western::TransitSearchOptions& options) {
+    const auto events =
+        western::find_transit_pair_aspects(
+            provider, first_body, second_body, start_jd_tdb,
+            end_jd_tdb, options);
+    if (!events) {
+        return std::unexpected(
+            "transit pair aspect view: " + events.error());
+    }
+    const auto body_text = [](Body body) -> std::string_view {
+        for (std::size_t index = 0;
+             index < western::kBodyCount; ++index) {
+            if (western::kBodyOrder[index] == body) {
+                return kBodyNames[index];
+            }
+        }
+        return {};
+    };
+    const std::string_view first_name = body_text(first_body);
+    const std::string_view second_name = body_text(second_body);
+    if (first_name.empty() || second_name.empty()) {
+        return std::unexpected(
+            "transit pair aspect view: unsupported "
+            "transit body");
+    }
+    WesternTransitPairAspectViewModel view;
+    view.aspects.reserve(events->size());
+    for (const auto& event : *events) {
+        const auto ut1 = qizheng::ut1_jd_from_tdb(event.jd_tdb);
+        if (!ut1) {
+            return std::unexpected(
+                "transit pair aspect view: " + ut1.error());
+        }
+        const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected(
+                "transit pair aspect view: " +
+                civil.error());
+        }
+        std::string text = format_civil_time(*civil);
+        text += " UT1 ";
+        text += first_name;
+        text += " ";
+        text += western::aspect_name(event.kind);
+        text += " ";
+        text += second_name;
+        text += " 分离 " +
+                fixed(event.separation_deg, 3) + "°";
+        text += " 容许 " +
+                fixed(event.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "流年 " + std::string{first_name} + "—" +
+        std::string{second_name} + " · " +
+        std::to_string(view.aspects.size()) +
+        " 条黄经相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternPhasedAspectViewModel, std::string>
 make_western_house_cusp_phased_aspect_view_model(
     const western::Chart& chart,

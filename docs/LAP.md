@@ -286,6 +286,8 @@ host 的 grant 提供：
 | `state.transit_angle_aspects_list` | 流年角度相位（`UT1 民用时间 UT1 太阳 相位中文名 上升/中天 分离 …° 容许 …°`，按 `jd_tdb`→`angle`→`kind`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.transit_house_cusp_aspects` | 流年星体对本命十二宫头的精确相位摘要（`流年 太阳 · 十二宫头 · N 条黄经相位`）；视图不可用时为空 |
 | `state.transit_house_cusp_aspects_list` | 流年宫头相位（`UT1 民用时间 UT1 太阳 相位中文名 第N宫头 分离 …° 容许 …°`，按 `jd_tdb`→`house`→`kind`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.transit_pair_aspects` | 流年星体之间的精确相位摘要（`流年 太阳—月亮 · N 条黄经相位`）；视图不可用时为空 |
+| `state.transit_pair_aspects_list` | 流年星体间相位（`UT1 民用时间 UT1 太阳 相位中文名 月亮 分离 …° 容许 …°`，按 `jd_tdb`→`kind`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects_list` | 固定恒星与十曜入相/出相（`恒星英文名 相位中文名 星体中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_angle_directions` | 固定恒星至四角点主限摘要（`60 颗固定恒星 · 4 角点 · N 条主限方向`）；视图不可用时为空 |
@@ -793,6 +795,18 @@ options)`，每条 `2025-11-22 08:04:00 UT1 太阳 六合 第2宫头 分离 60.0
 08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`，含十二宫头
 条目）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉；
 交互式流年搜索面板仍只搜索流年星体→本命十曜（见 `state.transit_search`）。
+
+`state.transit_pair_aspects` 对应应用流年星体之间相位语义视图：以默认
+`TransitSearchOptions`（步长 0.5 天、事件上限 1024、五主相位，次相位字段
+显式启用）在流年太阳—月亮、本命 `request.jd_tdb` 起 365.2422 天上调用
+`find_transit_pair_aspects(provider, Body::Sun, Body::Moon, start, end,
+options)`，每条 `2025-11-25 17:27:32 UT1 太阳 六合 月亮 分离 60.000°
+容许 0.000°`（UT1 民用时间、两颗流年体中文名、相位中文名、实际角距与
+残差三位小数）；格式如 `流年 太阳—月亮 · 99 条黄经相位`；
+`state.transit_pair_aspects_list` 为 5566 字符（首条 `2025-11-25
+17:27:32 UT1 太阳 六合 月亮 分离 60.000° 容许 0.000°`）。只读；本命
+视图缺失或计算失败时为空；不改变页面、盘种或视觉；交互式流年搜索面板
+仍只搜索流年星体→本命十曜（见 `state.transit_search`）。
 
 `state.fixed_star_phased_aspects` 对应应用固定恒星与十曜入相/出相语义
 视图：以默认 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项

@@ -1249,6 +1249,22 @@ ctest --test-dir build-app --output-on-failure
   `Chart`/角度/宫头，不含对本命星体/角点/宫头相位、应用视图或 LAP；
   桩与真实 DE440s 测试；见
   [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)；
+- 已实现应用流年星体之间相位语义视图及只读 LAP 状态：新增
+  `WesternTransitPairAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_pair_aspect_view_model(provider, first_body,
+  second_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_pair_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 月亮 分离 …° 容许 …°`，摘要
+  `流年 太阳—月亮 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_pair_aspects`，主程序在本命视图
+  初始与每次重建后以流年太阳—月亮、本命起 365.2422 天调用（失败打印
+  `流年星体间相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_pair_aspects`/`state.transit_pair_aspects_list`；不改
+  页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装一致、
+  半六合、错误路径）与真实 LAP（99 条、5566 字符，首条 `2025-11-25
+  17:27:32 UT1 太阳 六合 月亮 分离 60.000° 容许 0.000°`，启动 8.57 秒）
+  验证；见
+  [ADR-0493](docs/adr/0493-app-transit-pair-aspects-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3161,6 +3177,22 @@ ctest --test-dir build-app --output-on-failure
   `Chart`/角度/宫头，不含对本命星体/角点/宫头相位、应用视图或 LAP；
   桩与真实 DE440s 测试；见
   [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)；
+- 已实现应用流年星体之间相位语义视图及只读 LAP 状态：新增
+  `WesternTransitPairAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_pair_aspect_view_model(provider, first_body,
+  second_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_pair_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 月亮 分离 …° 容许 …°`，摘要
+  `流年 太阳—月亮 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_pair_aspects`，主程序在本命视图
+  初始与每次重建后以流年太阳—月亮、本命起 365.2422 天调用（失败打印
+  `流年星体间相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_pair_aspects`/`state.transit_pair_aspects_list`；不改
+  页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装一致、
+  半六合、错误路径）与真实 LAP（99 条、5566 字符，首条 `2025-11-25
+  17:27:32 UT1 太阳 六合 月亮 分离 60.000° 容许 0.000°`，启动 8.57 秒）
+  验证；见
+  [ADR-0493](docs/adr/0493-app-transit-pair-aspects-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6436,6 +6468,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用流年星体之间相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0492 已提供 `find_transit_pair_aspects`，但应用与 LAP 没有对应
+  视图。本轮新增 `WesternTransitPairAspectViewModel` 与
+  `make_western_transit_pair_aspect_view_model`，每条
+  `<UT1 民用时间> UT1 太阳 相位中文名 月亮 分离 …° 容许 …°`、摘要
+  `流年 太阳—月亮 · N 条黄经相位`；`WesternViewModel` 追加
+  `transit_pair_aspects`，主程序本命视图初始与每次重建后以流年
+  太阳—月亮、本命起 365.2422 天调用（失败打印 `流年星体间相位视图失败`
+  并留空）；LAP 新增 `state.transit_pair_aspects`/
+  `state.transit_pair_aspects_list`；不改页面或交互搜索面板。验证：
+  app 测试（独立拼装、半六合、错误路径）与真实 LAP（99 条、5566 字符，
+  首条 `2025-11-25 17:27:32 UT1 太阳 六合 月亮 分离 60.000° 容许
+  0.000°`，启动 8.57 秒）；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0493](docs/adr/0493-app-transit-pair-aspects-view-lap-state.md)。
 - **西洋流年星体之间相位范围搜索（2026-12-28，已实现）**：
   `find_transit_aspects`/`find_transit_angle_aspects`/
   `find_transit_house_cusp_aspects` 都覆盖流年→本命；缺口清单仍列流年

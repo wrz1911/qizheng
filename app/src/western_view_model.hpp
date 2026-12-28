@@ -302,6 +302,20 @@ struct WesternTransitHouseCuspAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用流年星体之间的精确相位语义视图。
+///
+/// `summary` 为 `流年 太阳—月亮 · N 条黄经相位`；`aspects` 按领域
+/// `find_transit_pair_aspects` 顺序（`jd_tdb` 升序，同一时刻按 `kind`）
+/// 保存每条
+/// `2025-01-01T00:00:00 UT1 太阳 冲相 月亮 分离 180.000° 容许 0.000°`
+/// （UT1 民用时间、两颗流年体中文名、相位中文名、实际角距与残差三位
+/// 小数）；`aspects_text` 以 ` · ` 连接。
+struct WesternTransitPairAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用本地真太阳时/平太阳时/均时差语义视图。
 ///
 /// 顺序调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
@@ -1888,6 +1902,10 @@ struct WesternViewModel {
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternTransitHouseCuspAspectViewModel>
         transit_house_cusp_aspects;
+    /// 流年星体之间的精确相位语义汇总；仅本命视图由主程序填充，其他盘种
+    /// 或失败时为空。
+    std::optional<WesternTransitPairAspectViewModel>
+        transit_pair_aspects;
     /// 宫头之间（十二宫头两两）入相/出相相位语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel>
@@ -2429,6 +2447,27 @@ make_western_transit_house_cusp_aspect_view_model(
     const EphemerisProvider& provider,
     const western::Chart& natal,
     Body transit_body,
+    double start_jd_tdb,
+    double end_jd_tdb,
+    const western::TransitSearchOptions& options = {});
+
+/// 由星历 provider 构建流年星体之间的精确相位语义视图。
+///
+/// 以 `options`（默认 `TransitSearchOptions`：步长 0.5 天、事件上限
+/// 1024、五主相位，次相位字段显式启用）调用
+/// `find_transit_pair_aspects(provider, first_body, second_body,
+/// start_jd_tdb, end_jd_tdb, options)`，按领域顺序生成每条
+/// `<UT1 民用时间> UT1 太阳 冲相 月亮 分离 180.000° 容许 0.000°`
+/// （两颗流年体中文名、相位名、三位小数）；`summary` 为
+/// `流年 太阳—月亮 · N 条黄经相位`；`aspects_text` 以 ` · ` 连接；失败
+/// 返回带 `transit pair aspect view` 上下文的错误。不读取本命盘、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含对本命星体/角点/宫头的
+/// 相位、流年自身角度/宫位、按容许度筛选、页面或 LAP 状态。
+[[nodiscard]] std::expected<WesternTransitPairAspectViewModel, std::string>
+make_western_transit_pair_aspect_view_model(
+    const EphemerisProvider& provider,
+    Body first_body,
+    Body second_body,
     double start_jd_tdb,
     double end_jd_tdb,
     const western::TransitSearchOptions& options = {});

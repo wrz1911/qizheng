@@ -15140,6 +15140,187 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const double start = chart.request.jd_tdb;
+        const double end = start + 400.0;
+        const auto domain =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, start, end);
+        const auto view =
+            qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Moon, start, end);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!domain || !view || view->aspects.empty() ||
+            view->aspects.size() != domain->size()) {
+            std::fprintf(
+                stderr,
+                "transit pair aspect view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain
+                           ? domain.error().c_str()
+                           : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            bool bad = false;
+            for (std::size_t index = 0;
+                 index < domain->size(); ++index) {
+                const auto& event = (*domain)[index];
+                const auto ut1 =
+                    qizheng::ut1_jd_from_tdb(event.jd_tdb);
+                if (!ut1) {
+                    std::puts(
+                        "transit pair aspect view time "
+                        "mismatch");
+                    bad = true;
+                    break;
+                }
+                const auto civil =
+                    qizheng::civil_from_ut1_jd(*ut1);
+                if (!civil) {
+                    std::puts(
+                        "transit pair aspect view time "
+                        "mismatch");
+                    bad = true;
+                    break;
+                }
+                std::string expected =
+                    qizheng::app::format_civil_time(*civil);
+                expected += " UT1 太阳 ";
+                expected += std::string{
+                    qizheng::western::aspect_name(
+                        event.kind)};
+                expected += " 月亮";
+                expected += " 分离 " +
+                    fixed3(event.separation_deg) + "°";
+                expected += " 容许 " +
+                    fixed3(event.orb_deg) + "°";
+                if (view->aspects[index] != expected) {
+                    std::puts(
+                        "transit pair aspect entry "
+                        "mismatch");
+                    bad = true;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (!bad &&
+                view->aspects_text != expected_text) {
+                std::puts(
+                    "transit pair aspect join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "流年 太阳—月亮 · " +
+                std::to_string(domain->size()) +
+                " 条黄经相位";
+            if (!bad && view->summary != expected_summary) {
+                std::puts(
+                    "transit pair aspect summary "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::TransitSearchOptions semi_options;
+        semi_options.aspect_orbs.semi_sextile_deg = 2.0;
+        const auto semi_domain =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, start, end,
+                semi_options);
+        const auto semi_view =
+            qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Moon, start, end,
+                    semi_options);
+        if (!semi_domain || !semi_view ||
+            semi_view->aspects.size() != semi_domain->size()) {
+            std::puts(
+                "transit pair aspect semi-sextile view "
+                "mismatch");
+            ++failures;
+        } else {
+            bool saw_semi = false;
+            for (const auto& event : *semi_domain) {
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    saw_semi = true;
+                    break;
+                }
+            }
+            if (!saw_semi) {
+                std::puts(
+                    "transit pair aspect semi-sextile "
+                    "missing");
+                ++failures;
+            }
+        }
+        qizheng::western::TransitSearchOptions bad_options;
+        bad_options.step_days = 2.0;
+        if (qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Moon, start, end,
+                    bad_options)) {
+            std::puts(
+                "transit pair aspect view accepted large "
+                "step");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions bad_orbs;
+        bad_orbs.aspect_orbs.opposition_deg = -1.0;
+        if (qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Moon, start, end,
+                    bad_orbs)) {
+            std::puts(
+                "transit pair aspect view accepted "
+                "negative orb");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Sun, start, end)) {
+            std::puts(
+                "transit pair aspect view accepted same "
+                "body");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Earth, start, end)) {
+            std::puts(
+                "transit pair aspect view accepted "
+                "unsupported body");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_transit_pair_aspect_view_model(
+                    provider, qizheng::Body::Sun,
+                    qizheng::Body::Moon, end, start)) {
+            std::puts(
+                "transit pair aspect view accepted reversed "
+                "range");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto fixed3 = [](double value) {
             char buffer[32];
             std::snprintf(buffer, sizeof buffer,

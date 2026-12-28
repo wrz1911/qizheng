@@ -6624,6 +6624,16 @@ const qizheng::western::Chart marks_a =
     倒置区间、同体、`Body::Earth`、负容许度、`max_events = 1` 与 provider
     失败返回错误；`qizheng.western` 2.17 秒、`qizheng.chart_jpl` 4.32 秒
     通过。
+- 应用流年星体之间相位语义视图及只读 LAP 状态（ADR-0493）：
+  - `app_test.cpp` 以测试本命盘时刻起 400 天的流年太阳—月亮独立调用
+    `find_transit_pair_aspects`，按 UT1 民用时间、两体中文名、相位中文名与
+    三位小数拼装每条行与摘要，核对 `aspects`/`aspects_text`/`summary`；
+    启用 `semi_sextile_deg = 2.0` 后与领域一致并出现半六合，步长超限、负
+    容许度、同体、`Body::Earth` 与倒置区间返回错误；真实 LAP 读取
+    `state.transit_pair_aspects`（`流年 太阳—月亮 · 99 条黄经相位`）与
+    `state.transit_pair_aspects_list`（5566 字符，首条 `2025-11-25
+    17:27:32 UT1 太阳 六合 月亮 分离 60.000° 容许 0.000°`），启动 8.57
+    秒。
 - 次限推运时间键：
   - 核对默认 30 年目标映射为推进 30 天、目标等于本命时零岁、自定义
     推进率/回归年长度、半岁映射，以及默认拒绝目标早于本命、非有限输入、
@@ -6790,8 +6800,8 @@ const qizheng::western::Chart marks_a =
   提供（领域 API，未接入应用/LAP）；流年星体对本命十二宫头的精确相位
   范围搜索由 `find_transit_house_cusp_aspects`（ADR-0490）提供（领域 API；
   应用视图与只读 LAP 状态由 ADR-0491 接入）；流年星体之间的精确相位
-  范围搜索由 `find_transit_pair_aspects`（ADR-0492）提供（领域 API，未接入
-  应用/LAP）；
+  范围搜索由 `find_transit_pair_aspects`（ADR-0492）提供（领域 API；应用
+  视图与只读 LAP 状态由 ADR-0493 接入）；
   次限推运时间键与推运双轮页已接入应用（共享目标时刻，支持逆向次限推运
   与推运→本命相位）；次限推运相位范围搜索领域（`find_progression_aspects`）
   已实现，推运页搜索面板已由
@@ -7201,7 +7211,9 @@ const qizheng::western::Chart marks_a =
   恒星、月球虚点、中点、七赫尔墨斯点等参与相位；流年相位只算流年
   十曜→本命
   十曜，不含流年星体之间的相位；流年星体之间的精确相位范围搜索由
-  `find_transit_pair_aspects`（ADR-0492）提供（未接入应用/LAP）；流年
+  `find_transit_pair_aspects`（ADR-0492）提供，应用视图与只读 LAP
+  `state.transit_pair_aspects`/`state.transit_pair_aspects_list` 由
+  ADR-0493 接入（不改变视觉）；流年
   星体对本命上升/中天的精确相位范围
   搜索由 `find_transit_angle_aspects`（ADR-0487）提供，应用视图与只读 LAP
   `state.transit_angle_aspects`/`state.transit_angle_aspects_list` 由
