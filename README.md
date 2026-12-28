@@ -101,7 +101,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 真莉莉丝与平/真近地点领域 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；Placidian mundane contra-parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至映点与对映点；十曜至十二宫头映点与对映点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319/ADR-0327/ADR-0416/ADR-0427/ADR-0434）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
-> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与、含十二宫头的 22 点参与、含七赫尔墨斯点的 17 点参与）领域 API（未接入盘面）、
+> 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与、含十二宫头的 22 点参与、含七赫尔墨斯点的 17 点参与、含四辅助点的 14 点参与）领域 API（未接入盘面）、
 > 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉；宫头参与格局语义视图与 LAP 见 ADR-0436；七赫尔墨斯点参与格局语义视图与 LAP 见 ADR-0445）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面；应用太阳出没与 24 行星时视图及只读 LAP 语义状态见 ADR-0336）、
 > 月相时刻领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0337）、
@@ -399,6 +399,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋相位格局虚点参与：新增 `AspectPatternMember`（十曜 + 六虚点）、`AspectPatternWithLunarPoints`、`AspectPatternWithLunarPointsSet` 与 `aspect_patterns_with_lunar_points(provider, chart, node_model, options)`；十曜 + 北/南交点、平/真莉莉丝、平/真近地点共 16 点，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`，`min_stellium_bodies` 3..16、星群按 16 点分组；用 47 个 10 点子集覆盖设计复用 `aspect_patterns` 后映射成员并去重，星群单独计算；需要有限宫头与节点模型（虚点经 `lunar_point_positions`），不读取 `Chart::aspects`/角点/中点/恒星，不修改 `Chart`/既有格局/界面/LAP；桩盘含 8008 子集暴力枚举对照与真实 DE440s 测试；见 [ADR-0297](docs/adr/0297-western-aspect-patterns-with-lunar-points.md)；
 - [x] 西洋相位格局宫头参与：新增 `AspectPatternHouseMember`（十曜 + 十二宫头，共 22 值）、`AspectPatternWithHouseCusps`、`AspectPatternWithHouseCuspsSet` 与 `aspect_patterns_with_house_cusps(chart, options)`；点位取十曜与 `chart.houses.cusp_longitudes_deg[0..11]`，不读取 `Chart::angles`；几何与 `AspectPatternOptions` 沿用 `aspect_patterns`，星群按 22 点分组，`min_stellium_bodies` 3..22；用 307 个 10 点覆盖子集复用 `aspect_patterns` 映射并去重，星群在 22 点单独计算；结果按类型/星座/points 排序；要求黄经与容许度合法；不调用星历、不改 `Chart`、既有格局 API、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0435](docs/adr/0435-western-aspect-patterns-with-house-cusps.md)；
 - [x] 西洋相位格局七赫尔墨斯点参与：新增 `AspectPatternLotMember`（十曜 + 福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，共 17 值）、`AspectPatternWithHermeticLots`、`AspectPatternWithHermeticLotsSet` 与 `aspect_patterns_with_hermetic_lots(chart, options = {})`；点位 = 十曜 + `hermetic_lots` 七点，继承其前提，`day_chart` 回显；几何/容许度沿用 `aspect_patterns`，星群按 17 点、`min_stellium_bodies` 3..17；用 66 个 10 点覆盖子集复用 `aspect_patterns` 映射去重，星群在 17 点单独计算；结果按类型/星座/points 排序；不调用星历、不改 `Chart`、既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Moon, Mercury}` 大三角、星群、十曜双向一致、错误路径）与真实 DE440s 测试；见 [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)；
+- [x] 西洋相位格局四辅助点参与：新增 `AspectPatternAuxiliaryPointMember`（十曜 + 宿命点、反宿命点、东升点、西降点，共 14 值）、`AspectPatternWithAuxiliaryPoints`、`AspectPatternWithAuxiliaryPointsSet` 与 `aspect_patterns_with_auxiliary_points(chart, options = {})`；点位 = 十曜 + `auxiliary_points` 四点，继承其前提并回显当地恒星时/真黄赤交角/纬度；几何/容许度沿用 `aspect_patterns`，星群按 14 点、`min_stellium_bodies` 3..14；用 22 个 10 点覆盖子集复用 `aspect_patterns` 映射去重，星群在 14 点单独计算；结果按类型/星座/points 排序；不调用星历、不改 `Chart`、既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Mars, Neptune}` 大三角、十曜双向一致、错误路径）与真实 DE440s 测试；见 [ADR-0446](docs/adr/0446-western-aspect-patterns-with-auxiliary-points.md)；
 - [x] 西洋相位格局角点参与：新增 `AspectPatternWithAngles`、`AspectPatternWithAnglesSet` 与 `aspect_patterns_with_angles(chart, options)`；十曜 + 上升/中天共 12 个 `ChartPoint`，几何与 `AspectPatternOptions` 沿用 `aspect_patterns`（`min_stellium_bodies` 允许 3..12，星群按全部 12 点分组），成员角点排在十曜之后、结果去重并排序；纯十曜结果与 `aspect_patterns` 一致；不读取虚点/中点/宫头/恒星，不修改 `Chart`、既有格局、界面或 LAP；桩测试 `western_test`；见 [ADR-0293](docs/adr/0293-western-aspect-patterns-with-angles.md)；
 - [x] 太阳出没与行星时领域：在 `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）新增 `Weekday`、`SolarTimesOptions`、`SolarDayTimes`、`PlanetaryHour`、`PlanetaryHoursSet`、`weekday_name`、`solar_day_times` 与 `planetary_hours`；实现太阳日出/日落/下一次日出/上中天与 24 个不等长行星时（含日主与当前时）；默认太阳高度阈值 -0.8333° 可覆盖；需链接 `Qizheng::Ephemeris` 或 `Qizheng::Full`；不改 `Chart`、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0172](docs/adr/0172-western-planetary-hours.md)；
 - [x] 月相时刻领域：新增 `LunarPhaseKind`、`LunarPhaseEvent`、`lunar_phase_times` 与 `lunar_phase_name`；由日月视黄经差搜索新月 0°、上弦 90°、满月 180°、下弦 270°，按 0.25 天采样并二分细化，范围包含两端且窗口不超过 400 天；位于 `qizheng_core`，不依赖 UT1/TT；不改 `Chart`、相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0173](docs/adr/0173-western-lunar-phase-times.md)；
@@ -889,6 +890,11 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   应用视图 `WesternViewModel::hermetic_lot_aspect_patterns` 与只读 LAP
   `state.hermetic_lot_aspect_patterns` 见
   [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
+- `qizheng::western::aspect_patterns_with_auxiliary_points(chart, options)`：
+  把四辅助点加入十曜（14 点）做辅助点参与的相位格局，返回
+  `AspectPatternAuxiliaryPointMember` 标识的
+  `AspectPatternWithAuxiliaryPointsSet`；继承 `auxiliary_points` 前提，不
+  写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）：
   `qizheng::western::solar_day_times(provider, target_jd_tdb, location, options)`
   求目标太阳日的日出、日落、下一次日出与太阳上中天；
@@ -1549,6 +1555,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)：应用相位格局视图与只读 LAP 语义状态
 - [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)：应用宫头参与相位格局语义视图及只读 LAP 语义状态
 - [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)：应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态
+- [ADR-0446](docs/adr/0446-western-aspect-patterns-with-auxiliary-points.md)：西洋相位格局的四辅助点参与
 - [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)：应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
 - [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)：应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态
 - [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)：应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态

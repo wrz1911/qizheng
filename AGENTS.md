@@ -597,7 +597,21 @@ ctest --test-dir build-app --output-on-failure
   `state.hermetic_lot_aspect_patterns`；既有十曜/宫头参与视图与状态、
   页面、盘种、布局、绘制或截图不变；app 测试（17 点桩盘大三角/星群/
   摘要、NaN 宫头/体）与真实 LAP（51 条、922 字符、启动 7.91 秒）验证；
-  见 [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
+  [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
+- 已实现西洋相位格局四辅助点参与：新增
+  `AspectPatternAuxiliaryPointMember`（十曜 + 宿命点、反宿命点、东升点、
+  西降点，共 14 值）、`AspectPatternWithAuxiliaryPoints`、
+  `AspectPatternWithAuxiliaryPointsSet`（`options`/`point_count`/
+  `local_sidereal_deg`/`true_obliquity_deg`/`latitude_deg`/`patterns`）与
+  `aspect_patterns_with_auxiliary_points(chart, options = {})`；点位 = 十曜 +
+  `auxiliary_points` 四辅助点，继承其前提并回显当地恒星时/真黄赤交角/
+  纬度；几何/容许度沿用 `aspect_patterns`，星群按 14 点、
+  `min_stellium_bodies` 3..14；用 22 个 10 点覆盖子集（离线验证覆盖全部
+  C(14,5)=2002 个 5 点子集）复用 `aspect_patterns` 映射去重，星群在 14 点
+  单独计算；结果按类型/星座/points 排序；不调用星历、不改 `Chart`、
+  既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Mars, Neptune}` 大三角、
+  十曜双向一致、错误路径）与真实 DE440s 测试；见
+  [ADR-0446](docs/adr/0446-western-aspect-patterns-with-auxiliary-points.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1856,7 +1870,21 @@ ctest --test-dir build-app --output-on-failure
   `state.hermetic_lot_aspect_patterns`；既有十曜/宫头参与视图与状态、
   页面、盘种、布局、绘制或截图不变；app 测试（17 点桩盘大三角/星群/
   摘要、NaN 宫头/体）与真实 LAP（51 条、922 字符、启动 7.91 秒）验证；
-  见 [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
+  [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
+- 已实现西洋相位格局四辅助点参与：新增
+  `AspectPatternAuxiliaryPointMember`（十曜 + 宿命点、反宿命点、东升点、
+  西降点，共 14 值）、`AspectPatternWithAuxiliaryPoints`、
+  `AspectPatternWithAuxiliaryPointsSet`（`options`/`point_count`/
+  `local_sidereal_deg`/`true_obliquity_deg`/`latitude_deg`/`patterns`）与
+  `aspect_patterns_with_auxiliary_points(chart, options = {})`；点位 = 十曜 +
+  `auxiliary_points` 四辅助点，继承其前提并回显当地恒星时/真黄赤交角/
+  纬度；几何/容许度沿用 `aspect_patterns`，星群按 14 点、
+  `min_stellium_bodies` 3..14；用 22 个 10 点覆盖子集（离线验证覆盖全部
+  C(14,5)=2002 个 5 点子集）复用 `aspect_patterns` 映射去重，星群在 14 点
+  单独计算；结果按类型/星座/points 排序；不调用星历、不改 `Chart`、
+  既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Mars, Neptune}` 大三角、
+  十曜双向一致、错误路径）与真实 DE440s 测试；见
+  [ADR-0446](docs/adr/0446-western-aspect-patterns-with-auxiliary-points.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4764,7 +4792,7 @@ ctest --test-dir build-app --output-on-failure
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435、
-  ADR-0444、ADR-0445；应用视图
+  ADR-0444、ADR-0445、ADR-0446；应用视图
   见 ADR-0328、ADR-0436、ADR-0445）：十曜黄经上
   的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
   六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
@@ -4776,7 +4804,8 @@ ctest --test-dir build-app --output-on-failure
   （`aspect_patterns_with_angles`）、含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`）、含十二宫头的 22 点宫头参与
   （`aspect_patterns_with_house_cusps`）与含七赫尔墨斯点的 17 点参与
-  （`aspect_patterns_with_hermetic_lots`）；各相位容许度独立（补八分相
+  （`aspect_patterns_with_hermetic_lots`）与含四辅助点的 14 点参与
+  （`aspect_patterns_with_auxiliary_points`）；各相位容许度独立（补八分相
   默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
   相位表或盘面；应用相位格局视图与只读 LAP 语义状态由 ADR-0328 接入
   （`state.aspect_patterns`，不改变视觉；宫头参与格局语义视图与
@@ -5102,6 +5131,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局四辅助点参与（2026-12-28，已实现）**：相位格局已有角点/
+  虚点/宫头/七赫尔墨斯点参与；缺口第 19 域仍记“中点/宫头/恒星参与未
+  实现”，本轮以四辅助点（宿命/反宿命/东升/西降）作为第 5 个额外点集新增
+  `AspectPatternAuxiliaryPointMember`（十曜 + 四点，14 值）、
+  `AspectPatternWithAuxiliaryPoints`/`Set` 与
+  `aspect_patterns_with_auxiliary_points(chart, options = {})`：点位 = 十曜 +
+  `auxiliary_points` 四点（继承其前提并回显当地恒星时/真黄赤交角/纬度），
+  几何/容许度沿用 `aspect_patterns`，星群按 14 点、`min_stellium_bodies`
+  3..14；用 22 个 10 点覆盖子集（离线验证覆盖全部 C(14,5)=2002 个 5 点
+  子集）复用 `aspect_patterns` 映射去重，星群在 14 点单独计算；结果按
+  类型/星座/points 排序，不调用星历、不改 `Chart`/既有格局 API/盘种/界面/
+  LAP。验证：桩盘（`{Sun, Mars, Neptune}` 大三角、回显一致、纯十曜非星群
+  与 `aspect_patterns` 双向一致、min 14 与 2/15、负拱容许度、NaN 体、
+  NaN GAST）与真实 DE440s（纯十曜双向一致、回显、min 14/15、NaN 体/GAST）；
+  `qizheng.western` 与 `qizheng.chart_jpl` 通过。三套构建零告警、CTest
+  19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0446](docs/adr/0446-western-aspect-patterns-with-auxiliary-points.md)。
 - **应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态
   （2026-12-28，已实现）**：领域 `aspect_patterns_with_hermetic_lots`
   （ADR-0444）上轮加入，但应用只接入十曜与宫头参与格局。本轮新增

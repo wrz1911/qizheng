@@ -2743,6 +2743,184 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::
+                        AspectPatternAuxiliaryPointMember;
+                    using qizheng::western::AspectPatternKind;
+                    using qizheng::western::AspectPatternOptions;
+                    const auto auxiliary =
+                        qizheng::western::auxiliary_points(
+                            *natal);
+                    const auto plain =
+                        qizheng::western::aspect_patterns(
+                            *natal);
+                    const auto set =
+                        qizheng::western::
+                            aspect_patterns_with_auxiliary_points(
+                                *natal);
+                    if (!auxiliary || !plain || !set) {
+                        std::fprintf(
+                            stderr,
+                            "western auxiliary point aspect "
+                            "patterns: %s\n",
+                            !set
+                                ? set.error().c_str()
+                                : !auxiliary
+                                      ? auxiliary.error()
+                                            .c_str()
+                                      : plain.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto sorted_members =
+                            [](std::vector<
+                                   AspectPatternAuxiliaryPointMember>
+                                   members) {
+                                std::sort(
+                                    members.begin(),
+                                    members.end(),
+                                    [](AspectPatternAuxiliaryPointMember a,
+                                       AspectPatternAuxiliaryPointMember b) {
+                                        return static_cast<unsigned>(
+                                                   a) <
+                                               static_cast<unsigned>(
+                                                   b);
+                                    });
+                                return members;
+                            };
+                        const auto has_pattern =
+                            [&](AspectPatternKind kind,
+                                std::vector<
+                                    AspectPatternAuxiliaryPointMember>
+                                    members) {
+                                members =
+                                    sorted_members(
+                                        std::move(members));
+                                for (const auto& pattern :
+                                     set->patterns) {
+                                    if (pattern.kind != kind ||
+                                        pattern.points.size() !=
+                                            members.size()) {
+                                        continue;
+                                    }
+                                    if (sorted_members(
+                                            pattern.points) ==
+                                        members) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            };
+                        bool ok =
+                            set->point_count == 14 &&
+                            set->local_sidereal_deg ==
+                                auxiliary
+                                    ->local_sidereal_deg &&
+                            set->true_obliquity_deg ==
+                                auxiliary
+                                    ->true_obliquity_deg &&
+                            set->latitude_deg ==
+                                auxiliary->latitude_deg;
+                        const auto member_of =
+                            [](qizheng::Body body) {
+                                std::size_t slot = 0;
+                                while (slot <
+                                           qizheng::western::
+                                               kBodyCount &&
+                                       qizheng::western::
+                                               kBodyOrder[slot] !=
+                                           body) {
+                                    ++slot;
+                                }
+                                return static_cast<
+                                    AspectPatternAuxiliaryPointMember>(
+                                    slot);
+                            };
+                        std::size_t plain_non_stellium = 0;
+                        for (const auto& pattern :
+                             plain->patterns) {
+                            if (pattern.kind ==
+                                AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            ++plain_non_stellium;
+                            std::vector<
+                                AspectPatternAuxiliaryPointMember>
+                                members;
+                            for (const qizheng::Body body :
+                                 pattern.bodies) {
+                                members.push_back(
+                                    member_of(body));
+                            }
+                            if (!has_pattern(
+                                    pattern.kind,
+                                    members)) {
+                                ok = false;
+                            }
+                        }
+                        std::size_t pure_body_non_stellium = 0;
+                        for (const auto& pattern :
+                             set->patterns) {
+                            if (pattern.kind ==
+                                AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            bool all_bodies = true;
+                            for (const auto member :
+                                 pattern.points) {
+                                if (static_cast<unsigned>(
+                                        member) >=
+                                    qizheng::western::
+                                        kBodyCount) {
+                                    all_bodies = false;
+                                }
+                            }
+                            if (all_bodies) {
+                                ++pure_body_non_stellium;
+                            }
+                        }
+                        ok = ok &&
+                             pure_body_non_stellium ==
+                                 plain_non_stellium;
+                        if (!ok) {
+                            std::puts(
+                                "western auxiliary point aspect "
+                                "patterns mismatch");
+                            ++failures;
+                        }
+                    }
+                    AspectPatternOptions options;
+                    options.min_stellium_bodies = 14;
+                    if (!qizheng::western::
+                            aspect_patterns_with_auxiliary_points(
+                                *natal, options)) {
+                        std::puts(
+                            "western auxiliary point aspect "
+                            "patterns rejected min 14");
+                        ++failures;
+                    }
+                    options.min_stellium_bodies = 15;
+                    failures += expect_error(
+                        "western auxiliary point aspect patterns min 15",
+                        qizheng::western::
+                            aspect_patterns_with_auxiliary_points(
+                                *natal, options));
+                    auto bad = *natal;
+                    bad.bodies[0].ecliptic.longitude_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "western auxiliary point aspect patterns NaN body",
+                        qizheng::western::
+                            aspect_patterns_with_auxiliary_points(
+                                bad));
+                    auto bad_gast = *natal;
+                    bad_gast.orientation.gast_deg =
+                        std::nan("");
+                    failures += expect_error(
+                        "western auxiliary point aspect patterns NaN gast",
+                        qizheng::western::
+                            aspect_patterns_with_auxiliary_points(
+                                bad_gast));
+                }
+                {
                     using qizheng::AyanamsaKind;
                     using qizheng::AyanamsaSystem;
                     const auto mean = qizheng::ayanamsa_deg(

@@ -1714,6 +1714,62 @@ aspect_patterns_with_hermetic_lots(
     const Chart& chart,
     const AspectPatternOptions& options = {});
 
+/// 含四辅助点的相位格局成员：十曜（按 `kBodyOrder`）与宿命点、反宿命点、
+/// 东升点、西降点，共 14 点。
+enum class AspectPatternAuxiliaryPointMember : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    Vertex,
+    AntiVertex,
+    EastPoint,
+    WestPoint,
+};
+
+/// 含四辅助点的相位格局；`points` 使用
+/// `AspectPatternAuxiliaryPointMember`。
+struct AspectPatternWithAuxiliaryPoints {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<AspectPatternAuxiliaryPointMember> points;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 含四辅助点的相位格局结果；`point_count` 固定为 14，并回显辅助点集的
+/// 地方视恒星时、真黄赤交角与纬度。
+struct AspectPatternWithAuxiliaryPointsSet {
+    AspectPatternOptions options{};
+    std::size_t point_count = 0;
+    double local_sidereal_deg = 0.0;
+    double true_obliquity_deg = 0.0;
+    double latitude_deg = 0.0;
+    std::vector<AspectPatternWithAuxiliaryPoints> patterns;
+};
+
+/// 由本命盘十曜与四辅助点检测西方相位格局（辅助点参与）。
+///
+/// 点位 = 十曜（`chart.bodies[0..9]`，`kBodyOrder`）+
+/// `auxiliary_points` 的宿命点、反宿命点、东升点、西降点（`AuxiliaryPointKind`
+/// 顺序），共 14 点；继承 `auxiliary_points` 的全部前提（GAST、真黄赤
+/// 交角、地点与十二宫头）；判定沿用 `aspect_patterns` 的几何与
+/// `AspectPatternOptions`（`min_stellium_bodies` 允许 3..14，默认 3；星群按
+/// 14 个点的同星座分组）；每颗成员使用
+/// `AspectPatternAuxiliaryPointMember` 标识；同一组点不会重复报告；结果
+/// 按类型枚举序、星群按星座、其余按 `points` 字典序；回显辅助点集的
+/// 地方视恒星时、真黄赤交角与纬度。不读取 `Chart::aspects`、角点、虚点、
+/// 阿拉伯点、中点或恒星，不调用星历、不修改 `Chart`；不包含其他点集、
+/// 宫头参与或解释文本。
+[[nodiscard]] std::expected<AspectPatternWithAuxiliaryPointsSet, std::string>
+aspect_patterns_with_auxiliary_points(
+    const Chart& chart,
+    const AspectPatternOptions& options = {});
+
 /// 西洋辅助点：宿命点、反宿命点、东升点与西降点。
 ///
 /// `Vertex`/`AntiVertex` 是主垂圈与黄道在西/东两侧的交点；`EastPoint` 是

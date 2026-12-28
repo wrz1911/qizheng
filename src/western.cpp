@@ -13868,6 +13868,224 @@ aspect_patterns_with_hermetic_lots(
     return result;
 }
 
+namespace {
+
+[[nodiscard]] AspectPatternWithAuxiliaryPoints
+with_auxiliary_point_members(
+    const AspectPattern& pattern,
+    const std::array<std::size_t, kBodyCount>& selected) {
+    AspectPatternWithAuxiliaryPoints mapped;
+    mapped.kind = pattern.kind;
+    mapped.sign = pattern.sign;
+    mapped.points.reserve(pattern.bodies.size());
+    for (const Body body : pattern.bodies) {
+        std::size_t slot = 0;
+        while (slot < kBodyCount && kBodyOrder[slot] != body) {
+            ++slot;
+        }
+        if (slot < kBodyCount) {
+            mapped.points.push_back(
+                static_cast<AspectPatternAuxiliaryPointMember>(
+                    selected[slot]));
+        }
+    }
+    return mapped;
+}
+
+void append_auxiliary_point_pattern(
+    std::vector<AspectPatternWithAuxiliaryPoints>& collected,
+    AspectPatternWithAuxiliaryPoints pattern) {
+    const auto less_member =
+        [](AspectPatternAuxiliaryPointMember left,
+           AspectPatternAuxiliaryPointMember right) {
+            return static_cast<unsigned>(left) <
+                   static_cast<unsigned>(right);
+        };
+    for (const auto& existing : collected) {
+        if (existing.kind != pattern.kind ||
+            existing.sign != pattern.sign ||
+            existing.points.size() != pattern.points.size()) {
+            continue;
+        }
+        auto left = existing.points;
+        auto right = pattern.points;
+        std::sort(left.begin(), left.end(), less_member);
+        std::sort(right.begin(), right.end(), less_member);
+        if (left == right) {
+            return;
+        }
+    }
+    collected.push_back(std::move(pattern));
+}
+
+}  // namespace
+
+std::expected<AspectPatternWithAuxiliaryPointsSet, std::string>
+aspect_patterns_with_auxiliary_points(
+    const Chart& chart,
+    const AspectPatternOptions& options) {
+    const auto valid_orb = [](double orb) {
+        return std::isfinite(orb) && orb >= 0.0;
+    };
+    if (!valid_orb(options.sextile_orb_deg) ||
+        !valid_orb(options.square_orb_deg) ||
+        !valid_orb(options.trine_orb_deg) ||
+        !valid_orb(options.opposition_orb_deg) ||
+        !valid_orb(options.quincunx_orb_deg) ||
+        !valid_orb(options.sesquiquadrate_orb_deg) ||
+        (options.quintile_orb_deg &&
+         !valid_orb(*options.quintile_orb_deg)) ||
+        (options.biquintile_orb_deg &&
+         !valid_orb(*options.biquintile_orb_deg)) ||
+        (options.septile_orb_deg &&
+         !valid_orb(*options.septile_orb_deg)) ||
+        !valid_orb(options.semisextile_orb_deg) ||
+        !valid_orb(options.semisquare_orb_deg)) {
+        return std::unexpected(
+            "aspect patterns with auxiliary points: orbs must "
+            "be finite and non-negative");
+    }
+    constexpr std::size_t kAuxiliaryCount = 4;
+    constexpr std::size_t kPointCount =
+        kBodyCount + kAuxiliaryCount;
+    if (options.min_stellium_bodies < 3 ||
+        options.min_stellium_bodies > kPointCount) {
+        return std::unexpected(
+            "aspect patterns with auxiliary points: "
+            "min_stellium_bodies must be between 3 and 14");
+    }
+    std::array<double, kPointCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with auxiliary points require "
+                "finite body longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+    const auto points = auxiliary_points(chart);
+    if (!points) {
+        return std::unexpected(
+            "aspect patterns with auxiliary points: " +
+            points.error());
+    }
+    for (std::size_t index = 0; index < kAuxiliaryCount;
+         ++index) {
+        const double longitude =
+            points->positions[index].longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with auxiliary points require "
+                "finite auxiliary point longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[kBodyCount + index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+
+    AspectPatternWithAuxiliaryPointsSet result;
+    result.options = options;
+    result.point_count = kPointCount;
+    result.local_sidereal_deg = points->local_sidereal_deg;
+    result.true_obliquity_deg = points->true_obliquity_deg;
+    result.latitude_deg = points->latitude_deg;
+    std::vector<AspectPatternWithAuxiliaryPoints> collected;
+    AspectPatternOptions subset_options = options;
+    subset_options.min_stellium_bodies = 10;
+    // 14 点中除星群外的格局至多 5 个成员。以下 22 个 10 点子集覆盖全部
+    // C(14,5)=2002 个 5 点子集（离线生成并验证覆盖），因此每个非星群格局
+    // 必被某个子集检出；随后映射成员并去重。
+    static constexpr std::array<std::uint32_t, 22> kTenPointCover = {
+        0x3ffu, 0xfafu, 0xfbbu, 0x1777u, 0x1b5fu, 0x1dfcu,
+        0x1ee7u, 0x2d7du, 0x2dbeu, 0x2e7bu, 0x2eddu, 0x2f76u,
+        0x35d7u, 0x35ebu, 0x36afu, 0x376eu, 0x39e7u, 0x3afau,
+        0x3bb5u, 0x3c3fu, 0x3f99u, 0x3fc3u,
+    };
+    for (const std::uint32_t mask : kTenPointCover) {
+        std::array<std::size_t, kBodyCount> selected{};
+        std::size_t count = 0;
+        for (std::size_t index = 0; index < kPointCount; ++index) {
+            if ((mask & (std::uint32_t{1} << index)) != 0) {
+                selected[count++] = index;
+            }
+        }
+        Chart synthetic{
+            ChartRequest{0.0, 0.0, 0.0,
+                         GeoLocation{0.0, 0.0}},
+            EarthOrientation{}, Angles{}, HouseCusps{},
+            {}, {}};
+        for (std::size_t slot = 0; slot < kBodyCount; ++slot) {
+            synthetic.bodies[slot].body = kBodyOrder[slot];
+            synthetic.bodies[slot].ecliptic.longitude_deg =
+                longitudes[selected[slot]];
+        }
+        const auto found =
+            aspect_patterns(synthetic, subset_options);
+        if (!found) {
+            return std::unexpected(
+                "aspect patterns with auxiliary points: " +
+                found.error());
+        }
+        for (const auto& pattern : found->patterns) {
+            if (pattern.kind == AspectPatternKind::Stellium) {
+                continue;
+            }
+            append_auxiliary_point_pattern(
+                collected,
+                with_auxiliary_point_members(pattern, selected));
+        }
+    }
+    std::array<std::vector<std::size_t>, 12> sign_groups{};
+    for (std::size_t index = 0; index < kPointCount; ++index) {
+        const std::size_t sign =
+            static_cast<std::size_t>(longitudes[index] / 30.0);
+        if (sign < sign_groups.size()) {
+            sign_groups[sign].push_back(index);
+        }
+    }
+    for (std::size_t sign = 0; sign < sign_groups.size(); ++sign) {
+        auto& group = sign_groups[sign];
+        if (group.size() < options.min_stellium_bodies) {
+            continue;
+        }
+        std::sort(group.begin(), group.end());
+        AspectPatternWithAuxiliaryPoints pattern;
+        pattern.kind = AspectPatternKind::Stellium;
+        pattern.sign = static_cast<ZodiacSign>(sign);
+        for (const std::size_t index : group) {
+            pattern.points.push_back(
+                static_cast<
+                    AspectPatternAuxiliaryPointMember>(index));
+        }
+        append_auxiliary_point_pattern(collected, std::move(pattern));
+    }
+    std::sort(
+        collected.begin(), collected.end(),
+        [](const AspectPatternWithAuxiliaryPoints& left,
+           const AspectPatternWithAuxiliaryPoints& right) {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.sign != right.sign) {
+                return left.sign < right.sign;
+            }
+            return std::lexicographical_compare(
+                left.points.begin(), left.points.end(),
+                right.points.begin(), right.points.end(),
+                [](AspectPatternAuxiliaryPointMember a,
+                   AspectPatternAuxiliaryPointMember b) {
+                    return static_cast<unsigned>(a) <
+                           static_cast<unsigned>(b);
+                });
+        });
+    result.patterns = std::move(collected);
+    return result;
+}
+
 std::expected<AuxiliaryPointSet, std::string>
 auxiliary_points(const Chart& chart) {
     const double gast = chart.orientation.gast_deg;

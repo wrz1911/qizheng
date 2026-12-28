@@ -1066,6 +1066,29 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   恒星/中点参与或解释文本；错误带 `aspect patterns with hermetic lots`
   上下文；见 [ADR-0444](adr/0444-western-aspect-patterns-with-hermetic-lots.md)。
 
+`western::aspect_patterns_with_auxiliary_points(chart, options)` 把四辅助点
+加入十曜，做 14 点（十曜 + 宿命点、反宿命点、东升点、西降点，
+`AspectPatternAuxiliaryPointMember` 标识）的“辅助点参与”格局：
+
+- 点位 = 十曜（`chart.bodies[0..9]`）+ `auxiliary_points(chart)` 的四个点
+  （`AuxiliaryPointKind` 顺序：宿命点、反宿命点、东升点、西降点）；成员用
+  `AspectPatternAuxiliaryPointMember`（前十项 = `kBodyOrder`，后四项 =
+  四辅助点）；继承 `auxiliary_points` 的全部前提（GAST、真黄赤交角、地点
+  与十二宫头有限）；结果回显 `local_sidereal_deg`/`true_obliquity_deg`/
+  `latitude_deg`；
+- 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同（可选大五分相/
+  五分相三角/七分相三角与 Huber 族规则同类）；`min_stellium_bodies` 允许
+  3..14（默认 3），星群在全部 14 点上按归一化黄经每 30° 分组；
+- 实现用 22 个 10 点子集的覆盖设计（全部 C(14,5)=2002 个 5 点子集均被
+  覆盖，非星群格局至多 5 个成员）复用 `aspect_patterns` 后映射成员并去重，
+  星群在 14 点上单独计算；结果按类型枚举序、星群按星座、其余按 `points`
+  字典序；
+- 需要十曜黄经有限、`auxiliary_points` 的全部输入、容许度有限且非负、
+  `min_stellium_bodies` 3..14；不读取 `Chart::aspects`、角点、虚点、阿拉伯
+  点、中点或恒星，不调用星历、不修改 `Chart`；不包含其他点集、宫头参与
+  或解释文本；错误带 `aspect patterns with auxiliary points` 上下文；见
+  [ADR-0446](adr/0446-western-aspect-patterns-with-auxiliary-points.md)。
+
 ### 月球交点、莉莉丝与近地点（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -5176,6 +5199,11 @@ const qizheng::western::Chart marks_a =
     双向一致且纯十曜条数相同，`min_stellium_bodies=16/17` 可接受、
     2/18、负容许度、NaN 体与缺星曜报错；真实 DE440s 核对纯十曜非星群
     双向一致、`day_chart` 回显、最小 17 可接受与 18/NaN 体/缺星曜报错。
+  - 四辅助点参与（ADR-0446）：桩盘 14 点盘检出 `{Sun, Mars, Neptune}`
+    大三角、`point_count=14` 与辅助点回显一致，纯十曜非星群与
+    `aspect_patterns` 双向一致且纯十曜条数相同，`min_stellium_bodies=14`
+    可接受、2/15、负拱容许度、NaN 体与 NaN GAST 报错；真实 DE440s 核对
+    纯十曜非星群双向一致、回显、最小 14 可接受与 15/NaN 体/NaN GAST 报错。
 - 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
   - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
     日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
@@ -6275,7 +6303,8 @@ const qizheng::western::Chart marks_a =
   （`aspect_patterns_with_angles`）、含六个月球虚点的 16 点虚点参与
   （`aspect_patterns_with_lunar_points`）与含十二宫头的 22 点宫头参与
   （`aspect_patterns_with_house_cusps`）与含七赫尔墨斯点的 17 点参与
-  （`aspect_patterns_with_hermetic_lots`，ADR-0444），各相位容许度独立（补八分相
+  （`aspect_patterns_with_hermetic_lots`，ADR-0444）与含四辅助点的 14 点
+  参与（`aspect_patterns_with_auxiliary_points`，ADR-0446），各相位容许度独立（补八分相
   默认 2°；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
   默认空不检测对应格局；`semisextile_orb_deg`、`semisquare_orb_deg`
   默认 2° 仅在 Huber 开启时使用）；尚未进入 `Chart`、相位表、盘面或 LAP；
