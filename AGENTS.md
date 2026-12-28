@@ -1221,6 +1221,22 @@ ctest --test-dir build-app --output-on-failure
   十曜；错误带 `transit house cusp search` 上下文；不含流年星体间相位、
   应用视图或 LAP；桩与真实 DE440s 测试；见
   [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)；
+- 已实现应用流年宫头相位语义视图及只读 LAP 状态：新增
+  `WesternTransitHouseCuspAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_house_cusp_aspect_view_model(provider, natal,
+  transit_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_house_cusp_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 第N宫头 分离 …° 容许 …°`，摘要
+  `流年 太阳 · 十二宫头 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_house_cusp_aspects`，主程序在本命
+  视图初始与每次重建后以流年太阳、本命起 365.2422 天调用（失败打印
+  `流年宫头相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_house_cusp_aspects`/`state.transit_house_cusp_aspects_list`；
+  不改页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装
+  一致、半六合、错误路径）与真实 LAP（96 条、5613 字符，首条 `2025-11-22
+  08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`，启动 8.52 秒）
+  验证；见
+  [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3105,6 +3121,22 @@ ctest --test-dir build-app --output-on-failure
   十曜；错误带 `transit house cusp search` 上下文；不含流年星体间相位、
   应用视图或 LAP；桩与真实 DE440s 测试；见
   [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)；
+- 已实现应用流年宫头相位语义视图及只读 LAP 状态：新增
+  `WesternTransitHouseCuspAspectViewModel`（`summary`/`aspects`/`aspects_text`）
+  与 `make_western_transit_house_cusp_aspect_view_model(provider, natal,
+  transit_body, start_jd_tdb, end_jd_tdb, options = {})`；以默认
+  `TransitSearchOptions` 调用 `find_transit_house_cusp_aspects`，每条行
+  `<UT1 民用时间> UT1 太阳 相位中文名 第N宫头 分离 …° 容许 …°`，摘要
+  `流年 太阳 · 十二宫头 · N 条黄经相位`，`aspects_text` 以 ` · ` 连接；
+  `WesternViewModel` 追加可选 `transit_house_cusp_aspects`，主程序在本命
+  视图初始与每次重建后以流年太阳、本命起 365.2422 天调用（失败打印
+  `流年宫头相位视图失败` 并留空）；LAP 新增只读
+  `state.transit_house_cusp_aspects`/`state.transit_house_cusp_aspects_list`；
+  不改页面、盘种、布局、绘制或交互式流年搜索面板；app 测试（独立拼装
+  一致、半六合、错误路径）与真实 LAP（96 条、5613 字符，首条 `2025-11-22
+  08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`，启动 8.52 秒）
+  验证；见
+  [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6380,6 +6412,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用流年宫头相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0490 已提供 `find_transit_house_cusp_aspects`，但应用与 LAP 没有
+  对应视图。本轮新增 `WesternTransitHouseCuspAspectViewModel` 与
+  `make_western_transit_house_cusp_aspect_view_model`，每条
+  `<UT1 民用时间> UT1 太阳 相位中文名 第N宫头 分离 …° 容许 …°`、摘要
+  `流年 太阳 · 十二宫头 · N 条黄经相位`；`WesternViewModel` 追加
+  `transit_house_cusp_aspects`，主程序本命视图初始与每次重建后以流年
+  太阳、本命起 365.2422 天调用（失败打印 `流年宫头相位视图失败` 并留空）；
+  LAP 新增 `state.transit_house_cusp_aspects`/
+  `state.transit_house_cusp_aspects_list`；不改页面或交互搜索面板。
+  验证：app 测试（独立拼装、半六合、错误路径）与真实 LAP（96 条、5613
+  字符，首条 `2025-11-22 08:04:00 UT1 太阳 六合 第2宫头 分离 60.000°
+  容许 0.000°`，启动 8.52 秒）；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)。
 - **西洋流年宫头相位范围搜索（2026-12-28，已实现）**：ADR-0487 只覆盖
   流年→本命上升/中天，缺口清单仍列流年对本命十二宫头。本轮按其根搜索
   模式新增 `find_transit_house_cusp_aspects`：目标为本命十二宫头固定
