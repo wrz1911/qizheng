@@ -2058,4 +2058,70 @@ primary_directions_from_fixed_stars_to_lunar_points(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个月球虚点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)` 的六个黄经（北交点、南交点、平莉莉丝、
+/// 真莉莉丝、平近地点、真近地点）并视为黄纬 0；恒星为 significator、
+/// 虚点为 promissor。恒星与点各自先求位置圈的带符号极高度
+/// `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_star}(point) − W_{P_star}(star))`，逆向弧为
+/// `normalize(W_{P_point}(star) − W_{P_point}(point))`。两弧均在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusStarLunarPoint {
+    FixedStar star = FixedStar::Sirius;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至六月球虚点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按
+/// `LunarPointKind` 顺序（北交点、南交点、平莉莉丝、真莉莉丝、平近地点、
+/// 真近地点）排列，最多 60 × 6 = 360 条（位置圈极或斜升坐标无定义的
+/// 恒星/星对被跳过，不产生条目）；`ramc_deg` 为地方视恒星时；`frame` 与
+/// `node_model` 回显采用的坐标口径与交点取法。
+struct PrimaryDirectionRegiomontanusStarLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionRegiomontanusStarLunarPoint> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至六月球虚点的 Regiomontanus 极球法
+/// 主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)`；`InMundo` 使用恒星视黄经与视黄纬，`InZodiaco` 只用
+/// 视黄经（黄纬视为 0）；方向点取 `lunar_point_positions(provider,
+/// chart.request.jd_tdb, chart.houses, node_model)` 的六个黄经并视为黄纬 0；
+/// `node_model` 显式选择真/平交点。需要 `primary_directions` 的全部前提与
+/// `lunar_point_positions` 的全部前提（provider 在 TDB 与 TDB ± 0.5 天三次
+/// 调用、六点黄经与宫头有限并覆盖六点、`node_model` 合法）；六点的位置圈
+/// 极或自身斜升坐标无定义时带点名报错；恒星的位置圈极或自身斜升坐标无
+/// 定义时跳过，恒星与虚点的交叉斜升坐标无定义时跳过该星对；结果按
+/// `star`→`point` 排列，最多 360 条。不读取速度、`Chart::aspects` 或
+/// GMST，不修改 `Chart`、既有主限 API、盘种或界面。不包含其他方向点、
+/// 其他半日弧体系、其他时间键、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0544](../../docs/adr/0544-western-regiomontanus-fixed-stars-to-lunar-points.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusStarLunarPointSet, std::string>
+primary_directions_from_fixed_stars_to_lunar_points_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
