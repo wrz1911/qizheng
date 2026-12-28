@@ -22951,6 +22951,190 @@ int main() {
     }
 
     if (chart) {
+        const auto pair_events =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0);
+        const auto expected_pair_jd = [&](double target) {
+            return kStubBaseJd + (target + 151.0) / -12.25;
+        };
+        struct PairExpectation {
+            qizheng::western::AspectKind kind;
+            double target;
+        };
+        const std::array<PairExpectation, 8> expected_pairs = {{
+            {qizheng::western::AspectKind::Opposition,
+             -180.0},
+            {qizheng::western::AspectKind::Trine, -240.0},
+            {qizheng::western::AspectKind::Square, -270.0},
+            {qizheng::western::AspectKind::Sextile, -300.0},
+            {qizheng::western::AspectKind::Conjunction,
+             -360.0},
+            {qizheng::western::AspectKind::Sextile, -420.0},
+            {qizheng::western::AspectKind::Square, -450.0},
+            {qizheng::western::AspectKind::Trine, -480.0},
+        }};
+        if (!pair_events ||
+            pair_events->size() != expected_pairs.size()) {
+            std::puts(
+                "transit pair range search count mismatch");
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < expected_pairs.size(); ++index) {
+                const auto& event = (*pair_events)[index];
+                const double t = event.jd_tdb - kStubBaseJd;
+                const double first_lon = normalize_degrees(
+                    42.0 + 0.95 * t);
+                const double second_lon = normalize_degrees(
+                    193.0 + 13.2 * t);
+                const double separation =
+                    std::abs(std::remainder(
+                        first_lon - second_lon, 360.0));
+                if (event.first_body != qizheng::Body::Sun ||
+                    event.second_body != qizheng::Body::Moon ||
+                    event.kind !=
+                        expected_pairs[index].kind ||
+                    !near_abs(event.jd_tdb,
+                              expected_pair_jd(
+                                  expected_pairs[index].target),
+                              1e-5) ||
+                    !near_abs(event.first_longitude_deg,
+                              first_lon, 1e-6) ||
+                    !near_abs(event.second_longitude_deg,
+                              second_lon, 1e-6) ||
+                    !near_abs(event.separation_deg,
+                              separation, 1e-6) ||
+                    !near_abs(event.orb_deg,
+                              std::abs(separation -
+                                       event.exact_angle_deg),
+                              1e-6) ||
+                    event.orb_deg > 1e-4) {
+                    std::fprintf(
+                        stderr,
+                        "transit pair range search event %zu "
+                        "mismatch\n",
+                        index);
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        qizheng::western::TransitSearchOptions pair_minor;
+        pair_minor.aspect_orbs.semi_sextile_deg = 2.0;
+        const auto pair_minor_events =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0, pair_minor);
+        if (!pair_minor_events ||
+            pair_minor_events->size() != 10) {
+            std::puts(
+                "transit pair range search minor count "
+                "mismatch");
+            ++failures;
+        } else {
+            std::size_t semi_count = 0;
+            for (const auto& event : *pair_minor_events) {
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    ++semi_count;
+                }
+            }
+            if (semi_count != 2) {
+                std::puts(
+                    "transit pair range search semi-sextile "
+                    "count mismatch");
+                ++failures;
+            }
+        }
+        const auto pair_empty =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd);
+        if (!pair_empty || !pair_empty->empty()) {
+            std::puts(
+                "transit pair range search zero-length "
+                "mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions pair_fine;
+        pair_fine.step_days = 0.25;
+        const auto pair_fine_events =
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0, pair_fine);
+        if (!pair_fine_events ||
+            pair_fine_events->size() != 8) {
+            std::puts(
+                "transit pair range search custom step "
+                "mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions pair_one_event;
+        pair_one_event.max_events = 1;
+        failures += expect_error(
+            "transit pair search max events",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0, pair_one_event));
+        qizheng::western::TransitSearchOptions pair_bad_step;
+        pair_bad_step.step_days = 2.0;
+        failures += expect_error(
+            "transit pair search step too large",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0, pair_bad_step));
+        failures += expect_error(
+            "transit pair search zero step",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0,
+                qizheng::western::TransitSearchOptions{
+                    0.0, 1024}));
+        failures += expect_error(
+            "transit pair search reversed range",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd + 30.0,
+                kStubBaseJd));
+        failures += expect_error(
+            "transit pair search unsupported body",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Earth, kStubBaseJd,
+                kStubBaseJd + 30.0));
+        failures += expect_error(
+            "transit pair search same body",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0));
+        qizheng::western::TransitSearchOptions pair_bad_orbs;
+        pair_bad_orbs.aspect_orbs.opposition_deg = -1.0;
+        failures += expect_error(
+            "transit pair search negative orb",
+            qizheng::western::find_transit_pair_aspects(
+                provider, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0, pair_bad_orbs));
+        StubProvider pair_failing;
+        pair_failing.fail_sun = true;
+        failures += expect_error(
+            "transit pair search provider failure",
+            qizheng::western::find_transit_pair_aspects(
+                pair_failing, qizheng::Body::Sun,
+                qizheng::Body::Moon, kStubBaseJd,
+                kStubBaseJd + 30.0));
+    }
+
+    if (chart) {
         const qizheng::western::ProgressionSearchOptions default_options;
         const auto forward =
             qizheng::western::find_progression_aspects(

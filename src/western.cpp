@@ -15400,6 +15400,303 @@ find_transit_house_cusp_aspects(const EphemerisProvider& provider,
     return unique_events;
 }
 
+std::expected<std::vector<TransitPairAspectEvent>, std::string>
+find_transit_pair_aspects(const EphemerisProvider& provider,
+                          Body first_body, Body second_body,
+                          double start_jd_tdb, double end_jd_tdb,
+                          const TransitSearchOptions& options) {
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "transit pair search range must be finite");
+    }
+    if (end_jd_tdb < start_jd_tdb) {
+        return std::unexpected(
+            "transit pair search end must not precede start");
+    }
+    if (!std::isfinite(options.step_days) ||
+        options.step_days <= 0.0) {
+        return std::unexpected(
+            "transit pair search step_days must be positive and finite");
+    }
+    if (options.step_days > 1.0) {
+        return std::unexpected(
+            "transit pair search step_days must be at most 1.0");
+    }
+    if (options.max_events == 0) {
+        return std::unexpected(
+            "transit pair search max_events must be positive");
+    }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  first_body) == kBodyOrder.end() ||
+        std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  second_body) == kBodyOrder.end()) {
+        return std::unexpected(
+            "transit pair search bodies must be among the ten major bodies");
+    }
+    if (first_body == second_body) {
+        return std::unexpected(
+            "transit pair search requires two distinct bodies");
+    }
+
+    struct SearchTarget {
+        double target_deg = 0.0;
+        double exact_angle_deg = 0.0;
+        AspectKind kind = AspectKind::Conjunction;
+    };
+    std::vector<SearchTarget> targets;
+    targets.reserve(24);
+    for (const auto& [kind, exact] : kAspects) {
+        if (!aspect_orb(options.aspect_orbs, kind)) {
+            continue;
+        }
+        targets.push_back(SearchTarget{exact, exact, kind});
+        if (exact > 0.0 && exact < 180.0) {
+            targets.push_back(
+                SearchTarget{-exact, exact, kind});
+        }
+    }
+
+    struct PairLongitudes {
+        double first = 0.0;
+        double second = 0.0;
+    };
+    const auto pair_at =
+        [&](double jd_tdb)
+        -> std::expected<PairLongitudes, std::string> {
+        const auto first = provider.apparent_geocentric_ecliptic(
+            first_body, jd_tdb);
+        if (!first) {
+            return std::unexpected(
+                std::string("transit pair search ") +
+                std::string(qizheng::body_name(first_body)) +
+                " position: " + first.error());
+        }
+        if (!std::isfinite(first->longitude_deg)) {
+            return std::unexpected(
+                std::string("transit pair search ") +
+                std::string(qizheng::body_name(first_body)) +
+                " returned a non-finite longitude");
+        }
+        const auto second =
+            provider.apparent_geocentric_ecliptic(
+                second_body, jd_tdb);
+        if (!second) {
+            return std::unexpected(
+                std::string("transit pair search ") +
+                std::string(qizheng::body_name(second_body)) +
+                " position: " + second.error());
+        }
+        if (!std::isfinite(second->longitude_deg)) {
+            return std::unexpected(
+                std::string("transit pair search ") +
+                std::string(qizheng::body_name(second_body)) +
+                " returned a non-finite longitude");
+        }
+        return PairLongitudes{first->longitude_deg,
+                              second->longitude_deg};
+    };
+
+    std::vector<TransitPairAspectEvent> raw;
+    const auto add_event =
+        [&](double jd_tdb, const SearchTarget& target,
+            const PairLongitudes& pair)
+        -> std::expected<void, std::string> {
+        for (const TransitPairAspectEvent& existing : raw) {
+            if (existing.kind == target.kind &&
+                std::abs(existing.jd_tdb - jd_tdb) <= 1e-5) {
+                return {};
+            }
+        }
+        if (raw.size() >= options.max_events) {
+            return std::unexpected(
+                "transit pair search exceeded max_events");
+        }
+        const double first_longitude =
+            normalize_degrees(pair.first);
+        const double second_longitude =
+            normalize_degrees(pair.second);
+        const double separation = std::abs(std::remainder(
+            first_longitude - second_longitude, 360.0));
+        raw.push_back(TransitPairAspectEvent{
+            jd_tdb, first_body, second_body, target.kind,
+            target.exact_angle_deg, first_longitude,
+            second_longitude, separation,
+            std::abs(separation - target.exact_angle_deg)});
+        return {};
+    };
+
+    const auto start_pair = pair_at(start_jd_tdb);
+    if (!start_pair) {
+        return std::unexpected(start_pair.error());
+    }
+    const double start_difference = std::remainder(
+        start_pair->first - start_pair->second, 360.0);
+    for (const SearchTarget& target : targets) {
+        if (std::abs(std::remainder(
+                start_difference - target.target_deg, 360.0)) <=
+            1e-9) {
+            const auto added =
+                add_event(start_jd_tdb, target, *start_pair);
+            if (!added) {
+                return std::unexpected(added.error());
+            }
+        }
+    }
+
+    double previous_jd = start_jd_tdb;
+    double previous_difference = start_difference;
+    double unwrapped = start_difference;
+    const double span = end_jd_tdb - start_jd_tdb;
+    const std::size_t steps = span <= 0.0
+                                  ? 0
+                                  : static_cast<std::size_t>(
+                                        std::ceil(span /
+                                                  options.step_days));
+    for (std::size_t step = 1; step <= steps; ++step) {
+        const double current_jd =
+            step == steps
+                ? end_jd_tdb
+                : std::min(end_jd_tdb,
+                           start_jd_tdb +
+                               options.step_days *
+                                   static_cast<double>(step));
+        const auto current_pair = pair_at(current_jd);
+        if (!current_pair) {
+            return std::unexpected(current_pair.error());
+        }
+        const double current_difference = std::remainder(
+            current_pair->first - current_pair->second, 360.0);
+        const double delta = std::remainder(
+            current_difference - previous_difference, 360.0);
+        if (std::abs(delta) >= 180.0) {
+            return std::unexpected(
+                "transit pair search step_days is too large for a relative angular step of 180 degrees or more");
+        }
+        const double next_unwrapped = unwrapped + delta;
+        for (const SearchTarget& target : targets) {
+            const double g_previous =
+                (unwrapped - target.target_deg) / 360.0;
+            const double g_current =
+                (next_unwrapped - target.target_deg) / 360.0;
+            const double low = std::min(g_previous, g_current);
+            const double high = std::max(g_previous, g_current);
+            const long long first_crossing =
+                static_cast<long long>(std::ceil(low - 1e-12));
+            const long long last_crossing =
+                static_cast<long long>(std::floor(high + 1e-12));
+            for (long long crossing = first_crossing;
+                 crossing <= last_crossing; ++crossing) {
+                const double crossing_value =
+                    static_cast<double>(crossing);
+                const double h_previous =
+                    g_previous - crossing_value;
+                const double h_current = g_current - crossing_value;
+                double root_jd = current_jd;
+                if (std::abs(h_previous) <= 1e-12) {
+                    root_jd = previous_jd;
+                } else if (std::abs(h_current) <= 1e-12) {
+                    root_jd = current_jd;
+                } else if ((h_previous > 0.0) == (h_current > 0.0)) {
+                    continue;
+                } else {
+                    double low_jd = previous_jd;
+                    double high_jd = current_jd;
+                    double low_h = h_previous;
+                    bool converged = false;
+                    for (int iteration = 0; iteration < 64;
+                         ++iteration) {
+                        const double middle_jd =
+                            0.5 * (low_jd + high_jd);
+                        const auto middle_pair =
+                            pair_at(middle_jd);
+                        if (!middle_pair) {
+                            return std::unexpected(
+                                middle_pair.error());
+                        }
+                        const double middle_difference =
+                            std::remainder(
+                                middle_pair->first -
+                                    middle_pair->second,
+                                360.0);
+                        const double middle_unwrapped =
+                            unwrapped + std::remainder(
+                                            middle_difference -
+                                                previous_difference,
+                                            360.0);
+                        const double middle_h =
+                            (middle_unwrapped -
+                             target.target_deg) /
+                                360.0 -
+                            crossing_value;
+                        if (std::abs(middle_h) <= 1e-10) {
+                            root_jd = middle_jd;
+                            converged = true;
+                            break;
+                        }
+                        if ((low_h > 0.0) == (middle_h > 0.0)) {
+                            low_jd = middle_jd;
+                            low_h = middle_h;
+                        } else {
+                            high_jd = middle_jd;
+                        }
+                        if (high_jd - low_jd <= 1e-6) {
+                            root_jd = 0.5 * (low_jd + high_jd);
+                            converged = true;
+                            break;
+                        }
+                    }
+                    if (!converged) {
+                        root_jd = 0.5 * (low_jd + high_jd);
+                    }
+                }
+                const auto root_pair = pair_at(root_jd);
+                if (!root_pair) {
+                    return std::unexpected(root_pair.error());
+                }
+                const auto added =
+                    add_event(root_jd, target, *root_pair);
+                if (!added) {
+                    return std::unexpected(added.error());
+                }
+            }
+        }
+        previous_jd = current_jd;
+        previous_difference = current_difference;
+        unwrapped = next_unwrapped;
+    }
+
+    std::vector<TransitPairAspectEvent> unique_events;
+    unique_events.reserve(raw.size());
+    for (const TransitPairAspectEvent& event : raw) {
+        bool duplicate = false;
+        for (const TransitPairAspectEvent& kept : unique_events) {
+            if (kept.kind == event.kind &&
+                std::abs(kept.jd_tdb - event.jd_tdb) <= 1e-5) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) {
+            unique_events.push_back(event);
+        }
+    }
+    std::sort(unique_events.begin(), unique_events.end(),
+              [](const TransitPairAspectEvent& first,
+                 const TransitPairAspectEvent& second) {
+                  if (first.jd_tdb != second.jd_tdb) {
+                      return first.jd_tdb < second.jd_tdb;
+                  }
+                  return static_cast<int>(first.kind) <
+                         static_cast<int>(second.kind);
+              });
+    return unique_events;
+}
+
 std::expected<RelationshipChart, std::string>
 build_relationship_chart(const Chart& base, const Chart& partner,
                          const RelationshipOptions& options) {

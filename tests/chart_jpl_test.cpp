@@ -30039,6 +30039,247 @@ int main() {
                                 cusp_one_event));
                 }
                 {
+                    const double pair_start = kJd;
+                    const double pair_end = kJd + 60.0;
+                    const auto check_pair_events =
+                        [&](const char* label,
+                            double range_start,
+                            double range_end,
+                            const auto& events) {
+                            if (!events || events->empty()) {
+                                std::fprintf(
+                                    stderr,
+                                    "transit pair %s: no events\n",
+                                    label);
+                                return false;
+                            }
+                            double previous_jd = -INFINITY;
+                            int previous_kind = -1;
+                            for (std::size_t index = 0;
+                                 index < events->size(); ++index) {
+                                const auto& event = (*events)[index];
+                                const auto first_position =
+                                    ephemeris
+                                        ->apparent_geocentric_ecliptic(
+                                            event.first_body,
+                                            event.jd_tdb);
+                                const auto second_position =
+                                    ephemeris
+                                        ->apparent_geocentric_ecliptic(
+                                            event.second_body,
+                                            event.jd_tdb);
+                                if (!first_position ||
+                                    !second_position) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit pair %s: "
+                                        "provider failed\n",
+                                        label);
+                                    return false;
+                                }
+                                const double first_longitude =
+                                    normalize_degrees(
+                                        first_position
+                                            ->longitude_deg);
+                                const double second_longitude =
+                                    normalize_degrees(
+                                        second_position
+                                            ->longitude_deg);
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        first_longitude -
+                                            second_longitude,
+                                        360.0));
+                                const int kind_order =
+                                    static_cast<int>(
+                                        event.kind);
+                                if (event.first_body !=
+                                        qizheng::Body::Sun ||
+                                    event.second_body !=
+                                        qizheng::Body::Moon ||
+                                    event.jd_tdb <
+                                        range_start - 1e-6 ||
+                                    event.jd_tdb >
+                                        range_end + 1e-6 ||
+                                    !near(
+                                        event
+                                            .first_longitude_deg,
+                                        first_longitude, 1e-6) ||
+                                    !near(
+                                        event
+                                            .second_longitude_deg,
+                                        second_longitude,
+                                        1e-6) ||
+                                    !near(event.separation_deg,
+                                          separation, 1e-6) ||
+                                    !near(
+                                        event.orb_deg,
+                                        std::abs(separation -
+                                                 event
+                                                     .exact_angle_deg),
+                                        1e-5) ||
+                                    event.orb_deg > 1e-4) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit pair %s: "
+                                        "event mismatch\n",
+                                        label);
+                                    return false;
+                                }
+                                if (event.jd_tdb <
+                                        previous_jd ||
+                                    (event.jd_tdb ==
+                                         previous_jd &&
+                                     kind_order <
+                                         previous_kind)) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit pair %s: "
+                                        "ordering mismatch\n",
+                                        label);
+                                    return false;
+                                }
+                                for (std::size_t prior = 0;
+                                     prior < index; ++prior) {
+                                    const auto& kept =
+                                        (*events)[prior];
+                                    if (kept.kind ==
+                                            event.kind &&
+                                        std::abs(
+                                            kept.jd_tdb -
+                                            event.jd_tdb) <=
+                                            1e-5) {
+                                        std::fprintf(
+                                            stderr,
+                                            "transit pair %s: "
+                                            "duplicate event\n",
+                                            label);
+                                        return false;
+                                    }
+                                }
+                                previous_jd = event.jd_tdb;
+                                previous_kind = kind_order;
+                            }
+                            return true;
+                        };
+                    const auto pair_events =
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end);
+                    if (!check_pair_events(
+                            "range", pair_start, pair_end,
+                            pair_events)) {
+                        ++failures;
+                    }
+                    qizheng::western::TransitSearchOptions
+                        pair_minor;
+                    pair_minor.aspect_orbs
+                        .semi_sextile_deg = 2.0;
+                    const auto pair_minor_events =
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end, pair_minor);
+                    if (!check_pair_events(
+                            "minor range", pair_start,
+                            pair_end, pair_minor_events)) {
+                        ++failures;
+                    } else {
+                        bool saw_semi = false;
+                        for (const auto& event :
+                             *pair_minor_events) {
+                            if (event.kind ==
+                                qizheng::western::
+                                    AspectKind::
+                                        SemiSextile) {
+                                saw_semi = true;
+                                break;
+                            }
+                        }
+                        if (!saw_semi) {
+                            std::puts(
+                                "transit pair search missing "
+                                "semi-sextile event");
+                            ++failures;
+                        }
+                    }
+                    failures += expect_error(
+                        "transit pair search zero step",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end,
+                                qizheng::western::
+                                    TransitSearchOptions{
+                                        0.0, 1024}));
+                    qizheng::western::TransitSearchOptions
+                        pair_large_step;
+                    pair_large_step.step_days = 2.0;
+                    failures += expect_error(
+                        "transit pair search step too large",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end, pair_large_step));
+                    failures += expect_error(
+                        "transit pair search reversed range",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_end,
+                                pair_start));
+                    failures += expect_error(
+                        "transit pair search same body",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Sun, pair_start,
+                                pair_end));
+                    failures += expect_error(
+                        "transit pair search unsupported body",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Earth,
+                                pair_start, pair_end));
+                    qizheng::western::TransitSearchOptions
+                        pair_bad_orbs;
+                    pair_bad_orbs.aspect_orbs.opposition_deg =
+                        -1.0;
+                    failures += expect_error(
+                        "transit pair search negative orb",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end, pair_bad_orbs));
+                    qizheng::western::TransitSearchOptions
+                        pair_one_event;
+                    pair_one_event.max_events = 1;
+                    failures += expect_error(
+                        "transit pair search max events",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                *ephemeris, qizheng::Body::Sun,
+                                qizheng::Body::Moon, pair_start,
+                                pair_end, pair_one_event));
+                    LinearSunProvider failing_pair;
+                    failing_pair.fail_sun = true;
+                    failures += expect_error(
+                        "transit pair search provider failure",
+                        qizheng::western::
+                            find_transit_pair_aspects(
+                                failing_pair,
+                                qizheng::Body::Sun,
+                                qizheng::Body::Moon,
+                                pair_start, pair_end));
+                }
+                {
                     constexpr double kMonth = 29.530588;
                     constexpr double kYear = 365.2422;
                     const auto check_ii_events =

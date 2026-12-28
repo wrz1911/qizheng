@@ -4869,6 +4869,39 @@ find_transit_house_cusp_aspects(const EphemerisProvider& provider,
                                 double start_jd_tdb, double end_jd_tdb,
                                 const TransitSearchOptions& options = {});
 
+/// 一次流年星体之间的精确相位事件；`first_body` 与 `second_body` 为
+/// 两颗不同的 `kBodyOrder` 十曜。
+struct TransitPairAspectEvent {
+    double jd_tdb = 0.0;
+    Body first_body = Body::Sun;
+    Body second_body = Body::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double first_longitude_deg = 0.0;
+    double second_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找两颗流年星体之间的精确相位时刻。
+///
+/// 与 `find_transit_aspects` 共用 `TransitSearchOptions`（步长须为正且
+/// 不超过 1.0 天、`max_events` 须为正、`aspect_orbs` 默认五主相位、次相位
+/// 字段显式启用）与根搜索；对 `first_body - second_body` 的相对黄经按
+/// 已启用相位生成目标：0°/180° 各一个目标，其余角度各两个带符号目标；
+/// 不按容许度截断，`orb_deg` 为根求解残差。两颗星都只支持 `kBodyOrder`
+/// 十曜且须不同；事件按 `jd_tdb`→`kind` 排序，同一 `kind` 在 `1e-5` 天内
+/// 去重，逆行回摆多次过境分别列出。时间或选项非法、两颗星不受支持或
+/// 相同、provider 失败、相对黄经单步达到 180° 或事件数超过 `max_events`
+/// 时返回带 `transit pair search` 上下文的错误。不读取本命盘、`Chart`、
+/// 角度或宫头；不含对本命星体/角点/宫头的相位、流年自身宫位、按容许度
+/// 筛选、应用视图或 LAP。
+[[nodiscard]] std::expected<std::vector<TransitPairAspectEvent>, std::string>
+find_transit_pair_aspects(const EphemerisProvider& provider,
+                          Body first_body, Body second_body,
+                          double start_jd_tdb, double end_jd_tdb,
+                          const TransitSearchOptions& options = {});
+
 /// 关系盘的显式选项；默认沿用本命盘的五项主要相位容许度，调用方可按
 /// 关系盘口径显式覆盖。
 struct RelationshipOptions {

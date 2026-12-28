@@ -1237,6 +1237,18 @@ ctest --test-dir build-app --output-on-failure
   08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`，启动 8.52 秒）
   验证；见
   [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)；
+- 已实现西洋流年星体之间相位范围搜索：新增 `TransitPairAspectEvent` 与
+  `find_transit_pair_aspects(provider, first_body, second_body,
+  start_jd_tdb, end_jd_tdb, options = {})`；对 `first_body - second_body`
+  的相对黄经按已启用相位生成目标（0°/180° 各一个、其余各两个带符号），
+  复用 `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断）与根搜索；两颗星都仅 `kBodyOrder` 十曜且须不同；
+  事件按 `jd_tdb`→`kind` 排序、同 `kind` 在 `1e-5` 天内去重，支持逆行
+  回摆多次过境；错误带 `transit pair search` 上下文；不读取本命盘/
+  `Chart`/角度/宫头，不含对本命星体/角点/宫头相位、应用视图或 LAP；
+  桩与真实 DE440s 测试；见
+  [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3137,6 +3149,18 @@ ctest --test-dir build-app --output-on-failure
   08:04:00 UT1 太阳 六合 第2宫头 分离 60.000° 容许 0.000°`，启动 8.52 秒）
   验证；见
   [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)；
+- 已实现西洋流年星体之间相位范围搜索：新增 `TransitPairAspectEvent` 与
+  `find_transit_pair_aspects(provider, first_body, second_body,
+  start_jd_tdb, end_jd_tdb, options = {})`；对 `first_body - second_body`
+  的相对黄经按已启用相位生成目标（0°/180° 各一个、其余各两个带符号），
+  复用 `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断）与根搜索；两颗星都仅 `kBodyOrder` 十曜且须不同；
+  事件按 `jd_tdb`→`kind` 排序、同 `kind` 在 `1e-5` 天内去重，支持逆行
+  回摆多次过境；错误带 `transit pair search` 上下文；不读取本命盘/
+  `Chart`/角度/宫头，不含对本命星体/角点/宫头相位、应用视图或 LAP；
+  桩与真实 DE440s 测试；见
+  [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6412,6 +6436,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋流年星体之间相位范围搜索（2026-12-28，已实现）**：
+  `find_transit_aspects`/`find_transit_angle_aspects`/
+  `find_transit_house_cusp_aspects` 都覆盖流年→本命；缺口清单仍列流年
+  星体之间的相位。本轮新增 `find_transit_pair_aspects`：对
+  `first_body - second_body` 的相对黄经展开求根，复用
+  `TransitSearchOptions`/`AspectOrbs`，按 `jd_tdb`→`kind` 排序并去重，
+  两星须为不同 `kBodyOrder` 十曜，不读取本命盘。验证：桩（太阳—月亮
+  30 天 8 条，半六合 10 条含 2 条，错误路径）与真实 DE440s（60 天
+  太阳—月亮、独立重算双向黄经/角距/根残差 `1e-4°`、升序与去重、半六合、
+  错误路径）；`qizheng.western` 2.17 秒、`qizheng.chart_jpl` 4.32 秒；
+  三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)。
 - **应用流年宫头相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0490 已提供 `find_transit_house_cusp_aspects`，但应用与 LAP 没有
   对应视图。本轮新增 `WesternTransitHouseCuspAspectViewModel` 与
