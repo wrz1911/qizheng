@@ -155,6 +155,44 @@ fixed_star_position(const EphemerisProvider& provider,
                     FixedStar star, double jd_tdb,
                     const FixedStarPositionOptions& options = {});
 
+/// 角宿一（Spica）定义的动态 ayanamsa：`normalize(Spica 视黄经 − 180°)`。
+///
+/// 以本库固定恒星表中的 Spica 在 `jd_tdb` 的视黄经（含自行、太阳引力
+/// 偏折、周年光行差、岁差与章动）减去 180°，使 Spica 的恒星黄经恒为
+/// 180°（天秤 0°）。要求 `jd_tdb` 有限且 `fixed_star_position` 成功；
+/// 错误带 `spica ayanamsa` 上下文。不调用 `ChartOptions::sidereal`、
+/// 不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+spica_ayanamsa_deg(const EphemerisProvider& provider,
+                   double jd_tdb);
+
+/// 由 Spica 定义 ayanamsa 得到的恒星黄道盘。
+///
+/// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头
+/// 均已按 `normalize(longitude − ayanamsa)` 换算；`ayanamsa_deg` 为
+/// `chart.request.jd_tdb` 处的 Spica ayanamsa，
+/// `ayanamsa_speed_deg_per_day` 为其 ±0.5 天中心差分速率。`Chart` 的
+/// 其他字段与 `aspects` 不变；`chart.request.options.sidereal` 保持关闭
+/// （Spica 模式不以 `SiderealOptions` 记录）。输入 `Chart` 若已被标记为
+/// 恒星黄道（`enabled=true`）则返回错误。错误带
+/// `spica sidereal chart` 上下文。
+struct SpicaSiderealChart {
+    Chart chart;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+};
+
+/// 将热带 `Chart` 转换为 Spica 定义的恒星黄道盘。
+///
+/// 在 `chart.request.jd_tdb` 调用 `spica_ayanamsa_deg`，并按
+/// `sidereal_chart` 相同规则换算十曜、上升/中天与十二宫宫头；需要
+/// 十曜黄经与速度、上升/中天及十二宫宫头有限，且输入未标记恒星黄道。
+/// 不调用星历 provider 以外的状态、不修改传入的 `Chart`。需要
+/// `Qizheng::Ephemeris`；只链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<SpicaSiderealChart, std::string>
+spica_sidereal_chart(const EphemerisProvider& provider,
+                     const Chart& chart);
+
 /// 固定恒星合相接触选项。
 ///
 /// `orb_deg` 为黄经合相的最大角距，须有限且非负；默认 1° 是本项目

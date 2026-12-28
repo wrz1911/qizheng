@@ -552,6 +552,16 @@ ctest --test-dir build-app --output-on-failure
   与 `state.dian_list`；不改变页面、盘种、布局、绘制或截图；app 测试
   独立筛选核对与真实 LAP（启动 7.91 秒，`升殿 1 曜`、`木 井`）验证；
   见 [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
+- 已实现恒星黄道 Spica 定义动态 ayanamsa：新增
+  `qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)`（角宿一视黄经
+  减 180°）、`SpicaSiderealChart` 与 `spica_sidereal_chart(provider, chart)`
+  （位于 `qizheng_ephemeris`）；按 `sidereal_chart` 相同规则换算十曜
+  黄经/星座/速度、上升/中天与十二宫宫头，黄纬/落宫/相位保留，ayanamsa
+  速度取 TDB ±0.5 天中心差分；输入须未标记恒星黄道，结果
+  `request.options.sidereal` 保持关闭（Spica 模式不以 `SiderealOptions`
+  记录）；不改 `AyanamsaSystem`/核心 `ayanamsa` 函数、自定义锚点、应用
+  或 LAP；真实 DE440s 测试（Spica 恒星黄经 180°、换算一致与错误路径）；
+  见 [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1765,6 +1775,16 @@ ctest --test-dir build-app --output-on-failure
   与 `state.dian_list`；不改变页面、盘种、布局、绘制或截图；app 测试
   独立筛选核对与真实 LAP（启动 7.91 秒，`升殿 1 曜`、`木 井`）验证；
   见 [ADR-0441](docs/adr/0441-app-dian-dignity-view-lap-state.md)；
+- 已实现恒星黄道 Spica 定义动态 ayanamsa：新增
+  `qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)`（角宿一视黄经
+  减 180°）、`SpicaSiderealChart` 与 `spica_sidereal_chart(provider, chart)`
+  （位于 `qizheng_ephemeris`）；按 `sidereal_chart` 相同规则换算十曜
+  黄经/星座/速度、上升/中天与十二宫宫头，黄纬/落宫/相位保留，ayanamsa
+  速度取 TDB ±0.5 天中心差分；输入须未标记恒星黄道，结果
+  `request.options.sidereal` 保持关闭（Spica 模式不以 `SiderealOptions`
+  记录）；不改 `AyanamsaSystem`/核心 `ayanamsa` 函数、自定义锚点、应用
+  或 LAP；真实 DE440s 测试（Spica 恒星黄经 180°、换算一致与错误路径）；
+  见 [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4440,7 +4460,10 @@ ctest --test-dir build-app --output-on-failure
   领域 API（ADR-0216、ADR-0430 用户自定义锚点），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
-  （默认热带）；尚未接入盘种选择器、应用界面或 LAP；
+  （默认热带）；星位定义动态 ayanamsa 由 ADR-0442 在星历层提供
+  （`spica_ayanamsa_deg`/`spica_sidereal_chart`，Spica 定义，不改
+  `ChartOptions::sidereal`）；尚未接入盘种选择器、应用界面或 LAP；
+  其他 ayanamsa 体系仍未实现；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -5001,6 +5024,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **恒星黄道角宿一（Spica）定义动态 ayanamsa 与 Spica 恒星黄道盘
+  （2026-12-28，已实现）**：缺口第 25 域仍记“星位定义动态 ayanamsa 未
+  实现”。本仓库固定恒星表（BSC5 子集，ADR-0192）已含 Spica，本轮在
+  `qizheng_ephemeris` 新增 `spica_ayanamsa_deg(provider, jd_tdb)`：调用
+  `fixed_star_position(provider, FixedStar::Spica, jd_tdb)` 后取
+  `normalize(Spica 视黄经 − 180°)`，使 Spica 恒星黄经恒为 180°（天秤 0°）；
+  新增 `SpicaSiderealChart` 与 `spica_sidereal_chart(provider, chart)`，
+  按 `sidereal_chart` 规则换算十曜黄经/星座/速度、上升/中天与十二宫宫头
+  （速度减 ayanamsa 的 TDB ±0.5 天中心差分），黄纬/落宫/相位保留；输入
+  须未标记恒星黄道，结果 `request.options.sidereal` 保持关闭；不改
+  `AyanamsaSystem`、`SiderealOptions`、核心 `ayanamsa` 函数、自定义锚点、
+  应用或 LAP。验证：真实 DE440s（`chart_jpl_test`）核对 ayanamsa、
+  Spica 恒星黄经 180°（1e-12°）、整盘换算与相位/落宫、速度、错误路径；
+  `qizheng.chart_jpl` 通过。三套构建零告警、CTest 19/19、20/20、20/20、
+  文档链接与 LAP 通过。决定见
+  [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)。
 - **应用七政升殿语义视图及只读 LAP 语义状态（2026-12-28，已实现）**：
   领域升殿（ADR-0197）此前应用只显示六种宫支表状态。本轮为
   `ChartViewModel` 追加 `dian_summary`、`dian_bodies` 与 `dian_text`，

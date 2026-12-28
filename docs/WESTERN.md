@@ -429,6 +429,19 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md) 与
   [ADR-0430](adr/0430-ayanamsa-custom-anchor.md)。
 
+`qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)` 在星历层按角宿一
+（Spica）定义动态 ayanamsa：`normalize(Spica 视黄经 − 180°)`，使 Spica 的
+恒星黄经恒为 180°（天秤 0°）；视黄经由本库固定恒星表（ADR-0192）的 Spica
+视位置给出（自行、太阳引力偏折、周年光行差、岁差与章动）。
+`qizheng::western::spica_sidereal_chart(provider, chart)` 返回
+`SpicaSiderealChart`（`chart`、`ayanamsa_deg`、`ayanamsa_speed_deg_per_day`），
+按 `sidereal_chart` 相同规则换算十曜黄经/星座/速度、上升/中天与十二宫
+宫头，黄纬/落宫/相位保留；ayanamsa 速度取 TDB ±0.5 天中心差分。输入须
+未标记恒星黄道；结果的 `request.options.sidereal` 保持关闭（Spica 模式不
+以 `SiderealOptions` 记录）；仅 `qizheng_ephemeris` 目标可用，不改变
+`AyanamsaSystem`、核心 `ayanamsa` 函数、应用或 LAP；见
+[ADR-0442](adr/0442-western-spica-defined-ayanamsa.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -4728,6 +4741,12 @@ const qizheng::western::Chart marks_a =
     标记、默认热带、已标记盘拒绝重复转换；真实 DE440s 比较启用选项的
     `build_chart` 与直接 `sidereal_chart` 的十曜、星座、速度/逆行、落宫、
     上升/中天、宫头与相位，并核对源盘不变、非法体系错误。
+  - Spica 定义动态 ayanamsa（ADR-0442，真实 DE440s）：核对
+    `spica_ayanamsa_deg` 等于 `normalize(Spica 视黄经 − 180°)`、Spica 恒星
+    黄经为 180°（1e-12°）、`spica_sidereal_chart` 的 ayanamsa 与 TDB ±0.5
+    天中心差分速度、十曜黄经/星座/速度/逆行/黄纬/落宫、上升/中天、宫头、
+    相位与 `request.options.sidereal.enabled=false`；错误路径覆盖已标记
+    恒星输入、NaN 体黄经与 NaN TDB。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -6158,8 +6177,10 @@ const qizheng::western::Chart marks_a =
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，
-  启用后输出恒星盘并记录请求标记）；尚未接入盘种选择器、应用界面或
-  LAP；其他 ayanamsa 体系与星位定义动态 ayanamsa 仍未实现；
+  启用后输出恒星盘并记录请求标记）；Spica 定义动态 ayanamsa 由 ADR-0442
+  在星历层提供（`spica_ayanamsa_deg`/`spica_sidereal_chart`，不写入
+  `ChartOptions::sidereal`）；尚未接入盘种选择器、应用界面或 LAP；
+  其他 ayanamsa 体系仍未实现；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

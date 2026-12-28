@@ -6467,6 +6467,205 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::FixedStar;
+                    const auto spica_position =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, FixedStar::Spica,
+                            natal->request.jd_tdb);
+                    const auto offset =
+                        qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris,
+                            natal->request.jd_tdb);
+                    const auto before_offset =
+                        qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris,
+                            natal->request.jd_tdb - 0.5);
+                    const auto after_offset =
+                        qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris,
+                            natal->request.jd_tdb + 0.5);
+                    const auto chart =
+                        qizheng::western::
+                            spica_sidereal_chart(
+                                *ephemeris, *natal);
+                    if (!spica_position || !offset ||
+                        !before_offset || !after_offset ||
+                        !chart) {
+                        std::fprintf(
+                            stderr,
+                            "western spica sidereal chart: %s\n",
+                            !chart
+                                ? chart.error().c_str()
+                                : !offset
+                                      ? offset.error()
+                                            .c_str()
+                                      : !spica_position
+                                            ? spica_position
+                                                  .error()
+                                                  .c_str()
+                                            : !before_offset
+                                                  ? before_offset
+                                                        .error()
+                                                        .c_str()
+                                                  : after_offset
+                                                        .error()
+                                                        .c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            near(
+                                *offset,
+                                normalize_degrees(
+                                    spica_position
+                                            ->ecliptic_longitude_deg -
+                                        180.0),
+                                1e-12) &&
+                            near(
+                                chart->ayanamsa_deg,
+                                *offset, 1e-12) &&
+                            near(
+                                chart
+                                    ->ayanamsa_speed_deg_per_day,
+                                std::remainder(
+                                    *after_offset -
+                                        *before_offset,
+                                    360.0),
+                                1e-12) &&
+                            near(
+                                normalize_degrees(
+                                    spica_position
+                                            ->ecliptic_longitude_deg -
+                                        chart->ayanamsa_deg),
+                                180.0, 1e-12) &&
+                            chart->chart.request
+                                    .options.sidereal.enabled ==
+                                false &&
+                            chart->chart.aspects.size() ==
+                                natal->aspects.size();
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             ok;
+                             ++index) {
+                            const auto& before =
+                                natal->bodies[index];
+                            const auto& after =
+                                chart->chart.bodies[index];
+                            const double expected =
+                                normalize_degrees(
+                                    before.ecliptic
+                                            .longitude_deg -
+                                        *offset);
+                            const auto zodiac =
+                                qizheng::western::
+                                    zodiac_position(expected);
+                            ok =
+                                near(
+                                    after.ecliptic
+                                        .longitude_deg,
+                                    expected, 1e-12) &&
+                                zodiac &&
+                                after.zodiac.sign ==
+                                    zodiac->sign &&
+                                near(
+                                    after.zodiac
+                                        .degree_in_sign,
+                                    zodiac
+                                        ->degree_in_sign,
+                                    1e-12) &&
+                                near(
+                                    after.ecliptic
+                                        .latitude_deg,
+                                    before.ecliptic
+                                        .latitude_deg,
+                                    1e-12) &&
+                                after.house ==
+                                    before.house &&
+                                near(
+                                    after
+                                        .longitude_speed_deg_per_day,
+                                    before
+                                            .longitude_speed_deg_per_day -
+                                        chart
+                                            ->ayanamsa_speed_deg_per_day,
+                                    1e-12) &&
+                                after.retrograde ==
+                                    (after
+                                         .longitude_speed_deg_per_day <
+                                     0.0);
+                        }
+                        ok =
+                            ok &&
+                            near(
+                                chart->chart.angles
+                                    .ascendant_deg,
+                                normalize_degrees(
+                                    natal->angles
+                                            .ascendant_deg -
+                                        *offset),
+                                1e-12) &&
+                            near(
+                                chart->chart.angles
+                                    .midheaven_deg,
+                                normalize_degrees(
+                                    natal->angles
+                                            .midheaven_deg -
+                                        *offset),
+                                1e-12);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::
+                                     kHouseCount &&
+                             ok;
+                             ++index) {
+                            ok = near(
+                                chart->chart.houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    natal->houses
+                                            .cusp_longitudes_deg
+                                                [index] -
+                                        *offset),
+                                1e-12);
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western spica sidereal chart "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    auto marked = *natal;
+                    marked.request.options.sidereal.enabled = true;
+                    if (qizheng::western::
+                            spica_sidereal_chart(
+                                *ephemeris, marked)) {
+                        std::puts(
+                            "western spica sidereal chart accepted "
+                            "sidereal input");
+                        ++failures;
+                    }
+                    auto bad = *natal;
+                    bad.bodies[0].ecliptic.longitude_deg =
+                        std::nan("");
+                    if (qizheng::western::
+                            spica_sidereal_chart(
+                                *ephemeris, bad)) {
+                        std::puts(
+                            "western spica sidereal chart accepted "
+                            "NaN body");
+                        ++failures;
+                    }
+                    if (qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western spica ayanamsa accepted NaN "
+                            "jd");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::AyanamsaKind;
                     using qizheng::AyanamsaSystem;
                     constexpr double kLahiriJ2000Deg =
