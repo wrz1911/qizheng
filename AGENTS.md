@@ -690,6 +690,18 @@ ctest --test-dir build-app --output-on-failure
   （`2451545:23.85` 摘要黄经偏移 24.213°、12 条 343 字符；默认空；非法
   参数退出 2）验证；见
   [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)；
+- 已实现西洋十二宫头之间入相/出相相位：新增 `HouseCuspPhasedAspect`
+  （`first`/`second` 1..12、`kind`/`exact_angle_deg`/`separation_deg`/
+  `orb_deg`/`application`）、`HouseCuspPhasedAspectSet` 与
+  `house_cusp_phased_aspects(chart, orbs = {})`；对 66 对宫头（`first <
+  second`）按 `AspectOrbs` 取最佳主相位（每对至多一条、按对升序），宫头
+  速度由 `earth_orientation`/`house_cusps` 在 UT1/TT ±0.001 天重算并中心
+  差分（恒星黄道减 ayanamsa 速度、`anchor` 优先）；`aspect_application`
+  判入相/出相；需要 UT1/TT、地点、宫头与宫制合法；不读取 `Chart::aspects`、
+  不调用星历、不改 `Chart`/既有 API/应用/LAP；桩盘（成员/顺序/无重复/
+  orb 关系、自定义或负 orbs、NaN 宫头/UT1、非法纬度/宫制、Lahiri 与锚点
+  一致）与真实 DE440s 测试；见
+  [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2041,6 +2053,18 @@ ctest --test-dir build-app --output-on-failure
   （`2451545:23.85` 摘要黄经偏移 24.213°、12 条 343 字符；默认空；非法
   参数退出 2）验证；见
   [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)；
+- 已实现西洋十二宫头之间入相/出相相位：新增 `HouseCuspPhasedAspect`
+  （`first`/`second` 1..12、`kind`/`exact_angle_deg`/`separation_deg`/
+  `orb_deg`/`application`）、`HouseCuspPhasedAspectSet` 与
+  `house_cusp_phased_aspects(chart, orbs = {})`；对 66 对宫头（`first <
+  second`）按 `AspectOrbs` 取最佳主相位（每对至多一条、按对升序），宫头
+  速度由 `earth_orientation`/`house_cusps` 在 UT1/TT ±0.001 天重算并中心
+  差分（恒星黄道减 ayanamsa 速度、`anchor` 优先）；`aspect_application`
+  判入相/出相；需要 UT1/TT、地点、宫头与宫制合法；不读取 `Chart::aspects`、
+  不调用星历、不改 `Chart`/既有 API/应用/LAP；桩盘（成员/顺序/无重复/
+  orb 关系、自定义或负 orbs、NaN 宫头/UT1、非法纬度/宫制、Lahiri 与锚点
+  一致）与真实 DE440s 测试；见
+  [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5213,7 +5237,8 @@ ctest --test-dir build-app --output-on-failure
   由 ADR-0404 接入（不改变视觉）；
   偕日升/偕日没未接入应用，恒星环未
   接入；
-  不包含更多恒星、宫头之间入相出相、视差、透视加速或解释文本；
+  宫头之间入相/出相由 ADR-0453 提供（领域 API，未接入盘面/应用/LAP）；
+  不包含更多恒星、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
   上升/中天（谐波 1..360）并重算相位；应用龙首盘/泛音盘视图与只读
@@ -5294,6 +5319,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋十二宫头之间入相/出相相位（2026-12-28，已实现）**：已有十曜之间
+  `phased_aspects`（ADR-0200）与恒星—宫头入相/出相（ADR-0292），但宫头
+  彼此之间没有入相/出相 API（AGENTS 恒星条目亦记未实现）。本轮新增
+  `HouseCuspPhasedAspect`/`Set` 与
+  `house_cusp_phased_aspects(chart, orbs = {})`：对 66 对宫头按
+  `AspectOrbs` 匹配最佳主相位（每对至多一条、按对升序），宫头速度由
+  `earth_orientation`/`house_cusps` 在 UT1/TT ±0.001 天重算并中心差分，
+  恒星黄道时减 ayanamsa 速度（`anchor` 优先），用 `aspect_application`
+  判入相/出相；不读取 `Chart::aspects`、不调用星历、不改 `Chart`/既有
+  API/应用/LAP。验证：桩盘（J2000、地点 0/0、Placidus 宫头）核对成员
+  1..12、`first < second`、按对升序无重复、五主相位、`orb =
+  |separation − exact|`、自定义/负 orbs、NaN 宫头/UT1、非法纬度/宫制、
+  Lahiri 与相同值锚点模式一致；真实 DE440s 核对成员/顺序/无重复/orb；
+  `qizheng.western` 2.29 秒与 `qizheng.chart_jpl` 4.39 秒通过。三套构建
+  零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)。
 - **应用自定义 ayanamsa 锚点视图、启动选项与只读 LAP 语义状态
   （2026-12-28，已实现）**：ADR-0451 已把 `AyanamsaAnchor` 接入
   `SiderealOptions`/`build_chart`，但应用视图与启动参数/LAP 无法显示

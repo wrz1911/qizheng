@@ -560,6 +560,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   文本或 `Chart::aspects` 字段。见
   [ADR-0200](adr/0200-western-phased-aspects-body-orbs.md)。
 
+`western::house_cusp_phased_aspects(chart, orbs = {})` 求十二宫头彼此之间
+的入相/出相相位：
+
+- 对每对 `first < second`（1..12）宫头，以 `orbs`（默认 `AspectOrbs` 五
+  主相位，容许度逐项覆盖）调用 `match_aspect` 取最佳相位；每对至多一条；
+  结果按 `first`、`second` 升序排列；每项为 `HouseCuspPhasedAspect`
+  （`first`/`second`/`kind`/`exact_angle_deg`/`separation_deg`/`orb_deg`/
+  `application`）；
+- 宫头黄经取 `chart.houses.cusp_longitudes_deg[0..11]`；宫头速度以
+  `chart.request.jd_ut1 ± 0.001`、`jd_tt ± 0.001` 天调用
+  `earth_orientation`、地方视恒星时与 `house_cusps`（本命 `house_system`、
+  地点、真黄赤交角）重算并中心差分；若 `options.sidereal.enabled`，再减
+  所用 ayanamsa 的 ±0.001 天速率（`anchor` 有值时用锚点，否则
+  `system`/`kind`）；
+- 以 `aspect_core::aspect_application` 按两宫头黄经与速度判定
+  `Applying`/`Separating`/`Neither`；需要 UT1/TT 有限、地点经度有限且
+  纬度在 `(-90, 90)`、十二宫头有限、宫制与容许度合法；不读取
+  `Chart::aspects`、不调用星历、不修改 `Chart`；错误带
+  `house cusp phased aspects` 上下文；不包含星体/恒星与宫头、次相位、
+  其他时间键、盘面或 LAP。见
+  [ADR-0453](adr/0453-western-house-cusp-phased-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -4852,6 +4874,14 @@ const qizheng::western::Chart marks_a =
     不依赖宫头、上升/中天与黄纬；
   - 真实 DE440s 核对默认表、moiety 容许度、仅七古典参与、配对顺序与
     入相/出相重算一致。
+- 十二宫头之间入相/出相（ADR-0453）：
+  - 桩盘（J2000、地点 0/0、Placidus 宫头）核对成员 1..12、`first < second`、
+    按对升序无重复、`exact_angle_deg` 属五主相位、`orb_deg =
+    |separation_deg − exact_angle_deg|` 与 `application` 合法；自定义
+    `conjunction_deg=30` 可调用；负刑容许度、NaN 宫头、非法纬度、NaN UT1、
+    非法宫制报错；`sidereal.enabled=true`（Lahiri）与相同值锚点模式结果
+    一致；
+  - 真实 DE440s 核对成员合法、按对无重复与 `orb_deg` 关系。
 - 占星地理线（ADR-0201）：
   - 桩盘以十曜固定黄经/黄纬（月亮含 10°黄纬）核对日期真赤道 RA/δ、
     MC/IC 经度、角点名称、默认选项与 40 条线顺序；
@@ -6527,7 +6557,8 @@ const qizheng::western::Chart marks_a =
   平行/反平行、恒星之间赤纬平行/反平行、十曜/上升/中天与恒星之间及恒星
   之间的黄纬平行/反平行、每日升落/中天、偕日升/偕日没（显式太阳高度与
   时角判据）与偕日合；尚未接入盘面、恒星环或 LAP；不包含更多恒星、宫头
-  之间入相出相、视差、透视加速或页面；
+  之间入相/出相由 ADR-0453 提供（领域 API，未接入盘面/应用/LAP）；不包含
+  更多恒星、视差、透视加速或页面；
 - 本地真太阳时已有独立领域 API（ADR-0273）：`ApparentSolarTime` 与
   `apparent_solar_time` 标量/`Chart` 入口；时角与真太阳时按视太阳赤经、
   GAST 与东经求；恒星黄道盘拒绝；尚未接入界面或 LAP；不包含时区、

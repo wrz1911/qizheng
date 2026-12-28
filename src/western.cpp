@@ -3885,6 +3885,148 @@ phased_aspects(const Chart& chart,
     return result;
 }
 
+std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects(const Chart& chart,
+                          const AspectOrbs& orbs) {
+    if (const auto valid = validate_aspect_orbs(orbs);
+        !valid) {
+        return std::unexpected(
+            "house cusp phased aspects: " + valid.error());
+    }
+    if (!std::isfinite(chart.request.jd_ut1) ||
+        !std::isfinite(chart.request.jd_tt)) {
+        return std::unexpected(
+            "house cusp phased aspects: natal UT1 and TT "
+            "must be finite");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !(chart.request.location.latitude_deg > -90.0 &&
+          chart.request.location.latitude_deg < 90.0)) {
+        return std::unexpected(
+            "house cusp phased aspects: location must have "
+            "finite longitude and latitude in (-90, 90)");
+    }
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "house cusp phased aspects: require finite "
+                "house cusps");
+        }
+    }
+    constexpr double kStep = 0.001;
+    const auto cusps_at =
+        [&](double delta)
+        -> std::expected<HouseCusps, std::string> {
+        const auto orientation =
+            qizheng::earth_orientation(
+                chart.request.jd_ut1 + delta,
+                chart.request.jd_tt + delta);
+        if (!orientation) {
+            return std::unexpected(
+                orientation.error());
+        }
+        const double last =
+            qizheng::local_apparent_sidereal_time_deg(
+                orientation->gast_deg,
+                chart.request.location);
+        return house_cusps(
+            chart.request.options.house_system, last,
+            orientation->true_obliquity_deg,
+            chart.request.location.latitude_deg);
+    };
+    const auto before_cusps = cusps_at(-kStep);
+    if (!before_cusps) {
+        return std::unexpected(
+            "house cusp phased aspects: " +
+            before_cusps.error());
+    }
+    const auto after_cusps = cusps_at(kStep);
+    if (!after_cusps) {
+        return std::unexpected(
+            "house cusp phased aspects: " +
+            after_cusps.error());
+    }
+    const double step_span = 2.0 * kStep;
+    std::array<double, kHouseCount> cusp_speeds{};
+    for (std::size_t index = 0;
+         index < kHouseCount; ++index) {
+        cusp_speeds[index] = std::remainder(
+            after_cusps->cusp_longitudes_deg[index] -
+                before_cusps->cusp_longitudes_deg[index],
+            360.0) / step_span;
+    }
+    if (chart.request.options.sidereal.enabled) {
+        const auto ayanamsa_at =
+            [&](double delta)
+            -> std::expected<double, std::string> {
+            if (chart.request.options.sidereal.anchor) {
+                return qizheng::ayanamsa_deg(
+                    chart.request.jd_tt + delta,
+                    *chart.request.options.sidereal.anchor,
+                    chart.request.options.sidereal.kind);
+            }
+            return qizheng::ayanamsa_deg(
+                chart.request.jd_tt + delta,
+                chart.request.options.sidereal.system,
+                chart.request.options.sidereal.kind);
+        };
+        const auto before_ayanamsa =
+            ayanamsa_at(-kStep);
+        if (!before_ayanamsa) {
+            return std::unexpected(
+                "house cusp phased aspects: " +
+                before_ayanamsa.error());
+        }
+        const auto after_ayanamsa =
+            ayanamsa_at(kStep);
+        if (!after_ayanamsa) {
+            return std::unexpected(
+                "house cusp phased aspects: " +
+                after_ayanamsa.error());
+        }
+        const double ayanamsa_speed = std::remainder(
+            *after_ayanamsa - *before_ayanamsa,
+            360.0) / step_span;
+        for (double& speed : cusp_speeds) {
+            speed -= ayanamsa_speed;
+        }
+    }
+    HouseCuspPhasedAspectSet result;
+    result.aspect_orbs = orbs;
+    for (std::size_t first = 0;
+         first < kHouseCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kHouseCount; ++second) {
+            const double first_longitude =
+                chart.houses.cusp_longitudes_deg[first];
+            const double second_longitude =
+                chart.houses.cusp_longitudes_deg[second];
+            const auto match = match_aspect(
+                first_longitude, second_longitude, orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(
+                HouseCuspPhasedAspect{
+                    static_cast<std::uint8_t>(first + 1),
+                    static_cast<std::uint8_t>(second + 1),
+                    match->kind,
+                    match->exact_angle_deg,
+                    match->separation_deg,
+                    match->orb_deg,
+                    aspect_core::aspect_application(
+                        first_longitude,
+                        cusp_speeds[first],
+                        second_longitude,
+                        cusp_speeds[second], *match),
+                });
+        }
+    }
+    return result;
+}
+
 std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {
     constexpr std::array<Body, 7> kRequired = {
         Body::Sun, Body::Moon, Body::Mercury, Body::Venus,

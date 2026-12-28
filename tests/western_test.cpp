@@ -29898,6 +29898,212 @@ int main() {
             std::puts("phased aspect default table mismatch");
             ++failures;
         }
+        {
+            using qizheng::western::AspectOrbs;
+            using qizheng::western::AspectApplication;
+            using qizheng::western::Chart;
+            using qizheng::western::ChartRequest;
+            using qizheng::western::HouseCusps;
+            using qizheng::western::HouseSystem;
+            const ChartRequest house_request{
+                2451545.0, 2451545.0, 2451545.0,
+                qizheng::GeoLocation{0.0, 0.0}};
+            Chart house_chart{
+                house_request,
+                qizheng::EarthOrientation{},
+                qizheng::western::Angles{},
+                HouseCusps{}, {}, {}};
+            const auto orientation =
+                qizheng::earth_orientation(
+                    house_request.jd_ut1,
+                    house_request.jd_tt);
+            if (!orientation) {
+                std::fprintf(
+                    stderr,
+                    "house cusp phased earth orientation: %s\n",
+                    orientation.error().c_str());
+                ++failures;
+            } else {
+                const double last =
+                    qizheng::local_apparent_sidereal_time_deg(
+                        orientation->gast_deg,
+                        house_request.location);
+                const auto cusps =
+                    qizheng::western::house_cusps(
+                        house_request.options.house_system,
+                        last,
+                        orientation->true_obliquity_deg,
+                        house_request.location.latitude_deg);
+                if (!cusps) {
+                    std::fprintf(
+                        stderr,
+                        "house cusp phased cusps: %s\n",
+                        cusps.error().c_str());
+                    ++failures;
+                } else {
+                    house_chart.houses = *cusps;
+                    const auto set =
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                house_chart);
+                    if (!set) {
+                        std::fprintf(
+                            stderr,
+                            "house cusp phased aspects: %s\n",
+                            set.error().c_str());
+                        ++failures;
+                    } else {
+                        bool ok = true;
+                        std::uint8_t last_first = 0;
+                        std::uint8_t last_second = 0;
+                        for (const auto& aspect :
+                             set->aspects) {
+                            const auto orb =
+                                std::abs(
+                                    aspect.separation_deg -
+                                    aspect.exact_angle_deg);
+                            const bool valid_angle =
+                                aspect.exact_angle_deg ==
+                                    0.0 ||
+                                aspect.exact_angle_deg ==
+                                    60.0 ||
+                                aspect.exact_angle_deg ==
+                                    90.0 ||
+                                aspect.exact_angle_deg ==
+                                    120.0 ||
+                                aspect.exact_angle_deg ==
+                                    180.0;
+                            if (aspect.first < 1 ||
+                                aspect.second > 12 ||
+                                aspect.first >= aspect.second ||
+                                !valid_angle ||
+                                std::abs(aspect.orb_deg -
+                                         orb) > 1e-9 ||
+                                (aspect.first == last_first &&
+                                 aspect.second == last_second)) {
+                                ok = false;
+                            }
+                            if (aspect.application !=
+                                    AspectApplication::Applying &&
+                                aspect.application !=
+                                    AspectApplication::Separating &&
+                                aspect.application !=
+                                    AspectApplication::Neither) {
+                                ok = false;
+                            }
+                            last_first = aspect.first;
+                            last_second = aspect.second;
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "house cusp phased aspect mismatch");
+                            ++failures;
+                        }
+                    }
+                    AspectOrbs custom_orbs;
+                    custom_orbs.conjunction_deg = 30.0;
+                    if (!qizheng::western::
+                            house_cusp_phased_aspects(
+                                house_chart,
+                                custom_orbs)) {
+                        std::puts(
+                            "house cusp phased aspects rejected "
+                            "custom orbs");
+                        ++failures;
+                    }
+                    AspectOrbs bad_orbs;
+                    bad_orbs.square_deg = -1.0;
+                    failures += expect_error(
+                        "house cusp phased aspects negative orb",
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                house_chart, bad_orbs));
+                    auto bad_cusp = house_chart;
+                    bad_cusp.houses
+                        .cusp_longitudes_deg[3] =
+                        std::nan("");
+                    failures += expect_error(
+                        "house cusp phased aspects NaN cusp",
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                bad_cusp));
+                    auto bad_location = house_chart;
+                    bad_location.request.location
+                        .latitude_deg = 90.0;
+                    failures += expect_error(
+                        "house cusp phased aspects invalid latitude",
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                bad_location));
+                    auto bad_ut1 = house_chart;
+                    bad_ut1.request.jd_ut1 = std::nan("");
+                    failures += expect_error(
+                        "house cusp phased aspects NaN ut1",
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                bad_ut1));
+                    auto bad_system = house_chart;
+                    bad_system.request.options
+                        .house_system =
+                        static_cast<HouseSystem>(99);
+                    failures += expect_error(
+                        "house cusp phased aspects invalid system",
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                bad_system));
+                    auto lahiri = house_chart;
+                    lahiri.request.options.sidereal.enabled =
+                        true;
+                    lahiri.request.options.sidereal.system =
+                        qizheng::AyanamsaSystem::Lahiri;
+                    auto anchored = lahiri;
+                    anchored.request.options.sidereal.anchor =
+                        qizheng::AyanamsaAnchor{
+                            2451545.0,
+                            23.0 + 51.0 / 60.0 +
+                                25.53 / 3600.0};
+                    const auto lahiri_set =
+                        qizheng::western::
+                            house_cusp_phased_aspects(lahiri);
+                    const auto anchored_set =
+                        qizheng::western::
+                            house_cusp_phased_aspects(anchored);
+                    if (!lahiri_set || !anchored_set ||
+                        lahiri_set->aspects.size() !=
+                            anchored_set->aspects.size()) {
+                        std::puts(
+                            "house cusp phased sidereal mode "
+                            "mismatch");
+                        ++failures;
+                    } else {
+                        for (std::size_t index = 0;
+                             index <
+                             lahiri_set->aspects.size();
+                             ++index) {
+                            const auto& left =
+                                lahiri_set->aspects[index];
+                            const auto& right =
+                                anchored_set->aspects[index];
+                            if (left.first != right.first ||
+                                left.second != right.second ||
+                                left.kind != right.kind ||
+                                left.application !=
+                                    right.application ||
+                                std::abs(
+                                    left.separation_deg -
+                                    right.separation_deg) >
+                                    1e-9) {
+                                std::puts(
+                                    "house cusp phased sidereal "
+                                    "mode mismatch");
+                                ++failures;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (qizheng::western::aspect_application_name(
                 AspectApplication::Applying) != "入相" ||
             qizheng::western::aspect_application_name(

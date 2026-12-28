@@ -522,6 +522,45 @@ equation_of_time(const Chart& chart);
 phased_aspects(const Chart& chart,
                const PhasedAspectOptions& options = {});
 
+/// 十二宫头之间的一条入相/出相相位。
+///
+/// `first`/`second` 为宫头序号 1..12（`first < second`）；`kind`、精确角、
+/// 角距与容许度来自 `AspectOrbs`（默认五主相位）；`application` 按两宫头
+/// 当前黄经速度判定（精确相位或速度相同等为 `Neither`）。
+struct HouseCuspPhasedAspect {
+    std::uint8_t first = 1;
+    std::uint8_t second = 2;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+    AspectApplication application = AspectApplication::Neither;
+};
+
+/// 十二宫头之间的入相/出相相位结果；`aspects` 按 first、second 顺序排列，
+/// 每对宫头至多一条最佳相位。
+struct HouseCuspPhasedAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<HouseCuspPhasedAspect> aspects;
+};
+
+/// 求十二宫头彼此之间的入相/出相相位。
+///
+/// 对每对 `first < second`（1..12）宫头，以 `orbs`（默认主相位五类，
+/// 容许度可逐项覆盖）匹配 `match_aspect` 的最佳相位，并用宫头在
+/// `chart.request.jd_ut1±0.001` 天、`chart.request.jd_tt±0.001` 天的
+/// 重算宫头黄经中心差分速度判定入相/出相（`aspect_application`）。宫头
+/// 速度按本命 `house_system`、地点与地球定向重算；若
+/// `chart.request.options.sidereal.enabled`，再从宫头速度中减去所用
+/// ayanamsa 的 ±0.001 天速率（`anchor` 有值时用锚点，否则 system/kind）。
+/// 需要 UT1/TT 有限、地点经纬度有效、十二宫头有限与宫制合法；不读取
+/// `Chart::aspects`，不调用星历、不修改 `Chart`；不包含星体或恒星与宫头
+/// 相位、次相位、其他时间键或盘面/LAP。错误带 `house cusp phased aspects`
+/// 上下文。
+[[nodiscard]] std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects(const Chart& chart,
+                          const AspectOrbs& orbs = {});
+
 /// 由已建本命盘构建重置盘（relocation chart）。
 ///
 /// 重置盘保持本命请求的 `jd_tdb`、`jd_ut1`、`jd_tt` 与 `ChartOptions`

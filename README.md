@@ -61,7 +61,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 高奎林 36 扇区（Gauquelin sectors，边界、归属、正区/中性区分区与盘级统计领域 API；应用高奎林 36 扇区视图与只读 LAP 语义状态见 ADR-0347）；
 > 应用选择器暂仍提供 Placidus/整宫制）、
 > 十曜位置/速度/逆行、星座、主相位与可选的六种次相位、
-> 星体容许度与入相/出相分析领域 API（未接入盘面；应用星体容许度与入相/出相视图与只读 LAP 语义状态见 ADR-0403）、
+> 星体容许度与入相/出相分析领域 API（未接入盘面；应用星体容许度与入相/出相视图与只读 LAP 语义状态见 ADR-0403；宫头之间入相/出相领域 API 见 ADR-0453）、
 > 月球交点/平莉莉丝独立虚点 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
 > 七赫尔墨斯点独立领域 API（应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态见 ADR-0438）、
 > 自定义阿拉伯点（Lot）公式领域 API（应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态见 ADR-0438）、
@@ -458,6 +458,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋龙首盘与泛音盘领域：新增 `DraconicChart`/`build_draconic_chart` 与 `HarmonicChartOptions`/`HarmonicPoint`/`HarmonicAspect`/`HarmonicChart`/`build_harmonic_chart`；龙首盘按真/平北交点整体平移十曜、上升/中天与十二宫头并保留相位/落宫；泛音盘变换十二锚点（谐波 1..360）并按 `AspectOrbs` 重算相位、不使用宫头；不改 `Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0194](docs/adr/0194-western-draconic-harmonic-charts.md)；
 - [x] 西洋相位扩展与可选容许度：`AspectKind` 在原有五项后追加半六合 30°、半刑 45°、五分相 72°、补八分相 135°、补五分相 144°、梅花相 150°；`AspectOrbs` 为六种次相位各增一个默认空的 `std::optional<double>` 字段，赋值非负后参与匹配；流年、次限推运与太阳弧的精确相位搜索选项也接受 `aspect_orbs`，默认仍只搜索主相位，启用后按精确命中返回、不按容许度截断；默认相位集合、应用界面、LAP 与截图不变；领域测试核对默认 6 条、启用后 14 条、六种次相位逐一匹配、三类搜索启用后的结果与非法容许度；见 [ADR-0156](docs/adr/0156-western-secondary-aspects.md)；
 - [x] 西洋星体容许度与入相/出相分析：新增公共 `AspectApplication`/`aspect_application_name`、`OrbCombination`、`PhasedAspectOptions`、`PhasedAspect`、`PhasedAspectSet` 与 `phased_aspects`；默认采用 Lilly 七政容许度，按星体 moiety（默认）或 sum 组合五大主相位，依双方当前速度判定 Applying/Separating/Neither；三王默认 0、可由调用方显式设置；不改 `Chart`、`Chart::aspects`、既有相位表、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0200](docs/adr/0200-western-phased-aspects-body-orbs.md)；
+- [x] 西洋十二宫头之间入相/出相相位：新增 `HouseCuspPhasedAspect`、`HouseCuspPhasedAspectSet` 与 `house_cusp_phased_aspects(chart, orbs = {})`；对 66 对宫头（`first < second`，1..12）按 `AspectOrbs` 取最佳主相位（每对至多一条，按对升序），宫头速度由 `earth_orientation`/`house_cusps` 在 UT1/TT ±0.001 天重算并中心差分（恒星黄道减 ayanamsa 速度、anchors 优先）；`aspect_application` 判入相/出相；需要 UT1/TT、地点、宫头与宫制合法；不读取 `Chart::aspects`、不调用星历、不改 `Chart`、既有 API、应用或 LAP；桩盘（成员/顺序/无重复/orb 关系、自定义或负 orbs、NaN 宫头/UT1、非法纬度/宫制、Lahiri 与锚点一致）与真实 DE440s 测试；见 [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)；
 - [x] 西洋占星地理线：新增 `AstrocartographyLineKind`、`astrocartography_line_kind_name`、`AstrocartographyOptions`、`AstrocartographyBody`、`AstrocartographyLine`、`AstrocartographySet` 与 `astrocartography`；十曜按视黄经/黄纬与真黄赤交角求日期真赤道 RA/δ，计算中天/天底/上升/下降四条线；默认纬度上限 89°、步长 1°，MC/IC 为解析经度，AC/DC 按 `90 - |δ|` 极圈截断；不修改 `Chart`、相位、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0201](docs/adr/0201-western-astrocartography-lines.md)；
 - [x] 西洋地理线地点最近距离：新增 `AstrocartographyProximity`、`AstrocartographyProximitySet` 与 `astrocartography_proximities(chart, places, options)`；调用方提供 `GeoLocation` 列表，对 `astrocartography` 的固定 40 条采样线求最近球面距离、最近点、线体/角点与采样段下标；需要地点纬度在 (-90,90) 且经度有限，空列表仍校验；不导入城市库、不做地图投影，不改 `Chart`、既有地理线/地方空间线/Parans、盘种、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0253](docs/adr/0253-western-astrocartography-place-proximities.md)；
 - [x] 西洋 ACG 本地成角时间窗：新增 `AstrocartographyTimingOptions`、`AstrocartographyTimeWindow`、`AstrocartographyTimeWindowSet` 与 `astrocartography_time_windows(provider, location, start_jd_tdb, end_jd_tdb, options)`；按步长扫描十曜到达四角（时角 0°/180°、高度 0° 升/落）并以二分求精确时刻与 `orb_deg`（默认 1°）时间窗，窗口裁剪到请求范围并排序；需要地球定向/TDB↔UT1/TT 与 provider 视位置，实现位于 `qizheng_ephemeris`；新增测试目标 `qizheng.acg_timing`；不读 `Chart`/城市库、不修改既有对象、界面或 LAP；桩与真实 DE440s 测试；见 [ADR-0299](docs/adr/0299-western-astrocartography-time-windows.md)；
@@ -663,6 +664,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::ChartRequest` / `Chart` / `build_chart(...)`：
   十曜视位置、速度/逆行、热带星座、主相位与可选次相位、宫头与落宫；
   `ChartOptions` 显式选择宫制与 `AspectOrbs`；见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::house_cusp_phased_aspects(chart, orbs)`：对十二宫头
+  两两按 `AspectOrbs` 求入相/出相相位，宫头速度由地球定向与宫制重算
+  （±0.001 天中心差分，恒星黄道减 ayanamsa 速度）；不写入 `Chart`，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::phased_aspects(chart, options)`：按星体容许度
   （`Moiety` 默认、`Sum` 可选）求五大主相位及 `AspectApplication`
   入相/出相；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
@@ -1796,6 +1801,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)：恒星黄道用户自定义 ayanamsa 锚点
 - [ADR-0451](docs/adr/0451-western-sidereal-anchor-chart-options.md)：恒星黄道自定义锚点接入 SiderealOptions 与 Chart 构建
 - [ADR-0452](docs/adr/0452-app-anchored-sidereal-view-lap-state.md)：应用自定义 ayanamsa 锚点视图、启动选项与只读 LAP 语义状态
+- [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)：西洋十二宫头之间的入相/出相相位
 - [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)：恒星黄道角宿一（Spica）定义动态 ayanamsa 与 Spica 恒星黄道盘
 - [ADR-0448](docs/adr/0448-western-star-defined-ayanamsa.md)：恒星黄道通用恒星定义动态 ayanamsa
 - [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)：应用通用恒星定义动态 ayanamsa 的参数化语义视图

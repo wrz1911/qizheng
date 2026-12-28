@@ -955,6 +955,51 @@ int main() {
                     }
                 }
                 {
+                    const auto cusp_phased =
+                        qizheng::western::
+                            house_cusp_phased_aspects(
+                                *natal);
+                    if (!cusp_phased) {
+                        std::fprintf(
+                            stderr,
+                            "western house cusp phased aspects: "
+                            "%s\n",
+                            cusp_phased.error().c_str());
+                        ++failures;
+                    } else {
+                        bool ok = true;
+                        int last_first = 0;
+                        int last_second = 0;
+                        for (const auto& aspect :
+                             cusp_phased->aspects) {
+                            if (aspect.first < 1 ||
+                                aspect.second > 12 ||
+                                aspect.first >=
+                                    aspect.second ||
+                                (aspect.first ==
+                                     last_first &&
+                                 aspect.second ==
+                                     last_second) ||
+                                !near(
+                                    aspect.orb_deg,
+                                    std::abs(
+                                        aspect.separation_deg -
+                                        aspect.exact_angle_deg),
+                                    1e-9)) {
+                                ok = false;
+                            }
+                            last_first = aspect.first;
+                            last_second = aspect.second;
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western house cusp phased aspects "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto astro =
                         qizheng::western::astrocartography(
                             *natal);
