@@ -40,6 +40,12 @@ constexpr double kYukteshwarEquinox1894 = 2412908.124575;
 constexpr double kYukteshwarDeg =
     20.0 + 54.0 / 60.0 + 36.0 / 3600.0;
 
+/// Usha/Shashi 在 J1900.0（JD 2415020.0 TT）的公开锚定值 18°39′39″.46；
+/// 来源：Usha & Shashi《Hindu Astrological Calculations》(1978)，经
+/// Swiss Ephemeris 公开文档转述为 18°39'39.46 于 1900-01-01。
+constexpr double kUshaShashiJ1900Deg =
+    18.0 + 39.0 / 60.0 + 39.46 / 3600.0;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -83,6 +89,9 @@ struct Anchor {
         case AyanamsaSystem::Yukteshwar:
             anchor = Anchor{kYukteshwarEquinox1894,
                             kYukteshwarDeg};
+            return true;
+        case AyanamsaSystem::UshaShashi:
+            anchor = Anchor{kJ1900, kUshaShashiJ1900Deg};
             return true;
     }
     return false;
@@ -148,6 +157,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Raman";
         case AyanamsaSystem::Yukteshwar:
             return "Yukteshwar";
+        case AyanamsaSystem::UshaShashi:
+            return "Usha/Shashi";
     }
     return {};
 }

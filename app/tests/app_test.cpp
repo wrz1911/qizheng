@@ -15241,6 +15241,30 @@ int main() {
                 "sidereal chart Yukteshwar/Mean mismatch");
             ++failures;
         }
+        const auto ushashashi =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::UshaShashi,
+                qizheng::AyanamsaKind::Mean);
+        const auto ushashashi_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::UshaShashi,
+                    qizheng::AyanamsaKind::Mean);
+        if (!ushashashi || !ushashashi_view ||
+            ushashashi_view->system !=
+                qizheng::AyanamsaSystem::UshaShashi ||
+            ushashashi_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            ushashashi_view->summary.find(
+                "恒星黄道 · Usha/Shashi · 平 · 黄经偏移 ") !=
+                0 ||
+            ushashashi_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Usha/Shashi/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

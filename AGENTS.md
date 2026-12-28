@@ -1097,6 +1097,19 @@ ctest --test-dir build-app --output-on-failure
   与 9 族条数）与真实 LAP（`state.primary_directions` 817 字符、24 族，
   启动 7.95 秒）验证；见
   [ADR-0480](docs/adr/0480-app-primary-directions-summary-fixed-star-families.md)；
+- 已实现西洋恒星黄道 Usha/Shashi 体系：`AyanamsaSystem` 追加
+  `UshaShashi`，`src/ayanamsa.cpp` 以 J1900.0（JD 2415020.0 TT）的公开
+  锚点 `18°39′39″.46`（Usha & Shashi《Hindu Astrological Calculations》1978，
+  经 Swiss Ephemeris 公开文档转述）按既有 IAU 2006/P03 总进动传播（`True`
+  仍加 IAU 2000B 黄经章动），名称返回 `Usha/Shashi`；应用
+  `--ayanamsa-system` 接受 `usha-shashi`（及 `ushashashi`、
+  `Usha/Shashi`），默认仍 Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差
+  恒定及小于 Lahiri、Yukteshwar 测试、应用 UshaShashi+Mean 视图测试与真实
+  LAP（`恒星黄道 · Usha/Shashi · 平 · 黄经偏移 20.419° · 12 锚点`，首条
+  `太阳 本命 238.922° 恒星 218.503°`，启动 8.51 秒）；不改既有
+  Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar 值、视图/LAP
+  格式、页面或盘种；见
+  [ADR-0481](docs/adr/0481-western-ayanamsa-usha-shashi.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2857,6 +2870,19 @@ ctest --test-dir build-app --output-on-failure
   与 9 族条数）与真实 LAP（`state.primary_directions` 817 字符、24 族，
   启动 7.95 秒）验证；见
   [ADR-0480](docs/adr/0480-app-primary-directions-summary-fixed-star-families.md)；
+- 已实现西洋恒星黄道 Usha/Shashi 体系：`AyanamsaSystem` 追加
+  `UshaShashi`，`src/ayanamsa.cpp` 以 J1900.0（JD 2415020.0 TT）的公开
+  锚点 `18°39′39″.46`（Usha & Shashi《Hindu Astrological Calculations》1978，
+  经 Swiss Ephemeris 公开文档转述）按既有 IAU 2006/P03 总进动传播（`True`
+  仍加 IAU 2000B 黄经章动），名称返回 `Usha/Shashi`；应用
+  `--ayanamsa-system` 接受 `usha-shashi`（及 `ushashashi`、
+  `Usha/Shashi`），默认仍 Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差
+  恒定及小于 Lahiri、Yukteshwar 测试、应用 UshaShashi+Mean 视图测试与真实
+  LAP（`恒星黄道 · Usha/Shashi · 平 · 黄经偏移 20.419° · 12 锚点`，首条
+  `太阳 本命 238.922° 恒星 218.503°`，启动 8.51 秒）；不改既有
+  Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar 值、视图/LAP
+  格式、页面或盘种；见
+  [ADR-0481](docs/adr/0481-western-ayanamsa-usha-shashi.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6132,6 +6158,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 Usha/Shashi 体系（2026-12-28，已实现）**：ADR-0473 已
+  加入 Yukteshwar，缺口清单仍列其他 ayanamsa。公开资料（Swiss Ephemeris
+  Hipparchan tradition / Usha-Shashi 条目与 Usha & Shashi, Hindu
+  Astrological Calculations, 1978）给出 1900-01-01 的 ayanamsha
+  `18°39′39″.46`，零度点与 Hipparchan 传统相近（约相差 11′）。本轮按本库
+  “公开锚点 + P03”模型实现：J1900.0（JD 2415020.0 TT）锚点
+  `18°39′39″.46`，P03 传播，True 加 IAU 2000B；应用接受
+  `usha-shashi`/`ushashashi`。验证：领域锚点 Mean 精确、名称、小于 Lahiri
+  与 Yukteshwar、与 Lahiri 之差恒定；应用 UshaShashi+Mean 视图；真实 LAP
+  `恒星黄道 · Usha/Shashi · 平 · 黄经偏移 20.419° · 12 锚点`（首条
+  `太阳 本命 238.922° 恒星 218.503°`，启动 8.51 秒）；三套构建、CTest、
+  文档链接与 LAP 通过。决定见
+  [ADR-0481](docs/adr/0481-western-ayanamsa-usha-shashi.md)。
 - **应用主限方向汇总加入固定恒星方向族（2026-12-28，已实现）**：已有 15 个
   十曜方向族进入主限方向汇总；2026 年新增的 9 个固定恒星方向族只在各自
   视图/状态中。本轮在 `make_western_primary_directions_view_model` 中追加

@@ -3195,6 +3195,68 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto ushashashi_anchor =
+                        qizheng::ayanamsa_deg(
+                            2415020.0,
+                            AyanamsaSystem::UshaShashi,
+                            AyanamsaKind::Mean);
+                    const auto ushashashi_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::UshaShashi,
+                            AyanamsaKind::Mean);
+                    const auto ushashashi_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto ushashashi_yukteshwar =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Yukteshwar,
+                            AyanamsaKind::Mean);
+                    const auto ushashashi_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::UshaShashi,
+                            AyanamsaKind::Mean);
+                    const auto ushashashi_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!ushashashi_anchor ||
+                        !ushashashi_value ||
+                        !ushashashi_lahiri ||
+                        !ushashashi_yukteshwar ||
+                        !ushashashi_2000 ||
+                        !ushashashi_lahiri_2000 ||
+                        !near(*ushashashi_anchor,
+                              18.0 + 39.0 / 60.0 +
+                                  39.46 / 3600.0,
+                              1e-12) ||
+                        !(*ushashashi_value <
+                          *ushashashi_lahiri) ||
+                        !(*ushashashi_value <
+                          *ushashashi_yukteshwar) ||
+                        *ushashashi_value >= 25.0 ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::UshaShashi) !=
+                            "Usha/Shashi" ||
+                        !near(std::remainder(
+                                  *ushashashi_value -
+                                      *ushashashi_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *ushashashi_2000 -
+                                      *ushashashi_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Usha/Shashi "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;
