@@ -43,6 +43,7 @@ enum class HouseSystem : std::uint8_t {
     Carter,
     Apc,
     NaturalGradient,
+    Horizontal,
 };
 
 /// 上升与中天的黄经。
@@ -262,6 +263,14 @@ angles(double local_apparent_sidereal_time_deg,
 /// 上升点而非真上升；PullenSD（Sinusoidal Delta）与 PullenSR
 /// （Sinusoidal Ratio）按较小黄道象限压缩、较大象限扩张的正弦宫宽律
 /// 分配三宫宽度，宫头 1/4/7/10 仍取上升、天底、下降与中天。
+/// Horizontal（Azimuthal）把地平圈等分为十二个方位：第 1..6 宫头取黄道
+/// 与过天顶/天底的垂直圈（方位角 A_h）的交点，北纬 A_h = 90° −
+/// 30°(h−1)、赤道与南纬 A_h = 90° + 30°(h−1)，并取方位角等于 A_h 的
+/// 交点；第 7..12 宫头为对应第 1..6 宫头加 180°，因此第 1 宫头是东点
+/// （黄道与卯酉圈的交点），第 4/10 宫头为天底/中天。在低南纬
+/// （−23°26′..0°）附近，Swiss Ephemeris 的 H 输出相对该几何定义整体翻转
+/// 180°；本库按公开几何定义取东点。黄道经过天顶/天底（此时方位角无定义）
+/// 或垂直圈与黄道重合时返回错误。
 /// 输入 LAST、真黄赤交角与纬度先按公共校验检查；不静默改用其他宫制。
 [[nodiscard]] std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system,

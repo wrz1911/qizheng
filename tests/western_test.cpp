@@ -20268,6 +20268,212 @@ int main() {
     }
 
     {
+        using qizheng::western::HouseSystem;
+        const auto check_horizontal =
+            [](double last, double eps_deg, double lat) {
+                const auto cusps =
+                    qizheng::western::house_cusps(
+                        HouseSystem::Horizontal, last,
+                        eps_deg, lat);
+                const auto axes =
+                    qizheng::western::angles(
+                        last, eps_deg, lat);
+                if (!cusps || !axes) {
+                    return false;
+                }
+                const double pi = std::numbers::pi;
+                const double last_rad = last * pi / 180.0;
+                const double eps = eps_deg * pi / 180.0;
+                const double lat_rad = lat * pi / 180.0;
+                const std::array<double, 3> east = {
+                    -std::sin(last_rad),
+                    std::cos(last_rad),
+                    0.0,
+                };
+                const std::array<double, 3> zenith = {
+                    std::cos(lat_rad) * std::cos(last_rad),
+                    std::cos(lat_rad) * std::sin(last_rad),
+                    std::sin(lat_rad),
+                };
+                const std::array<double, 3> north = {
+                    zenith[1] * east[2] -
+                        zenith[2] * east[1],
+                    zenith[2] * east[0] -
+                        zenith[0] * east[2],
+                    zenith[0] * east[1] -
+                        zenith[1] * east[0],
+                };
+                const double direction =
+                    lat >= 0.0 ? -1.0 : 1.0;
+                for (std::size_t index = 0;
+                     index < 6; ++index) {
+                    if (index == 3) {
+                        continue;
+                    }
+                    const double longitude =
+                        cusps->cusp_longitudes_deg[index];
+                    const double lambda =
+                        longitude * pi / 180.0;
+                    const std::array<double, 3> point = {
+                        std::cos(lambda),
+                        std::sin(lambda) * std::cos(eps),
+                        std::sin(lambda) * std::sin(eps),
+                    };
+                    const double dot_north =
+                        point[0] * north[0] +
+                        point[1] * north[1] +
+                        point[2] * north[2];
+                    const double dot_east =
+                        point[0] * east[0] +
+                        point[1] * east[1] +
+                        point[2] * east[2];
+                    const double azimuth =
+                        std::atan2(dot_east, dot_north) *
+                        180.0 / pi;
+                    const double expected =
+                        90.0 +
+                        direction * 30.0 *
+                            static_cast<double>(index);
+                    if (!near_angle(
+                            azimuth, expected, 1e-9) ||
+                        !near_angle(
+                            cusps->cusp_longitudes_deg
+                                [index + 6],
+                            longitude + 180.0, 1e-12)) {
+                        return false;
+                    }
+                }
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg[3],
+                        axes->midheaven_deg + 180.0,
+                        1e-9) ||
+                    !near_angle(
+                        cusps->cusp_longitudes_deg[9],
+                        axes->midheaven_deg, 1e-9)) {
+                    return false;
+                }
+                return true;
+            };
+        bool horizontal_ok = true;
+        for (const double last : {123.456, 280.457}) {
+            for (const double eps : {23.4, 15.0}) {
+                for (const double lat :
+                     {0.0, 10.0, 40.0, 60.0,
+                      -30.0, -60.0, 89.0, -89.0}) {
+                    horizontal_ok =
+                        horizontal_ok &&
+                        check_horizontal(
+                            last, eps, lat);
+                }
+            }
+        }
+        if (!horizontal_ok) {
+            std::puts(
+                "Horizontal house cusps mismatch");
+            ++failures;
+        }
+        // Swiss Ephemeris 2.10.03 H at JD 2451545.0, lon 0,
+        // ARMC 280.457072438026, true obliquity
+        // 23.43767671605485, lat 40 / -30; only a development
+        // oracle, not a runtime dependency.
+        const double ref_last = 280.457072438026;
+        const double ref_eps = 23.43767671605485;
+        const std::array<double, 12> ref_n40 = {
+            7.512627, 40.957940, 71.860911, 99.611088,
+            126.477720, 155.300954, 187.512627, 220.957940,
+            251.860911, 279.611088, 306.477720, 335.300954,
+        };
+        const std::array<double, 12> ref_s30 = {
+            40.390859, 89.084576, 95.785207, 99.611088,
+            103.767028, 113.033355, 220.390859, 269.084576,
+            275.785207, 279.611088, 283.767028, 293.033355,
+        };
+        const auto h_n40 =
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, ref_last,
+                ref_eps, 40.0);
+        const auto h_s30 =
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, ref_last,
+                ref_eps, -30.0);
+        if (!h_n40 || !h_s30) {
+            std::puts("Horizontal reference cusps missing");
+            ++failures;
+        } else {
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount;
+                 ++index) {
+                if (!near_angle(
+                        h_n40->cusp_longitudes_deg[index],
+                        ref_n40[index], 1e-4) ||
+                    !near_angle(
+                        h_s30->cusp_longitudes_deg[index],
+                        ref_s30[index], 1e-4)) {
+                    std::puts(
+                        "Horizontal reference cusps mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        // Equator: per the public definition the first cusp is the
+        // east point (azimuth 90), which differs by 180 degrees
+        // from Swiss Ephemeris' 2.10.03 H output at latitude 0.
+        const auto equator =
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, ref_last,
+                ref_eps, 0.0);
+        const auto equator_axes =
+            qizheng::western::angles(
+                ref_last, ref_eps, 0.0);
+        if (!equator || !equator_axes ||
+            !near_angle(
+                equator->cusp_longitudes_deg[0],
+                0.0, 1e-4) ||
+            !near_angle(
+                equator->cusp_longitudes_deg[9],
+                equator_axes->midheaven_deg, 1e-9)) {
+            std::puts(
+                "Horizontal equator convention mismatch");
+            ++failures;
+        }
+        // Ecliptic through the zenith: azimuth is undefined and the
+        // cusps must be rejected rather than silently collapsed.
+        const double zenith_eps = 23.4 * std::numbers::pi / 180.0;
+        const double zenith_lat = 10.0 * std::numbers::pi / 180.0;
+        const double zenith_lambda = std::asin(
+            std::sin(zenith_lat) / std::sin(zenith_eps));
+        const double zenith_last =
+            std::atan2(
+                std::sin(zenith_lambda) *
+                    std::cos(zenith_eps),
+                std::cos(zenith_lambda)) *
+            180.0 / std::numbers::pi;
+        failures += expect_error(
+            "Horizontal degenerate zenith",
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, zenith_last,
+                23.4, 10.0));
+        failures += expect_error(
+            "Horizontal degenerate ecliptic at zenith",
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, 0.0, 23.4, 0.0));
+        failures += expect_error(
+            "Horizontal non-finite LAST",
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, std::nan(""),
+                23.4, 40.0));
+        failures += expect_error(
+            "Horizontal invalid obliquity",
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, 0.0, 0.0, 40.0));
+        failures += expect_error(
+            "Horizontal invalid latitude",
+            qizheng::western::house_cusps(
+                HouseSystem::Horizontal, 0.0, 23.4, 90.0));
+    }
+
+    {
         using qizheng::western::GauquelinSectorSet;
         bool gauquelin_ok = true;
         for (const double last : {0.0, 100.0, 210.0}) {

@@ -1422,6 +1422,19 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Horizontal（Azimuthal）宫制：`HouseSystem` 末尾追加
+  `Horizontal`；`house_cusps` 以 LAST/真黄赤交角/纬度构造地平框架
+  （`zenith`、`east`、`north`），第 1..6 宫头取方位角 A_h 的过天顶垂直圈
+  与黄道交点（φ ≥ 0 时 A_h = 90° − 30°(h−1)、φ < 0 时 90° + 30°(h−1)；
+  赤道按北半球方向），第 4 宫头取天底、第 7..12 宫头为对应第 1..6 宫头
+  加 180°；黄道过天顶/天底或垂直圈与黄道重合时返回错误；应用视图模型
+  仅补名称映射 `Horizontal`，输入面板选择器与 LAP 仍只提供 Placidus/
+  整宫制；领域测试以 LAST {123.456, 280.457} × ε {23.4, 15} × 纬度
+  {0, ±10, ±40, ±60, ±89} 核对宫头方位角、对宫与天底/中天，并以 Swiss
+  2.10.03 H 的 lat 40/−30 参考样本对照（差 < 1e-6°）；记录 Swiss 在低
+  南纬/部分恒星时输出相对公开定义翻转 180° 的边界（本库按定义取东点）；
+  不改 `Chart`、既有宫制结果、界面或视觉；见
+  [ADR-0505](docs/adr/0505-western-horizontal-house-system.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1846,7 +1859,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient 二十一种宫制；另有高奎林 36 扇区领域 API
+  APC、Natural Gradient、Horizontal 二十二种宫制；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
@@ -3507,6 +3520,19 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Horizontal（Azimuthal）宫制：`HouseSystem` 末尾追加
+  `Horizontal`；`house_cusps` 以 LAST/真黄赤交角/纬度构造地平框架
+  （`zenith`、`east`、`north`），第 1..6 宫头取方位角 A_h 的过天顶垂直圈
+  与黄道交点（φ ≥ 0 时 A_h = 90° − 30°(h−1)、φ < 0 时 90° + 30°(h−1)；
+  赤道按北半球方向），第 4 宫头取天底、第 7..12 宫头为对应第 1..6 宫头
+  加 180°；黄道过天顶/天底或垂直圈与黄道重合时返回错误；应用视图模型
+  仅补名称映射 `Horizontal`，输入面板选择器与 LAP 仍只提供 Placidus/
+  整宫制；领域测试以 LAST {123.456, 280.457} × ε {23.4, 15} × 纬度
+  {0, ±10, ±40, ±60, ±89} 核对宫头方位角、对宫与天底/中天，并以 Swiss
+  2.10.03 H 的 lat 40/−30 参考样本对照（差 < 1e-6°）；记录 Swiss 在低
+  南纬/部分恒星时输出相对公开定义翻转 180° 的边界（本库按定义取东点）；
+  不改 `Chart`、既有宫制结果、界面或视觉；见
+  [ADR-0505](docs/adr/0505-western-horizontal-house-system.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6782,6 +6808,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Horizontal（Azimuthal）宫制（2026-12-28，已实现）**：
+  ADR-0281 后宫制 21 种，缺口仍列 Horizontal/Azimuthal。公开定义（Swiss
+  Ephemeris 文档 5.2.9；Ralph William Holden, "The Elements of House
+  Division", 1977, ch.10）把地平圈从东点起每 30° 分十二方向，第 1 宫头为
+  东点（非上升点），各方向过天顶的垂直圈与黄道交点为宫头。本轮按该几何
+  自行推导向量算法（φ ≥ 0 朝北、φ < 0 朝南，赤道按北半球，保证首宫头为
+  东点、第 4/10 宫头为天底/中天），并在开发期以 Swiss 2.10.03 H 输出对照：
+  lat 40/−30 参考样本差 < 1e-6°；同时记录 Swiss 在低南纬与部分恒星时相对
+  公开定义翻转 180° 的边界，本库按定义取东点。验证：网格核对宫头
+  1/2/3/5/6 的方位角、对宫与天底/中天；天顶退化与错误路径；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0505](docs/adr/0505-western-horizontal-house-system.md)。
 - **西洋恒星黄道新增巴比伦黄道零点六体系（2026-12-28，已实现）**：
   ADR-0503 已加入六个印度体系，缺口清单仍列其他 ayanamsa。Swiss
   Ephemeris 公开 ayanamsa 表还列出巴比伦黄道零点重建：`Babylonian/Kugler

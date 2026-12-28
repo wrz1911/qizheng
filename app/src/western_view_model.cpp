@@ -96,6 +96,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
             return "APC";
         case western::HouseSystem::NaturalGradient:
             return "Natural Gradient";
+        case western::HouseSystem::Horizontal:
+            return "Horizontal";
     }
     return "未知";
 }

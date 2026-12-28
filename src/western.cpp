@@ -2630,6 +2630,115 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::Horizontal: {
+            const DegreeAngles angles_deg =
+                degree_angles(
+                    local_apparent_sidereal_time_deg,
+                    true_obliquity_deg, latitude_deg);
+            const double last_rad =
+                local_apparent_sidereal_time_deg * kPi / 180.0;
+            const double eps =
+                true_obliquity_deg * kPi / 180.0;
+            const double lat_rad =
+                latitude_deg * kPi / 180.0;
+            const std::array<double, 3> east = {
+                -std::sin(last_rad),
+                std::cos(last_rad),
+                0.0,
+            };
+            const std::array<double, 3> zenith = {
+                std::cos(lat_rad) * std::cos(last_rad),
+                std::cos(lat_rad) * std::sin(last_rad),
+                std::sin(lat_rad),
+            };
+            const std::array<double, 3> north = {
+                zenith[1] * east[2] - zenith[2] * east[1],
+                zenith[2] * east[0] - zenith[0] * east[2],
+                zenith[0] * east[1] - zenith[1] * east[0],
+            };
+            const std::array<double, 3> ecliptic_pole = {
+                0.0,
+                -std::sin(eps),
+                std::cos(eps),
+            };
+            const double direction =
+                latitude_deg >= 0.0 ? -1.0 : 1.0;
+            for (std::size_t house = 0; house < 6; ++house) {
+                if (house == 3) {
+                    result.cusp_longitudes_deg[3] =
+                        normalize_degrees(
+                            angles_deg.midheaven + 180.0);
+                    continue;
+                }
+                const double azimuth_deg =
+                    normalize_degrees(
+                        90.0 + direction * 30.0 *
+                                   static_cast<double>(house));
+                const double azimuth =
+                    azimuth_deg * kPi / 180.0;
+                const std::array<double, 3> anchor = {
+                    std::cos(azimuth) * north[0] +
+                        std::sin(azimuth) * east[0],
+                    std::cos(azimuth) * north[1] +
+                        std::sin(azimuth) * east[1],
+                    std::cos(azimuth) * north[2] +
+                        std::sin(azimuth) * east[2],
+                };
+                const std::array<double, 3> normal = {
+                    zenith[1] * anchor[2] -
+                        zenith[2] * anchor[1],
+                    zenith[2] * anchor[0] -
+                        zenith[0] * anchor[2],
+                    zenith[0] * anchor[1] -
+                        zenith[1] * anchor[0],
+                };
+                const std::array<double, 3> raw = {
+                    normal[1] * ecliptic_pole[2] -
+                        normal[2] * ecliptic_pole[1],
+                    normal[2] * ecliptic_pole[0] -
+                        normal[0] * ecliptic_pole[2],
+                    normal[0] * ecliptic_pole[1] -
+                        normal[1] * ecliptic_pole[0],
+                };
+                const double length = std::sqrt(
+                    raw[0] * raw[0] + raw[1] * raw[1] +
+                    raw[2] * raw[2]);
+                if (length <= 1e-12) {
+                    return std::unexpected(
+                        "horizontal house cusps cannot project a "
+                        "vertical circle coincident with the "
+                        "ecliptic");
+                }
+                const double side =
+                    (raw[0] * anchor[0] +
+                     raw[1] * anchor[1] +
+                     raw[2] * anchor[2]) /
+                    length;
+                if (std::abs(side) <= 1e-12) {
+                    return std::unexpected(
+                        "horizontal house cusps cannot choose an "
+                        "azimuth through the zenith");
+                }
+                double longitude_deg =
+                    std::atan2(
+                        raw[1] * std::cos(eps) +
+                            raw[2] * std::sin(eps),
+                        raw[0]) *
+                    180.0 / kPi;
+                if (side < 0.0) {
+                    longitude_deg += 180.0;
+                }
+                result.cusp_longitudes_deg[house] =
+                    normalize_degrees(longitude_deg);
+            }
+            for (std::size_t house = 0; house < 6; ++house) {
+                result.cusp_longitudes_deg[house + 6] =
+                    normalize_degrees(
+                        result.cusp_longitudes_deg[house] +
+                        180.0);
+            }
+            return result;
+        }
         case HouseSystem::Apc: {
             const DegreeAngles angles_deg =
                 degree_angles(
