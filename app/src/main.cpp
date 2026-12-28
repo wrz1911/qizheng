@@ -2173,6 +2173,15 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->hermetic_lot_aspect_patterns
                               ->summary
                         : std::string{}));
+    add_state("state.auxiliary_point_aspect_patterns",
+              "辅助点参与相位格局",
+              store(views.western != nullptr &&
+                            views.western
+                                ->auxiliary_point_aspect_patterns
+                        ? views.western
+                              ->auxiliary_point_aspect_patterns
+                              ->summary
+                        : std::string{}));
     add_state("state.acg_lines", "ACG 地理线",
               store(views.western != nullptr &&
                             views.western->acg
@@ -4691,6 +4700,19 @@ int main(int argc, char** argv) {
             western_result->hermetic_lot_aspect_patterns =
                 std::move(*hermetic_lot_aspect_patterns);
         }
+        const auto auxiliary_point_aspect_patterns =
+            qizheng::app::
+                make_western_auxiliary_point_aspect_pattern_view_model(
+                    western_result->chart);
+        if (!auxiliary_point_aspect_patterns) {
+            std::fprintf(
+                stderr,
+                "辅助点参与相位格局视图失败: %s\n",
+                auxiliary_point_aspect_patterns.error().c_str());
+        } else {
+            western_result->auxiliary_point_aspect_patterns =
+                std::move(*auxiliary_point_aspect_patterns);
+        }
         const auto acg =
             qizheng::app::make_western_acg_view_model(
                 western_result->chart,
@@ -6384,6 +6406,20 @@ int main(int argc, char** argv) {
                 next_western_result
                     ->hermetic_lot_aspect_patterns =
                     std::move(*hermetic_lot_aspect_patterns);
+            }
+            const auto auxiliary_point_aspect_patterns =
+                qizheng::app::
+                    make_western_auxiliary_point_aspect_pattern_view_model(
+                        next_western_result->chart);
+            if (!auxiliary_point_aspect_patterns) {
+                std::fprintf(
+                    stderr,
+                    "辅助点参与相位格局视图失败: %s\n",
+                    auxiliary_point_aspect_patterns.error().c_str());
+            } else {
+                next_western_result
+                    ->auxiliary_point_aspect_patterns =
+                    std::move(*auxiliary_point_aspect_patterns);
             }
             const auto acg =
                 qizheng::app::make_western_acg_view_model(

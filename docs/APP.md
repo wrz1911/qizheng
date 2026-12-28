@@ -1738,6 +1738,16 @@ LAP 语义状态与测试，不改变页面、盘种或布局；
 `赫尔墨斯点参与相位格局视图失败` 并留空），只供只读 LAP 语义状态与测试
 使用；不读取 `Chart::angles`（除 `hermetic_lots` 前提）、不调用星历、不
 改变页面、盘种或布局；既有十曜与宫头参与格局视图/状态不变；
+`make_western_auxiliary_point_aspect_pattern_view_model` 以 `options`（默认
+`AspectPatternOptions`）调用 `aspect_patterns_with_auxiliary_points` 生成
+十曜 + 四辅助点（14 点）格局：成员除中文星体名外还可含
+`auxiliary_point_name` 的辅助点名称（如 `大三角 太阳、月亮、宿命点`、
+`星群（白羊） 太阳、月亮、宿命点`）；`summary` 形如 `N 条相位格局：…`
+（无格局时为 `无相位格局`）；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::auxiliary_point_aspect_patterns`（失败打印
+`辅助点参与相位格局视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
+不调用星历、不改变页面、盘种或布局；既有十曜、宫头参与与七赫尔墨斯点
+参与格局视图/状态不变；
 `make_western_acg_view_model` 以默认 `AstrocartographyOptions` 调用
 `astrocartography` 与 `astrocartography_proximities`，按领域顺序生成
 40 条线文本（中天/天底为 `太阳 中天 经度 123.456°`，上升/下降为
@@ -2924,6 +2934,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   条数与格局文本；NaN 宫头与 NaN 体黄经返回错误；真实 LAP 读取
   `state.hermetic_lot_aspect_patterns`（51 条、922 字符，含
   `大三角 太阳、木星、土星`、`星群（射手） 月亮、火星、必然点、勇气点`）；
+- 同一测试核对辅助点参与相位格局视图（14 点桩盘）：十曜 0°/30°/…/270°、
+  GAST 100°、地点 40N/30E、等宫宫头时 `patterns` 含
+  `大三角 太阳、火星、海王星`，摘要含条数与格局文本；NaN 宫头与 NaN GAST
+  返回错误；真实 LAP 读取 `state.auxiliary_point_aspect_patterns`（109 条、
+  2091 字符，含 `大三角 太阳、木星、宿命点`、`大十字 太阳、天王星、东升点、
+  西降点`）；
 - 同一测试用桩 provider 核对 ACG 视图：40 条线逐条文本/汇总与领域
   `astrocartography` 独立拼装一致、地点最近线字段/文本与领域
   `astrocartography_proximities` 一致、空地点列表时仍 40 条线且

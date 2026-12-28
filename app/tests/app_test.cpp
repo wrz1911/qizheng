@@ -1547,6 +1547,79 @@ int main() {
         }
     }
     {
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{40.0, 30.0}};
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{
+                0.0, 100.0, 23.4392911},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        constexpr std::array<double, 10> kLongitudes = {
+            0.0, 30.0, 60.0, 90.0, 120.0,
+            150.0, 180.0, 210.0, 240.0, 270.0,
+        };
+        for (std::size_t i = 0; i < 10; ++i) {
+            chart.bodies[i].body =
+                qizheng::western::kBodyOrder[i];
+            chart.bodies[i].ecliptic.longitude_deg =
+                kLongitudes[i];
+        }
+        for (std::size_t i = 0; i < 12; ++i) {
+            chart.houses.cusp_longitudes_deg[i] =
+                30.0 * static_cast<double>(i);
+        }
+        const auto view =
+            qizheng::app::
+                make_western_auxiliary_point_aspect_pattern_view_model(
+                    chart);
+        const auto has =
+            [&](const std::string& text) {
+                return view &&
+                       std::find(view->patterns.begin(),
+                                 view->patterns.end(),
+                                 text) !=
+                           view->patterns.end();
+            };
+        if (!view ||
+            !has("大三角 太阳、火星、海王星") ||
+            view->summary.find("条相位格局：") ==
+                std::string::npos ||
+            view->summary.find(
+                "大三角 太阳、火星、海王星") ==
+                std::string::npos) {
+            std::fprintf(
+                stderr,
+                "auxiliary point aspect pattern view: %s\n",
+                view ? view->summary.c_str()
+                     : view.error().c_str());
+            ++failures;
+        }
+        auto bad = chart;
+        bad.houses.cusp_longitudes_deg[2] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_pattern_view_model(
+                    bad)) {
+            std::puts(
+                "auxiliary point aspect pattern view accepted "
+                "NaN cusp");
+            ++failures;
+        }
+        auto bad_gast = chart;
+        bad_gast.orientation.gast_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_auxiliary_point_aspect_pattern_view_model(
+                    bad_gast)) {
+            std::puts(
+                "auxiliary point aspect pattern view accepted "
+                "NaN gast");
+            ++failures;
+        }
+    }
+    {
         using qizheng::western::ChartPoint;
         using qizheng::western::CustomLotFormula;
         const auto& chart = western_view->chart;

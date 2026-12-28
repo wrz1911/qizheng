@@ -1613,6 +1613,10 @@ struct WesternViewModel {
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel>
         hermetic_lot_aspect_patterns;
+    /// 四辅助点参与（14 点）相位格局的语义汇总；仅本命视图由主程序填充，
+    /// 其他盘种或失败时为空。
+    std::optional<WesternAspectPatternViewModel>
+        auxiliary_point_aspect_patterns;
     /// ACG 语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgViewModel> acg;
     /// 高奎林 36 扇区语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -1925,6 +1929,21 @@ make_western_house_cusp_aspect_pattern_view_model(
 /// `hermetic lot aspect pattern view` 上下文的错误。
 [[nodiscard]] std::expected<WesternAspectPatternViewModel, std::string>
 make_western_hermetic_lot_aspect_pattern_view_model(
+    const western::Chart& chart,
+    const western::AspectPatternOptions& options = {});
+
+/// 由已建本命盘构建四辅助点参与的相位格局语义视图。
+///
+/// 以 `options`（默认 `AspectPatternOptions`）调用
+/// `aspect_patterns_with_auxiliary_points`，点集为十曜与宿命点、反宿命点、
+/// 东升点、西降点（14 点），按领域顺序生成每条格局文本：十曜使用中文星体
+/// 名，辅助点使用 `auxiliary_point_name`；星群带共同星座，如
+/// `大三角 太阳、月亮、宿命点`、`星群（白羊） 太阳、月亮、宿命点`；
+/// `summary` 为 `N 条相位格局：…`（以 ` · ` 连接），无格局时为
+/// `无相位格局`；不调用星历、不修改 `Chart`，失败返回带
+/// `auxiliary point aspect pattern view` 上下文的错误。
+[[nodiscard]] std::expected<WesternAspectPatternViewModel, std::string>
+make_western_auxiliary_point_aspect_pattern_view_model(
     const western::Chart& chart,
     const western::AspectPatternOptions& options = {});
 
