@@ -17007,6 +17007,124 @@ int main() {
         }
     }
     {
+        using qizheng::western::NamedDynamicAyanamsa;
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        constexpr NamedDynamicAyanamsa all[] = {
+            NamedDynamicAyanamsa::TrueCitra,
+            NamedDynamicAyanamsa::TrueRevati,
+            NamedDynamicAyanamsa::TruePushya,
+            NamedDynamicAyanamsa::TrueMula,
+            NamedDynamicAyanamsa::TrueSheoran,
+            NamedDynamicAyanamsa::GalacticCenter0Sagittarius,
+            NamedDynamicAyanamsa::GalacticCenter0Capricorn,
+            NamedDynamicAyanamsa::GalacticCenterGilBrand,
+            NamedDynamicAyanamsa::DhruvaGalacticCenter,
+            NamedDynamicAyanamsa::GalacticEquatorIAU1958,
+            NamedDynamicAyanamsa::GalacticEquator,
+            NamedDynamicAyanamsa::GalacticEquatorMula,
+        };
+        for (const auto item : all) {
+            const auto domain =
+                qizheng::western::
+                    named_dynamic_sidereal_chart(
+                        provider, chart, item);
+            const auto view =
+                qizheng::app::
+                    make_western_named_dynamic_sidereal_chart_view_model(
+                        provider, chart, item);
+            if (!domain || !view) {
+                std::printf(
+                    "named dynamic sidereal view %u "
+                    "missing\n",
+                    static_cast<unsigned>(item));
+                ++failures;
+                continue;
+            }
+            const std::string name{
+                qizheng::western::
+                    named_dynamic_ayanamsa_name(item)};
+            bool ok =
+                view->ayanamsa == item &&
+                view->ayanamsa_deg ==
+                    domain->ayanamsa_deg &&
+                view->ayanamsa_speed_deg_per_day ==
+                    domain
+                        ->ayanamsa_speed_deg_per_day &&
+                view->entries.size() ==
+                    qizheng::western::kChartPointCount &&
+                view->summary ==
+                    "恒星黄道 · " + name +
+                        " 定义 · 黄经偏移 " +
+                        fixed3(domain->ayanamsa_deg) +
+                        "° · 12 锚点";
+            std::string joined;
+            for (std::size_t index = 0;
+                 index < view->entries.size();
+                 ++index) {
+                if (index != 0) {
+                    joined += " · ";
+                }
+                joined += view->entries[index];
+            }
+            if (view->entries_text != joined) {
+                ok = false;
+            }
+            if (!ok) {
+                std::printf(
+                    "named dynamic sidereal view %u "
+                    "mismatch\n",
+                    static_cast<unsigned>(item));
+                ++failures;
+            }
+        }
+        const auto spica_view =
+            qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    provider, chart);
+        const auto citra_view =
+            qizheng::app::
+                make_western_named_dynamic_sidereal_chart_view_model(
+                    provider, chart,
+                    NamedDynamicAyanamsa::TrueCitra);
+        if (!spica_view || !citra_view ||
+            spica_view->entries != citra_view->entries ||
+            spica_view->entries_text !=
+                citra_view->entries_text ||
+            spica_view->ayanamsa_deg !=
+                citra_view->ayanamsa_deg) {
+            std::puts(
+                "named dynamic sidereal view True Citra "
+                "spica mismatch");
+            ++failures;
+        }
+        if (qizheng::app::
+                make_western_named_dynamic_sidereal_chart_view_model(
+                    provider, chart,
+                    static_cast<NamedDynamicAyanamsa>(99))) {
+            std::puts(
+                "named dynamic sidereal view accepted "
+                "invalid ayanamsa");
+            ++failures;
+        }
+        auto bad = chart;
+        bad.request.jd_tdb = std::nan("");
+        if (qizheng::app::
+                make_western_named_dynamic_sidereal_chart_view_model(
+                    provider, bad,
+                    NamedDynamicAyanamsa::TrueCitra)) {
+            std::puts(
+                "named dynamic sidereal view accepted NaN "
+                "jd");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto fixed3 = [](double value) {
             char buffer[32];

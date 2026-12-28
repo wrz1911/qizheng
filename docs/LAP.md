@@ -459,6 +459,8 @@ host 的 grant 提供：
 | `state.spica_sidereal_chart_list` | Spica 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.star_defined_sidereal_chart` | 通用恒星定义动态 ayanamsa 恒星黄道盘摘要（`恒星黄道 · 星名 定义 N.NNN° · 黄经偏移 N.NNN° · 12 锚点`）；仅在 `--star-defined-ayanamsa` 启用且成功时非空 |
 | `state.star_defined_sidereal_chart_list` | 通用恒星定义恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；未启用、视图不可用或计算失败时为空 |
+| `state.named_dynamic_sidereal_chart` | 命名动态 ayanamsa 恒星黄道盘摘要（`恒星黄道 · 名称 定义 · 黄经偏移 N.NNN° · 12 锚点`）；仅在 `--dynamic-ayanamsa` 启用且成功时非空 |
+| `state.named_dynamic_sidereal_chart_list` | 命名动态 ayanamsa 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；未启用、视图不可用或计算失败时为空 |
 | `state.anchored_sidereal_chart` | 自定义 ayanamsa 锚点恒星黄道盘摘要（`恒星黄道 · 自定义锚点 JD N.NNN N.NNN° · 真/平 · 黄经偏移 N.NNN° · 12 锚点`）；仅在 `--ayanamsa-anchor` 启用且成功时非空 |
 | `state.anchored_sidereal_chart_list` | 自定义锚点恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；未启用、视图不可用或计算失败时为空 |
 | `state.draconic_chart` | 龙首盘摘要（`龙首盘 · 真交点 · 北交点 N.NNN° · 12 锚点`）；视图不可用时为空 |
@@ -1626,6 +1628,17 @@ chart, star, longitude_deg)`，摘要如 `恒星黄道 · Regulus 定义 150.000
 黄经偏移 0.190° · 12 锚点`；`state.star_defined_sidereal_chart_list` 为 12
 条（如首条 `太阳 本命 238.922° 恒星 238.732°`）。默认关闭时两状态为空；
 只读；不改变既有 Spica/system-kind 状态、页面、盘种或视觉。
+`state.named_dynamic_sidereal_chart` 对应应用命名动态 ayanamsa 恒星黄道
+视图（ADR-0513）：以启动参数 `--dynamic-ayanamsa NAME` 启用时，主程序在
+本命视图初始与每次重建后调用
+`make_western_named_dynamic_sidereal_chart_view_model(provider, chart,
+ayanamsa)`，摘要如 `恒星黄道 · True Citra 定义 · 黄经偏移 24.199° ·
+12 锚点`（`gil-brand` 为 `恒星黄道 · Galactic Center (Gil Brand) 定义 ·
+黄经偏移 22.832° · 12 锚点`，`gal-equ-mula` 为 `恒星黄道 · Galactic
+Equator mid-Mula 定义 · 黄经偏移 23.774° · 12 锚点`）；
+`state.named_dynamic_sidereal_chart_list` 为 12 条（如首条 `太阳 本命
+238.922° 恒星 214.723°`）。默认关闭时两状态为空；只读；不改变既有
+Spica/system-kind/通用恒星定义/自定义锚点状态、页面、盘种或视觉。
 `state.anchored_sidereal_chart` 对应应用自定义 ayanamsa 锚点恒星黄道视图
 （ADR-0452）：以启动参数 `--ayanamsa-anchor JD:DEG` 启用时，主程序在本命
 视图初始与每次重建后调用

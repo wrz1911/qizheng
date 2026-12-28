@@ -1549,6 +1549,24 @@ ctest --test-dir build-app --output-on-failure
   应用或 LAP；真实 DE440s 测试（12 枚举等价与整盘换算、非法枚举、NaN、
   已标记输入）；见
   [ADR-0512](docs/adr/0512-western-named-dynamic-ayanamsa-entry.md)；
+- 已接入应用命名动态 ayanamsa 启动选项与只读 LAP 状态：
+  `app/src/western_view_model.hpp/.cpp` 新增
+  `WesternNamedDynamicSiderealChartViewModel` 与
+  `make_western_named_dynamic_sidereal_chart_view_model(provider, chart,
+  ayanamsa)`（`summary` 如 `恒星黄道 · True Citra 定义 · 黄经偏移 N.NNN° ·
+  12 锚点`，12 条 `锚点 本命 X° 恒星 Y°`）；`WesternViewModel` 追加可选
+  `named_dynamic_sidereal_chart`；`app/src/main.cpp` 新增
+  `--dynamic-ayanamsa NAME`（`true-citra`、`true-revati`、`true-pushya`、
+  `true-mula`、`true-sheoran`、`gc-0-sag`、`gc-0-cap`、`gil-brand`、
+  `dhruva`、`gal-equ-iau1958`、`gal-equ`、`gal-equ-mula` 及下划线/名称/
+  简写别名；非法名称退出码 2），本命视图初始与每次重建后构建（失败打印
+  `命名动态 ayanamsa 视图失败` 并留空）；LAP 新增只读
+  `state.named_dynamic_sidereal_chart`/`state.named_dynamic_sidereal_chart_list`；
+  不改 `Chart`、既有视图/状态、页面、盘种或视觉；app 测试（12 枚举与领域
+  对比、True Citra 与 Spica 一致、非法枚举/NaN）与真实 LAP（`恒星黄道 ·
+  True Citra 定义 · 黄经偏移 24.199° · 12 锚点`、Gil Brand 22.832°、
+  Galactic Equator mid-Mula 23.774°，启动 8.50–8.89 秒）验证；见
+  [ADR-0513](docs/adr/0513-app-named-dynamic-ayanamsa-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3761,6 +3779,24 @@ ctest --test-dir build-app --output-on-failure
   应用或 LAP；真实 DE440s 测试（12 枚举等价与整盘换算、非法枚举、NaN、
   已标记输入）；见
   [ADR-0512](docs/adr/0512-western-named-dynamic-ayanamsa-entry.md)；
+- 已接入应用命名动态 ayanamsa 启动选项与只读 LAP 状态：
+  `app/src/western_view_model.hpp/.cpp` 新增
+  `WesternNamedDynamicSiderealChartViewModel` 与
+  `make_western_named_dynamic_sidereal_chart_view_model(provider, chart,
+  ayanamsa)`（`summary` 如 `恒星黄道 · True Citra 定义 · 黄经偏移 N.NNN° ·
+  12 锚点`，12 条 `锚点 本命 X° 恒星 Y°`）；`WesternViewModel` 追加可选
+  `named_dynamic_sidereal_chart`；`app/src/main.cpp` 新增
+  `--dynamic-ayanamsa NAME`（`true-citra`、`true-revati`、`true-pushya`、
+  `true-mula`、`true-sheoran`、`gc-0-sag`、`gc-0-cap`、`gil-brand`、
+  `dhruva`、`gal-equ-iau1958`、`gal-equ`、`gal-equ-mula` 及下划线/名称/
+  简写别名；非法名称退出码 2），本命视图初始与每次重建后构建（失败打印
+  `命名动态 ayanamsa 视图失败` 并留空）；LAP 新增只读
+  `state.named_dynamic_sidereal_chart`/`state.named_dynamic_sidereal_chart_list`；
+  不改 `Chart`、既有视图/状态、页面、盘种或视觉；app 测试（12 枚举与领域
+  对比、True Citra 与 Spica 一致、非法枚举/NaN）与真实 LAP（`恒星黄道 ·
+  True Citra 定义 · 黄经偏移 24.199° · 12 锚点`、Gil Brand 22.832°、
+  Galactic Equator mid-Mula 23.774°，启动 8.50–8.89 秒）验证；见
+  [ADR-0513](docs/adr/0513-app-named-dynamic-ayanamsa-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -7036,6 +7072,14 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用命名动态 ayanamsa 启动选项与只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0512 提供领域统一入口后，本轮按只读视图模式把 12 个命名动态
+  ayanamsa 接入应用：新增视图模型与构建函数、`--dynamic-ayanamsa NAME`
+  与 `state.named_dynamic_sidereal_chart`/`_list`。验证：app 测试 12 枚举
+  对比与 True Citra/Spica 一致、非法枚举/NaN；真实 LAP 三例（True Citra
+  24.199°、Gil Brand 22.832°、Galactic Equator mid-Mula 23.774°，启动
+  8.50–8.89 秒）；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0513](docs/adr/0513-app-named-dynamic-ayanamsa-view-lap-state.md)。
 - **命名动态 ayanamsa 统一入口与整盘换算（2026-12-28，已实现）**：
   前几轮已有 12 个独立动态 ayanamsa 函数，但缺统一入口与整盘换算。本轮
   新增 `NamedDynamicAyanamsa` 枚举、名称、`named_dynamic_ayanamsa_deg` 与

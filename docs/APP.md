@@ -2743,6 +2743,24 @@ star, sidereal_longitude_deg)` 以 `star_sidereal_chart`（ADR-0448）换算整�
 `state.star_defined_sidereal_chart`/`state.star_defined_sidereal_chart_list`
 （默认关闭时为空）；不改既有 Spica/system-kind 恒星黄道视图/状态、页面、
 盘种或布局；
+`make_western_named_dynamic_sidereal_chart_view_model(provider, chart,
+ayanamsa)` 以 `named_dynamic_sidereal_chart(provider, chart, ayanamsa)`
+（ADR-0512）换算整盘，生成
+`WesternNamedDynamicSiderealChartViewModel`（`ayanamsa`/`ayanamsa_deg`/
+`ayanamsa_speed_deg_per_day`/`summary`/`entries`/`entries_text`）；`summary`
+如 `恒星黄道 · True Citra 定义 · 黄经偏移 24.199° · 12 锚点`，`entries` 按
+`ChartPoint` 顺序为 12 条 `锚点 本命 X° 恒星 Y°`；失败返回带
+`named dynamic sidereal chart view` 上下文的错误；
+`--dynamic-ayanamsa NAME`（默认关闭）接受 `true-citra`、`true-revati`、
+`true-pushya`、`true-mula`、`true-sheoran`、`gc-0-sag`、`gc-0-cap`、
+`gil-brand`、`dhruva`、`gal-equ-iau1958`、`gal-equ`、`gal-equ-mula`（及
+下划线/名称写法与 `citra`、`revati`、`pushya`、`mula`、`sheoran`、
+`vedic`、`ardra` 等简写），非法名称退出码 2；启用时主程序在初始与每次
+重建后构建并写入 `WesternViewModel::named_dynamic_sidereal_chart`（失败
+打印 `命名动态 ayanamsa 视图失败` 并留空）；LAP 新增只读
+`state.named_dynamic_sidereal_chart`/`state.named_dynamic_sidereal_chart_list`
+（默认关闭时为空）；不改既有 Spica/system-kind/通用恒星定义/自定义锚点
+视图与状态、页面、盘种或布局；
 `make_western_anchored_sidereal_chart_view_model(chart, anchor,
 kind = True)` 以 `sidereal_chart(chart, anchor, kind)`（ADR-0451）换算整盘，
 回显 `anchor`/`kind`，生成
@@ -3953,6 +3971,17 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   150.000° · 黄经偏移 0.190° · 12 锚点`、`state.star_defined_sidereal_chart_list`
   为 12 条（344 字符，首条 `太阳 本命 238.922° 恒星 238.732°`）；默认启动
   两状态为空；非法 `bogus:150`、`regulus:abc`、`regulus` 以退出码 2 被拒绝；
+- 同一测试以 provider 核对命名动态 ayanamsa 视图：对 12 个命名动态枚举
+  逐一对比 `make_western_named_dynamic_sidereal_chart_view_model` 与
+  `named_dynamic_sidereal_chart` 的 ayanamsa/速度、12 条 entries、
+  entries_text 与 `恒星黄道 · <名称> 定义 · 黄经偏移 N.NNN° · 12 锚点`
+  摘要；True Citra 与 Spica 视图 entries 一致；非法枚举与 NaN TDB 报错；
+  真实 LAP 带 `--dynamic-ayanamsa true-citra` 读取 `恒星黄道 · True Citra
+  定义 · 黄经偏移 24.199° · 12 锚点`（首条 `太阳 本命 238.922° 恒星
+  214.723°`），`gil-brand` 读取 `恒星黄道 · Galactic Center (Gil Brand)
+  定义 · 黄经偏移 22.832° · 12 锚点`（首条 216.090°），`gal-equ-mula` 读取
+  `恒星黄道 · Galactic Equator mid-Mula 定义 · 黄经偏移 23.774° · 12 锚点`
+  （首条 215.148°）；
 - 同一测试以桩 provider 核对自定义锚点视图：以 `AyanamsaAnchor{jd_tt,
   23.85}` 调用 `make_western_anchored_sidereal_chart_view_model` 与
   `sidereal_chart(chart, anchor, True)` 对比 `anchor`/`kind`/ayanamsa/速度/

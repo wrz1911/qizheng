@@ -1519,6 +1519,29 @@ struct WesternStarDefinedSiderealChartViewModel {
     std::string entries_text;
 };
 
+/// 应用命名动态 ayanamsa 恒星黄道盘语义视图。
+///
+/// `ayanamsa` 回显 `NamedDynamicAyanamsa`；`ayanamsa_deg` 为
+/// `chart.request.jd_tdb` 处的值，`ayanamsa_speed_deg_per_day` 取 TDB ±0.5
+/// 天中心差分；`summary` 形如 `恒星黄道 · <名称> 定义 · 黄经偏移 N.NNN° ·
+/// 12 锚点`（名称取自 `named_dynamic_ayanamsa_name`）；`entries` 按
+/// `ChartPoint` 顺序保存 `锚点 本命 X° 恒星 Y°`；`entries_text` 以 ` · `
+/// 连接；失败返回带 `named dynamic sidereal chart view` 上下文的错误。
+/// 只读、不修改 `Chart`、不改变既有 Spica/通用星定义/system-kind 视图；
+/// 主程序在启动参数 `--dynamic-ayanamsa` 启用时在本命视图初始与每次重建
+/// 后构建并写入 `WesternViewModel::named_dynamic_sidereal_chart`（失败打印
+/// `命名动态 ayanamsa 视图失败` 并留空），只供只读 LAP 语义状态与测试
+/// 使用；不改变页面、盘种、布局、绘制或截图。
+struct WesternNamedDynamicSiderealChartViewModel {
+    western::NamedDynamicAyanamsa ayanamsa =
+        western::NamedDynamicAyanamsa::TrueCitra;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用自定义 ayanamsa 锚点的恒星黄道盘语义视图。
 ///
 /// `anchor`/`kind` 回显所用定义；`ayanamsa_deg` 为 `chart.request.jd_tt`
@@ -2144,6 +2167,10 @@ struct WesternViewModel {
     /// `--star-defined-ayanamsa` 启用时由主程序填充，其他情况为空。
     std::optional<WesternStarDefinedSiderealChartViewModel>
         star_defined_sidereal_chart;
+    /// 命名动态 ayanamsa 恒星黄道盘语义汇总；仅本命视图在
+    /// `--dynamic-ayanamsa` 启用且成功时由主程序填充，其他情况为空。
+    std::optional<WesternNamedDynamicSiderealChartViewModel>
+        named_dynamic_sidereal_chart;
     /// 自定义 ayanamsa 锚点恒星黄道盘语义汇总；仅本命视图在
     /// `--ayanamsa-anchor` 启用时由主程序填充，其他情况为空。
     std::optional<WesternAnchoredSiderealChartViewModel>
@@ -3805,6 +3832,23 @@ make_western_star_defined_sidereal_chart_view_model(
     const western::Chart& chart,
     western::FixedStar star,
     double sidereal_longitude_deg);
+
+/// 由星历 provider、本命盘与命名动态 ayanamsa 构建恒星黄道盘视图。
+///
+/// 以 `named_dynamic_sidereal_chart(provider, chart, ayanamsa)` 换算整盘，
+/// 回显 `ayanamsa`、`ayanamsa_deg` 与 TDB ±0.5 天速度，按 `ChartPoint`
+/// 顺序生成 12 条 `锚点 本命 X° 恒星 Y°` 文本与 `恒星黄道 · <名称> 定义 ·
+/// 黄经偏移 N.NNN° · 12 锚点` 摘要；失败返回带
+/// `named dynamic sidereal chart view` 上下文的错误。只读、不修改
+/// `Chart`、不改变既有 Spica/通用星定义/system-kind 视图；主程序在
+/// `--dynamic-ayanamsa` 启用时构建并写入
+/// `WesternViewModel::named_dynamic_sidereal_chart`，并暴露只读 LAP
+/// `state.named_dynamic_sidereal_chart` 与 `_list`；不改变界面视觉。
+[[nodiscard]] std::expected<WesternNamedDynamicSiderealChartViewModel, std::string>
+make_western_named_dynamic_sidereal_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    western::NamedDynamicAyanamsa ayanamsa);
 
 /// 由已建本命盘、自定义 ayanamsa 锚点与平/真种类构建恒星黄道盘视图。
 ///

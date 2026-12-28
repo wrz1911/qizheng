@@ -646,7 +646,11 @@ Citra/Revati/Pushya/Mula/Sheoran、银心 0 Sag/0 Cap/Gil Brand/Dhruva、
 orientation/aspects 不变），返回 `NamedDynamicSiderealChart`；错误带
 `named dynamic sidereal chart` 上下文。内部 `convert_sidereal_chart` 同时
 供 Spica 与通用星定义整盘换算使用（行为与错误文本不变）；不改
-`AyanamsaSystem`、`Chart`，未接入应用或 LAP。见
+`AyanamsaSystem`、`Chart`；应用启动选项 `--dynamic-ayanamsa NAME`、语义
+视图 `WesternNamedDynamicSiderealChartViewModel` 与只读 LAP 状态
+`state.named_dynamic_sidereal_chart`/`_list` 由
+[ADR-0513](adr/0513-app-named-dynamic-ayanamsa-view-lap-state.md) 接入
+（不改变视觉）。见
 [ADR-0512](adr/0512-western-named-dynamic-ayanamsa-entry.md)。
 
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`

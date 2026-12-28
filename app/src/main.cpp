@@ -214,6 +214,8 @@ struct Options {
         qizheng::AyanamsaKind::True;
     std::optional<StarDefinedAyanamsaOption>
         star_defined_ayanamsa;
+    std::optional<qizheng::western::NamedDynamicAyanamsa>
+        dynamic_ayanamsa;
     std::optional<qizheng::AyanamsaAnchor>
         ayanamsa_anchor;
     qizheng::western::PrimaryDirectionTimeKey
@@ -258,6 +260,7 @@ void print_usage(const char* program) {
         "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati、ss-citra、babylonian-kugler-1、babylonian-kugler-2、babylonian-kugler-3、babylonian-huber、babylonian-eta-piscium、babylonian-aldebaran、j2000、j1900、b1950、aryabhata-522、lahiri-1940、lahiri-vp285、krishnamurti-vp291、lahiri-icrc、skydram、galactic-equator-fiorenza、djwhal-khul 或 jn-bhasin\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
+        "  --dynamic-ayanamsa NAME 命名动态 ayanamsa：true-citra、true-revati、true-pushya、true-mula、true-sheoran、gc-0-sag、gc-0-cap、gil-brand、dhruva、gal-equ-iau1958、gal-equ 或 gal-equ-mula（默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
         "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）、naibod（太阳平均日运动，约 0.9856°/年）或 cardan（59′12″/年，约 0.9867°/年）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
@@ -780,6 +783,104 @@ void print_usage(const char* program) {
     return false;
 }
 
+[[nodiscard]] bool parse_named_dynamic_ayanamsa(
+    std::string_view text,
+    qizheng::western::NamedDynamicAyanamsa& out) {
+    const std::string lower = lower_ascii(text);
+    using qizheng::western::NamedDynamicAyanamsa;
+    if (lower == "true-citra" || lower == "true_citra" ||
+        lower == "citra" || text == "True Citra" ||
+        text == "TrueCitra") {
+        out = NamedDynamicAyanamsa::TrueCitra;
+        return true;
+    }
+    if (lower == "true-revati" || lower == "true_revati" ||
+        lower == "revati" || text == "True Revati" ||
+        text == "TrueRevati") {
+        out = NamedDynamicAyanamsa::TrueRevati;
+        return true;
+    }
+    if (lower == "true-pushya" || lower == "true_pushya" ||
+        lower == "pushya" || text == "True Pushya" ||
+        text == "True Pushya (PVRN Rao)" ||
+        text == "TruePushya") {
+        out = NamedDynamicAyanamsa::TruePushya;
+        return true;
+    }
+    if (lower == "true-mula" || lower == "true_mula" ||
+        lower == "mula" || text == "True Mula" ||
+        text == "True Mula (Chandra Hari)" ||
+        text == "TrueMula") {
+        out = NamedDynamicAyanamsa::TrueMula;
+        return true;
+    }
+    if (lower == "true-sheoran" || lower == "true_sheoran" ||
+        lower == "sheoran" || lower == "vedic" ||
+        text == "True Sheoran" || text == "Vedic/Sheoran" ||
+        text == "TrueSheoran") {
+        out = NamedDynamicAyanamsa::TrueSheoran;
+        return true;
+    }
+    if (lower == "gc-0-sag" || lower == "gc_0_sag" ||
+        lower == "galactic-center-0-sag" ||
+        lower == "galactic-center-0-sagittarius" ||
+        text == "Galactic Center 0 Sagittarius" ||
+        text == "GalacticCenter0Sagittarius") {
+        out = NamedDynamicAyanamsa::GalacticCenter0Sagittarius;
+        return true;
+    }
+    if (lower == "gc-0-cap" || lower == "gc_0_cap" ||
+        lower == "galactic-center-0-cap" ||
+        lower == "galactic-center-0-capricorn" ||
+        text == "Galactic Center 0 Capricorn" ||
+        text == "GalacticCenter0Capricorn") {
+        out = NamedDynamicAyanamsa::GalacticCenter0Capricorn;
+        return true;
+    }
+    if (lower == "gil-brand" || lower == "gil_brand" ||
+        lower == "gc-gil-brand" ||
+        lower == "galactic-center-gil-brand" ||
+        text == "Galactic Center (Gil Brand)" ||
+        text == "GalacticCenterGilBrand") {
+        out = NamedDynamicAyanamsa::GalacticCenterGilBrand;
+        return true;
+    }
+    if (lower == "dhruva" || lower == "gc-dhruva" ||
+        lower == "dhruva-galactic-center" ||
+        text == "Dhruva Galactic Center" ||
+        text == "Dhruva Galactic Center (Wilhelm)" ||
+        text == "DhruvaGalacticCenter") {
+        out = NamedDynamicAyanamsa::DhruvaGalacticCenter;
+        return true;
+    }
+    if (lower == "gal-equ-iau1958" ||
+        lower == "gal_equ_iau1958" ||
+        lower == "galactic-equator-iau1958" ||
+        lower == "ge-iau1958" ||
+        text == "Galactic Equator (IAU 1958)" ||
+        text == "GalacticEquatorIAU1958") {
+        out = NamedDynamicAyanamsa::GalacticEquatorIAU1958;
+        return true;
+    }
+    if (lower == "gal-equ" || lower == "gal_equ" ||
+        lower == "galactic-equator" ||
+        text == "Galactic Equator" ||
+        text == "GalacticEquator") {
+        out = NamedDynamicAyanamsa::GalacticEquator;
+        return true;
+    }
+    if (lower == "gal-equ-mula" || lower == "gal_equ_mula" ||
+        lower == "galactic-equator-mula" ||
+        lower == "galactic-equator-mid-mula" ||
+        lower == "ardra" ||
+        text == "Galactic Equator mid-Mula" ||
+        text == "GalacticEquatorMula") {
+        out = NamedDynamicAyanamsa::GalacticEquatorMula;
+        return true;
+    }
+    return false;
+}
+
 [[nodiscard]] std::string window_title(qizheng::app::ChartKind kind) {
     return std::string{qizheng::app::chart_kind_label(kind)} + " · qizheng";
 }
@@ -1063,6 +1164,16 @@ void print_usage(const char* program) {
             options.star_defined_ayanamsa =
                 StarDefinedAyanamsaOption{
                     star, longitude_deg};
+        } else if (argument == "--dynamic-ayanamsa") {
+            if (++index >= argc) {
+                return false;
+            }
+            qizheng::western::NamedDynamicAyanamsa ayanamsa;
+            if (!parse_named_dynamic_ayanamsa(
+                    argv[index], ayanamsa)) {
+                return false;
+            }
+            options.dynamic_ayanamsa = ayanamsa;
         } else if (argument == "--snapshot") {
             if (++index >= argc) {
                 return false;
@@ -3242,6 +3353,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                 ->star_defined_sidereal_chart
                         ? views.western
                               ->star_defined_sidereal_chart
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.named_dynamic_sidereal_chart",
+              "命名动态 ayanamsa 恒星黄道盘",
+              store(views.western != nullptr &&
+                            views.western
+                                ->named_dynamic_sidereal_chart
+                        ? views.western
+                              ->named_dynamic_sidereal_chart
+                              ->summary
+                        : std::string{}));
+    add_state("state.named_dynamic_sidereal_chart_list",
+              "命名动态 ayanamsa 恒星黄道盘列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->named_dynamic_sidereal_chart
+                        ? views.western
+                              ->named_dynamic_sidereal_chart
                               ->entries_text
                         : std::string{}));
     add_state("state.anchored_sidereal_chart",
@@ -6062,6 +6191,27 @@ int main(int argc, char** argv) {
                         *star_defined_sidereal_chart);
             }
         }
+        if (options.dynamic_ayanamsa) {
+            const auto named_dynamic_sidereal_chart =
+                qizheng::app::
+                    make_western_named_dynamic_sidereal_chart_view_model(
+                        *ephemeris,
+                        western_result->chart,
+                        *options.dynamic_ayanamsa);
+            if (!named_dynamic_sidereal_chart) {
+                std::fprintf(
+                    stderr,
+                    "命名动态 ayanamsa 视图失败: %s\n",
+                    named_dynamic_sidereal_chart
+                        .error()
+                        .c_str());
+            } else {
+                western_result
+                    ->named_dynamic_sidereal_chart =
+                    std::move(
+                        *named_dynamic_sidereal_chart);
+            }
+        }
         if (options.ayanamsa_anchor) {
             const auto anchored_sidereal_chart =
                 qizheng::app::
@@ -8115,6 +8265,27 @@ int main(int argc, char** argv) {
                         ->star_defined_sidereal_chart =
                         std::move(
                             *star_defined_sidereal_chart);
+                }
+            }
+            if (options.dynamic_ayanamsa) {
+                const auto named_dynamic_sidereal_chart =
+                    qizheng::app::
+                        make_western_named_dynamic_sidereal_chart_view_model(
+                            *ephemeris,
+                            next_western_result->chart,
+                            *options.dynamic_ayanamsa);
+                if (!named_dynamic_sidereal_chart) {
+                    std::fprintf(
+                        stderr,
+                        "命名动态 ayanamsa 视图失败: %s\n",
+                        named_dynamic_sidereal_chart
+                            .error()
+                            .c_str());
+                } else {
+                    next_western_result
+                        ->named_dynamic_sidereal_chart =
+                        std::move(
+                            *named_dynamic_sidereal_chart);
                 }
             }
             if (options.ayanamsa_anchor) {
