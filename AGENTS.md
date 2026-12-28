@@ -879,6 +879,15 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（420 条 22290 字符，首条 `Achernar→福点 直接 46.884°
   46.884 年 逆向 46.884° 46.884 年`，启动 7.96 秒）验证；见
   [ADR-0465](docs/adr/0465-app-fixed-star-lot-primary-directions-view-lap-state.md)；
+- 已实现地球定向与恒星时下沉 tyme4cpp 1.6.0：tyme4cpp 新增
+  `tyme/time/sidereal.h/.cpp`（`EarthOrientation`、`earth_orientation`、
+  `local_apparent_sidereal_time_deg`；IAU 2006 ERA/GMST、IAU 2000B
+  章动与真黄赤交角），登记 sources/CMake/聚合头/测试/ABI/文档；
+  qizheng `src/sidereal.cpp` 改为调用 `tyme::time` 的薄适配层，
+  `qizheng/sidereal.hpp` 公共 API/ABI 与错误上下文不变（仅更新注释），
+  不改星历、盘种、界面或 LAP；tyme4cpp CTest 6/6（含新增 sidereal
+  测试）与 qizheng 三套构建/CTest 通过；见
+  [ADR-0466](docs/adr/0466-qizheng-earth-orientation-tyme4cpp.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2421,6 +2430,15 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（420 条 22290 字符，首条 `Achernar→福点 直接 46.884°
   46.884 年 逆向 46.884° 46.884 年`，启动 7.96 秒）验证；见
   [ADR-0465](docs/adr/0465-app-fixed-star-lot-primary-directions-view-lap-state.md)；
+- 已实现地球定向与恒星时下沉 tyme4cpp 1.6.0：tyme4cpp 新增
+  `tyme/time/sidereal.h/.cpp`（`EarthOrientation`、`earth_orientation`、
+  `local_apparent_sidereal_time_deg`；IAU 2006 ERA/GMST、IAU 2000B
+  章动与真黄赤交角），登记 sources/CMake/聚合头/测试/ABI/文档；
+  qizheng `src/sidereal.cpp` 改为调用 `tyme::time` 的薄适配层，
+  `qizheng/sidereal.hpp` 公共 API/ABI 与错误上下文不变（仅更新注释），
+  不改星历、盘种、界面或 LAP；tyme4cpp CTest 6/6（含新增 sidereal
+  测试）与 qizheng 三套构建/CTest 通过；见
+  [ADR-0466](docs/adr/0466-qizheng-earth-orientation-tyme4cpp.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5685,6 +5703,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **地球定向与恒星时下沉 tyme4cpp 1.6.0（2026-12-28，已迁移）**：
+  `qizheng::earth_orientation` 是只依赖 IAU 2006 ERA/GMST、章动（已用
+  tyme4cpp 的 `nutation2000b`）与真黄赤交角的纯时间/天文几何组件；
+  本轮按 ADR-0295/ADR-0277 的下沉模式把它移入 tyme4cpp 1.6.0 的
+  `tyme/time/sidereal.h/.cpp`，新增 `EarthOrientation`、
+  `earth_orientation`、`local_apparent_sidereal_time_deg`、测试与 ABI
+  断言；qizheng `src/sidereal.cpp` 改为薄适配层，公开头 API/ABI 与错误
+  上下文不变。验证：tyme4cpp CTest 6/6；安装到 `tyme4cpp/install` 后
+  qizheng 重配/重建通过，`qizheng.chart_jpl` 4.27 秒；三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 冒烟通过。决定见
+  [ADR-0466](docs/adr/0466-qizheng-earth-orientation-tyme4cpp.md)。
 - **应用固定恒星至七赫尔墨斯点主限语义视图及只读 LAP 状态（2026-12-28，
   已实现）**：ADR-0464 已提供
   `primary_directions_from_fixed_stars_to_hermetic_lots`，但应用与 LAP

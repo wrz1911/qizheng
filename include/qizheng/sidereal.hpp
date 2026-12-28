@@ -21,7 +21,8 @@ struct EarthOrientation {
 ///
 /// GMST 采用 IAU 2006 的 ERA 多项式；章动使用与星历相同的 IAU 2000B，
 /// 视恒星时包含 Δψ cos ε 及主补充项（Ω、2Ω）。需要显式提供 UT1 和 TT，
-/// 不使用系统时钟或隐藏的 ΔT 状态。
+/// 不使用系统时钟或隐藏的 ΔT 状态。实现由 tyme4cpp 1.6.0 的
+/// `tyme::time::earth_orientation` 提供；本头保留 qizheng 公共 API。
 [[nodiscard]] std::expected<EarthOrientation, std::string>
 earth_orientation(double jd_ut1, double jd_tt);
 
