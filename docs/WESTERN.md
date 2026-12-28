@@ -2912,9 +2912,9 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 - `PrimaryDirectionOptions`：`arc_deg_per_year` 默认 `1.0`（Ptolemy 键，
   1° = 1 年；Naibod 键可用约 `0.9856`），`year_days` 默认 `365.2422`；
   两者须有限且大于 0；`frame` 默认 `InMundo`。时间键另有具名枚举
-  `PrimaryDirectionTimeKey`（`Ptolemy`/`Naibod`）、
+  `PrimaryDirectionTimeKey`（`Ptolemy`/`Naibod`/`Cardan`）、
   `primary_direction_time_key_name`、`primary_direction_arc_deg_per_year`
-  （Ptolemy `1.0`、Naibod `360/365.2422` ≈ `0.9856473`）与
+  （Ptolemy `1.0`、Naibod `360/365.2422` ≈ `0.9856473`、Cardan `59′12″` ≈ `0.9866667`）与
   `primary_direction_options_for_time_key`（只设速率、其余默认；未知枚举
   得 `0.0` 速率并交由主限 API 报错），不改变既有字段。
   `direct_years` 为弧/速率、
@@ -2933,7 +2933,7 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 - 不包含行星至行星主限（另见下节 `primary_directions_between_bodies`）、
   黄道平行/反平行（见 ADR-0309）、十曜至十二宫头（见 ADR-0310）、
   恒星黄道主限的方向、其他半日弧/极球法体系、具名时间键
-  （Ptolemy/Naibod）之外的速率规则、其他方向点、解释文本或页面/LAP。
+  （Ptolemy/Naibod/Cardan）之外的速率规则、其他方向点、解释文本或页面/LAP。
   时间键具名枚举与选项工厂见
   [ADR-0455](adr/0455-western-primary-direction-time-key.md)。见
   [ADR-0202](adr/0202-western-primary-direction-arcs.md) 与
@@ -4959,7 +4959,8 @@ const qizheng::western::Chart marks_a =
     与出生时精确结果；太阳→天底弧 180° 的直接/逆向年份与符号日期；
   - 核对默认 1°/年与 Naibod `0.9856` 的弧/years/日期；核对
     `PrimaryDirectionTimeKey` 名称（未知枚举为空）、Ptolemy `1.0`/Naibod
-    `360/365.2422` 速率、未知枚举 `0.0` 与选项工厂的速率/年天数/口径；
+    `360/365.2422`/Cardan `(59×60+12)/3600` 速率、未知枚举 `0.0` 与选项
+    工厂的速率/年天数/口径；
     用含 5°黄纬的
     木星和南赤纬火星独立重算 RA/δ、AD、OA 后核对上升弧；
   - 覆盖 40 条顺序、目标名称、极轴与极圈错误、缺曜、非有限/越界坐标、
@@ -6617,8 +6618,8 @@ const qizheng::western::Chart marks_a =
   中点（66 对 × direct/opposite，固定 1320 条、正逆弧）与十曜至扩展中点
   （含七赫尔墨斯点的 19 锚点 171 对 × direct/opposite，固定 3420 条、
   正逆弧，继承扩展中点表前提），默认 1°/年
-  （Ptolemy 键）并可用 Naibod 或自定义速率；时间键具名枚举
-  `PrimaryDirectionTimeKey`（Ptolemy/Naibod）、
+  （Ptolemy 键）并可用 Naibod、Cardan 或自定义速率；时间键具名枚举
+  `PrimaryDirectionTimeKey`（Ptolemy/Naibod/Cardan）、
   `primary_direction_time_key_name`/`primary_direction_arc_deg_per_year`/
   `primary_direction_options_for_time_key` 由 ADR-0455 提供；应用主限
   汇总视图支持 `PrimaryDirectionOptions` 参数与选项回显，启动参数
@@ -6746,7 +6747,9 @@ const qizheng::western::Chart marks_a =
   Ptolemy 键（1° = 1 年）与 Naibod 键（约 0.9856°/年；本仓库取太阳平均
   日运动 `360/365.2422` ≈ `0.9856473`°，59′08.33″，参考 Kerykeion
   primary_directions_factory 的 Naibod 0.98564°/年、Caelus MCP directions
-  的 0.9856473°/年与 moira keys.py）的公开说明参考
+  的 0.9856473°/年与 moira keys.py）以及 Cardan 键（1 年 = 59′12″ 弧，
+  0.986666…°/年；参考 Moira wiki primary directions time-key doctrine、
+  Alabe Rate for Primary Directions 与 Skyscript Astrology Forum）的公开说明参考
   [Considerations 的主限时间键讨论](http://www.archive.org/download/considerations-21-1/considerations-08-4_text.pdf)；
   黄道投影（in zodiaco）只把黄纬视为 0，沿用同一公开定义与公式。
   本仓库只按公开球面天文关系自行实现，不复制其表格、示例、数据或软件。

@@ -732,6 +732,18 @@ ctest --test-dir build-app --output-on-failure
   （默认/Naibod 回显、rows 与四角文本一致、零速率报错）与真实 LAP
   （默认/naibod 启动 7.94/7.89 秒，主限汇总 494 字符，非法 mars 退出 2）
   验证；见 [ADR-0455](docs/adr/0455-western-primary-direction-time-key.md)；
+- 已实现西洋主限 Cardan 时间键：`PrimaryDirectionTimeKey` 追加 `Cardan`，
+  `primary_direction_time_key_name` 返回 `Cardan 键`，
+  `primary_direction_arc_deg_per_year` 返回 `59′12″`
+  （`(59×60+12)/3600` ≈ `0.9866667`）；`primary_direction_options_for_time_key`
+  对该键设置速率并保持 `year_days=365.2422`/`InMundo`；主程序
+  `--primary-direction-time-key` 接受 `cardan` 与 `Cardan 键`，LAP
+  `state.primary_direction_options` 回显 `Cardan 键 · 0.986667°/年 ·
+  365.2422 天/年 · 实际位置`；不改既有 Ptolemy/Naibod 速率、主限弧算法
+  与结果、视图行、页面或盘种；桩盘（名称/速率/工厂）、应用（视图回显、
+  15 行与四角文本一致）与真实 LAP（cardan 启动 7.88 秒、主限汇总 494
+  字符、非法 mars 退出 2）验证；见
+  [ADR-0456](docs/adr/0456-western-primary-direction-cardan-time-key.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1550,7 +1562,7 @@ ctest --test-dir build-app --output-on-failure
   逆向弧；直接/逆向非精确时和为 360°，默认 1°/年（Ptolemy 键），
   可用 Naibod `0.9856` 或其他正速率，`year_days` 默认 365.2422；时间键
   具名枚举 `PrimaryDirectionTimeKey`（Ptolemy/Naibod）、名称/速率函数与
-  选项工厂见 ADR-0455；
+  选项工厂见 ADR-0455；Cardan 键由 ADR-0456 追加；
   不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改 `Chart`、
   既有推运/相位、盘种、界面或 LAP；当时不包含行星至行星主限（后由
   ADR-0264 的 Placidus 比例半日弧提供）、黄道投影（后由 ADR-0255 提供）/
@@ -2127,6 +2139,18 @@ ctest --test-dir build-app --output-on-failure
   （默认/Naibod 回显、rows 与四角文本一致、零速率报错）与真实 LAP
   （默认/naibod 启动 7.94/7.89 秒，主限汇总 494 字符，非法 mars 退出 2）
   验证；见 [ADR-0455](docs/adr/0455-western-primary-direction-time-key.md)；
+- 已实现西洋主限 Cardan 时间键：`PrimaryDirectionTimeKey` 追加 `Cardan`，
+  `primary_direction_time_key_name` 返回 `Cardan 键`，
+  `primary_direction_arc_deg_per_year` 返回 `59′12″`
+  （`(59×60+12)/3600` ≈ `0.9866667`）；`primary_direction_options_for_time_key`
+  对该键设置速率并保持 `year_days=365.2422`/`InMundo`；主程序
+  `--primary-direction-time-key` 接受 `cardan` 与 `Cardan 键`，LAP
+  `state.primary_direction_options` 回显 `Cardan 键 · 0.986667°/年 ·
+  365.2422 天/年 · 实际位置`；不改既有 Ptolemy/Naibod 速率、主限弧算法
+  与结果、视图行、页面或盘种；桩盘（名称/速率/工厂）、应用（视图回显、
+  15 行与四角文本一致）与真实 LAP（cardan 启动 7.88 秒、主限汇总 494
+  字符、非法 mars 退出 2）验证；见
+  [ADR-0456](docs/adr/0456-western-primary-direction-cardan-time-key.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4849,7 +4873,8 @@ ctest --test-dir build-app --output-on-failure
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；时间键具名枚举
-  `PrimaryDirectionTimeKey`（Ptolemy/Naibod）与选项工厂见 ADR-0455；固定 40 条；
+  `PrimaryDirectionTimeKey`（Ptolemy/Naibod/Cardan）与选项工厂见
+  ADR-0455/ADR-0456；固定 40 条；
   `PrimaryDirectionFrame` 选择实际黄纬或黄道投影（黄纬视为 0）；另有
   行星至行星的 Placidus 比例半日弧（`primary_directions_between_bodies`，
   90 个有序对、正逆弧 [0,180]、支持 InMundo/InZodiaco）、黄道平行/
@@ -5382,6 +5407,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限 Cardan 时间键（2026-12-28，已实现）**：ADR-0455 已有
+  `PrimaryDirectionTimeKey` 的 Ptolemy（1°/年）与 Naibod（360/365.2422 ≈
+  0.9856473°/年），但 Cardan 键（1 年 = 59′12″ 弧 = 0.986666…°/年）只能
+  手写速率。本轮在枚举追加 `Cardan`，名称函数返回 `Cardan 键`，速率函数
+  返回 `(59×60+12)/3600`，选项工厂设置速率并保持
+  `year_days=365.2422`/`InMundo`；主程序 `--primary-direction-time-key`
+  接受 `cardan`/`Cardan 键`，LAP 按速率回显 `Cardan 键 · 0.986667°/年 ·
+  365.2422 天/年 · 实际位置`。调研：Cardan 键 59′12″/年 的公开说明参考
+  Moira wiki primary directions time-key doctrine（1 year = 59′12″ of arc，
+  0.986666... degrees per year）、Alabe Rate for Primary Directions
+  （Cardan 1 year per 59'12"）与 Skyscript 论坛（"Cardan" key of 59' 12"
+  of arc = 1 year）；本轮按公开定义自行计算，不复制其代码/表格/字符串。
+  验证：桩盘名称/速率/工厂（western 2.17 秒）；应用 Cardan 视图回显与
+  15 行/四角文本同默认一致（qizheng.app 8.38 秒）；真实 LAP cardan 启动
+  7.88 秒、回显与预期一致、主限汇总 494 字符，默认/naibod 仍正常，非法
+  mars 退出 2。三套构建零告警、CTest 19/19、20/20、20/20、文档链接与
+  LAP 通过。决定见
+  [ADR-0456](docs/adr/0456-western-primary-direction-cardan-time-key.md)。
 - **西洋主限时间键具名枚举、选项工厂与应用选项回显（2026-12-28，
   已实现）**：已有 `PrimaryDirectionOptions::arc_deg_per_year` 默认 1.0
   （Ptolemy）与 Naibod 约 0.9856 的手写说明（ADR-0202），但无具名枚举、
@@ -9560,7 +9603,8 @@ ctest --test-dir build-app --output-on-failure
   `primary_directions`：十曜按 RA/δ、本命纬度 AD、OA/OD 求四角点弧；
   直接/逆向弧、Ptolemy/Naibod/自定义键与 TDB 符号日期；默认 1°/年、
   `year_days=365.2422`，固定 40 条；时间键具名枚举/名称/速率/选项工厂
-  与未知枚举行为由 ADR-0455 的桩盘测试覆盖；极轴或极圈外不能升落的星体返回
+  与未知枚举行为由 ADR-0455 的桩盘测试覆盖，Cardan 键（59′12″/年 ≈
+  0.9866667）由 ADR-0456 追加并于桩盘/应用/真实 LAP 验证；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、

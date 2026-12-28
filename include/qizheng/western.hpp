@@ -6111,14 +6111,17 @@ enum class PrimaryDirectionTimeKey : std::uint8_t {
     /// Naibod 键：1 年 = 太阳平均日运动（按 365.2422 天的回归年，
     /// 360°/365.2422 天 ≈ 0.9856473°，即 59′08.33″）。
     Naibod,
+    /// Cardan 键：1 年 = 59′12″ 弧（0.986666…°，即 74/75°）。
+    Cardan,
 };
 
-/// 主限时间键名称（“Ptolemy 键”“Naibod 键”）；未知枚举值为空。
+/// 主限时间键名称（“Ptolemy 键”“Naibod 键”“Cardan 键”）；未知枚举值为空。
 [[nodiscard]] std::string_view primary_direction_time_key_name(
     PrimaryDirectionTimeKey key) noexcept;
 
 /// 主限时间键对应的每年弧长（度）：Ptolemy 为 `1.0`，Naibod 为
-/// `360 / 365.2422`（约 `0.9856473`，59′08.33″）；未知枚举值返回 `0.0`。
+/// `360 / 365.2422`（约 `0.9856473`，59′08.33″），Cardan 为 `59′12″`
+/// （`0.986666…`，即 74/75）；未知枚举值返回 `0.0`。
 [[nodiscard]] double primary_direction_arc_deg_per_year(
     PrimaryDirectionTimeKey key) noexcept;
 
@@ -6126,7 +6129,8 @@ enum class PrimaryDirectionTimeKey : std::uint8_t {
 ///
 /// `arc_deg_per_year` 是每年对应的赤道弧长，须有限且大于 0。默认 `1.0`
 /// 是 Ptolemy 键（1° = 1 年）；Naibod 键通常用 `0.9856`（约 59′08″ = 1 年），
-/// 也可显式传入其他正数。`year_days` 是符号年龄换算为 TDB 天的回归年
+/// Cardan 键用 `59′12″`（约 `0.9867` = 1 年），也可显式传入其他正数。
+/// `year_days` 是符号年龄换算为 TDB 天的回归年
 /// 长度，须有限且大于 0，默认 `365.2422`。`frame` 选择星体坐标：默认
 /// `InMundo` 使用视黄经与视黄纬；`InZodiaco` 只用视黄经（黄纬视为 0），
 /// 求该黄道投影点到四角点的弧。本函数不做星历时刻搜索，返回的 `jd_tdb`

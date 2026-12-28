@@ -32421,6 +32421,9 @@ int main() {
             qizheng::western::primary_direction_time_key_name(
                 PrimaryDirectionTimeKey::Naibod) !=
                 "Naibod 键" ||
+            qizheng::western::primary_direction_time_key_name(
+                PrimaryDirectionTimeKey::Cardan) !=
+                "Cardan 键" ||
             !qizheng::western::primary_direction_time_key_name(
                  unknown_key)
                  .empty()) {
@@ -32434,10 +32437,17 @@ int main() {
         const double naibod_rate =
             qizheng::western::primary_direction_arc_deg_per_year(
                 PrimaryDirectionTimeKey::Naibod);
+        const double cardan_rate =
+            qizheng::western::primary_direction_arc_deg_per_year(
+                PrimaryDirectionTimeKey::Cardan);
         if (!near_abs(ptolemy_rate, 1.0, 0.0) ||
             !near_abs(naibod_rate, 360.0 / 365.2422,
                       1e-15) ||
             !near_abs(naibod_rate, 0.9856473, 1e-7) ||
+            !near_abs(cardan_rate,
+                      (59.0 * 60.0 + 12.0) / 3600.0,
+                      1e-15) ||
+            !near_abs(cardan_rate, 0.9866667, 1e-7) ||
             qizheng::western::primary_direction_arc_deg_per_year(
                 unknown_key) != 0.0) {
             std::puts(
@@ -32450,9 +32460,17 @@ int main() {
         const auto naibod_options =
             qizheng::western::primary_direction_options_for_time_key(
                 PrimaryDirectionTimeKey::Naibod);
+        const auto cardan_options =
+            qizheng::western::primary_direction_options_for_time_key(
+                PrimaryDirectionTimeKey::Cardan);
         if (!near_abs(ptolemy_options.arc_deg_per_year, 1.0,
                       0.0) ||
             naibod_options.arc_deg_per_year != naibod_rate ||
+            cardan_options.arc_deg_per_year != cardan_rate ||
+            !near_abs(cardan_options.year_days, 365.2422,
+                      1e-15) ||
+            cardan_options.frame !=
+                PrimaryDirectionFrame::InMundo ||
             !near_abs(naibod_options.year_days, 365.2422,
                       1e-15) ||
             naibod_options.frame !=

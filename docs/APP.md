@@ -1392,7 +1392,7 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 | `--house-system NAME` | `placidus` | 西洋宫制：`placidus` 或 `whole-sign`（整宫制） |
 | `--ayanamsa-system NAME` | `fagan-bradley` | 恒星黄道体系（仅只读语义视图）：`fagan-bradley` 或 `lahiri` |
 | `--ayanamsa-kind NAME` | `true` | 恒星黄道种类（仅只读语义视图）：`true` 或 `mean` |
-| `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）或 `naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）；也接受 `Ptolemy 键`/`Naibod 键`，非法值退出 2 |
+| `--primary-direction-time-key NAME` | `ptolemy` | 主限时间键：`ptolemy`（1°/年）、`naibod`（太阳平均日运动 `360/365.2422` ≈ 0.9856473°/年）或 `cardan`（59′12″/年，≈ 0.9866667°/年）；也接受 `Ptolemy 键`/`Naibod 键`/`Cardan 键`，非法值退出 2 |
 | `--partner-utc TIME` | 空 | 组合盘/关系盘第二盘 UTC 民用时；未给出第二盘时间时取第一盘时刻 |
 | `--partner-ut1 TIME` | 空 | 组合盘/关系盘第二盘 UT1 民用时；与 `--partner-utc` 互斥 |
 | `--partner-jd-tdb VALUE` | 空 | 组合盘/关系盘第二盘 TDB 儒略日；须与 `--partner-jd-ut1` 成对使用 |
@@ -1711,7 +1711,7 @@ LAP 语义状态与测试，不改变页面、盘种或布局；
 汇总每族条数与直接弧范围并保存四角方向 40 条逐条文本，并在
 `arc_deg_per_year`/`year_days`/`frame` 回显本次采用的选项；主程序在本命
 视图初始构建与每次重建后以 `--primary-direction-time-key` 选定选项
-（默认 Ptolemy 1°/年；可选 Naibod `360/365.2422` ≈ 0.9856473°/年）构建并
+（默认 Ptolemy 1°/年；可选 Naibod `360/365.2422` ≈ 0.9856473°/年或 Cardan `59′12″` ≈ 0.9866667°/年）构建并
 写入 `WesternViewModel::primary_directions`，只供只读 LAP 语义状态使用，
 不改变页面、盘种或布局；月虚点在此显式使用 `NodeModel::TrueNode`；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
@@ -2536,11 +2536,12 @@ kind = True)` 以 `sidereal_chart(chart, anchor, kind)`（ADR-0451）换算整�
 `state.anchored_sidereal_chart`/`state.anchored_sidereal_chart_list`（默认
 关闭时为空）；不改既有 Spica/system-kind/通用恒星定义视图与状态、页面、
 盘种或布局；
-`--primary-direction-time-key NAME`（默认 `ptolemy`）以
-`primary_direction_options_for_time_key` 构造主限选项并在初始与每次重建时
-传给 `make_western_primary_directions_view_model`；LAP 新增只读
+`--primary-direction-time-key NAME`（默认 `ptolemy`，可选 `naibod`/`cardan`）
+以 `primary_direction_options_for_time_key` 构造主限选项并在初始与每次重建
+时传给 `make_western_primary_directions_view_model`；LAP 新增只读
 `state.primary_direction_options`（如 `Ptolemy 键 · 1.000000°/年 ·
-365.2422 天/年 · 实际位置` 或 `Naibod 键 · 0.985647°/年 · …`；未知速率
+365.2422 天/年 · 实际位置`、`Naibod 键 · 0.985647°/年 · …` 或
+`Cardan 键 · 0.986667°/年 · …`；未知速率
 显示 `自定义速率`，主限视图不可用时为空）；不改既有
 `state.primary_directions`/`state.primary_angle_directions`、页面、盘种或
 布局；
@@ -2970,12 +2971,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   0.074°–71.646° · 宫头映点 240 条 · 直接弧 0.313°–86.562° · 月虚点
   （真交点） 60 条）；
 - 同一测试核对主限时间键：默认视图回显 `1.0`/`365.2422`/`InMundo`；
-  `primary_direction_options_for_time_key(Naibod)` 视图回显 Naibod 速率，
-  15 行与四角方向文本与默认一致；零速率选项返回错误；真实 LAP 默认读取
-  `state.primary_direction_options` 为 `Ptolemy 键 · 1.000000°/年 ·
-  365.2422 天/年 · 实际位置`，`--primary-direction-time-key naibod` 启动
-  读取 `Naibod 键 · 0.985647°/年 · 365.2422 天/年 · 实际位置`（两次
-  `state.primary_directions` 均为 494 字符），非法 `mars` 退出 2；
+  `primary_direction_options_for_time_key(Naibod)` 与 `(Cardan)` 视图
+  分别回显对应速率，15 行与四角方向文本与默认一致；零速率选项返回错误；
+  真实 LAP 默认读取 `state.primary_direction_options` 为 `Ptolemy 键 ·
+  1.000000°/年 · 365.2422 天/年 · 实际位置`，`--primary-direction-time-key
+  naibod` 启动读取 `Naibod 键 · 0.985647°/年 · 365.2422 天/年 · 实际
+  位置`，`cardan` 启动读取 `Cardan 键 · 0.986667°/年 · 365.2422 天/年 ·
+  实际位置`（三次 `state.primary_directions` 均为 494 字符），非法 `mars`
+  退出 2；
   app 测试桩 provider 的 `barycentric_state` 提供圆形地球轨道与原点太阳
   供恒星视位置使用；
 - 同一测试用桩 provider 核对相位格局视图：默认与

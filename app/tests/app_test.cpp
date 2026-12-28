@@ -1266,6 +1266,33 @@ int main() {
                         : "options echo/rows mismatch");
                 ++failures;
             }
+            const auto cardan_options =
+                qizheng::western::
+                    primary_direction_options_for_time_key(
+                        qizheng::western::
+                            PrimaryDirectionTimeKey::Cardan);
+            const auto cardan_view =
+                qizheng::app::
+                    make_western_primary_directions_view_model(
+                        provider, western_view->chart,
+                        cardan_options);
+            if (!cardan_view ||
+                cardan_view->arc_deg_per_year !=
+                    cardan_options.arc_deg_per_year ||
+                cardan_view->year_days != 365.2422 ||
+                cardan_view->frame != cardan_options.frame ||
+                cardan_view->rows.size() !=
+                    primary->rows.size() ||
+                cardan_view->angle_directions !=
+                    primary->angle_directions) {
+                std::fprintf(
+                    stderr,
+                    "primary directions cardan view: %s\n",
+                    !cardan_view
+                        ? cardan_view.error().c_str()
+                        : "options echo/rows mismatch");
+                ++failures;
+            }
             auto bad_direction_options = naibod_options;
             bad_direction_options.arc_deg_per_year = 0.0;
             if (qizheng::app::

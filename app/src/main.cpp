@@ -259,7 +259,7 @@ void print_usage(const char* program) {
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
-        "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）或 naibod（太阳平均日运动，约 0.9856°/年）\n"
+        "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）、naibod（太阳平均日运动，约 0.9856°/年）或 cardan（59′12″/年，约 0.9867°/年）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -518,6 +518,10 @@ void print_usage(const char* program) {
     }
     if (lower == "naibod" || text == "Naibod 键") {
         out = qizheng::western::PrimaryDirectionTimeKey::Naibod;
+        return true;
+    }
+    if (lower == "cardan" || text == "Cardan 键") {
+        out = qizheng::western::PrimaryDirectionTimeKey::Cardan;
         return true;
     }
     return false;
@@ -2290,6 +2294,12 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                                qizheng::western::
                                    PrimaryDirectionTimeKey::Naibod)) {
                 text = "Naibod 键";
+            } else if (applied.arc_deg_per_year ==
+                       qizheng::western::
+                           primary_direction_arc_deg_per_year(
+                               qizheng::western::
+                                   PrimaryDirectionTimeKey::Cardan)) {
+                text = "Cardan 键";
             } else {
                 text = "自定义速率";
             }

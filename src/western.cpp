@@ -18760,6 +18760,7 @@ std::string_view primary_direction_time_key_name(
     switch (key) {
         case PrimaryDirectionTimeKey::Ptolemy: return "Ptolemy 键";
         case PrimaryDirectionTimeKey::Naibod: return "Naibod 键";
+        case PrimaryDirectionTimeKey::Cardan: return "Cardan 键";
     }
     return std::string_view{};
 }
@@ -18769,6 +18770,8 @@ double primary_direction_arc_deg_per_year(
     switch (key) {
         case PrimaryDirectionTimeKey::Ptolemy: return 1.0;
         case PrimaryDirectionTimeKey::Naibod: return 360.0 / 365.2422;
+        case PrimaryDirectionTimeKey::Cardan:
+            return (59.0 * 60.0 + 12.0) / 3600.0;
     }
     return 0.0;
 }
