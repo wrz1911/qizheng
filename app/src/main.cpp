@@ -2816,6 +2816,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->regiomontanus_cusp_directions
                               ->entries_text
                         : std::string{}));
+    add_state("state.regiomontanus_lunar_point_directions",
+              "Regiomontanus 月球虚点主限",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_lunar_point_directions
+                        ? views.western
+                              ->regiomontanus_lunar_point_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.regiomontanus_lunar_point_directions_list",
+              "Regiomontanus 月球虚点主限列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_lunar_point_directions
+                        ? views.western
+                              ->regiomontanus_lunar_point_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -5736,6 +5754,22 @@ int main(int argc, char** argv) {
             western_result->regiomontanus_cusp_directions =
                 std::move(*regiomontanus_cusp_directions);
         }
+        const auto regiomontanus_lunar_points =
+            qizheng::app::
+                make_western_regiomontanus_lunar_point_directions_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!regiomontanus_lunar_points) {
+            std::fprintf(
+                stderr,
+                "Regiomontanus 月球虚点主限视图失败: %s\n",
+                regiomontanus_lunar_points.error().c_str());
+        } else {
+            western_result->regiomontanus_lunar_point_directions =
+                std::move(*regiomontanus_lunar_points);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -7791,6 +7825,23 @@ int main(int argc, char** argv) {
                 next_western_result
                     ->regiomontanus_cusp_directions =
                     std::move(*regiomontanus_cusp_directions);
+            }
+            const auto regiomontanus_lunar_points =
+                qizheng::app::
+                    make_western_regiomontanus_lunar_point_directions_view_model(
+                        *ephemeris, next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!regiomontanus_lunar_points) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus 月球虚点主限视图失败: %s\n",
+                    regiomontanus_lunar_points.error().c_str());
+            } else {
+                next_western_result
+                    ->regiomontanus_lunar_point_directions =
+                    std::move(*regiomontanus_lunar_points);
             }
             const auto aspect_patterns =
                 qizheng::app::

@@ -1422,6 +1422,17 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现应用 Regiomontanus 月球虚点主限视图与只读 LAP 状态：新增
+  `WesternRegiomontanusLunarPointDirectionsViewModel` 与
+  `make_western_regiomontanus_lunar_point_directions_view_model`；
+  `WesternViewModel` 新增 `regiomontanus_lunar_point_directions`；主程序
+  初始建盘与重建时以星历 provider 显式 `NodeModel::TrueNode` 构建（失败
+  打印日志并留空）；LAP 新增只读
+  `state.regiomontanus_lunar_point_directions`/`_list`；app 测试核对 60 条
+  文本、拼接、摘要与零速率错误；真实 LAP 读取摘要、60 条 3135 字符
+  （首条太阳→北交点、末条冥王星→真近地点）；不改页面、盘种、布局或既有
+  24 族主限汇总；见
+  [ADR-0532](docs/adr/0532-app-regiomontanus-lunar-points-view-lap-state.md)；
 - 已实现西洋主限十曜至扩展中点 Regiomontanus 极球法：新增
   `PrimaryDirectionRegiomontanusExtendedMidpoint`/
   `PrimaryDirectionRegiomontanusExtendedMidpointSet` 与

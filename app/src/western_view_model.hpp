@@ -149,6 +149,23 @@ struct WesternRegiomontanusCuspDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Regiomontanus 极球法十曜至六月球虚点主限语义视图。
+///
+/// `summary` 为 `十曜 · 6 月球虚点 · 60 条 Regiomontanus 极球法主限弧`；
+/// `entries` 按领域
+/// `primary_directions_to_lunar_points_regiomontanus` 顺序（星体枚举序、
+/// 虚点枚举序：北交点、南交点、莉莉丝、真莉莉丝、近地点、真近地点，
+/// 交点采用 `NodeModel::TrueNode`）保存每条
+/// `太阳→北交点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与虚点中文名、正逆弧与按时间键换算的年数三位小数；逆向年数取
+/// 非负）；`entries_text` 以 ` · ` 连接。需星历 provider 求虚点位置，
+/// 不修改 `Chart`；不含其他方向点或其他体系、页面或 LAP 写入。
+struct WesternRegiomontanusLunarPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -1946,6 +1963,10 @@ struct WesternViewModel {
     /// 主程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusCuspDirectionsViewModel>
         regiomontanus_cusp_directions;
+    /// Regiomontanus 极球法十曜至六月球虚点主限语义汇总；仅本命视图由
+    /// 主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRegiomontanusLunarPointDirectionsViewModel>
+        regiomontanus_lunar_point_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2348,6 +2369,26 @@ make_western_regiomontanus_directions_view_model(
 [[nodiscard]] std::expected<
     WesternRegiomontanusCuspDirectionsViewModel, std::string>
 make_western_regiomontanus_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由星历 provider 与本命盘构建 Regiomontanus 极球法十曜至六月球虚点
+/// 主限语义视图。
+///
+/// 以 `options` 调用
+/// `primary_directions_to_lunar_points_regiomontanus(provider, chart,
+/// NodeModel::TrueNode, options)`（应用显式选择真交点），按领域顺序生成
+/// 60 条 `太阳→北交点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体与虚点中文名、正逆弧与年数三位小数；逆向年数取非负），
+/// `summary` 为 `十曜 · 6 月球虚点 · 60 条 Regiomontanus 极球法主限弧`，
+/// `entries_text` 以 ` · ` 连接；失败返回带
+/// `Regiomontanus lunar point direction view` 上下文的错误。不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含其他方向点或其他体系、
+/// 页面或 LAP 写入。
+[[nodiscard]] std::expected<
+    WesternRegiomontanusLunarPointDirectionsViewModel, std::string>
+make_western_regiomontanus_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 
