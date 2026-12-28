@@ -754,6 +754,56 @@ int main() {
     }
 
     {
+        const auto tt = qizheng::tt_jd_from_tdb(kJd);
+        const auto ut1 = qizheng::ut1_jd_from_tdb(kJd);
+        if (!tt || !ut1) {
+            std::puts("makransky chart time conversion failed");
+            ++failures;
+        } else {
+            qizheng::western::ChartOptions options;
+            options.house_system = qizheng::western::HouseSystem::
+                SunshineMakransky;
+            const qizheng::GeoLocation beijing{39.9042, 116.4074};
+            const auto makransky = qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    kJd, *ut1, *tt, beijing, options});
+            if (!makransky) {
+                std::fprintf(stderr, "makransky chart: %s\n",
+                             makransky.error().c_str());
+                ++failures;
+            } else {
+                const auto set =
+                    qizheng::western::
+                        fixed_star_cusp_phased_aspects(
+                            *ephemeris, *makransky);
+                if (!set) {
+                    std::fprintf(
+                        stderr,
+                        "makransky fixed star cusp phased: %s\n",
+                        set.error().c_str());
+                    ++failures;
+                } else if (set->aspects.empty()) {
+                    std::puts(
+                        "makransky fixed star cusp phased empty");
+                    ++failures;
+                }
+                const auto phased =
+                    qizheng::western::
+                        house_cusp_phased_aspects(
+                            *ephemeris, *makransky);
+                if (!phased) {
+                    std::fprintf(
+                        stderr,
+                        "makransky house cusp phased: %s\n",
+                        phased.error().c_str());
+                    ++failures;
+                }
+            }
+        }
+    }
+
+    {
         const auto summary = qizheng::life_self_summary(*chart);
         const auto life_ruler =
             qizheng::branch_ruler(chart->life.palace);

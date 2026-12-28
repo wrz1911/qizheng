@@ -100,6 +100,8 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
             return "Horizontal";
         case western::HouseSystem::SunshineTreindl:
             return "Sunshine (Treindl)";
+        case western::HouseSystem::SunshineMakransky:
+            return "Sunshine (Makransky)";
     }
     return "未知";
 }

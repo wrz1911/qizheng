@@ -2741,6 +2741,7 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             return result;
         }
         case HouseSystem::SunshineTreindl:
+        case HouseSystem::SunshineMakransky:
             return std::unexpected(
                 "sunshine house cusps require solar declination");
         case HouseSystem::Apc: {
@@ -3401,13 +3402,199 @@ sunshine_treindl_house_cusps(
     return result;
 }
 
+
+// ---- Sunshine（Makransky 替代解，Swiss 'i'）----
+
+[[nodiscard]] double sin_degrees(double degrees) noexcept {
+    return std::sin(degrees * kPi / 180.0);
+}
+
+[[nodiscard]] double cos_degrees(double degrees) noexcept {
+    return std::cos(degrees * kPi / 180.0);
+}
+
+[[nodiscard]] double tan_degrees(double degrees) noexcept {
+    return std::tan(degrees * kPi / 180.0);
+}
+
+[[nodiscard]] double atan_degrees(double value) noexcept {
+    return std::atan(value) * 180.0 / kPi;
+}
+
+[[nodiscard]] double asin_degrees_clamped(double value) noexcept {
+    return std::asin(std::clamp(value, -1.0, 1.0)) * 180.0 / kPi;
+}
+
+/// Makransky 解：由 `w`、`pole`、真黄赤交角与宫号求宫头黄经（度）。
+[[nodiscard]] double sunshine_makransky_cusp_from_w(
+    double w_deg, double pole_deg, double obliquity_deg,
+    std::size_t house, double latitude_deg) noexcept {
+    double r = 0.0;
+    double cusp = 0.0;
+    if (w_deg == 90.0) {
+        r = atan_degrees(sin_degrees(obliquity_deg) *
+                         tan_degrees(pole_deg));
+        cusp = (house <= 3 || house >= 11) ? 90.0 + r : 90.0 - r;
+    } else if (w_deg == 270.0) {
+        r = atan_degrees(sin_degrees(obliquity_deg) *
+                         tan_degrees(pole_deg));
+        cusp = (house <= 3 || house >= 11) ? 270.0 - r : 270.0 + r;
+    } else {
+        double z = 0.0;
+        const double m = atan_degrees(std::fabs(
+            tan_degrees(pole_deg) / cos_degrees(w_deg)));
+        if (house <= 3 || house >= 11) {
+            z = (w_deg > 90.0 && w_deg < 270.0)
+                    ? m - obliquity_deg
+                    : m + obliquity_deg;
+        } else {
+            z = (w_deg > 90.0 && w_deg < 270.0)
+                    ? m + obliquity_deg
+                    : m - obliquity_deg;
+        }
+        if (z == 90.0) {
+            cusp = w_deg < 180.0 ? 90.0 : 270.0;
+        } else {
+            r = atan_degrees(std::fabs(
+                cos_degrees(m) * tan_degrees(w_deg) /
+                cos_degrees(z)));
+            if (w_deg < 90.0) {
+                cusp = r;
+            } else if (w_deg > 90.0 && w_deg < 180.0) {
+                cusp = 180.0 - r;
+            } else if (w_deg > 180.0 && w_deg < 270.0) {
+                cusp = 180.0 + r;
+            } else {
+                cusp = 360.0 - r;
+            }
+        }
+        if (z > 90.0) {
+            if (w_deg < 90.0) {
+                cusp = 180.0 - r;
+            } else if (w_deg > 90.0 && w_deg < 180.0) {
+                cusp = r;
+            } else if (w_deg > 180.0 && w_deg < 270.0) {
+                cusp = 360.0 - r;
+            } else {
+                cusp = 180.0 + r;
+            }
+        }
+        if (latitude_deg < 0.0) {
+            cusp = normalize_degrees(cusp + 180.0);
+        }
+    }
+    return normalize_degrees(cusp);
+}
+
+[[nodiscard]] std::expected<HouseCusps, std::string>
+sunshine_makransky_house_cusps(
+    double local_apparent_sidereal_time_deg,
+    double true_obliquity_deg, double latitude_deg,
+    double sun_declination_deg) {
+    const double ad_arg = tan_degrees(sun_declination_deg) *
+                          tan_degrees(latitude_deg);
+    if (std::fabs(ad_arg) >= 1.0) {
+        return std::unexpected(
+            "sunshine makransky house cusps: sun is circumpolar "
+            "at this latitude and declination");
+    }
+    const double ascensional_difference_deg =
+        asin_degrees_clamped(ad_arg);
+    const double nocturnal_semi_arc =
+        90.0 - ascensional_difference_deg;
+    const double diurnal_semi_arc =
+        90.0 + ascensional_difference_deg;
+    const DegreeAngles angles_deg = degree_angles(
+        local_apparent_sidereal_time_deg,
+        true_obliquity_deg, latitude_deg);
+    double ascendant = angles_deg.ascendant;
+    const double midheaven = angles_deg.midheaven;
+    if (difference_deg_180(ascendant, midheaven) < 0.0) {
+        ascendant = normalize_degrees(ascendant + 180.0);
+    }
+    HouseCusps result;
+    result.cusp_longitudes_deg[0] = ascendant;
+    result.cusp_longitudes_deg[9] = midheaven;
+    result.cusp_longitudes_deg[3] =
+        normalize_degrees(midheaven + 180.0);
+    result.cusp_longitudes_deg[6] =
+        normalize_degrees(ascendant + 180.0);
+
+    std::array<double, 13> offsets{};
+    offsets[2] = -2.0 * nocturnal_semi_arc / 3.0;
+    offsets[3] = -nocturnal_semi_arc / 3.0;
+    offsets[5] = nocturnal_semi_arc / 3.0;
+    offsets[6] = 2.0 * nocturnal_semi_arc / 3.0;
+    offsets[8] = -2.0 * diurnal_semi_arc / 3.0;
+    offsets[9] = -diurnal_semi_arc / 3.0;
+    offsets[11] = diurnal_semi_arc / 3.0;
+    offsets[12] = 2.0 * diurnal_semi_arc / 3.0;
+
+    const double sin_lat = sin_degrees(latitude_deg);
+    const double cos_lat = cos_degrees(latitude_deg);
+    const double tan_lat = tan_degrees(latitude_deg);
+    const double tan_dec = tan_degrees(sun_declination_deg);
+    for (std::size_t house = 1; house <= kHouseCount; ++house) {
+        if ((house - 1) % 3 == 0) {
+            continue;
+        }
+        const double md = std::fabs(offsets[house]);
+        double rah = house <= 6
+                         ? normalize_degrees(
+                               local_apparent_sidereal_time_deg +
+                               180.0 + offsets[house])
+                         : normalize_degrees(
+                               local_apparent_sidereal_time_deg +
+                               offsets[house]);
+        if (latitude_deg < 0.0) {
+            rah = normalize_degrees(180.0 + rah);
+        }
+        double zd = 0.0;
+        if (md == 90.0) {
+            zd = 90.0 - atan_degrees(sin_lat * tan_dec);
+        } else {
+            double a;
+            if (md < 90.0) {
+                a = atan_degrees(cos_lat * tan_degrees(md));
+            } else {
+                a = atan_degrees(
+                    tan_degrees(md - 90.0) / cos_lat);
+            }
+            const double b =
+                atan_degrees(tan_lat * cos_degrees(md));
+            const double c = house <= 6
+                                 ? b + sun_declination_deg
+                                 : b - sun_declination_deg;
+            const double f = atan_degrees(
+                sin_lat * sin_degrees(md) * tan_degrees(c));
+            zd = a + f;
+        }
+        const double pole = asin_degrees_clamped(
+            sin_degrees(zd) * sin_lat);
+        const double q = asin_degrees_clamped(
+            tan_dec * tan_degrees(pole));
+        const double w = house <= 3 || house >= 11
+                             ? normalize_degrees(rah - q)
+                             : normalize_degrees(rah + q);
+        result.cusp_longitudes_deg[house - 1] =
+            sunshine_makransky_cusp_from_w(
+                w, pole, true_obliquity_deg, house,
+                latitude_deg);
+    }
+    return result;
+}
+
 }  // namespace
 
 std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             double true_obliquity_deg, double latitude_deg,
             double sun_declination_deg) {
-    if (system != HouseSystem::SunshineTreindl) {
+    const bool treindl =
+        system == HouseSystem::SunshineTreindl;
+    const bool makransky =
+        system == HouseSystem::SunshineMakransky;
+    if (!treindl && !makransky) {
         return house_cusps(system, local_apparent_sidereal_time_deg,
                            true_obliquity_deg, latitude_deg);
     }
@@ -3429,6 +3616,11 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
         return std::unexpected(
             "sunshine house cusps: sun declination must be in "
             "(-90, 90) degrees");
+    }
+    if (makransky) {
+        return sunshine_makransky_house_cusps(
+            local_apparent_sidereal_time_deg, true_obliquity_deg,
+            latitude_deg, sun_declination_deg);
     }
     return sunshine_treindl_house_cusps(
         local_apparent_sidereal_time_deg, true_obliquity_deg,
@@ -3796,8 +3988,12 @@ build_chart(const EphemerisProvider& provider,
     }
     const auto houses_result =
         [&]() -> std::expected<HouseCusps, std::string> {
-        if (request.options.house_system !=
-            HouseSystem::SunshineTreindl) {
+        const bool sunshine =
+            request.options.house_system ==
+                HouseSystem::SunshineTreindl ||
+            request.options.house_system ==
+                HouseSystem::SunshineMakransky;
+        if (!sunshine) {
             return house_cusps(
                 request.options.house_system, last,
                 orientation->true_obliquity_deg,
@@ -3811,7 +4007,7 @@ build_chart(const EphemerisProvider& provider,
             return std::unexpected(sun_declination.error());
         }
         return house_cusps(
-            HouseSystem::SunshineTreindl, last,
+            request.options.house_system, last,
             orientation->true_obliquity_deg,
             request.location.latitude_deg, *sun_declination);
     }();
@@ -4453,8 +4649,12 @@ house_cusp_phased_aspects(const EphemerisProvider& provider,
             qizheng::local_apparent_sidereal_time_deg(
                 orientation->gast_deg,
                 chart.request.location);
-        if (chart.request.options.house_system !=
-            HouseSystem::SunshineTreindl) {
+        const bool sunshine_house_system =
+            chart.request.options.house_system ==
+                HouseSystem::SunshineTreindl ||
+            chart.request.options.house_system ==
+                HouseSystem::SunshineMakransky;
+        if (!sunshine_house_system) {
             return house_cusps(
                 chart.request.options.house_system, last,
                 orientation->true_obliquity_deg,
@@ -4468,7 +4668,7 @@ house_cusp_phased_aspects(const EphemerisProvider& provider,
             return std::unexpected(sun_declination.error());
         }
         return house_cusps(
-            HouseSystem::SunshineTreindl, last,
+            chart.request.options.house_system, last,
             orientation->true_obliquity_deg,
             chart.request.location.latitude_deg,
             *sun_declination);

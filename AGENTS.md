@@ -1422,6 +1422,20 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine（Makransky）宫制变体：`HouseSystem` 末尾追加
+  `SunshineMakransky`；四参 `house_cusps` 对两种 Sunshine 都报需要太阳
+  赤纬，五参按枚举分派；`src/western.cpp` 的 Makransky 分支按 Swiss
+  Ephemeris 2.10.03 'i' 行为求昼/夜半日弧三等分偏移，再经 `a`/`b`/`c`/
+  `f`/`zd`/`pole`/`q`/`w` 与 `w` 分支（含 90°/270°/180°、`z == 90°`、
+  `z > 90°`）投影；`normalize(上升 − 中天)` 为负时只翻转上升（中天不变）；
+  南半球按 `180° + rah` 与宫头 `+180°` 规则；`|tan δ⊙ tan φ| ≥ 1` 报错；
+  `build_chart`、`house_cusp_phased_aspects` 的 provider 重载与
+  `fixed_star_cusp_phased_aspects` 均支持两种 Sunshine；应用仅补名称映射
+  `Sunshine (Makransky)`，`--house-system`、选择器、LAP、页面与既有宫制
+  结果不变；9 组 Swiss 2.10.03 'i' 参考样本（含 89°S/80°N 轴翻转、
+  58.5°N 的 md=90、89°N、−30° 南纬、赤道）核对 12 宫头（差 < 1e-6°）、
+  轴关系与错误路径；`build_chart` 桩测试（1e-9°）与真实 DE440s 集成测试
+  验证；见 [ADR-0517](docs/adr/0517-western-sunshine-makransky-house-system.md)；
 - 已实现西洋 Sunshine 宫头入相/出相接入：`include/qizheng/western.hpp`
   新增 `house_cusp_phased_aspects(provider, chart, orbs = {})` 重载，
   `src/western.cpp` 抽取内部模板 `house_cusp_phased_aspects_with`，无 provider
@@ -2035,7 +2049,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载，build_chart 已自动求太阳视赤纬，ADR-0515；宫头入相/出相 provider 重载与固定恒星宫头相位已由 ADR-0516 支持）；另有高奎林 36 扇区领域 API
+  APC、Natural Gradient、Horizontal、Sunshine（Treindl）、Sunshine（Makransky）二十四种宫制（Sunshine 需五参太阳赤纬重载，build_chart 已自动求太阳视赤纬，ADR-0515；宫头入相/出相 provider 重载与固定恒星宫头相位已由 ADR-0516 支持；Makransky 替代解由 ADR-0517 提供）；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
@@ -3696,6 +3710,20 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine（Makransky）宫制变体：`HouseSystem` 末尾追加
+  `SunshineMakransky`；四参 `house_cusps` 对两种 Sunshine 都报需要太阳
+  赤纬，五参按枚举分派；`src/western.cpp` 的 Makransky 分支按 Swiss
+  Ephemeris 2.10.03 'i' 行为求昼/夜半日弧三等分偏移，再经 `a`/`b`/`c`/
+  `f`/`zd`/`pole`/`q`/`w` 与 `w` 分支（含 90°/270°/180°、`z == 90°`、
+  `z > 90°`）投影；`normalize(上升 − 中天)` 为负时只翻转上升（中天不变）；
+  南半球按 `180° + rah` 与宫头 `+180°` 规则；`|tan δ⊙ tan φ| ≥ 1` 报错；
+  `build_chart`、`house_cusp_phased_aspects` 的 provider 重载与
+  `fixed_star_cusp_phased_aspects` 均支持两种 Sunshine；应用仅补名称映射
+  `Sunshine (Makransky)`，`--house-system`、选择器、LAP、页面与既有宫制
+  结果不变；9 组 Swiss 2.10.03 'i' 参考样本（含 89°S/80°N 轴翻转、
+  58.5°N 的 md=90、89°N、−30° 南纬、赤道）核对 12 宫头（差 < 1e-6°）、
+  轴关系与错误路径；`build_chart` 桩测试（1e-9°）与真实 DE440s 集成测试
+  验证；见 [ADR-0517](docs/adr/0517-western-sunshine-makransky-house-system.md)；
 - 已实现西洋 Sunshine 宫头入相/出相接入：`include/qizheng/western.hpp`
   新增 `house_cusp_phased_aspects(provider, chart, orbs = {})` 重载，
   `src/western.cpp` 抽取内部模板 `house_cusp_phased_aspects_with`，无 provider
@@ -6550,17 +6578,17 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 23 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 24 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
   Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）、
   Krusinski（ADR-0266）、Savard-A（ADR-0267）、
   Carter Poli-Equatorial（ADR-0268）、APC（ADR-0280）、
-  Natural Gradient（ADR-0281）、Horizontal（ADR-0505）与
-  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬；ADR-0516 已支持宫头入相/出相 provider 重载与固定恒星宫头相位）；
+  Natural Gradient（ADR-0281）、Horizontal（ADR-0505）、
+  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬；ADR-0516 已支持宫头入相/出相 provider 重载与固定恒星宫头相位）与
+  Sunshine/Makransky（ADR-0517，Swiss 'i' 替代解）；
   应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制（如 Sunshine 的 Makransky 变体）
-  尚未实现；恒星黄道 ayanamsa 已有独立
+  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216、ADR-0430 用户自定义锚点，已由 ADR-0451 接入
   `SiderealOptions::anchor`/`build_chart`；应用自定义锚点视图、启动选项与
   只读 LAP 状态由 ADR-0452 接入，默认关闭），并已由 ADR-0231 的 `sidereal_chart` 将热带
@@ -7164,6 +7192,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Sunshine（Makransky）宫制变体（2026-12-28，已实现）**：
+  Sunshine 的两个公开解中只实现了 Treindl；本轮按 Swiss 2.10.03 'i'
+  追加 `SunshineMakransky`：半日弧三等分偏移、`a`/`b`/`c`/`f`/`zd`/
+  `pole`/`q`/`w` 构造、只翻转上升的轴规则、南纬处理与 `|tanδtanφ| ≥ 1`
+  报错；`build_chart`、provider 宫头相位与固定恒星宫头相位均支持两种
+  Sunshine。验证：9 组 Swiss 2.10.03 'i' 参考样本与 5040 组网格一致
+  （除双方极区错误外最大差 1.0e-10°）；桩 `build_chart` 与真实 DE440s
+  集成测试；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0517](docs/adr/0517-western-sunshine-makransky-house-system.md)。
 - **西洋 Sunshine 宫头入相/出相（2026-12-28，已实现）**：
   ADR-0515 接入建盘后，`house_cusp_phased_aspects` 无 provider 仍对
   Sunshine 报错、`fixed_star_cusp_phased_aspects` 仍用四参。本轮新增

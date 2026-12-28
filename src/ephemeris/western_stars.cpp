@@ -1706,8 +1706,12 @@ fixed_star_cusp_phased_aspects(
             qizheng::local_apparent_sidereal_time_deg(
                 orientation->gast_deg,
                 chart.request.location);
-        if (chart.request.options.house_system !=
-            qizheng::western::HouseSystem::SunshineTreindl) {
+        const bool sunshine_house_system =
+            chart.request.options.house_system ==
+                qizheng::western::HouseSystem::SunshineTreindl ||
+            chart.request.options.house_system ==
+                qizheng::western::HouseSystem::SunshineMakransky;
+        if (!sunshine_house_system) {
             return qizheng::western::house_cusps(
                 chart.request.options.house_system,
                 last, orientation->true_obliquity_deg,
@@ -1721,7 +1725,7 @@ fixed_star_cusp_phased_aspects(
             return std::unexpected(sun_declination.error());
         }
         return qizheng::western::house_cusps(
-            qizheng::western::HouseSystem::SunshineTreindl,
+            chart.request.options.house_system,
             last, orientation->true_obliquity_deg,
             chart.request.location.latitude_deg,
             *sun_declination);

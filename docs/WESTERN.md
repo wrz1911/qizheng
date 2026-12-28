@@ -198,7 +198,7 @@ LAP；应用仍以 UTC/UT1 输入。
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持二十三种宫制：
+目前支持二十四种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -336,7 +336,19 @@ LAP；应用仍以 UTC/UT1 输入。
   `build_chart` 会自动以 provider 求太阳视赤纬并调用五参重载（ADR-0515）。
   太阳赤纬须有限且位于 `(-90, 90)`；球面三角的 `c < 1e-6°` 退化时返回错误。
   Swiss Ephemeris 2.10.03 的 I 在同一组输入下（含高纬轴交换与中天翻转）
-  与本实现一致；其 Makransky 变体 `i` 未提供。
+  与本实现一致。
+
+- **Sunshine（Makransky）**：与 Treindl 同一公开 Sunshine 定义的替代解
+  （Swiss Ephemeris 2.10.03 的 'i'）。以太阳视赤纬求升差
+  `AD = asin(tan δ⊙ tan φ)`；若 `|tan δ⊙ tan φ| ≥ 1` 返回错误（太阳在
+  该纬度不升/不落）。昼/夜半日弧 `90° ± AD` 各三等分，偏移绝对值与南纬
+  `rah = 180° + rah` 后，经球面三角求 `a`/`b`/`c`/`f`/`zd`/`pole`/`q`/`w`，
+  再按 Makransky 的 `w` 分支（含 90°/270°/180° 与 `z > 90°` 边界）投影到
+  黄道。`normalize(上升 − 中天)` 为负时只翻转上升，中天不变；1/4/7/10
+  宫头取上升、中天+180°、上升+180°、中天；南半球宫头按该解的宫头
+  `+180°` 规则处理。该宫制同样只能经五参 `house_cusps` 计算，四参重载
+  返回错误；`build_chart`、`house_cusp_phased_aspects` 的 provider 重载与
+  `fixed_star_cusp_phased_aspects` 自动按 provider 求太阳视赤纬。
 
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
@@ -374,7 +386,15 @@ Swiss Ephemeris 2.10.03 I 参考样本（LAST 0/90/123.456/200/270/280.457，
 五参对 Placidus/整宫制/Porphyry/Horizontal 与四参一致；开发期 5040 组
 网格与 Swiss 2.10.03 I（除 96 组双方退化外）一致（最大差 4.3e-8°）。
 
-领域 `HouseSystem` 枚举已包含以上二十三种值；应用输入面板的宫制选择器
+Sunshine（Makransky）（ADR-0517）为同一 Sunshine 定义的替代解：9 组
+Swiss 2.10.03 'i' 参考样本（含 89°S 与 80°N 轴翻转、58.5°N 的 md=90、
+89°N、−30° 南纬、赤道）核对 12 宫头（差 < 1e-6°）与 1/10/4/7 宫头关系
+（轴翻转时只上升 +180°、中天不变）；四参调用、太阳赤纬 NaN/±90°、
+|tan δ⊙ tan φ| ≥ 1 报错；开发期 5040 组网格与 pyswisseph 2.10.03 'i'
+一致（除 1344 组双方极区错误外，最大差 1.0e-10°）。其 build_chart 与
+provider 宫头相位路径同 Treindl（ADR-0515/0516）。
+
+领域 `HouseSystem` 枚举已包含以上二十四种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -413,11 +433,13 @@ Swiss Ephemeris 2.10.03 I 参考样本（LAST 0/90/123.456/200/270/280.457，
 Sunshine 建盘接入见 [ADR-0515](adr/0515-western-sunshine-chart-integration.md)；
 宫头入相/出相 provider 重载与固定恒星宫头相位见
 [ADR-0516](adr/0516-western-sunshine-cusp-phased-aspects.md)。
+Sunshine（Makransky）变体见
+[ADR-0517](adr/0517-western-sunshine-makransky-house-system.md)。
 
 ### 高奎林扇区（Gauquelin sectors）
 
 `qizheng/western.hpp`（`qizheng_core`）提供高奎林 36 扇区的边界与归属
-查询，不改变上面的二十三种宫制：
+查询，不改变上面的二十四种宫制：
 
 - `GauquelinSectorSet { cusp_longitudes_deg[36] }` 按扇区 1..36 的起点
   顺序给出边界黄经（[0,360)）：扇区 1 起于上升点、扇区 10 起于中天、
@@ -764,8 +786,9 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 上升/中天、宫头、十曜位置与相位列表。位置或速度错误按星体名返回；
 相位容许度为负或非有限、地点非法时在调用 provider 前报错。
 
-`ChartOptions::house_system` 为 `SunshineTreindl` 时，`build_chart` 另以
-provider 的太阳视黄经/黄纬（`jd_tdb`）与真黄赤交角换算太阳视赤纬，再调用
+`ChartOptions::house_system` 为 `SunshineTreindl` 或 `SunshineMakransky`
+时，`build_chart` 另以 provider 的太阳视黄经/黄纬（`jd_tdb`）与真黄赤交角
+换算太阳视赤纬，再调用
 五参 `house_cusps`；provider 失败或太阳黄经/黄纬非有限时返回
 `houses: sun declination:` 错误。其他宫制仍只调用四参 `house_cusps`，
 不增加星历调用。`house_cusp_phased_aspects` 的无 provider 重载与组合盘
@@ -812,7 +835,7 @@ provider 太阳视位置与该时刻真黄赤交角求太阳视赤纬、走五�
   地点、真黄赤交角）重算并中心差分；若 `options.sidereal.enabled`，再减
   所用 ayanamsa 的 ±0.001 天速率（`anchor` 有值时用锚点，否则
   `system`/`kind`）；
-- `HouseSystem::SunshineTreindl` 需要太阳视赤纬：无 provider 重载不调用
+- `HouseSystem::SunshineTreindl`/`SunshineMakransky` 需要太阳视赤纬：无 provider 重载不调用
   星历、只用四参 `house_cusps`，遇到该宫制返回错误（带
   `house cusp phased aspects` 上下文，不静默回退）；带 provider 重载
   `house_cusp_phased_aspects(provider, chart, orbs = {})` 在
@@ -2803,7 +2826,8 @@ Astrology》的“Two necessary tables of the signs”求三类古典特殊度�
   宫头 1..12 排列，每星每宫头至多一条；`FixedStarCuspPhasedAspect`
   含 `house`（1..12）；需要 TDB/UT1/TT 有限、地点合法、12 宫头有限、
   容许度合法，provider/地球定向/`house_cusps`（如高纬 Placidus 不可
-  定义）/ayanamsa 失败报错；`HouseSystem::SunshineTreindl` 时另以 provider
+  定义）/ayanamsa 失败报错；`HouseSystem::SunshineTreindl` 或
+  `SunshineMakransky` 时另以 provider
   的太阳视黄经/黄纬在 `jd_tdb ± 0.001` 天与该时刻真黄赤交角求太阳视赤纬
   并调用五参 `house_cusps`（宫头速度含太阳视赤纬随时间的变化）；其他宫制
   不增加星历调用；
@@ -5576,6 +5600,13 @@ const qizheng::western::Chart marks_a =
     Sun 失败返回 `sun declination` 上下文。真实 DE440s 的
     `fixed_star_cusp_phased_aspects` 对 Sunshine 盘成功且非空，首条相位
     `application` 与独立恒星速度、±0.001 天五参宫头速度一致；
+  - Sunshine（Makransky）（ADR-0517）：9 组 Swiss 2.10.03 'i' 参考样本
+    核对 12 宫头（差 < 1e-6°）；核对 1/10/4/7 宫头与上升/中天（轴翻转时
+    只上升 +180°、中天不变）；四参调用、太阳赤纬 NaN/±90°、
+    |tan δ⊙ tan φ| ≥ 1 报错；桩 `build_chart` 的 Makransky 盘与直接五参
+    一致（1e-9°）；真实 DE440s 的 Makransky 盘
+    `fixed_star_cusp_phased_aspects` 与 provider `house_cusp_phased_aspects`
+    成功；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - 高奎林 36 扇区（ADR-0287）：LAST {0,100,210} × 交角 {23.4,10} ×
     纬度 {0,40,−30} 共 18 组，核对扇区起点 1/10/19/28 等于上升/中天/
@@ -7251,7 +7282,7 @@ const qizheng::western::Chart marks_a =
   支持逆向；相位范围搜索复用流年引擎，分别按 T I/T II 时间键反算目标
   日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
   应用三限盘种、页面与更多时间键变体；
-- 更多少见宫制（Sunshine/Treindl 已由 ADR-0514 提供领域 API、由 ADR-0515 接入 build_chart 自动求太阳视赤纬、由 ADR-0516 支持宫头入相/出相 provider 重载与固定恒星宫头相位；Makransky 变体 `i` 等尚未实现）；
+- 更多少见宫制（Sunshine/Treindl 已由 ADR-0514 提供领域 API、由 ADR-0515 接入 build_chart 自动求太阳视赤纬、由 ADR-0516 支持宫头入相/出相 provider 重载与固定恒星宫头相位；Sunshine/Makransky 已由 ADR-0517 提供；其余少见宫制等尚未实现）；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
   ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
   ADR-0503、ADR-0504、ADR-0506：Fagan/Bradley、Lahiri、Krishnamurti、Raman、
