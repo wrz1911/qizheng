@@ -122,7 +122,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 法达节点主周期细分（经典七等分与 AB 比例法）领域 API（未接入盘面）、
 > 法达第三层细分（L1..L3，Equal 七等分 / AB 九位比例）领域 API（未接入盘面）、
 > 法达深层细分（L1..L6，Equal 七等分 / AB 九位比例，第五、六层见 `deeper_subperiods`）领域 API（未接入盘面）、
-> 应用法达视图模型与只读 LAP 语义状态（不改变视觉）、
+> 应用法达视图模型与只读 LAP 语义状态（含第三至第六层，不改变视觉）、
 > 小限年度/月度/日度/时度（十二/十三等分）、太阳返照年/30°月/等分十二月/十三月、固定月长（28 天）小限、固定日长（一日一宫）小限与中世纪连续度数小限领域 API（未接入盘面）、
 > 应用中世纪小限视图模型与只读 LAP 语义状态（不改变视觉）、
 > 应用小限视图模型与只读 LAP 语义状态（不改变视觉）、
@@ -347,6 +347,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋法达第四层细分：`FirdariaOptions::max_level` 接受 1..4（默认仍 2），`FirdariaMoment` 末尾追加 `subsubsubperiod`；`max_level=4` 时每个 L3 再按与其父层相同的规则递归生成第四层 `children`（`Equal` 七等分 / `AbProportional` 按九位参与者 75 年权重），末段对齐父周期终点；`firdaria_at` 在 L4 段返回 `subperiod`/`subsubperiod`/`subsubsubperiod`；1/2/3 的既有结果不变；不改 `Chart`、星历、盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
 - [x] 西洋法达第五、六层细分：`FirdariaOptions::max_level` 接受 1..6（默认仍 2），`FirdariaMoment` 末尾追加 `deeper_subperiods`；`max_level=5/6` 时每个 L4/L5 按父层同一规则递归生成第五、六层 `children`（`Equal` 七等分 / `AbProportional` 九位比例，首段对齐父起点、末段对齐父终点）；`firdaria_at` 第 3..max_level 层逐层匹配，第三、四层仍写 `subsubperiod`/`subsubsubperiod`，第五、六层依次压入 `deeper_subperiods`；1..4 既有结果不变，`max_level=7` 报错；不改 `Chart`、既有 API 语义、星历、盘种、界面或 LAP；桩盘（Equal/AB 五、六层结构与路径）与真实 DE440s 测试；见 [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)；
 - [x] 应用法达视图模型与 LAP 语义状态：新增 `WesternFirdariaViewModel` 与 `make_western_firdaria_view_model(chart, target_jd_tdb, options)`，以默认 `FirdariaOptions` 求目标时刻主/子周期摘要（目标年龄、昼夜、主/子周期区间；开启更高层级时追加第三层/第四层）与 9 个主周期表摘要；`ShellViews` 追加 `firdaria`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标越界或失败时视图为空；LAP 新增只读 `state.firdaria` 与 `state.firdaria_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/节点主周期/越界/非法层级/`max_level=4`，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0322](docs/adr/0322-app-firdaria-view-lap-state.md)；
+- [x] 应用法达视图与只读 LAP 接入第五、六层：`WesternFirdariaViewModel` 追加 `subsubsubsubperiod_ruler`/`subsubsubsubsubperiod_ruler`；`make_western_firdaria_view_model` 对 `firdaria_at` 的 `deeper_subperiods` 追加“第五层”“第六层”摘要；主程序初始与每次重建以 `FirdariaOptions{max_level=6}` 构建法达视图，LAP `state.firdaria` 含第三至第六层；`state.firdaria_periods` 与页面、盘种、布局、绘制、截图不变；app 测试覆盖 `max_level=6`；真实 LAP 启动 7.80 秒含 `… 第五层 月亮 0.000–0.004 岁 · 第六层 月亮 0.000–0.001 岁`；见 [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)；
 - [x] 应用小限视图模型与 LAP 语义状态：新增 `WesternProfectionViewModel` 与 `make_western_profection_view_model(chart, target_jd_tdb, options)`，以默认 `ProfectionOptions`（十二等分、顺行、365.2422 天/年）求目标时刻年度/月度/日度/时度小限摘要与 12 年表；`ShellViews` 追加 `profection`，主程序在初始视图（星盘时刻，年龄 0）与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或失败时视图为空；LAP 新增只读 `state.profection` 与 `state.profection_years`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 岁/12 年循环/十三等分+逆行/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0323](docs/adr/0323-app-profection-view-lap-state.md)；
 - [x] 应用中世纪小限视图模型与 LAP 语义状态：新增 `WesternMedievalProfectionViewModel` 与 `make_western_medieval_profection_view_model(chart, target_jd_tdb, options)`，以默认 `MedievalProfectionOptions`（365.2422 天/年、从本命上升完整度数起、顺行）调用 `medieval_profection_at`，返回目标年龄、累计位移/推进星座度数与完成整年处的年主；`ShellViews` 追加 `medieval_profection`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命或失败时视图为空；LAP 新增只读 `state.medieval_profection`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/2.5 年/30 年/Converse/显式起点/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0326](docs/adr/0326-app-medieval-profection-view-lap-state.md)；
 - [x] 应用黄道释放视图模型与 LAP 语义状态：新增 `WesternZodiacalReleasingLevel`、`WesternZodiacalReleasingViewModel` 与 `make_western_zodiacal_releasing_view_model(chart, target_jd_tdb, lot, options)`，以固定 211 年调用 `zodiacal_releasing_from_chart`（默认福点起运、精神点可选），求目标时刻命中的 L1..L4 链与前 12 个 L1 周期（含 LB/角宫/峰值标记）；`ShellViews` 追加 `zodiacal_releasing`，主程序在初始视图与每次输入重建（共享目标时刻，留空取星盘时刻）时构建，目标早于本命、达到 211 年跨度末端或失败时视图为空；LAP 新增只读 `state.zodiacal_releasing` 与 `state.zodiacal_releasing_periods`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖出生/1 年/210 年/211 年边界/Spirit/`max_level=3`/错误路径，真实 LAP 验证初始与目标注入后的状态；见 [ADR-0324](docs/adr/0324-app-zodiacal-releasing-view-lap-state.md)；
@@ -1633,6 +1634,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0260](docs/adr/0260-western-firdaria-third-level.md)：西洋法达第三层细分（L1..L3）
 - [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)：西洋法达第四层细分（L1..L4）
 - [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)：西洋法达第五、六层细分（L1..L6）
+- [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)：应用法达视图与只读 LAP 语义状态接入第五、六层
 - [ADR-0261](docs/adr/0261-western-parans-latitude-bands.md)：西洋 Parans 纬度带（与经度无关）
 - [ADR-0263](docs/adr/0263-western-paran-latitude-proximities.md)：西洋 Parans 纬度带出生地筛选
 - [ADR-0264](docs/adr/0264-western-primary-direction-between-bodies.md)：西洋主限行星至行星（Placidus 比例半日弧）

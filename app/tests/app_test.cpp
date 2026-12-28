@@ -8632,6 +8632,25 @@ int main() {
                         : deep_view.error().c_str());
                 ++failures;
             }
+            qizheng::western::FirdariaOptions deepest_options;
+            deepest_options.max_level = 6;
+            const auto deepest_view =
+                qizheng::app::
+                    make_western_firdaria_view_model(
+                        chart, natal_jd, deepest_options);
+            if (!deepest_view ||
+                !contains(deepest_view->summary, "第五层") ||
+                !contains(deepest_view->summary, "第六层") ||
+                !deepest_view->subsubsubsubperiod_ruler ||
+                !deepest_view->
+                     subsubsubsubsubperiod_ruler) {
+                std::fprintf(
+                    stderr, "firdaria view deeper: %s\n",
+                    deepest_view
+                        ? "layers mismatch"
+                        : deepest_view.error().c_str());
+                ++failures;
+            }
         }
     }
     {

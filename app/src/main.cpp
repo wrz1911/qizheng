@@ -5675,10 +5675,13 @@ int main(int argc, char** argv) {
     std::optional<qizheng::app::WesternFirdariaViewModel>
         western_firdaria_view;
     if (western_view) {
+        qizheng::western::FirdariaOptions firdaria_options;
+        firdaria_options.max_level = 6;
         const auto firdaria =
             qizheng::app::make_western_firdaria_view_model(
                 western_view->chart,
-                western_view->chart.request.jd_tdb);
+                western_view->chart.request.jd_tdb,
+                firdaria_options);
         if (!firdaria) {
             std::fprintf(stderr, "法达视图失败: %s\n",
                          firdaria.error().c_str());
@@ -7423,11 +7426,14 @@ int main(int argc, char** argv) {
                     ? next_target_moment->jd_tdb
                     : next_western_view->chart.request
                           .jd_tdb;
+            qizheng::western::FirdariaOptions firdaria_options;
+            firdaria_options.max_level = 6;
             const auto firdaria =
                 qizheng::app::
                     make_western_firdaria_view_model(
                         next_western_view->chart,
-                        firdaria_target_jd);
+                        firdaria_target_jd,
+                        firdaria_options);
             if (!firdaria) {
                 std::fprintf(stderr, "法达视图失败: %s\n",
                              firdaria.error().c_str());

@@ -2307,15 +2307,18 @@ options)`（默认 `RiseSetOptions{}`，按星体采用公开阈值），时间�
 本命时刻前后各 0.5 天（1 天窗口）与本命地点填充
 `WesternViewModel::rise_set`，只供只读 LAP 语义状态与测试使用，不改变
 页面、盘种或布局；不含固定恒星升落/偕日、时区/DST、地形/折射或页面；
-`make_western_firdaria_view_model` 以默认 `FirdariaOptions` 调用
-`firdaria_periods` 与 `firdaria_at`，生成目标时刻所在法达主/子周期摘要
-（目标年龄、昼夜、主周期与子周期区间；开启更高层级时追加第三层/第四层）
-与 9 个主周期表摘要；`summary` 如
+`make_western_firdaria_view_model` 以默认 `FirdariaOptions`
+（`max_level=2`）调用 `firdaria_periods` 与 `firdaria_at`，生成目标时刻
+所在法达主/子周期摘要（目标年龄、昼夜、主周期与子周期区间；
+`options.max_level` 为 3..6 时追加第三至第六层），并以
+`WesternFirdariaViewModel::subsubsubsubperiod_ruler`/
+`subsubsubsubsubperiod_ruler` 回填第五、六层；`summary` 如
 `目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 · 子周期 太阳 0.000–1.429 岁`，
 `periods` 如
 `月亮 0.000–9.000 岁 · 土星 9.000–20.000 岁 · … · 南交点 73.000–75.000 岁`；
 主程序在初始视图（用星盘时刻，年龄 0）与每次输入重建（用共享目标
-时刻，留空取星盘时刻）时构建该视图，`ShellViews::firdaria` 保存当前
+时刻，留空取星盘时刻）时以 `FirdariaOptions{max_level=6}` 构建该视图
+（`state.firdaria` 含第三至第六层），`ShellViews::firdaria` 保存当前
 指针，只供只读 LAP 语义状态与测试使用；目标早于本命、超出默认周期表
 或计算失败时视图为空，不改变页面、盘种或布局；
 `make_western_profection_view_model` 以默认 `ProfectionOptions`
@@ -3253,9 +3256,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 - 同一测试核对法达应用视图：出生时刻（年龄 0）的昼夜/主周期/子周期与
   领域 `firdaria_at` 一致、`summary` 前缀与 `periods` 逐项独立拼装一致
   （9 个主周期）；1 岁目标的年龄/周期与摘要、71 岁目标落在北交点主周期
-  （无子周期）、`max_level=4` 摘要含第三层/第四层且四个层级统治者回填；
-  目标早于本命、本命后 80 年与非法 `max_level=5` 返回错误；真实 LAP
-  读取初始与目标注入后的 `state.firdaria`/`state.firdaria_periods`；
+  （无子周期）、`max_level=4` 摘要含第三层/第四层且四个层级统治者回填、
+  `max_level=6` 摘要含第五层/第六层且
+  `subsubsubsubperiod_ruler`/`subsubsubsubsubperiod_ruler` 回填；
+  目标早于本命、本命后 80 年与非法 `max_level=7` 返回错误；真实 LAP
+  读取初始（主程序 `max_level=6`，`state.firdaria` 含第三至第六层）与
+  目标注入后的 `state.firdaria`/`state.firdaria_periods`；
 - 同一测试核对小限应用视图：出生（年龄 0）四层为第 1 宫、摘要与
   `profection_at` 独立拼装一致、12 年表逐项独立拼装一致；1 岁年度第 2
   宫、12/13 年周期、`ThirteenEqual`+`Converse` 与领域字段一致；目标

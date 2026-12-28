@@ -1965,6 +1965,31 @@ make_western_firdaria_view_model(
                 moment->subsubsubperiod->start_age_years,
                 moment->subsubsubperiod->end_age_years);
     }
+    if (moment->deeper_subperiods.size() >= 1) {
+        const auto& fifth =
+            moment->deeper_subperiods[0];
+        view.subsubsubsubperiod_ruler = fifth.ruler;
+        view.summary +=
+            " · 第五层 " +
+            std::string{western::firdaria_ruler_name(
+                fifth.ruler)} +
+            " " +
+            range_text(fifth.start_age_years,
+                       fifth.end_age_years);
+    }
+    if (moment->deeper_subperiods.size() >= 2) {
+        const auto& sixth =
+            moment->deeper_subperiods[1];
+        view.subsubsubsubsubperiod_ruler =
+            sixth.ruler;
+        view.summary +=
+            " · 第六层 " +
+            std::string{western::firdaria_ruler_name(
+                sixth.ruler)} +
+            " " +
+            range_text(sixth.start_age_years,
+                       sixth.end_age_years);
+    }
     for (const auto& major : periods->majors) {
         if (!view.periods.empty()) {
             view.periods += " · ";

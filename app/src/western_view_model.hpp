@@ -1034,8 +1034,8 @@ struct WesternRiseSetViewModel {
 ///
 /// `summary` 形如“目标 0.000 岁 · 昼生 · 主周期 太阳 0.000–10.000 岁 ·
 /// 子周期 太阳 0.000–1.429 岁”（节点主周期默认无子周期时不写子周期；
-/// `options.max_level` 为 3/4 时追加第三层/第四层）；`periods` 为
-/// 主周期表摘要（每个主周期“统治者 起–止 岁”，以 ` · ` 连接）。
+/// `options.max_level` 为 3/4/5/6 时追加第三层/第四层/第五层/第六层）；
+/// `periods` 为主周期表摘要（每个主周期“统治者 起–止 岁”，以 ` · ` 连接）。
 struct WesternFirdariaViewModel {
     double natal_jd_tdb = 0.0;
     double target_jd_tdb = 0.0;
@@ -1048,6 +1048,10 @@ struct WesternFirdariaViewModel {
         subsubperiod_ruler;
     std::optional<western::FirdariaRuler>
         subsubsubperiod_ruler;
+    std::optional<western::FirdariaRuler>
+        subsubsubsubperiod_ruler;
+    std::optional<western::FirdariaRuler>
+        subsubsubsubsubperiod_ruler;
     std::string summary;
     std::string periods;
 };

@@ -409,6 +409,16 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、星历、盘种、界面或 LAP；桩盘（Equal/AB 五、六层结构与路径）
   与真实 DE440s 测试；app 测试中法达视图的旧 `max_level=5` 非法断言改为 7；见
   [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)；
+- 已实现应用法达视图与只读 LAP 接入第五、六层：`WesternFirdariaViewModel`
+  追加 `subsubsubsubperiod_ruler`/`subsubsubsubsubperiod_ruler`；
+  `make_western_firdaria_view_model` 对 `firdaria_at` 的
+  `deeper_subperiods` 追加“第五层”“第六层”摘要；主程序在初始与每次
+  重建时以 `FirdariaOptions{max_level=6}` 构建法达视图，只读 LAP
+  `state.firdaria` 含第三至第六层，`state.firdaria_periods` 与页面、
+  盘种、布局、绘制、截图不变；app 测试 `max_level=6` 摘要含第五、六层
+  且两个字段回填、非法 7 报错；真实 LAP 启动 7.80 秒含 `… 第五层
+  月亮 0.000–0.004 岁 · 第六层 月亮 0.000–0.001 岁`；见
+  [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1479,6 +1489,16 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、星历、盘种、界面或 LAP；桩盘（Equal/AB 五、六层结构与路径）
   与真实 DE440s 测试；app 测试中法达视图的旧 `max_level=5` 非法断言改为 7；见
   [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)；
+- 已实现应用法达视图与只读 LAP 接入第五、六层：`WesternFirdariaViewModel`
+  追加 `subsubsubsubperiod_ruler`/`subsubsubsubsubperiod_ruler`；
+  `make_western_firdaria_view_model` 对 `firdaria_at` 的
+  `deeper_subperiods` 追加“第五层”“第六层”摘要；主程序在初始与每次
+  重建时以 `FirdariaOptions{max_level=6}` 构建法达视图，只读 LAP
+  `state.firdaria` 含第三至第六层，`state.firdaria_periods` 与页面、
+  盘种、布局、绘制、截图不变；app 测试 `max_level=6` 摘要含第五、六层
+  且两个字段回填、非法 7 报错；真实 LAP 启动 7.80 秒含 `… 第五层
+  月亮 0.000–0.004 岁 · 第六层 月亮 0.000–0.001 岁`；见
+  [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4297,7 +4317,8 @@ ctest --test-dir build-app --output-on-failure
   比例，按同一规则逐层递归；`firdaria_at` 的 `deeper_subperiods` 返回
   第五、六层）；应用法达视图模型与只读 LAP 语义状态由
   ADR-0322 接入（`state.firdaria`/`state.firdaria_periods`，不改变
-  视觉），页面未接入；仍无第七层及以上细分；
+  视觉；第五、六层后由 ADR-0429 接入，`state.firdaria` 含第三至第六层），
+  页面未接入；仍无第七层及以上细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
   ADR-0278、ADR-0282、ADR-0302、ADR-0308；应用视图见 ADR-0323）：
   年度/月度/每月份十二或十三等分日度、
@@ -4694,6 +4715,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用法达视图与只读 LAP 接入第五、六层（2026-12-28，已实现）**：
+  领域第五、六层细分由 ADR-0428 提供后，应用法达视图只回填到第四层，
+  主程序默认 `max_level=2`，LAP `state.firdaria` 只到子周期。本轮在
+  `WesternFirdariaViewModel` 末尾追加 `subsubsubsubperiod_ruler`/
+  `subsubsubsubsubperiod_ruler`，`make_western_firdaria_view_model` 对
+  `moment->deeper_subperiods` 追加“第五层”“第六层”摘要；主程序初始与
+  每次重建以 `FirdariaOptions{max_level=6}` 构建，只读 LAP 状态自动
+  含第三至第六层；`state.firdaria_periods`、页面、盘种、布局、绘制、
+  截图不变。验证：app 测试 `max_level=4` 既有断言不变，新增
+  `max_level=6` 摘要含第五/六层与新字段、非法 7 报错（`qizheng.app`
+  8.25 秒）；真实 LAP 启动 7.80 秒 `state.firdaria` 为 `目标 0.000 岁 ·
+  夜生 · 主周期 月亮 0.000–9.000 岁 · … · 第六层 月亮 0.000–0.001 岁`。
+  三套构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。
+  决定见 [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)。
 - **西洋法达第五、六层细分（2026-12-28，已实现）**：
   缺口第 11 域仍记“第五层及以上未实现”。法达 `children` 递归已按
   `max_level` 泛化，第四层由 ADR-0320 提供，本轮把上限扩到 1..6：
