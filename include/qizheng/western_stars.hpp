@@ -211,6 +211,33 @@ true_revati_ayanamsa_deg(const EphemerisProvider& provider,
 true_pushya_ayanamsa_deg(const EphemerisProvider& provider,
                          double jd_tdb);
 
+/// 银心体系（Swiss Ephemeris 公开文档 17/40/30/36）：Sgr A* 在 `jd_tdb` 的
+/// 日期视位置（自行按 0 处理）与四个命名口径。
+///
+/// `galactic_center_0_sagittarius_ayanamsa_deg`：`normalize(λ_SgrA* − 240°)`
+/// （银心在射手 0°）；`galactic_center_0_capricorn_ayanamsa_deg`：
+/// `normalize(λ_SgrA* − 270°)`（Cochrane，银心在摩羯 0°）；
+/// `galactic_center_gil_brand_ayanamsa_deg`：`normalize(λ_SgrA* −
+/// (210° + 90° × 0.3819660113))`（Gil Brand，天蝎 0° 与水瓶 0° 间黄金分割
+/// 点）；`dhruva_galactic_center_ayanamsa_deg`：先沿日期真赤道时圈把银心
+/// 投影到黄道（`polar_longitude_deg`），再 `normalize(投影 − 246.6667°)`
+/// （Wilhelm，Dhruva/Mula 中段 = 射手 6°40′）。Sgr A* 使用公开 ICRS 坐标
+/// （RA 266.4168371°、Dec −29.0078106°）与 0 自行，视位置链含自行、太阳
+/// 引力偏折、周年光行差、岁差与章动；要求 `jd_tdb` 有限且星位成功，错误
+/// 带 `galactic center ayanamsa` 上下文；不修改 `Chart`、`AyanamsaSystem`。
+[[nodiscard]] std::expected<double, std::string>
+galactic_center_0_sagittarius_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb);
+[[nodiscard]] std::expected<double, std::string>
+galactic_center_0_capricorn_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb);
+[[nodiscard]] std::expected<double, std::string>
+galactic_center_gil_brand_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb);
+[[nodiscard]] std::expected<double, std::string>
+dhruva_galactic_center_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb);
+
 /// 由 Spica 定义 ayanamsa 得到的恒星黄道盘。
 ///
 /// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头

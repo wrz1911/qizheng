@@ -1488,6 +1488,22 @@ ctest --test-dir build-app --output-on-failure
   测试（J2000 约 20.044°/22.722°、±0.05°；J2000→J2100 约 1.3972°、
   ±0.02°；本命范围与 NaN 路径）验证；见
   [ADR-0508](docs/adr/0508-western-true-revati-pushya-ayanamsas.md)；
+- 已实现西洋恒星黄道银心动态 ayanamsa（四个银心口径）：
+  `include/qizheng/western_stars.hpp` 新增
+  `galactic_center_0_sagittarius_ayanamsa_deg`（Sgr A* 视黄经 − 240°）、
+  `galactic_center_0_capricorn_ayanamsa_deg`（− 270°）、
+  `galactic_center_gil_brand_ayanamsa_deg`（− (210° + 90° ×
+  0.3819660113)）与 `dhruva_galactic_center_ayanamsa_deg`（沿日期真赤道
+  时圈极投影到黄道后 − 246.6667°，Wilhelm）；递归复用内部
+  `star_position_from_record` 并新增 Sgr A* 内部记录（公开 ICRS 坐标
+  RA 266.4168371°、Dec −29.0078106°、0 自行），`RecordedStarPosition`
+  增加 `polar_longitude_deg`；视位置链含自行、太阳引力偏折、周年光行差、
+  岁差与章动；错误带 `galactic center ayanamsa` 上下文；不改
+  `AyanamsaSystem`、`Chart`、公开 60 颗目录、应用或 LAP；真实 DE440s
+  测试（J2000 约 26.8422°/356.8422°/22.4653°/20.0352°、0 Cap = 0 Sag −
+  30°、Gil Brand = 0 Sag − 4.37694°、百年变化 1.4020°/1.4641°、NaN
+  路径）验证；银道面/银极口径未做；见
+  [ADR-0509](docs/adr/0509-western-galactic-center-ayanamsas.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3639,6 +3655,22 @@ ctest --test-dir build-app --output-on-failure
   测试（J2000 约 20.044°/22.722°、±0.05°；J2000→J2100 约 1.3972°、
   ±0.02°；本命范围与 NaN 路径）验证；见
   [ADR-0508](docs/adr/0508-western-true-revati-pushya-ayanamsas.md)；
+- 已实现西洋恒星黄道银心动态 ayanamsa（四个银心口径）：
+  `include/qizheng/western_stars.hpp` 新增
+  `galactic_center_0_sagittarius_ayanamsa_deg`（Sgr A* 视黄经 − 240°）、
+  `galactic_center_0_capricorn_ayanamsa_deg`（− 270°）、
+  `galactic_center_gil_brand_ayanamsa_deg`（− (210° + 90° ×
+  0.3819660113)）与 `dhruva_galactic_center_ayanamsa_deg`（沿日期真赤道
+  时圈极投影到黄道后 − 246.6667°，Wilhelm）；递归复用内部
+  `star_position_from_record` 并新增 Sgr A* 内部记录（公开 ICRS 坐标
+  RA 266.4168371°、Dec −29.0078106°、0 自行），`RecordedStarPosition`
+  增加 `polar_longitude_deg`；视位置链含自行、太阳引力偏折、周年光行差、
+  岁差与章动；错误带 `galactic center ayanamsa` 上下文；不改
+  `AyanamsaSystem`、`Chart`、公开 60 颗目录、应用或 LAP；真实 DE440s
+  测试（J2000 约 26.8422°/356.8422°/22.4653°/20.0352°、0 Cap = 0 Sag −
+  30°、Gil Brand = 0 Sag − 4.37694°、百年变化 1.4020°/1.4641°、NaN
+  路径）验证；银道面/银极口径未做；见
+  [ADR-0509](docs/adr/0509-western-galactic-center-ayanamsas.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6914,6 +6946,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道银心动态 ayanamsa（四个银心口径）（2026-12-28，已实现）**：
+  Swiss 公开文档给出第 17（银心在射手 0°）、40（Cochrane，摩羯 0°）、30
+  （Gil Brand，天蝎 0° 与水瓶 0° 之间黄金分割点）、36（Wilhelm，沿日期
+  天极时圈把银心极投影到黄道并置于 Mula 中段 246.6667°）四个银心
+  ayanamsa。本轮以公开 ICRS 的 Sgr A*（RA 266.4168371°、Dec
+  −29.0078106°，0 自行）复用内部星位记录实现，未复制第三方星表；视位置
+  含章动与周年光行差，故与 Swiss 的平春分点口径差约 0.004°（≈14″）。
+  验证：真实 DE440s J2000 约 26.8422°/356.8422°/22.4653°/20.0352°、
+  0 Cap = 0 Sag − 30°、Gil Brand = 0 Sag − 4.37694°、百年变化
+  1.4020°/1.4641° 与 NaN 路径；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0509](docs/adr/0509-western-galactic-center-ayanamsas.md)。
 - **西洋恒星黄道命名动态 ayanamsa（真 Revati 与真 Pushya）（2026-12-28，已实现）**：
   Swiss 公开文档定义 True Revati（ζ Psc 恰在双鱼 29°50′）与 True Pushya
   （δ Cnc 恰在巨蟹 16°，PVRN Rao）。本库公开 60 颗目录不含这两颗星；直接

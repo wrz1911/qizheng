@@ -7782,6 +7782,94 @@ int main() {
                     }
                 }
                 {
+                    const auto gc0sag =
+                        qizheng::western::
+                            galactic_center_0_sagittarius_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto gc0cap =
+                        qizheng::western::
+                            galactic_center_0_capricorn_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto gil =
+                        qizheng::western::
+                            galactic_center_gil_brand_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto dhruva =
+                        qizheng::western::
+                            dhruva_galactic_center_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto gc0sag_2100 =
+                        qizheng::western::
+                            galactic_center_0_sagittarius_ayanamsa_deg(
+                                *ephemeris,
+                                2451545.0 + 36525.0);
+                    const auto dhruva_2100 =
+                        qizheng::western::
+                            dhruva_galactic_center_ayanamsa_deg(
+                                *ephemeris,
+                                2451545.0 + 36525.0);
+                    if (!gc0sag || !gc0cap || !gil ||
+                        !dhruva || !gc0sag_2100 ||
+                        !dhruva_2100) {
+                        std::puts(
+                            "western galactic center ayanamsa "
+                            "missing");
+                        ++failures;
+                    } else {
+                        const bool ok =
+                            near(*gc0sag, 26.846, 0.05) &&
+                            near(*gc0cap, 356.846, 0.05) &&
+                            near(*gil, 22.469, 0.05) &&
+                            near(*dhruva, 20.039, 0.05) &&
+                            near(
+                                std::remainder(
+                                    *gc0cap - *gc0sag,
+                                    360.0),
+                                -30.0, 1e-9) &&
+                            near(
+                                std::remainder(
+                                    *gil - *gc0sag, 360.0),
+                                30.0 -
+                                    90.0 * 0.3819660113,
+                                1e-9) &&
+                            near(
+                                std::remainder(
+                                    *gc0sag_2100 -
+                                        *gc0sag,
+                                    360.0),
+                                1.3972, 0.02) &&
+                            near(
+                                std::remainder(
+                                    *dhruva_2100 -
+                                        *dhruva,
+                                    360.0),
+                                1.4641, 0.02);
+                        if (!ok) {
+                            std::puts(
+                                "western galactic center "
+                                "ayanamsa mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            galactic_center_0_sagittarius_ayanamsa_deg(
+                                *ephemeris, std::nan("")) ||
+                        qizheng::western::
+                            galactic_center_0_capricorn_ayanamsa_deg(
+                                *ephemeris, std::nan("")) ||
+                        qizheng::western::
+                            galactic_center_gil_brand_ayanamsa_deg(
+                                *ephemeris, std::nan("")) ||
+                        qizheng::western::
+                            dhruva_galactic_center_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western galactic center ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(

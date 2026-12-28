@@ -582,6 +582,24 @@ pm −0.018/−0.228 角秒/年），不进入公开的 60 颗固定恒星目录
 LAP。见 [ADR-0507](adr/0507-western-named-true-ayanamsas.md) 与
 [ADR-0508](adr/0508-western-true-revati-pushya-ayanamsas.md)。
 
+银心口径的四个命名动态入口（Swiss 公开文档第 17/40/30/36 号）：
+`galactic_center_0_sagittarius_ayanamsa_deg`（Sgr A* 视黄经 − 240°）、
+`galactic_center_0_capricorn_ayanamsa_deg`（− 270°）、
+`galactic_center_gil_brand_ayanamsa_deg`（− (210° + 90° × 0.3819660113)，
+天蝎 0°与水瓶 0°之间黄金分割点）与
+`dhruva_galactic_center_ayanamsa_deg`（沿日期真赤道时圈极投影到黄道后
+− 246.6667°，Mula 中段 = 射手 6°40′；Wilhelm）。银心 Sgr A* 使用公开
+ICRS 坐标（RA 266.4168371°、Dec −29.0078106°）与 0 自行，视位置链含
+自行、太阳引力偏折、周年光行差、岁差与 IAU 2000B 章动（故 ayanamsa 随
+周年光行差在一年内有约 ±20″ 起伏）；`RecordedStarPosition` 增加
+`polar_longitude_deg` 供极投影使用。错误带 `galactic center ayanamsa`
+上下文；不改 `AyanamsaSystem`、`Chart`，未接入应用或 LAP。J2000 结果
+约 26.8422°/356.8422°/22.4653°/20.0352°；Swiss 2.10.03 同名模式为平
+春分点口径（置 `SEFLG_NONUT`）且取其 sefstars 的 Sgr A* 记录，与本库
+相差约 0.004°（≈14″）。银道面/银极口径（IAU 1958、2010 银极、Ardra
+等）尚未实现。见
+[ADR-0509](adr/0509-western-galactic-center-ayanamsas.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -5516,6 +5534,10 @@ const qizheng::western::Chart marks_a =
   - 命名动态 ayanamsa（ADR-0508，真实 DE440s）：True Revati 与 True
     Pushya 在 J2000 约为 20.044°/22.722°（±0.05°）、J2000→J2100 变化约
     1.3972°（±0.02°）；本命日期值在预期范围；NaN TDB 返回错误。
+  - 银心动态 ayanamsa（ADR-0509，真实 DE440s）：J2000 四个口径约为
+    26.84220°/356.84220°/22.46526°/20.03523°（±0.05°）；0 Cap = 0 Sag −
+    30°、Gil Brand = 0 Sag − 4.37694°（1e-9）；J2000→J2100 0 Sag 变化约
+    1.4020°、Dhruva 极投影变化约 1.4641°（±0.02°）；NaN TDB 返回错误。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7114,8 +7136,9 @@ const qizheng::western::Chart marks_a =
   界面或 LAP；
   其他 ayanamsa 体系仍未实现（动态星位口径的 True Citra 与 True Mula
   已由 ADR-0507 提供；True Revati 与 True Pushya 已由 ADR-0508 提供，
-  使用内部 BSC5 记录而不扩充公开 60 颗目录；公开恒星目录扩充与
-  Galactic Center/Equator 等（需银心/银极数据）未做）；
+  使用内部 BSC5 记录而不扩充公开 60 颗目录；银心口径四个体系已由
+  ADR-0509 提供（内部 Sgr A* 记录）；公开恒星目录扩充与银道面/银极口径
+  （Galactic Equator IAU 1958、2010 银极、Ardra 等）未做）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

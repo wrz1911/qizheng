@@ -201,12 +201,21 @@ constexpr DynamicStarRecord kRevatiDynamicStar{
 constexpr DynamicStarRecord kPushyaDynamicStar{
     131.17125, 18.154166666666667, -0.018, -0.228};
 
+/// 银心 Sgr A* 的公开 ICRS（J2000）坐标：RA 17h45m40.0409s = 266.4168371°、
+/// Dec −29°00′28.118″ = −29.0078106°（射电/近红外天体测量，如
+/// Reid & Brunthaler 2020）；银心体系使用 0 自行（银心相对银道坐标的
+/// 视运动在角分/世纪以下，本库忽略）。
+constexpr DynamicStarRecord kGalacticCenterDynamicStar{
+    266.4168370833333, -29.0078105555556, 0.0, 0.0};
+
 /// 单颗恒星的日期视位置（赤道与黄道坐标，度）。
 struct RecordedStarPosition {
     double right_ascension_deg = 0.0;
     double declination_deg = 0.0;
     double ecliptic_longitude_deg = 0.0;
     double ecliptic_latitude_deg = 0.0;
+    /// 沿日期真赤道时圈（过天极）把恒星投影到黄道的黄经（度）。
+    double polar_longitude_deg = 0.0;
 };
 
 [[nodiscard]] std::expected<RecordedStarPosition, std::string>
@@ -267,6 +276,19 @@ star_position_from_record(
     result.ecliptic_latitude_deg =
         std::asin(std::clamp(ecl.z, -1.0, 1.0)) *
         180.0 / kPi;
+    // 极投影：同一时圈上的黄道点，sin α = y/√(x²+y²)、
+    // cos α = x/√(x²+y²)，故 λ = atan2(y, x·cosε)。cosε/sinε 由
+    // 同一恒星的赤道与黄道单位向量的 x 轴旋转关系求得。
+    const double yz = eq.y * eq.y + eq.z * eq.z;
+    if (yz > 0.0) {
+        const double cos_eps = std::clamp(
+            (eq.y * ecl.y + eq.z * ecl.z) / yz,
+            -1.0, 1.0);
+        result.polar_longitude_deg =
+            normalize_degrees(
+                std::atan2(eq.y, eq.x * cos_eps) *
+                180.0 / kPi);
+    }
     return result;
 }
 
@@ -418,6 +440,111 @@ true_pushya_ayanamsa_deg(const EphemerisProvider& provider,
     }
     return normalize_degrees(
         position->ecliptic_longitude_deg - 106.0);
+}
+
+namespace {
+
+/// 银心（Sgr A*）在 jd_tdb 的日期视位置；错误上下文由调用方决定。
+[[nodiscard]] std::expected<RecordedStarPosition, std::string>
+galactic_center_position(
+    const EphemerisProvider& provider, double jd_tdb) {
+    return star_position_from_record(
+        provider, kGalacticCenterDynamicStar, jd_tdb,
+        FixedStarPositionOptions{});
+}
+
+}  // namespace
+
+std::expected<double, std::string>
+galactic_center_0_sagittarius_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "galactic center ayanamsa: jd_tdb must be finite");
+    }
+    const auto position =
+        galactic_center_position(provider, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "galactic center ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "galactic center ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg - 240.0);
+}
+
+std::expected<double, std::string>
+galactic_center_0_capricorn_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "galactic center ayanamsa: jd_tdb must be finite");
+    }
+    const auto position =
+        galactic_center_position(provider, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "galactic center ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "galactic center ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg - 270.0);
+}
+
+std::expected<double, std::string>
+galactic_center_gil_brand_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "galactic center ayanamsa: jd_tdb must be finite");
+    }
+    const auto position =
+        galactic_center_position(provider, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "galactic center ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "galactic center ayanamsa: longitude must be finite");
+    }
+    // Gil Brand：银心位于天蝎 0°（210°）与水瓶 0°（300°）之间的黄金分割点：
+    // 210° + 90° × (1 − 1/φ) = 210° + 90° × 0.3819660113。
+    return normalize_degrees(
+        position->ecliptic_longitude_deg -
+        (210.0 + 90.0 * 0.3819660113));
+}
+
+std::expected<double, std::string>
+dhruva_galactic_center_ayanamsa_deg(
+    const EphemerisProvider& provider, double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "galactic center ayanamsa: jd_tdb must be finite");
+    }
+    const auto position =
+        galactic_center_position(provider, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "galactic center ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(position->polar_longitude_deg)) {
+        return std::unexpected(
+            "galactic center ayanamsa: longitude must be finite");
+    }
+    // Wilhelm：沿日期天极（Dhruva）时圈把银心投影到黄道，令该点为
+    // Mula 中段 = 射手 6°40′ = 246.6667°。
+    return normalize_degrees(
+        position->polar_longitude_deg - 246.6666666667);
 }
 
 std::expected<SpicaSiderealChart, std::string>
