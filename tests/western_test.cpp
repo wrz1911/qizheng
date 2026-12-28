@@ -41219,6 +41219,583 @@ int main() {
                     primary_directions_to_antiscia(
                         missing_body,
                         PrimaryDirectionOptions{}));
+            {
+                struct RegioAntiPoint {
+                    double ra = 0.0;
+                    double dec = 0.0;
+                    double ha = 0.0;
+                    bool eastern = false;
+                    double pole = 0.0;
+                };
+                const auto make_regio_anti_point =
+                    [&](double longitude, double latitude,
+                        double phi) {
+                        const double longitude_rad =
+                            longitude *
+                            std::numbers::pi / 180.0;
+                        const double latitude_rad =
+                            latitude *
+                            std::numbers::pi / 180.0;
+                        const double obliquity_rad =
+                            kObliquity *
+                            std::numbers::pi / 180.0;
+                        const double cos_latitude =
+                            std::cos(latitude_rad);
+                        const double sin_latitude =
+                            std::sin(latitude_rad);
+                        const double x =
+                            cos_latitude *
+                            std::cos(longitude_rad);
+                        const double y =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::cos(obliquity_rad) -
+                            sin_latitude *
+                                std::sin(obliquity_rad);
+                        const double z =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::sin(obliquity_rad) +
+                            sin_latitude *
+                                std::cos(obliquity_rad);
+                        const double ra =
+                            normalize_degrees(
+                                std::atan2(y, x) *
+                                180.0 /
+                                std::numbers::pi);
+                        const double dec =
+                            std::asin(std::clamp(
+                                z, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        double ha =
+                            normalize_degrees(130.0 - ra);
+                        if (ha > 180.0) {
+                            ha -= 360.0;
+                        }
+                        const bool eastern = ha < 0.0;
+                        const double ha_rad =
+                            ha * std::numbers::pi / 180.0;
+                        const double dec_rad =
+                            dec * std::numbers::pi / 180.0;
+                        const double phi_rad =
+                            phi * std::numbers::pi / 180.0;
+                        const double transverse =
+                            std::cos(dec_rad) *
+                            std::sin(ha_rad);
+                        const double meridional =
+                            std::cos(phi_rad) *
+                                std::cos(dec_rad) *
+                                std::cos(ha_rad) +
+                            std::sin(phi_rad) *
+                                std::sin(dec_rad);
+                        const double norm = std::hypot(
+                            transverse, meridional);
+                        const double pole =
+                            std::asin(std::clamp(
+                                std::sin(phi_rad) *
+                                    (std::abs(transverse) /
+                                     norm),
+                                -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        return RegioAntiPoint{
+                            ra, dec, ha, eastern, pole};
+                    };
+                const auto regio_anti_w =
+                    [&](const RegioAntiPoint& point,
+                        const RegioAntiPoint& significator) {
+                        const double argument =
+                            std::tan(
+                                point.dec *
+                                std::numbers::pi / 180.0) *
+                            std::tan(
+                                significator.pole *
+                                std::numbers::pi / 180.0);
+                        const double ad =
+                            std::asin(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        return significator.eastern
+                                   ? normalize_degrees(
+                                         point.ra - ad)
+                                   : normalize_degrees(
+                                         point.ra + ad);
+                    };
+                const auto check_regio_anti =
+                    [&](const qizheng::western::Chart&
+                            check_chart,
+                        bool zodiac,
+                        const char* message) {
+                        const auto check_antiscia =
+                            qizheng::western::
+                                antiscion_positions(
+                                    check_chart);
+                        if (!check_antiscia) {
+                            check(false, message);
+                            return;
+                        }
+                        PrimaryDirectionOptions options;
+                        if (zodiac) {
+                            options.frame =
+                                PrimaryDirectionFrame::
+                                    InZodiaco;
+                        }
+                        const auto result =
+                            qizheng::western::
+                                primary_directions_to_antiscia_regiomontanus(
+                                    check_chart, options);
+                        if (!result ||
+                            result->directions.size() != 200) {
+                            check(false, message);
+                            return;
+                        }
+                        check(
+                            near_abs(
+                                result->natal_jd_tdb,
+                                2451545.0, 1e-12) &&
+                                near_abs(
+                                    result->ramc_deg,
+                                    130.0, 1e-9) &&
+                                near_abs(
+                                    result
+                                        ->arc_deg_per_year,
+                                    1.0, 1e-12) &&
+                                near_abs(
+                                    result->year_days,
+                                    365.2422, 1e-12) &&
+                                result->frame ==
+                                    (zodiac
+                                         ? PrimaryDirectionFrame::
+                                               InZodiaco
+                                         : PrimaryDirectionFrame::
+                                               InMundo),
+                            message);
+                        const double phi =
+                            check_chart.request.location
+                                .latitude_deg;
+                        std::array<
+                            RegioAntiPoint,
+                            qizheng::western::kBodyCount>
+                            bodies{};
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            bodies[index] =
+                                make_regio_anti_point(
+                                    kLongitudes[index],
+                                    zodiac
+                                        ? 0.0
+                                        : kLatitudes[index],
+                                    phi);
+                        }
+                        std::array<RegioAntiPoint, 20>
+                            point_points{};
+                        for (std::size_t source_index = 0;
+                             source_index <
+                             qizheng::western::kBodyCount;
+                             ++source_index) {
+                            for (std::size_t kind_index = 0;
+                                 kind_index < 2;
+                                 ++kind_index) {
+                                const double longitude =
+                                    kind_index == 0
+                                        ? check_antiscia
+                                              ->positions
+                                                  [source_index]
+                                              .antiscion_longitude_deg
+                                        : check_antiscia
+                                              ->positions
+                                                  [source_index]
+                                              .contra_antiscion_longitude_deg;
+                                point_points[source_index * 2 +
+                                             kind_index] =
+                                    make_regio_anti_point(
+                                        longitude, 0.0, phi);
+                            }
+                        }
+                        for (std::size_t body_index = 0;
+                             body_index <
+                             qizheng::western::
+                                 kBodyCount;
+                             ++body_index) {
+                            for (std::size_t source_index = 0;
+                                 source_index <
+                                 qizheng::western::
+                                     kBodyCount;
+                                 ++source_index) {
+                                for (std::size_t kind_index = 0;
+                                     kind_index < 2;
+                                     ++kind_index) {
+                                    const std::size_t point_index =
+                                        source_index * 2 +
+                                        kind_index;
+                                    const auto& entry =
+                                        result->directions
+                                            [body_index * 20 +
+                                             point_index];
+                                    check(
+                                        entry.body ==
+                                                qizheng::western::
+                                                    kBodyOrder
+                                                        [body_index] &&
+                                            entry.source ==
+                                                qizheng::western::
+                                                    kBodyOrder
+                                                        [source_index] &&
+                                            entry.kind ==
+                                                (kind_index == 0
+                                                     ? AntiscionKind::
+                                                           Antiscion
+                                                     : AntiscionKind::
+                                                           ContraAntiscion),
+                                        message);
+                                    const double direct =
+                                        normalize_degrees(
+                                            regio_anti_w(
+                                                point_points
+                                                    [point_index],
+                                                bodies
+                                                    [body_index]) -
+                                            regio_anti_w(
+                                                bodies
+                                                    [body_index],
+                                                bodies
+                                                    [body_index]));
+                                    const double converse =
+                                        normalize_degrees(
+                                            regio_anti_w(
+                                                bodies
+                                                    [body_index],
+                                                point_points
+                                                    [point_index]) -
+                                            regio_anti_w(
+                                                point_points
+                                                    [point_index],
+                                                point_points
+                                                    [point_index]));
+                                    check(
+                                        entry.direct_arc_deg >=
+                                                0.0 &&
+                                            entry
+                                                    .direct_arc_deg <
+                                                360.0 &&
+                                            entry
+                                                    .converse_arc_deg >=
+                                                0.0 &&
+                                            entry
+                                                    .converse_arc_deg <
+                                                360.0 &&
+                                            near_abs(
+                                                entry
+                                                    .direct_arc_deg,
+                                                direct,
+                                                1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-6),
+                                        message);
+                                    check(
+                                        near_abs(
+                                            entry
+                                                .direct_years,
+                                            entry
+                                                .direct_arc_deg,
+                                            1e-9) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                -entry
+                                                     .converse_arc_deg,
+                                                1e-9) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                            .direct_years *
+                                                        365.2422,
+                                                1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                            .converse_years *
+                                                        365.2422,
+                                                1e-6),
+                                        message);
+                                }
+                            }
+                        }
+                    };
+                check_regio_anti(
+                    chart, false,
+                    "Regiomontanus antiscion north mismatch");
+                auto south_chart = chart;
+                south_chart.request.location
+                    .latitude_deg = -35.0;
+                check_regio_anti(
+                    south_chart, false,
+                    "Regiomontanus antiscion south mismatch");
+                check_regio_anti(
+                    zodiac_chart, true,
+                    "Regiomontanus antiscion zodiac mismatch");
+                const auto regio_north =
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            chart,
+                            PrimaryDirectionOptions{});
+                if (!regio_north) {
+                    ++failures;
+                } else {
+                    const auto find_entry =
+                        [](const auto& set,
+                           Body body, Body source,
+                           AntiscionKind kind)
+                        -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusAntiscionPoint* {
+                        for (const auto& direction :
+                             set.directions) {
+                            if (direction.body == body &&
+                                direction.source == source &&
+                                direction.kind == kind) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto* sun_sun_anti =
+                        find_entry(
+                            *regio_north, Body::Sun,
+                            Body::Sun,
+                            AntiscionKind::Antiscion);
+                    const auto* sun_sun_contra =
+                        find_entry(
+                            *regio_north, Body::Sun,
+                            Body::Sun,
+                            AntiscionKind::
+                                ContraAntiscion);
+                    const auto* moon_mercury_anti =
+                        find_entry(
+                            *regio_north, Body::Moon,
+                            Body::Mercury,
+                            AntiscionKind::Antiscion);
+                    const auto* mars_jupiter_contra =
+                        find_entry(
+                            *regio_north, Body::Mars,
+                            Body::Jupiter,
+                            AntiscionKind::
+                                ContraAntiscion);
+                    const auto* pluto_sun_anti =
+                        find_entry(
+                            *regio_north, Body::Pluto,
+                            Body::Sun,
+                            AntiscionKind::Antiscion);
+                    const auto* jupiter_saturn_contra =
+                        find_entry(
+                            *regio_north, Body::Jupiter,
+                            Body::Saturn,
+                            AntiscionKind::
+                                ContraAntiscion);
+                    const auto* mercury_venus_anti =
+                        find_entry(
+                            *regio_north, Body::Mercury,
+                            Body::Venus,
+                            AntiscionKind::Antiscion);
+                    check(
+                        sun_sun_anti &&
+                            near_abs(
+                                sun_sun_anti
+                                    ->direct_arc_deg,
+                                180.0, 1e-6) &&
+                            near_abs(
+                                sun_sun_anti
+                                    ->converse_arc_deg,
+                                180.0, 1e-6) &&
+                            sun_sun_contra &&
+                            sun_sun_contra
+                                    ->direct_arc_deg ==
+                                0.0 &&
+                            sun_sun_contra
+                                    ->converse_arc_deg ==
+                                0.0 &&
+                            moon_mercury_anti &&
+                            near_abs(
+                                moon_mercury_anti
+                                    ->direct_arc_deg,
+                                102.39208463456919,
+                                1e-6) &&
+                            near_abs(
+                                moon_mercury_anti
+                                    ->converse_arc_deg,
+                                264.9075360872753,
+                                1e-6) &&
+                            mars_jupiter_contra &&
+                            near_abs(
+                                mars_jupiter_contra
+                                    ->direct_arc_deg,
+                                82.26969744621853,
+                                1e-6) &&
+                            near_abs(
+                                mars_jupiter_contra
+                                    ->converse_arc_deg,
+                                244.23074491255002,
+                                1e-6) &&
+                            pluto_sun_anti &&
+                            near_abs(
+                                pluto_sun_anti
+                                    ->direct_arc_deg,
+                                258.5116317457635,
+                                1e-6) &&
+                            near_abs(
+                                pluto_sun_anti
+                                    ->converse_arc_deg,
+                                108.64068005011086,
+                                1e-6) &&
+                            jupiter_saturn_contra &&
+                            near_abs(
+                                jupiter_saturn_contra
+                                    ->direct_arc_deg,
+                                31.07638247360086,
+                                1e-6) &&
+                            near_abs(
+                                jupiter_saturn_contra
+                                    ->converse_arc_deg,
+                                324.59389878746975,
+                                1e-6) &&
+                            mercury_venus_anti &&
+                            near_abs(
+                                mercury_venus_anti
+                                    ->direct_arc_deg,
+                                33.78344754607424,
+                                1e-6) &&
+                            near_abs(
+                                mercury_venus_anti
+                                    ->converse_arc_deg,
+                                326.6998314888441,
+                                1e-6),
+                        "Regiomontanus antiscion north anchor mismatch");
+                }
+                PrimaryDirectionOptions
+                    regio_zodiac_options;
+                regio_zodiac_options.frame =
+                    PrimaryDirectionFrame::InZodiaco;
+                const auto regio_zodiac =
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            zodiac_chart,
+                            regio_zodiac_options);
+                if (regio_zodiac) {
+                    const auto* mars_jupiter_contra =
+                        [&]() -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusAntiscionPoint* {
+                        for (const auto& direction :
+                             regio_zodiac->directions) {
+                            if (direction.body ==
+                                    Body::Mars &&
+                                direction.source ==
+                                    Body::Jupiter &&
+                                direction.kind ==
+                                    AntiscionKind::
+                                        ContraAntiscion) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    }();
+                    const auto* pluto_sun_anti =
+                        [&]() -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusAntiscionPoint* {
+                        for (const auto& direction :
+                             regio_zodiac->directions) {
+                            if (direction.body ==
+                                    Body::Pluto &&
+                                direction.source ==
+                                    Body::Sun &&
+                                direction.kind ==
+                                    AntiscionKind::
+                                        Antiscion) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    }();
+                    check(
+                        mars_jupiter_contra &&
+                            near_abs(
+                                mars_jupiter_contra
+                                    ->direct_arc_deg,
+                                82.87433387849805,
+                                1e-6) &&
+                            near_abs(
+                                mars_jupiter_contra
+                                    ->converse_arc_deg,
+                                246.55590033737826,
+                                1e-6) &&
+                            pluto_sun_anti &&
+                            near_abs(
+                                pluto_sun_anti
+                                    ->direct_arc_deg,
+                                259.63640588250286,
+                                1e-6) &&
+                            near_abs(
+                                pluto_sun_anti
+                                    ->converse_arc_deg,
+                                106.18159002949187,
+                                1e-6),
+                        "Regiomontanus antiscion zodiac anchor mismatch");
+                } else {
+                    ++failures;
+                }
+                failures += expect_error(
+                    "Regiomontanus antiscion non-finite latitude",
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            zodiac_chart,
+                            PrimaryDirectionOptions{}));
+                auto bad_regio_ant_cusp = chart;
+                bad_regio_ant_cusp.houses
+                    .cusp_longitudes_deg[3] =
+                    std::nan("");
+                failures += expect_error(
+                    "Regiomontanus antiscion non-finite cusp",
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            bad_regio_ant_cusp,
+                            PrimaryDirectionOptions{}));
+                PrimaryDirectionOptions
+                    bad_regio_ant_options;
+                bad_regio_ant_options.arc_deg_per_year =
+                    0.0;
+                const auto bad_regio_ant_result =
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            chart,
+                            bad_regio_ant_options);
+                failures += expect_error(
+                    "Regiomontanus antiscion zero rate",
+                    bad_regio_ant_result);
+                if (bad_regio_ant_result &&
+                    bad_regio_ant_result.error().find(
+                        "Regiomontanus primary directions to "
+                        "antiscia") ==
+                        std::string::npos) {
+                    std::puts(
+                        "Regiomontanus antiscion error context missing");
+                    ++failures;
+                }
+                auto regio_ant_missing = chart;
+                regio_ant_missing.bodies[4].body =
+                    Body::Sun;
+                failures += expect_error(
+                    "Regiomontanus antiscion missing body",
+                    qizheng::western::
+                        primary_directions_to_antiscia_regiomontanus(
+                            regio_ant_missing,
+                            PrimaryDirectionOptions{}));
+            }
         }
     }
 

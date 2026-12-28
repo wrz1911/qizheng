@@ -1422,6 +1422,16 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋主限十曜至映点与对映点 Regiomontanus 极球法：新增
+  `PrimaryDirectionRegiomontanusAntiscionPoint`/
+  `PrimaryDirectionRegiomontanusAntiscionPointSet` 与
+  `primary_directions_to_antiscia_regiomontanus`；方向点取
+  `antiscion_positions(chart)` 的十曜映点/对映点 20 点（黄纬 0），星体为
+  significator、点为 promissor，按带符号位置圈极与斜升坐标求正逆弧
+  （[0,360)、不必互补）；固定 200 条；40°N、南纬 −35°、`InZodiaco`、
+  锚点与错误路径测试；不改既有 Placidus 映点主限 API、`Chart`、应用或
+  LAP；见
+  [ADR-0527](docs/adr/0527-western-regiomontanus-antiscia.md)；
 - 已实现西洋主限十曜至四辅助点 Regiomontanus 极球法：新增
   `PrimaryDirectionRegiomontanusAuxiliaryPoint`/
   `PrimaryDirectionRegiomontanusAuxiliaryPointSet` 与
@@ -6763,7 +6773,7 @@ ctest --test-dir build-app --output-on-failure
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
   不改变视觉）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433、ADR-0434、ADR-0522、ADR-0523、ADR-0525、ADR-0526）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433、ADR-0434、ADR-0522、ADR-0523、ADR-0525、ADR-0526、ADR-0527）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；时间键具名枚举
@@ -6815,13 +6825,13 @@ ctest --test-dir build-app --output-on-failure
   黄纬 0、固定 1320 条、正逆弧）与十曜至扩展中点
    （`primary_directions_to_extended_midpoints`，含七赫尔墨斯点的 19
   锚点 171 对 × direct/opposite，方向点黄纬 0、固定 3420 条、正逆弧，
-  继承扩展中点表前提）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点与四辅助点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526）；不读取宫头（十二宫头 API 除外）、
+  继承扩展中点表前提）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点与映点/对映点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527）；不读取宫头（十二宫头 API 除外）、
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
   由 ADR-0327 追加、世界反平行后由 ADR-0416 追加、映点族后由 ADR-0427
   追加、宫头映点族后由 ADR-0434 追加、固定恒星方向族后由 ADR-0480 追加，
   共 24 族），主限页面
-  未接入；除 ADR-0522/ADR-0523/ADR-0525/ADR-0526 的 Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点与四辅助点外，不含其他半日弧体系、其他方向点
+  未接入；除 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527 的 Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点与映点/对映点外，不含其他半日弧体系、其他方向点
   （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426、十二宫头映点与对映点
   已由 ADR-0433 接入）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：

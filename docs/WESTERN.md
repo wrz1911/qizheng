@@ -3842,6 +3842,37 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   恒星、中点与映点之外）、其他时间键、解释文本、页面或 LAP。见
   [ADR-0426](adr/0426-western-primary-direction-antiscia.md)。
 
+### 主限：十曜至映点与对映点（Regiomontanus 极球法）
+
+`western::primary_directions_to_antiscia_regiomontanus(chart, options)`
+求十曜至十曜映点与对映点的 Regiomontanus 极球法主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`），
+固定 200 条：
+
+- 方向点取 `antiscion_positions(chart)` 的十曜映点与对映点黄经（共
+  20 个）并视为黄纬 0；星体为 significator、点为 promissor；星体坐标
+  按 `options.frame`（`InMundo` 实际黄纬、`InZodiaco` 黄纬视为 0）；
+- 星体与点各自先求位置圈带符号极高度 `P = asin(Q_z/|Q|)` 与斜升坐标
+  `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`（公式见
+  “行星至行星（Regiomontanus 极球法）”节），直接弧
+  `normalize(W_{P_body}(point) − W_{P_body}(body))`、逆向弧
+  `normalize(W_{P_point}(body) − W_{P_point}(point))`；两弧在 `[0,360)`
+  且不必互补；1e-9° 内视为 0；
+- `PrimaryDirectionRegiomontanusAntiscionPoint` 保存 `body`/`source`/
+  `kind`/正逆弧/年数/TDB；`PrimaryDirectionRegiomontanusAntiscionPointSet`
+  保存本命 TDB、`ramc_deg`、选项、`frame` 与 `directions`；`directions`
+  按 `kBodyOrder` 排列 body、source，再按映点/对映点顺序排列，固定 200 条
+  （含星体到自身映点与对映点）；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `antiscion_positions(chart)`；20 个方向点黄经须有限，十曜与 20 个点的
+  位置圈极及对相关星体/点的斜升坐标须有定义，否则返回带
+  `Regiomontanus primary directions to antiscia` 上下文的错误；
+- 不读取速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+  既有主限 API、盘种或界面；不包含上升/中天映点、恒星、月球虚点、
+  七赫尔墨斯点、中点或其他阿拉伯点作为方向点、其他半日弧体系、其他
+  时间键、解释文本、页面或 LAP。见
+  [ADR-0527](adr/0527-western-regiomontanus-antiscia.md)。
+
 ### 主限：十曜至十二宫头映点与对映点
 
 `western::primary_directions_to_house_cusp_antiscia(chart, options)` 求
@@ -6103,6 +6134,14 @@ const qizheng::western::Chart marks_a =
     `normalize(180−L)`/`normalize(360−L)` 核对），独立重算 200 条正逆弧、
     年数与 TDB；`InZodiaco` 把全部十曜黄纬设 NaN 并按 0 重算，`InMundo`
     报错；覆盖宫头非有限、零速率与缺曜；真实 DE440s 逐条独立重算。
+- 主限十曜至映点与对映点 Regiomontanus 极球法（ADR-0527）：
+  - 桩盘（40°N/30°E、GAST 100°、RAMC 130°）以独立“绝对极 + 东/西判定”
+    公式逐对核对 200 条正逆弧、年数与 TDB（1e-6°）；锚点 Sun→Sun 映点
+    180°/180°、Sun→Sun 对映点 0°/0°、Moon→Mercury 映点、Mars→Jupiter
+    对映点、Pluto→Sun 映点、Jupiter→Saturn 对映点、Mercury→Venus 映点；
+    南纬 −35° 与 `InZodiaco` 逐对核对；`InZodiaco` 锚点 Mars→Jupiter
+    对映点、Pluto→Sun 映点；
+  - 非有限星体黄纬、非有限宫头、缺曜与零速率报错；
 - 主限十曜至十二宫头映点与对映点（ADR-0433）：
   - 桩盘（40°N/30°E、GAST 100°、RAMC 130°、30° 等宫宫头）以
     `house_cusp_antiscia` 十二宫头映点/对映点黄经为方向点（并与独立公式
@@ -7786,10 +7825,10 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0522、ADR-0523、ADR-0525、ADR-0526）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0522、ADR-0523、ADR-0525、ADR-0526、ADR-0527）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
-  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点与四辅助点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526）与黄道平行/反平行族（等赤纬
+  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点与映点/对映点（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条，正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
@@ -7840,7 +7879,7 @@ const qizheng::western::Chart marks_a =
   应用视图与只读 LAP `state.fixed_star_lunar_point_directions`/
   `state.fixed_star_lunar_point_directions_list` 由 ADR-0479 接入（不改变
   视觉）；尚未接入盘面；
-  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点与四辅助点已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526 提供）、
+  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点与映点/对映点已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527 提供）、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
   恒星、66 对本命中点与 171 对扩展中点之外）；
