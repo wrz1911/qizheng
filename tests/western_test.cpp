@@ -43730,6 +43730,389 @@ int main() {
                         missing_body,
                         PrimaryDirectionOptions{}));
 
+            {
+                struct RegioMidPoint {
+                    double ra = 0.0;
+                    double dec = 0.0;
+                    double ha = 0.0;
+                    bool eastern = false;
+                    double pole = 0.0;
+                };
+                const auto make_regio_mid_point =
+                    [&](double longitude, double latitude,
+                        double phi) {
+                        const double longitude_rad =
+                            longitude *
+                            std::numbers::pi / 180.0;
+                        const double latitude_rad =
+                            latitude *
+                            std::numbers::pi / 180.0;
+                        const double obliquity_rad =
+                            kObliquity *
+                            std::numbers::pi / 180.0;
+                        const double cos_latitude =
+                            std::cos(latitude_rad);
+                        const double sin_latitude =
+                            std::sin(latitude_rad);
+                        const double x =
+                            cos_latitude *
+                            std::cos(longitude_rad);
+                        const double y =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::cos(obliquity_rad) -
+                            sin_latitude *
+                                std::sin(obliquity_rad);
+                        const double z =
+                            cos_latitude *
+                                std::sin(longitude_rad) *
+                                std::sin(obliquity_rad) +
+                            sin_latitude *
+                                std::cos(obliquity_rad);
+                        const double ra =
+                            normalize_degrees(
+                                std::atan2(y, x) *
+                                180.0 /
+                                std::numbers::pi);
+                        const double dec =
+                            std::asin(std::clamp(
+                                z, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        double ha =
+                            normalize_degrees(130.0 - ra);
+                        if (ha > 180.0) {
+                            ha -= 360.0;
+                        }
+                        const bool eastern = ha < 0.0;
+                        const double ha_rad =
+                            ha * std::numbers::pi / 180.0;
+                        const double dec_rad =
+                            dec * std::numbers::pi / 180.0;
+                        const double phi_rad =
+                            phi * std::numbers::pi / 180.0;
+                        const double transverse =
+                            std::cos(dec_rad) *
+                            std::sin(ha_rad);
+                        const double meridional =
+                            std::cos(phi_rad) *
+                                std::cos(dec_rad) *
+                                std::cos(ha_rad) +
+                            std::sin(phi_rad) *
+                                std::sin(dec_rad);
+                        const double norm = std::hypot(
+                            transverse, meridional);
+                        const double pole =
+                            std::asin(std::clamp(
+                                std::sin(phi_rad) *
+                                    (std::abs(transverse) /
+                                     norm),
+                                -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        return RegioMidPoint{
+                            ra, dec, ha, eastern, pole};
+                    };
+                const auto regio_mid_w =
+                    [&](const RegioMidPoint& point,
+                        const RegioMidPoint& significator) {
+                        const double argument =
+                            std::tan(
+                                point.dec *
+                                std::numbers::pi / 180.0) *
+                            std::tan(
+                                significator.pole *
+                                std::numbers::pi / 180.0);
+                        const double ad =
+                            std::asin(std::clamp(
+                                argument, -1.0, 1.0)) *
+                            180.0 / std::numbers::pi;
+                        return significator.eastern
+                                   ? normalize_degrees(
+                                         point.ra - ad)
+                                   : normalize_degrees(
+                                         point.ra + ad);
+                    };
+                const auto check_regio_mid_set =
+                    [&](const qizheng::western::Chart&
+                            check_chart,
+                        const qizheng::western::
+                            PrimaryDirectionRegiomontanusMidpointSet&
+                                set,
+                        bool in_zodiaco,
+                        const char* message) {
+                        const auto regio_midpoints =
+                            qizheng::western::chart_midpoints(
+                                check_chart);
+                        check(regio_midpoints.has_value() &&
+                                  regio_midpoints->positions.size() ==
+                                      66 &&
+                                  set.directions.size() == 1320,
+                              message);
+                        if (!regio_midpoints ||
+                            set.directions.size() != 1320) {
+                            return;
+                        }
+                        const double phi =
+                            check_chart.request.location
+                                .latitude_deg;
+                        std::array<RegioMidPoint,
+                                   qizheng::western::kBodyCount>
+                            bodies{};
+                        for (std::size_t index = 0;
+                             index <
+                             qizheng::western::kBodyCount;
+                             ++index) {
+                            bodies[index] =
+                                make_regio_mid_point(
+                                    kLongitudes[index],
+                                    in_zodiaco
+                                        ? 0.0
+                                        : kLatitudes[index],
+                                    phi);
+                        }
+                        std::size_t entry_index = 0;
+                        for (std::size_t body_index = 0;
+                             body_index <
+                             qizheng::western::kBodyCount;
+                             ++body_index) {
+                            for (const auto& midpoint :
+                                 regio_midpoints->positions) {
+                                const std::array<double, 2>
+                                    longitudes = {
+                                        midpoint
+                                            .direct_longitude_deg,
+                                        midpoint
+                                            .opposite_longitude_deg,
+                                    };
+                                for (std::size_t pole = 0;
+                                     pole < 2; ++pole) {
+                                    const RegioMidPoint point =
+                                        make_regio_mid_point(
+                                            longitudes[pole],
+                                            0.0, phi);
+                                    const double direct =
+                                        normalize_degrees(
+                                            regio_mid_w(
+                                                point,
+                                                bodies
+                                                    [body_index]) -
+                                            regio_mid_w(
+                                                bodies
+                                                    [body_index],
+                                                bodies
+                                                    [body_index]));
+                                    const double converse =
+                                        normalize_degrees(
+                                            regio_mid_w(
+                                                bodies
+                                                    [body_index],
+                                                point) -
+                                            regio_mid_w(
+                                                point, point));
+                                    const auto& entry =
+                                        set.directions
+                                            [entry_index++];
+                                    check(
+                                        entry.body ==
+                                                qizheng::western::
+                                                    kBodyOrder
+                                                        [body_index] &&
+                                            entry.first ==
+                                                midpoint.first &&
+                                            entry.second ==
+                                                midpoint.second &&
+                                            entry.opposite ==
+                                                (pole == 1) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_arc_deg,
+                                                direct,
+                                                1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_arc_deg,
+                                                converse,
+                                                1e-6),
+                                        message);
+                                    check(
+                                        near_abs(
+                                            entry.direct_years,
+                                            entry.direct_arc_deg,
+                                            1e-9) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_years,
+                                                -entry
+                                                     .converse_arc_deg,
+                                                1e-9) &&
+                                            near_abs(
+                                                entry
+                                                    .direct_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                        .direct_years *
+                                                    365.2422,
+                                                1e-6) &&
+                                            near_abs(
+                                                entry
+                                                    .converse_jd_tdb,
+                                                2451545.0 +
+                                                    entry
+                                                        .converse_years *
+                                                    365.2422,
+                                                1e-6),
+                                        message);
+                                }
+                            }
+                        }
+                    };
+                const auto check_regio_mid_anchor =
+                    [&](const qizheng::western::
+                            PrimaryDirectionRegiomontanusMidpointSet&
+                                set,
+                        std::size_t index, double direct,
+                        double converse, const char* message) {
+                        check(index < set.directions.size() &&
+                                  near_abs(
+                                      set.directions[index]
+                                          .direct_arc_deg,
+                                      direct, 1e-6) &&
+                                  near_abs(
+                                      set.directions[index]
+                                          .converse_arc_deg,
+                                      converse, 1e-6),
+                              message);
+                    };
+                const auto regio_mid_result =
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            chart,
+                            PrimaryDirectionOptions{});
+                check(regio_mid_result &&
+                          near_abs(regio_mid_result->natal_jd_tdb,
+                                   2451545.0, 1e-12) &&
+                          near_abs(regio_mid_result->ramc_deg,
+                                   130.0, 1e-9) &&
+                          regio_mid_result->frame ==
+                              PrimaryDirectionFrame::InMundo &&
+                          regio_mid_result->directions.size() ==
+                              1320,
+                      "Regiomontanus midpoint header mismatch");
+                if (regio_mid_result) {
+                    check_regio_mid_set(
+                        chart, *regio_mid_result, false,
+                        "Regiomontanus midpoint value mismatch");
+                    check_regio_mid_anchor(
+                        *regio_mid_result, 0,
+                        26.490093235, 331.927262155,
+                        "Regiomontanus midpoint Sun/Sun-Moon anchor "
+                        "mismatch");
+                    check_regio_mid_anchor(
+                        *regio_mid_result, 130,
+                        65.448989770, 292.488289460,
+                        "Regiomontanus midpoint Sun/Ascendant-Midheaven "
+                        "anchor mismatch");
+                    check_regio_mid_anchor(
+                        *regio_mid_result, 192,
+                        109.584437324, 239.715651693,
+                        "Regiomontanus midpoint Moon/Venus-Mars anchor "
+                        "mismatch");
+                    check_regio_mid_anchor(
+                        *regio_mid_result, 1292,
+                        210.113186467, 143.576160966,
+                        "Regiomontanus midpoint Pluto/Saturn-Neptune "
+                        "anchor mismatch");
+                }
+                auto south_phi_chart = chart;
+                south_phi_chart.request.location.latitude_deg =
+                    -35.0;
+                const auto south_mid_result =
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            south_phi_chart,
+                            PrimaryDirectionOptions{});
+                check(south_mid_result &&
+                          south_mid_result->directions.size() ==
+                              1320,
+                      "Regiomontanus midpoint south mismatch");
+                if (south_mid_result) {
+                    check_regio_mid_set(
+                        south_phi_chart, *south_mid_result,
+                        false,
+                        "Regiomontanus midpoint south mismatch");
+                    check_regio_mid_anchor(
+                        *south_mid_result, 0,
+                        16.069661825, 344.809285589,
+                        "Regiomontanus midpoint south anchor mismatch");
+                }
+                const auto zodiac_mid_result =
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            zodiac_chart, zodiac_options);
+                check(zodiac_mid_result &&
+                          zodiac_mid_result->frame ==
+                              PrimaryDirectionFrame::InZodiaco &&
+                          zodiac_mid_result->directions.size() ==
+                              1320,
+                      "Regiomontanus midpoint in-zodiaco mismatch");
+                if (zodiac_mid_result) {
+                    check_regio_mid_set(
+                        zodiac_chart, *zodiac_mid_result, true,
+                        "Regiomontanus midpoint in-zodiaco mismatch");
+                    check_regio_mid_anchor(
+                        *zodiac_mid_result, 132,
+                        331.740529203, 28.387032157,
+                        "Regiomontanus midpoint in-zodiaco Moon/Sun-Moon "
+                        "anchor mismatch");
+                    check_regio_mid_anchor(
+                        *zodiac_mid_result, 1318,
+                        310.326800578, 51.840005549,
+                        "Regiomontanus midpoint in-zodiaco Pluto/"
+                        "Ascendant-Midheaven anchor mismatch");
+                }
+                failures += expect_error(
+                    "Regiomontanus midpoint non-finite latitude",
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            zodiac_chart,
+                            PrimaryDirectionOptions{}));
+                failures += expect_error(
+                    "Regiomontanus midpoint non-finite ascendant",
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            bad_ascendant,
+                            PrimaryDirectionOptions{}));
+                failures += expect_error(
+                    "Regiomontanus midpoint non-finite cusp",
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            bad_cusp,
+                            PrimaryDirectionOptions{}));
+                const auto mid_zero_rate =
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            chart, bad_options);
+                failures += expect_error(
+                    "Regiomontanus midpoint zero rate",
+                    mid_zero_rate);
+                if (mid_zero_rate &&
+                    mid_zero_rate.error().find(
+                        "Regiomontanus primary directions to "
+                        "midpoints") ==
+                        std::string::npos) {
+                    std::puts(
+                        "Regiomontanus midpoint error context missing");
+                    ++failures;
+                }
+                auto regio_mid_missing = chart;
+                regio_mid_missing.bodies[4].body = Body::Sun;
+                failures += expect_error(
+                    "Regiomontanus midpoint missing body",
+                    qizheng::western::
+                        primary_directions_to_midpoints_regiomontanus(
+                            regio_mid_missing,
+                            PrimaryDirectionOptions{}));
+            }
+
             const auto extended_midpoints =
                 qizheng::western::chart_midpoints_extended(
                     chart);

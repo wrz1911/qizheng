@@ -25474,6 +25474,246 @@ primary_directions_to_midpoints(
     return result;
 }
 
+std::expected<
+    PrimaryDirectionRegiomontanusMidpointSet, std::string>
+primary_directions_to_midpoints_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "Regiomontanus primary directions to midpoints";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + " " + detail;
+    };
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(message(angles.error()));
+    }
+    const auto midpoints = chart_midpoints(chart);
+    if (!midpoints) {
+        return std::unexpected(message(midpoints.error()));
+    }
+    constexpr std::size_t kMidpointPairs = 66;
+    if (midpoints->positions.size() != kMidpointPairs) {
+        return std::unexpected(message(
+            "requires 66 midpoint pairs"));
+    }
+    const double ramc = angles->ramc_deg;
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    const double geographic_latitude =
+        chart.request.location.latitude_deg;
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    std::array<RegiomontanusPoint, kBodyCount> bodies{};
+    std::array<double, kBodyCount> body_self_w{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(message(
+                "requires all ten body positions"));
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            (!in_zodiaco && !std::isfinite(latitude))) {
+            return std::unexpected(message(
+                "requires finite ecliptic coordinates for all ten "
+                "bodies"));
+        }
+        const auto point = regiomontanus_point_deg(
+            longitude, in_zodiaco ? 0.0 : latitude,
+            obliquity, geographic_latitude, ramc);
+        if (!point) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for " +
+                std::string(qizheng::body_name(body))));
+        }
+        bodies[index] = *point;
+        const auto self_w = regiomontanus_w_deg(
+            point->right_ascension_deg,
+            point->declination_deg, point->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for " +
+                std::string(qizheng::body_name(body)) +
+                " under the Regiomontanus pole of " +
+                std::string(qizheng::body_name(body))));
+        }
+        body_self_w[index] = *self_w;
+    }
+
+    std::array<RegiomontanusPoint, kMidpointPairs * 2>
+        point_points{};
+    std::array<double, kMidpointPairs * 2> point_self_w{};
+    for (std::size_t pair_index = 0;
+         pair_index < kMidpointPairs; ++pair_index) {
+        const MidpointPosition& midpoint =
+            midpoints->positions[pair_index];
+        for (std::size_t pole_index = 0;
+             pole_index < 2; ++pole_index) {
+            const double longitude =
+                pole_index == 0
+                    ? midpoint.direct_longitude_deg
+                    : midpoint.opposite_longitude_deg;
+            if (!std::isfinite(longitude)) {
+                return std::unexpected(message(
+                    "requires finite midpoint longitudes"));
+            }
+            const std::size_t point_index =
+                pair_index * 2 + pole_index;
+            const auto point = regiomontanus_point_deg(
+                longitude, 0.0, obliquity,
+                geographic_latitude, ramc);
+            if (!point) {
+                return std::unexpected(message(
+                    "cannot define a Regiomontanus position circle "
+                    "for the midpoint of " +
+                    std::string(midpoint_anchor_name(
+                        midpoint.first)) +
+                    "/" +
+                    std::string(midpoint_anchor_name(
+                        midpoint.second))));
+            }
+            point_points[point_index] = *point;
+            const auto self_w = regiomontanus_w_deg(
+                point->right_ascension_deg,
+                point->declination_deg, point->pole_deg);
+            if (!self_w) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for the "
+                    "midpoint of " +
+                    std::string(midpoint_anchor_name(
+                        midpoint.first)) +
+                    "/" +
+                    std::string(midpoint_anchor_name(
+                        midpoint.second)) +
+                    " under its Regiomontanus pole"));
+            }
+            point_self_w[point_index] = *self_w;
+        }
+    }
+
+    PrimaryDirectionRegiomontanusMidpointSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kBodyCount * kMidpointPairs * 2);
+    for (std::size_t body_index = 0;
+         body_index < kBodyCount; ++body_index) {
+        const Body body = kBodyOrder[body_index];
+        for (std::size_t pair_index = 0;
+             pair_index < kMidpointPairs; ++pair_index) {
+            const MidpointPosition& midpoint =
+                midpoints->positions[pair_index];
+            for (std::size_t pole_index = 0;
+                 pole_index < 2; ++pole_index) {
+                const std::size_t point_index =
+                    pair_index * 2 + pole_index;
+                const auto w_point_under_body =
+                    regiomontanus_w_deg(
+                        point_points[point_index]
+                            .right_ascension_deg,
+                        point_points[point_index]
+                            .declination_deg,
+                        bodies[body_index].pole_deg);
+                if (!w_point_under_body) {
+                    return std::unexpected(message(
+                        "cannot compute an oblique ascension for "
+                        "the midpoint of " +
+                        std::string(midpoint_anchor_name(
+                            midpoint.first)) +
+                        "/" +
+                        std::string(midpoint_anchor_name(
+                            midpoint.second)) +
+                        " under the Regiomontanus pole of " +
+                        std::string(qizheng::body_name(body))));
+                }
+                const auto w_body_under_point =
+                    regiomontanus_w_deg(
+                        bodies[body_index]
+                            .right_ascension_deg,
+                        bodies[body_index].declination_deg,
+                        point_points[point_index].pole_deg);
+                if (!w_body_under_point) {
+                    return std::unexpected(message(
+                        "cannot compute an oblique ascension for " +
+                        std::string(qizheng::body_name(body)) +
+                        " under the Regiomontanus pole of the "
+                        "midpoint of " +
+                        std::string(midpoint_anchor_name(
+                            midpoint.first)) +
+                        "/" +
+                        std::string(midpoint_anchor_name(
+                            midpoint.second))));
+                }
+                double direct_arc = normalize_degrees(
+                    *w_point_under_body -
+                    body_self_w[body_index]);
+                if (direct_arc <
+                        kPrimaryDirectionArcEpsilon ||
+                    direct_arc >
+                        360.0 -
+                            kPrimaryDirectionArcEpsilon) {
+                    direct_arc = 0.0;
+                }
+                double converse_arc = normalize_degrees(
+                    *w_body_under_point -
+                    point_self_w[point_index]);
+                if (converse_arc <
+                        kPrimaryDirectionArcEpsilon ||
+                    converse_arc >
+                        360.0 -
+                            kPrimaryDirectionArcEpsilon) {
+                    converse_arc = 0.0;
+                }
+                const double direct_years =
+                    direct_arc / options.arc_deg_per_year;
+                const double converse_years =
+                    converse_arc == 0.0
+                        ? 0.0
+                        : -converse_arc /
+                              options.arc_deg_per_year;
+                const double direct_jd =
+                    chart.request.jd_tdb +
+                    direct_years * options.year_days;
+                const double converse_jd =
+                    chart.request.jd_tdb +
+                    converse_years * options.year_days;
+                if (!std::isfinite(direct_arc) ||
+                    !std::isfinite(converse_arc) ||
+                    !std::isfinite(direct_years) ||
+                    !std::isfinite(converse_years) ||
+                    !std::isfinite(direct_jd) ||
+                    !std::isfinite(converse_jd)) {
+                    return std::unexpected(message(
+                        "produces a non-finite direction or date"));
+                }
+                result.directions.push_back(
+                    PrimaryDirectionRegiomontanusMidpoint{
+                        body,
+                        midpoint.first,
+                        midpoint.second,
+                        pole_index == 1,
+                        direct_arc,
+                        converse_arc,
+                        direct_years,
+                        converse_years,
+                        direct_jd,
+                        converse_jd,
+                    });
+            }
+        }
+    }
+    return result;
+}
+
 std::expected<PrimaryDirectionExtendedMidpointSet, std::string>
 primary_directions_to_extended_midpoints(
     const Chart& chart,
