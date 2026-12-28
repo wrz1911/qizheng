@@ -26279,6 +26279,199 @@ int main() {
     }
 
     {
+        using qizheng::western::SolarEclipseKind;
+
+        const auto near_ut1 =
+            [](const std::optional<double>& jd,
+               double expected, double tolerance) {
+                if (!jd) {
+                    return false;
+                }
+                const auto ut1 =
+                    qizheng::ut1_jd_from_tdb(*jd);
+                return ut1 &&
+                       near(*ut1, expected, tolerance);
+            };
+        const auto penumbral_condition =
+            [&](double jd) {
+                const auto state =
+                    qizheng::western::solar_eclipse_state(
+                        *ephemeris, jd);
+                return state &&
+                       near(state->axis_distance_km,
+                            6378.137 +
+                                state->penumbral_radius_km,
+                            1e-2);
+            };
+        const auto central_condition =
+            [&](double jd) {
+                const auto state =
+                    qizheng::western::solar_eclipse_state(
+                        *ephemeris, jd);
+                return state &&
+                       near(state->axis_distance_km,
+                            6378.137 +
+                                std::abs(
+                                    state->umbral_radius_km),
+                            1e-2);
+            };
+        const auto event_maximum =
+            [&](double start, double end)
+            -> std::optional<double> {
+            const auto events =
+                qizheng::western::find_solar_eclipses(
+                    *ephemeris, start, end);
+            if (!events || events->size() != 1) {
+                return std::nullopt;
+            }
+            return (*events)[0].maximum_jd_tdb;
+        };
+        constexpr double kSecond = 1.0 / 86400.0;
+        const auto maximum_2024 = event_maximum(
+            2460404.0, 2460415.0);
+        const auto maximum_2025 = event_maximum(
+            2460757.0, 2460771.0);
+        const auto maximum_2023 = event_maximum(
+            2460226.0, 2460240.0);
+        const auto maximum_2026 = event_maximum(
+            2461083.0, 2461097.0);
+        bool valid = maximum_2024 && maximum_2025 &&
+                     maximum_2023 && maximum_2026;
+        if (valid) {
+            const auto total =
+                qizheng::western::solar_eclipse_contacts(
+                    *ephemeris, *maximum_2024);
+            const auto partial =
+                qizheng::western::solar_eclipse_contacts(
+                    *ephemeris, *maximum_2025);
+            const auto annular =
+                qizheng::western::solar_eclipse_contacts(
+                    *ephemeris, *maximum_2023);
+            const auto grazing =
+                qizheng::western::solar_eclipse_contacts(
+                    *ephemeris, *maximum_2026);
+            const bool total_valid =
+                total &&
+                total->kind == SolarEclipseKind::Total &&
+                total->p1_jd_tdb && total->u1_jd_tdb &&
+                total->u4_jd_tdb && total->p4_jd_tdb &&
+                near_ut1(total->p1_jd_tdb,
+                         2460409.154247685,
+                         60.0 * kSecond) &&
+                near_ut1(total->u1_jd_tdb,
+                         2460409.193564815,
+                         60.0 * kSecond) &&
+                near_ut1(total->u4_jd_tdb,
+                         2460409.330196759,
+                         60.0 * kSecond) &&
+                near_ut1(total->p4_jd_tdb,
+                         2460409.369606481,
+                         60.0 * kSecond) &&
+                *total->p1_jd_tdb < *total->u1_jd_tdb &&
+                *total->u1_jd_tdb < *maximum_2024 &&
+                *maximum_2024 < *total->u4_jd_tdb &&
+                *total->u4_jd_tdb < *total->p4_jd_tdb &&
+                penumbral_condition(*total->p1_jd_tdb) &&
+                penumbral_condition(*total->p4_jd_tdb) &&
+                central_condition(*total->u1_jd_tdb) &&
+                central_condition(*total->u4_jd_tdb) &&
+                near(total->maximum_jd_tdb,
+                     *maximum_2024, 1e-12);
+            const bool partial_valid =
+                partial &&
+                partial->kind ==
+                    SolarEclipseKind::Partial &&
+                !partial->u1_jd_tdb &&
+                !partial->u4_jd_tdb &&
+                near_ut1(partial->p1_jd_tdb,
+                         2460763.868525463,
+                         60.0 * kSecond) &&
+                near_ut1(partial->p4_jd_tdb,
+                         2460764.030349537,
+                         60.0 * kSecond) &&
+                *partial->p1_jd_tdb < *maximum_2025 &&
+                *maximum_2025 < *partial->p4_jd_tdb &&
+                penumbral_condition(*partial->p1_jd_tdb) &&
+                penumbral_condition(*partial->p4_jd_tdb);
+            const bool annular_valid =
+                annular &&
+                annular->kind ==
+                    SolarEclipseKind::Annular &&
+                annular->p1_jd_tdb &&
+                annular->u1_jd_tdb &&
+                annular->u4_jd_tdb &&
+                annular->p4_jd_tdb &&
+                near_ut1(annular->p1_jd_tdb,
+                         2460232.127527778,
+                         30.0 * kSecond) &&
+                near_ut1(annular->u1_jd_tdb,
+                         2460232.173600695,
+                         30.0 * kSecond) &&
+                near_ut1(annular->u4_jd_tdb,
+                         2460232.325619213,
+                         30.0 * kSecond) &&
+                near_ut1(annular->p4_jd_tdb,
+                         2460232.371607639,
+                         30.0 * kSecond) &&
+                *annular->p1_jd_tdb <
+                    *annular->u1_jd_tdb &&
+                *annular->u1_jd_tdb <
+                    *maximum_2023 &&
+                *maximum_2023 <
+                    *annular->u4_jd_tdb &&
+                *annular->u4_jd_tdb <
+                    *annular->p4_jd_tdb &&
+                penumbral_condition(*annular->p1_jd_tdb) &&
+                central_condition(*annular->u1_jd_tdb) &&
+                central_condition(*annular->u4_jd_tdb) &&
+                penumbral_condition(*annular->p4_jd_tdb);
+            const bool grazing_valid =
+                grazing &&
+                grazing->kind ==
+                    SolarEclipseKind::Annular &&
+                grazing->p1_jd_tdb &&
+                grazing->u1_jd_tdb &&
+                grazing->u4_jd_tdb &&
+                grazing->p4_jd_tdb &&
+                near_ut1(grazing->p1_jd_tdb,
+                         2461088.914055556,
+                         60.0 * kSecond) &&
+                near_ut1(grazing->u1_jd_tdb,
+                         2461088.987935185,
+                         120.0 * kSecond) &&
+                near_ut1(grazing->p4_jd_tdb,
+                         2461089.102428241,
+                         60.0 * kSecond) &&
+                *grazing->u1_jd_tdb <
+                    *grazing->u4_jd_tdb &&
+                *grazing->u1_jd_tdb <
+                    *maximum_2026 &&
+                *maximum_2026 <
+                    *grazing->u4_jd_tdb &&
+                *grazing->u4_jd_tdb <
+                    *grazing->p4_jd_tdb &&
+                central_condition(*grazing->u1_jd_tdb) &&
+                central_condition(*grazing->u4_jd_tdb);
+            valid = total_valid && partial_valid &&
+                    annular_valid && grazing_valid;
+        }
+        if (!valid) {
+            std::puts(
+                "solar eclipse global contacts JPL "
+                "mismatch");
+            ++failures;
+        }
+        failures += expect_error(
+            "solar eclipse contacts non-finite maximum",
+            qizheng::western::solar_eclipse_contacts(
+                *ephemeris, std::nan("")));
+        failures += expect_error(
+            "solar eclipse contacts without eclipse",
+            qizheng::western::solar_eclipse_contacts(
+                *ephemeris, 2460402.0));
+    }
+
+    {
         using qizheng::western::RiseSetEventKind;
         using qizheng::western::RiseSetOptions;
         using qizheng::western::RiseSetWindowState;

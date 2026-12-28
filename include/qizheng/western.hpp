@@ -5226,6 +5226,40 @@ struct SolarEclipseEvent {
 find_solar_eclipses(const EphemerisProvider& provider,
                     double start_jd_tdb, double end_jd_tdb);
 
+/// 一次日食的四个全局接触时刻（TDB）：半影始 P1、中央食（本影或反本影）
+/// 始 U1、中央食终 U4、半影终 P4。
+///
+/// `kind`/`maximum_jd_tdb` 回显输入时刻的日食类型与最大食时刻；P1/P4 对
+/// 所有日食存在，U1/U4 仅对日全食、日环食与全环食（中央食类型）存在，
+/// 日偏食时为 `std::nullopt`。
+struct SolarEclipseContacts {
+    SolarEclipseKind kind = SolarEclipseKind::None;
+    double maximum_jd_tdb = 0.0;
+    /// 半影始 P1（地球上第一次接触）。
+    std::optional<double> p1_jd_tdb;
+    /// 中央食始 U1（本影/反本影第一次接触地球，仅中央食类型存在）。
+    std::optional<double> u1_jd_tdb;
+    /// 中央食终 U4（本影/反本影最后一次接触地球，仅中央食类型存在）。
+    std::optional<double> u4_jd_tdb;
+    /// 半影终 P4（地球上最后一次接触）。
+    std::optional<double> p4_jd_tdb;
+};
+
+/// 由最大食时刻求日食全局接触时刻（不依赖地点）。
+///
+/// `maximum_jd_tdb` 须有限且该时刻为日食（`solar_eclipse_state` 非 None），
+/// 通常是 `find_solar_eclipses` 输出的 `maximum_jd_tdb`；函数不重新搜索
+/// 最大食。按球体影轴模型求 `d(t) = R_e + 半影半径(t)`（P1/P4）与
+/// `d(t) = R_e + |本影半径(t)|`（U1/U4；本影半径负值表示反本影）的根：
+/// 自最大食时刻以 0.005 天步长向两侧扫描（最多 2 天）包围符号变化，再
+/// 二分 60 次；最大食处恰好相切时接触等于最大食时刻。输入非有限、provider
+/// 失败、输入时刻无日食或无法包围时返回带 `solar eclipse contacts` 上下文
+/// 的错误。不含见食地、局部接触、食分、可见性、应用或 LAP，也不含 U2/U3
+/// 等局部全食/环食起止。
+[[nodiscard]] std::expected<SolarEclipseContacts, std::string>
+solar_eclipse_contacts(const EphemerisProvider& provider,
+                       double maximum_jd_tdb);
+
 /// 龙首盘（draconic chart）结果。
 ///
 /// `chart` 为按北交点黄经整体平移后的盘：十曜、上升、中天与十二宫头都

@@ -3444,9 +3444,18 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   ≤400 天）的新月，再在每次新月 ±1 天内以 0.05 天步长粗扫 + 60 次
   黄金分割细化地心到影轴距离的最小值作为最大食时刻，只返回非 None
   事件并按时间升序；最大食可略越出请求窗口（仍在对应新月 ±1 天内）；
+- 全局接触：`solar_eclipse_contacts(provider, maximum_jd_tdb)` 以最大食
+  时刻（`find_solar_eclipses` 输出）求四个全局接触时刻：P1/P4 为
+  `d(t) = R_e + 半影半径(t)` 的根（半影始/终），U1/U4 为
+  `d(t) = R_e + |本影半径(t)|` 的根（中央食始/终；本影半径负值表示反
+  本影）；自最大食以 0.005 天步长向两侧扫描（最多 2 天）包围符号变化后
+  二分 60 次；返回 `SolarEclipseContacts`（`p1_jd_tdb`/`u1_jd_tdb`/
+  `u4_jd_tdb`/`p4_jd_tdb`）；P1/P4 对所有日食存在，U1/U4 仅日全食、
+  日环食与全环食存在（日偏食为 `std::nullopt`）；见
+  [ADR-0423](adr/0423-western-solar-eclipse-global-contacts.md)；
 - 只用日月视位置，不依赖地点、宫头、地球定向或 UT1/TT，因此位于
   `qizheng_core`；不采用椭球地球、大气折射、月面地形、月缘修正、见食地、
-  局部食分/持续期、接触时刻或可见性；不含月食、时区/民用历、盘种、
+  局部食分/持续期、局部接触时刻或可见性；不含月食、时区/民用历、盘种、
   界面或 LAP。见 [ADR-0417](adr/0417-western-solar-eclipse.md)。应用日食
   视图与只读 LAP 语义状态由
   [ADR-0418](adr/0418-app-solar-eclipse-view-lap-state.md) 接入（不改变
@@ -4190,6 +4199,11 @@ const auto solar_eclipse =
 const auto solar_eclipses =
     *qizheng::western::find_solar_eclipses(provider, target_jd_tdb,
                                            target_jd_tdb + 365.0);
+
+// 日食全局接触：由最大食时刻求 P1/U1/U4/P4（TDB）。
+const auto solar_contacts =
+    *qizheng::western::solar_eclipse_contacts(
+        provider, solar_eclipses.front().maximum_jd_tdb);
 
 // 月食地点可见性（需 Qizheng::Ephemeris 目标）：以最大食时刻与地点求
 // 地平线可见性。
@@ -4948,6 +4962,14 @@ const qizheng::western::Chart marks_a =
     环食、2026-08-12 全食、2027-08-02 全食）的类型、最大食时刻（容差
     60 秒，实测偏差 < 1 秒）与 gamma（容差 0.001，与目录 4 位小数一致），
     以及 2024-05 无食新月返回空。
+- 日食全局接触（ADR-0423）：
+  - 真实 DE440s 核对 2024-04-08 日全食 P1 15:42:14、U1 16:38:50、U4
+    19:55:50、P4 20:52:29 UT1（对照公开表差 ≤ 21 秒）、2023-10-14 日环食
+    P1 15:03:40/U1 16:09:57/U4 19:49:02/P4 20:55:17（KASI 差 ≤ 10 秒）、
+    2025-03-29 日偏食仅 P1/P4（差 ≤ 26 秒，`u1`/`u4` 为空）、2026-02-17
+    掠地日环食（KASI 差 ≤ 60 秒）；核对顺序与各接触时刻的
+    `d ≈ R_e + 半径` 条件（容差 1e-2 km）；错误路径覆盖非有限最大食与
+    非日食输入。
 - 月食地点可见性（ADR-0419）：
   - 桩盘以满月（月黄纬 0.2°）联动月球赤纬与地方恒星时，核对上/下中天处
     最大食高度 `±(90° − |δ|)`、月球阈值与两种可见性，并覆盖非有限最大
@@ -5979,7 +6001,7 @@ const qizheng::western::Chart marks_a =
   或 LAP；本函数不含食相或民用历换算；月相照明由 ADR-0409 提供（应用
   视图与只读 LAP 语义状态见 ADR-0410）；月食几何由 ADR-0411 提供（影锥
   模型选项见 ADR-0422）；月食接触时刻由 ADR-0413 提供；日食几何由
-  ADR-0417 提供；月食地点
+  ADR-0417 提供（全局接触见 ADR-0423）；月食地点
   可见性由 ADR-0419 提供（位于 `qizheng_ephemeris`）；日食本地见食由
   ADR-0420 提供（位于 `qizheng_ephemeris`）；升落见 ADR-0174；
 - 星体升落与中天已有独立领域 API（ADR-0174，位于

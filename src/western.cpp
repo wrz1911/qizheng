@@ -15655,6 +15655,143 @@ find_solar_eclipses(const EphemerisProvider& provider,
     return events;
 }
 
+std::expected<SolarEclipseContacts, std::string>
+solar_eclipse_contacts(const EphemerisProvider& provider,
+                       double maximum_jd_tdb) {
+    if (!std::isfinite(maximum_jd_tdb)) {
+        return std::unexpected(
+            "solar eclipse contacts requires a finite "
+            "maximum TDB Julian day");
+    }
+    const auto state =
+        solar_eclipse_state(provider, maximum_jd_tdb);
+    if (!state) {
+        return std::unexpected(
+            "solar eclipse contacts: " + state.error());
+    }
+    if (state->kind == SolarEclipseKind::None) {
+        return std::unexpected(
+            "solar eclipse contacts require an eclipse at "
+            "the given time");
+    }
+    const auto penumbral = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto geometry =
+            solar_eclipse_geometry(provider, jd_tdb);
+        if (!geometry) {
+            return std::unexpected(geometry.error());
+        }
+        return geometry->axis_distance_km -
+               (kSolarEclipseEarthRadiusKm +
+                geometry->penumbral_radius_km);
+    };
+    const auto central = [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto geometry =
+            solar_eclipse_geometry(provider, jd_tdb);
+        if (!geometry) {
+            return std::unexpected(geometry.error());
+        }
+        return geometry->axis_distance_km -
+               (kSolarEclipseEarthRadiusKm +
+                std::abs(geometry->umbral_radius_km));
+    };
+    const auto contact_root =
+        [&](double direction, const auto& value_at,
+            const char* label)
+        -> std::expected<double, std::string> {
+        const auto center = value_at(maximum_jd_tdb);
+        if (!center) {
+            return std::unexpected(
+                "solar eclipse contacts: " +
+                center.error());
+        }
+        if (*center >= -1e-12) {
+            if (*center > 1e-9) {
+                return std::unexpected(
+                    std::string(
+                        "solar eclipse contacts requires "
+                        "the maximum to lie inside the ") +
+                    label + " condition");
+            }
+            return maximum_jd_tdb;
+        }
+        constexpr double kStepDays = 0.005;
+        constexpr int kMaxSteps = 400;
+        double inside = maximum_jd_tdb;
+        for (int index = 1; index <= kMaxSteps; ++index) {
+            const double jd =
+                maximum_jd_tdb + direction * kStepDays *
+                                     static_cast<double>(index);
+            const auto value = value_at(jd);
+            if (!value) {
+                return std::unexpected(
+                    "solar eclipse contacts: " +
+                    value.error());
+            }
+            if (*value >= 0.0) {
+                double negative_jd = inside;
+                double positive_jd = jd;
+                for (int iteration = 0;
+                     iteration < 60; ++iteration) {
+                    const double middle =
+                        0.5 * (negative_jd + positive_jd);
+                    const auto middle_value =
+                        value_at(middle);
+                    if (!middle_value) {
+                        return std::unexpected(
+                            "solar eclipse contacts: " +
+                            middle_value.error());
+                    }
+                    if (*middle_value < 0.0) {
+                        negative_jd = middle;
+                    } else {
+                        positive_jd = middle;
+                    }
+                }
+                return 0.5 * (negative_jd + positive_jd);
+            }
+            inside = jd;
+        }
+        return std::unexpected(
+            std::string("solar eclipse contacts could not "
+                        "bracket ") +
+            label);
+    };
+    SolarEclipseContacts contacts;
+    contacts.kind = state->kind;
+    contacts.maximum_jd_tdb = maximum_jd_tdb;
+    const auto p1 =
+        contact_root(-1.0, penumbral, "P1");
+    if (!p1) {
+        return std::unexpected(p1.error());
+    }
+    const auto p4 =
+        contact_root(1.0, penumbral, "P4");
+    if (!p4) {
+        return std::unexpected(p4.error());
+    }
+    contacts.p1_jd_tdb = *p1;
+    contacts.p4_jd_tdb = *p4;
+    if (state->kind == SolarEclipseKind::Total ||
+        state->kind == SolarEclipseKind::Annular ||
+        state->kind == SolarEclipseKind::Hybrid) {
+        const auto u1 =
+            contact_root(-1.0, central, "U1");
+        if (!u1) {
+            return std::unexpected(u1.error());
+        }
+        const auto u4 =
+            contact_root(1.0, central, "U4");
+        if (!u4) {
+            return std::unexpected(u4.error());
+        }
+        contacts.u1_jd_tdb = *u1;
+        contacts.u4_jd_tdb = *u4;
+    }
+    return contacts;
+}
+
 std::expected<std::vector<LunarPhaseEvent>, std::string>
 lunar_phase_times(const EphemerisProvider& provider,
                   double start_jd_tdb,
