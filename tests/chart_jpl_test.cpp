@@ -3455,6 +3455,55 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto valens_anchor =
+                        qizheng::ayanamsa_deg(
+                            1775845.5,
+                            AyanamsaSystem::VettiusValens,
+                            AyanamsaKind::Mean);
+                    const auto valens_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::VettiusValens,
+                            AyanamsaKind::Mean);
+                    const auto valens_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::VettiusValens,
+                            AyanamsaKind::Mean);
+                    const auto valens_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto valens_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!valens_anchor || !valens_value ||
+                        !valens_2000 || !valens_lahiri ||
+                        !valens_lahiri_2000 ||
+                        !near(*valens_anchor, 360.0 - 2.9422,
+                              1e-9) ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::VettiusValens) !=
+                            "Vettius Valens" ||
+                        !(*valens_2000 > 20.0) ||
+                        !(*valens_2000 < 30.0) ||
+                        !near(std::remainder(
+                                  *valens_value -
+                                      *valens_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *valens_2000 -
+                                      *valens_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Vettius Valens "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

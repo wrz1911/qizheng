@@ -69,6 +69,13 @@ constexpr double kSassanianZeroEpoch = 1927135.8747793;
 constexpr double kBabylonianBrittonEpoch = 1721057.5;
 constexpr double kBabylonianBrittonDeg = -3.2;
 
+/// Vettius Valens 的公开锚点：1 Jan 150 CE（儒略历；JD 1775845.5 TT）的
+/// ayanamsa −2.9422°（Swiss Ephemeris 公开 ayanamsa 表的
+/// `Vettius Valens` 行，注明由 Holden 1995 p.12 的 Valens 历元导出），
+/// 按 P03 传播；负值经归一化到 `[0, 360)`。
+constexpr double kVettiusValensEpoch = 1775845.5;
+constexpr double kVettiusValensDeg = -2.9422;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -128,6 +135,10 @@ struct Anchor {
         case AyanamsaSystem::BabylonianBritton:
             anchor = Anchor{kBabylonianBrittonEpoch,
                             kBabylonianBrittonDeg};
+            return true;
+        case AyanamsaSystem::VettiusValens:
+            anchor = Anchor{kVettiusValensEpoch,
+                            kVettiusValensDeg};
             return true;
     }
     return false;
@@ -203,6 +214,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Sassanian";
         case AyanamsaSystem::BabylonianBritton:
             return "Babylonian/Britton";
+        case AyanamsaSystem::VettiusValens:
+            return "Vettius Valens";
     }
     return {};
 }

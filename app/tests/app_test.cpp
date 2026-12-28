@@ -16627,6 +16627,31 @@ int main() {
                 "mismatch");
             ++failures;
         }
+        const auto valens =
+            qizheng::western::sidereal_chart(
+                chart,
+                qizheng::AyanamsaSystem::VettiusValens,
+                qizheng::AyanamsaKind::Mean);
+        const auto valens_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::VettiusValens,
+                    qizheng::AyanamsaKind::Mean);
+        if (!valens || !valens_view ||
+            valens_view->system !=
+                qizheng::AyanamsaSystem::VettiusValens ||
+            valens_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            valens_view->summary.find(
+                "恒星黄道 · Vettius Valens · 平 · 黄经偏移 ") !=
+                0 ||
+            valens_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Vettius Valens/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,
