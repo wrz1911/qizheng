@@ -1676,6 +1676,48 @@ aspect_patterns_with_lunar_points(
     NodeModel node_model,
     const AspectPatternOptions& options = {});
 
+/// 一条含月球虚点的黄经相位（十曜 + 六月球虚点 16 个
+/// `AspectPatternMember` 锚点，与虚点参与格局共用成员枚举）。
+///
+/// `first`/`second` 按 `AspectPatternMember` 枚举顺序排列且
+/// `first < second`；`kind`、精确相位角、角距与容许度来自 `AspectOrbs`
+/// （默认五个主相位，次相位字段显式启用）；只按黄经最短角距匹配最佳相位，
+/// 不判断入相/出相，不读取 `Chart::aspects`、角点、宫头或恒星。
+struct LunarPointAspect {
+    AspectPatternMember first = AspectPatternMember::Sun;
+    AspectPatternMember second = AspectPatternMember::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 十曜与六月球虚点（16 点）之间的黄经相位结果；`aspects` 按 `first`、
+/// `second` 的 `AspectPatternMember` 枚举顺序排列，每对至多一条最佳
+/// 相位；`aspect_orbs` 回显本次采用的容许度，`node_model` 回显交点取法。
+struct LunarPointAspectSet {
+    AspectOrbs aspect_orbs{};
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<LunarPointAspect> aspects;
+};
+
+/// 求十曜与六月球虚点之间的黄经相位。
+///
+/// 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与六个月球虚点
+/// （由 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)` 求得，顺序同 `LunarPointKind`），共 16 个
+/// `AspectPatternMember`；对每对 `first < second` 按 `orbs` 调用
+/// `match_aspect` 取最佳相位，每对至多一条，按枚举序排列。不额外加入
+/// `Chart::angles` 的上升/中天、十二宫头、恒星或中点；仍不读取
+/// `Chart::aspects` 或速度、不调用 `build_chart`、不修改 `Chart`。需要
+/// 十曜与六虚点黄经有限、容许度合法、`node_model` 合法、`chart.request.jd_tdb`
+/// 与 `chart.houses` 满足 `lunar_point_positions` 的前提，且 provider 成功；
+/// 错误带 `lunar point aspects` 上下文。
+[[nodiscard]] std::expected<LunarPointAspectSet, std::string>
+lunar_point_aspects(const EphemerisProvider& provider, const Chart& chart,
+                    NodeModel node_model,
+                    const AspectOrbs& orbs = {});
+
 /// 含宫头的相位格局成员：十曜（按 `kBodyOrder`）与十二宫头（按第 1..12 宫
 /// 顺序），共 22 点。
 enum class AspectPatternHouseMember : std::uint8_t {

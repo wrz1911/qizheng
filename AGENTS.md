@@ -1276,6 +1276,19 @@ ctest --test-dir build-app --output-on-failure
   `太阳 本命 238.922° 恒星 218.567°`，启动 9.04 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0494](docs/adr/0494-western-ayanamsa-sassanian.md)；
+- 已实现西洋月球虚点参与黄经相位：`include/qizheng/western.hpp` 新增
+  `LunarPointAspect`、`LunarPointAspectSet` 与
+  `lunar_point_aspects(provider, chart, node_model, orbs = {})`；锚点为
+  十曜（`kBodyOrder`）与六月球虚点（`lunar_point_positions` 顺序：北/南
+  交点、平/真莉莉丝、平/真近地点）共 16 个 `AspectPatternMember`，每对
+  `first < second` 以 `AspectOrbs`（默认五主相位，次相位显式启用、可逐项
+  覆盖）按 `match_aspect` 取最佳相位；`LunarPointAspectSet` 回显
+  `aspect_orbs` 与 `node_model`；不额外加入上升/中天、十二宫头、恒星、
+  中点或七赫尔墨斯点；需要十曜与六虚点黄经有限、容许度合法、node model
+  合法与 `lunar_point_positions` 前提，不读 `Chart::aspects`/速度，不调用
+  `build_chart`、不改 `Chart`；不含入相/出相、应用视图或 LAP；桩（31 条、
+  半六合 37 条含 6 条）与真实 DE440s 测试；见
+  [ADR-0495](docs/adr/0495-western-lunar-point-aspects.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3215,6 +3228,19 @@ ctest --test-dir build-app --output-on-failure
   `太阳 本命 238.922° 恒星 218.567°`，启动 9.04 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0494](docs/adr/0494-western-ayanamsa-sassanian.md)；
+- 已实现西洋月球虚点参与黄经相位：`include/qizheng/western.hpp` 新增
+  `LunarPointAspect`、`LunarPointAspectSet` 与
+  `lunar_point_aspects(provider, chart, node_model, orbs = {})`；锚点为
+  十曜（`kBodyOrder`）与六月球虚点（`lunar_point_positions` 顺序：北/南
+  交点、平/真莉莉丝、平/真近地点）共 16 个 `AspectPatternMember`，每对
+  `first < second` 以 `AspectOrbs`（默认五主相位，次相位显式启用、可逐项
+  覆盖）按 `match_aspect` 取最佳相位；`LunarPointAspectSet` 回显
+  `aspect_orbs` 与 `node_model`；不额外加入上升/中天、十二宫头、恒星、
+  中点或七赫尔墨斯点；需要十曜与六虚点黄经有限、容许度合法、node model
+  合法与 `lunar_point_positions` 前提，不读 `Chart::aspects`/速度，不调用
+  `build_chart`、不改 `Chart`；不含入相/出相、应用视图或 LAP；桩（31 条、
+  半六合 37 条含 6 条）与真实 DE440s 测试；见
+  [ADR-0495](docs/adr/0495-western-lunar-point-aspects.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6490,6 +6516,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋月球虚点参与黄经相位（2026-12-28，已实现）**：`Chart::aspects`、
+  `chart_point_aspects` 与 `house_cusp_aspects` 均不含月球虚点，缺口清单
+  仍列“月球虚点等参与相位”。本轮新增 `lunar_point_aspects`：十曜 + 六月球
+  虚点 16 个 `AspectPatternMember`，复用 `lunar_point_positions` 与
+  `match_aspect`/`AspectOrbs`，逐对取最佳相位、按枚举序排列，回显
+  `aspect_orbs` 与 `node_model`；不写入 `Chart`，不含应用/LAP。验证：桩
+  （默认 31 条、半六合 37 条含 6 条、错误路径）与真实 DE440s（逐事件
+  独立重算、半六合 8° 出现 SemiSextile、错误路径）；`qizheng.western`
+  2.17 秒、`qizheng.chart_jpl` 4.26 秒；三套构建、CTest、文档链接与 LAP
+  通过。决定见
+  [ADR-0495](docs/adr/0495-western-lunar-point-aspects.md)。
 - **西洋恒星黄道新增 Sassanian 体系（2026-12-28，已实现）**：ADR-0489 已
   加入 Hipparchos，缺口清单仍列其他 ayanamsa。Swiss Ephemeris 公开
   ayanamsa 表的 `Sassanian` 行给出 JD 1927135.8747793 TT（约公元 564 年

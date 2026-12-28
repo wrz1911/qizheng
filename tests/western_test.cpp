@@ -23135,6 +23135,237 @@ int main() {
     }
 
     if (chart) {
+        const auto aspects =
+            qizheng::western::lunar_point_aspects(
+                provider, *chart,
+                qizheng::western::NodeModel::TrueNode);
+        if (!aspects ||
+            aspects->aspects.size() != 31 ||
+            aspects->node_model !=
+                qizheng::western::NodeModel::TrueNode) {
+            std::fprintf(
+                stderr,
+                "lunar point aspects header mismatch: %zu\n",
+                aspects ? aspects->aspects.size() : 0);
+            ++failures;
+        } else {
+            std::array<double, 16> longitudes{};
+            for (std::size_t index = 0; index < 10; ++index) {
+                longitudes[index] =
+                    chart->bodies[index].ecliptic
+                        .longitude_deg;
+            }
+            const auto lunar =
+                qizheng::western::lunar_point_positions(
+                    provider, chart->request.jd_tdb,
+                    chart->houses,
+                    qizheng::western::NodeModel::TrueNode);
+            if (!lunar) {
+                std::fprintf(
+                    stderr, "lunar points: %s\n",
+                    lunar.error().c_str());
+                ++failures;
+            } else {
+                for (std::size_t index = 0; index < 6;
+                     ++index) {
+                    longitudes[10 + index] =
+                        lunar->positions[index]
+                            .longitude_deg;
+                }
+                bool bad = false;
+                for (std::size_t index = 0;
+                     index < aspects->aspects.size();
+                     ++index) {
+                    const auto& event =
+                        aspects->aspects[index];
+                    const auto first = static_cast<std::size_t>(
+                        event.first);
+                    const auto second =
+                        static_cast<std::size_t>(
+                            event.second);
+                    if (first >= second || second >= 16) {
+                        std::puts(
+                            "lunar point aspects member "
+                            "order mismatch");
+                        bad = true;
+                        break;
+                    }
+                    const double separation =
+                        std::abs(std::remainder(
+                            longitudes[first] -
+                                longitudes[second],
+                            360.0));
+                    if (!near_abs(event.separation_deg,
+                                  separation, 1e-9) ||
+                        !near_abs(
+                            event.orb_deg,
+                            std::abs(separation -
+                                     event.exact_angle_deg),
+                            1e-9)) {
+                        std::fprintf(
+                            stderr,
+                            "lunar point aspects event %zu "
+                            "mismatch\n",
+                            index);
+                        bad = true;
+                        break;
+                    }
+                    if (index != 0) {
+                        const auto& previous =
+                            aspects->aspects[index - 1];
+                        if (previous.first > event.first ||
+                            (previous.first ==
+                                 event.first &&
+                             previous.second >=
+                                 event.second)) {
+                            std::puts(
+                                "lunar point aspects ordering "
+                                "mismatch");
+                            bad = true;
+                            break;
+                        }
+                    }
+                }
+                if (!bad) {
+                    const auto& front =
+                        aspects->aspects.front();
+                    if (front.first !=
+                            qizheng::western::
+                                AspectPatternMember::Sun ||
+                        front.second !=
+                            qizheng::western::
+                                AspectPatternMember::Mercury ||
+                        front.kind !=
+                            qizheng::western::
+                                AspectKind::Trine ||
+                        !near_abs(front.separation_deg, 119.0,
+                                  1e-9) ||
+                        !near_abs(front.orb_deg, 1.0,
+                                  1e-9)) {
+                        std::puts(
+                            "lunar point aspects first event "
+                            "mismatch");
+                        ++failures;
+                    }
+                    const bool has_nodes =
+                        std::any_of(
+                            aspects->aspects.begin(),
+                            aspects->aspects.end(),
+                            [](const auto& event) {
+                                return event.first ==
+                                           qizheng::western::
+                                               AspectPatternMember::
+                                                   NorthNode &&
+                                       event.second ==
+                                           qizheng::western::
+                                               AspectPatternMember::
+                                                   SouthNode &&
+                                       event.kind ==
+                                           qizheng::western::
+                                               AspectKind::
+                                                   Opposition &&
+                                       near_abs(
+                                           event.separation_deg,
+                                           180.0, 1e-9);
+                            });
+                    if (!has_nodes) {
+                        std::puts(
+                            "lunar point aspects nodes "
+                            "mismatch");
+                        ++failures;
+                    }
+                }
+            }
+        }
+        qizheng::western::AspectOrbs semi_orbs;
+        semi_orbs.semi_sextile_deg = 2.0;
+        const auto semi_aspects =
+            qizheng::western::lunar_point_aspects(
+                provider, *chart,
+                qizheng::western::NodeModel::TrueNode, semi_orbs);
+        if (!semi_aspects ||
+            semi_aspects->aspects.size() != 37) {
+            std::fprintf(
+                stderr,
+                "lunar point aspects semi-sextile count "
+                "mismatch: %zu\n",
+                semi_aspects
+                    ? semi_aspects->aspects.size()
+                    : 0);
+            ++failures;
+        } else {
+            std::size_t semi_count = 0;
+            for (const auto& event :
+                 semi_aspects->aspects) {
+                if (event.kind ==
+                    qizheng::western::AspectKind::SemiSextile) {
+                    ++semi_count;
+                }
+            }
+            if (semi_count != 6) {
+                std::puts(
+                    "lunar point aspects semi-sextile "
+                    "count mismatch");
+                ++failures;
+            }
+        }
+        const auto mean_aspects =
+            qizheng::western::lunar_point_aspects(
+                provider, *chart,
+                qizheng::western::NodeModel::MeanNode);
+        if (!mean_aspects ||
+            mean_aspects->node_model !=
+                qizheng::western::NodeModel::MeanNode ||
+            mean_aspects->aspects.empty()) {
+            std::puts(
+                "lunar point aspects mean node mismatch");
+            ++failures;
+        }
+        qizheng::western::AspectOrbs bad_orbs;
+        bad_orbs.square_deg = -1.0;
+        failures += expect_error(
+            "lunar point aspects negative orb",
+            qizheng::western::lunar_point_aspects(
+                provider, *chart,
+                qizheng::western::NodeModel::TrueNode, bad_orbs));
+        auto bad_body = *chart;
+        bad_body.bodies[3].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "lunar point aspects non-finite body",
+            qizheng::western::lunar_point_aspects(
+                provider, bad_body,
+                qizheng::western::NodeModel::TrueNode));
+        auto bad_house = *chart;
+        bad_house.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        failures += expect_error(
+            "lunar point aspects non-finite cusp",
+            qizheng::western::lunar_point_aspects(
+                provider, bad_house,
+                qizheng::western::NodeModel::TrueNode));
+        auto bad_time = *chart;
+        bad_time.request.jd_tdb = std::nan("");
+        failures += expect_error(
+            "lunar point aspects non-finite time",
+            qizheng::western::lunar_point_aspects(
+                provider, bad_time,
+                qizheng::western::NodeModel::TrueNode));
+        failures += expect_error(
+            "lunar point aspects invalid node model",
+            qizheng::western::lunar_point_aspects(
+                provider, *chart,
+                static_cast<qizheng::western::NodeModel>(99)));
+        StubProvider lunar_failing;
+        lunar_failing.fail_lunar_points = true;
+        failures += expect_error(
+            "lunar point aspects provider failure",
+            qizheng::western::lunar_point_aspects(
+                lunar_failing, *chart,
+                qizheng::western::NodeModel::TrueNode));
+    }
+
+    if (chart) {
         const qizheng::western::ProgressionSearchOptions default_options;
         const auto forward =
             qizheng::western::find_progression_aspects(

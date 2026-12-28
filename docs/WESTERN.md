@@ -645,6 +645,28 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   入相/出相、其他时间键、页面或 LAP。见
   [ADR-0484](adr/0484-western-house-cusp-aspects.md)。
 
+### 月球虚点参与黄经相位（Lunar Point Aspects）
+
+`western::lunar_point_aspects(provider, chart, node_model, orbs = {})` 求
+十曜与六月球虚点 16 个 `AspectPatternMember` 锚点之间的黄经相位：
+
+- 锚点为十曜（`chart.bodies[0..9]`，`kBodyOrder`）与六个月球虚点
+  （`lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+  node_model)`，顺序同 `LunarPointKind`：北交点、南交点、平莉莉丝、
+  真莉莉丝、平近地点、真近地点），共 16 点；对每对 `first < second` 以
+  `orbs`（默认五主相位，次相位字段显式启用、可逐项覆盖）调用
+  `match_aspect` 取最佳相位；每对至多一条，按 `AspectPatternMember`
+  枚举序排列；每项为 `LunarPointAspect`（`first`/`second`/`kind`/
+  `exact_angle_deg`/`separation_deg`/`orb_deg`），`LunarPointAspectSet`
+  回显 `aspect_orbs` 与 `node_model`；
+- 只按黄经最短角距匹配最佳相位，不判断入相/出相；不额外加入上升/中天、
+  十二宫头、恒星、中点或七赫尔墨斯点；
+- 需要十曜与六虚点黄经有限、容许度合法、`node_model` 合法、
+  `chart.request.jd_tdb` 与十二宫头满足 `lunar_point_positions` 的前提且
+  provider 成功；错误带 `lunar point aspects` 上下文；不读取
+  `Chart::aspects` 或速度、不调用 `build_chart`、不修改 `Chart`；不含应用
+  视图或 LAP。见 [ADR-0495](adr/0495-western-lunar-point-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -5344,6 +5366,16 @@ const qizheng::western::Chart marks_a =
     不依赖宫头、上升/中天与黄纬；
   - 真实 DE440s 核对默认表、moiety 容许度、仅七古典参与、配对顺序与
     入相/出相重算一致。
+- 月球虚点参与黄经相位（ADR-0495）：
+  - 桩盘（十曜 42°..300°；真交点 345.27°/165.27°、平莉莉丝 236.66°、
+    真莉莉丝 250°、平近地点 56.66°、真近地点 70°）默认 31 条；逐条核对
+    成员顺序、分离与残差，首条太阳—水星拱相（119°、残差 1°）与北交点—
+    南交点冲相（180°）；启用半六合（2°）后 37 条且含 6 条半六合；平交点
+    回显，负容许度、NaN 十曜/宫头/时刻、非法 `NodeModel` 与 provider 失败
+    报错；
+  - 真实 DE440s（`NodeModel::TrueNode`）逐事件独立重算分离与残差、按
+    枚举序无重复；启用半六合（8°）出现半六合；错误路径齐备；
+    `qizheng.western` 2.17 秒、`qizheng.chart_jpl` 4.26 秒通过。
 - 十二宫头之间入相/出相（ADR-0453）：
   - 桩盘（J2000、地点 0/0、Placidus 宫头）核对成员 1..12、`first < second`、
     按对升序无重复、`exact_angle_deg` 属五主相位、`orb_deg =
@@ -7200,8 +7232,9 @@ const qizheng::western::Chart marks_a =
   恒星、66 对本命中点与 171 对扩展中点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
-  ADR-0220），并已由 ADR-0316 作为主限方向点接入，但尚未进入 `Chart`、
-  相位、现有宫位表、盘种页面或 LAP；
+  ADR-0220），并已由 ADR-0316 作为主限方向点接入，且已由 ADR-0495 的
+  `lunar_point_aspects` 提供十曜与六虚点的独立黄经相位 API，但尚未进入
+  `Chart`、现有相位表、现有宫位表、盘种页面或 LAP；
   宿命点、反宿命点、东升点与西降点已有独立领域 API（ADR-0215），并已由
   ADR-0315 作为主限方向点接入，同样尚未进入 `Chart`、相位、宫位表、
   盘面或 LAP；凯龙与小行星等仍未实现；
@@ -7213,7 +7246,8 @@ const qizheng::western::Chart marks_a =
   接入（不改变视觉）；`house_cusp_aspects`（ADR-0484）已提供十曜与十二
   宫头 22 点的黄经相位，应用视图与只读 LAP `state.house_cusp_aspects`/
   `state.house_cusp_aspects_list` 由 ADR-0485 接入（不改变视觉）；仍不含
-  恒星、月球虚点、中点、七赫尔墨斯点等参与相位；流年相位只算流年
+  恒星、中点、七赫尔墨斯点等参与相位；月球虚点参与黄经相位见
+  `lunar_point_aspects`（ADR-0495，未接入应用/LAP）；流年相位只算流年
   十曜→本命
   十曜，不含流年星体之间的相位；流年星体之间的精确相位范围搜索由
   `find_transit_pair_aspects`（ADR-0492）提供，应用视图与只读 LAP
