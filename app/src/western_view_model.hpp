@@ -260,6 +260,20 @@ struct WesternChartPointAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用宫头参与黄经相位语义视图。
+///
+/// `summary` 为 `十曜与十二宫头 · N 条黄经相位`；`aspects` 按领域
+/// `house_cusp_aspects` 顺序（`first < second` 的
+/// `AspectPatternHouseMember` 枚举序）保存每条
+/// `太阳 合相 第1宫头 分离 0.000° 容许 0.000°`（第一锚点中文名/宫头名、
+/// 相位中文名、第二锚点中文名/宫头名、实际角距与容许度三位小数）；
+/// `aspects_text` 以 ` · ` 连接。
+struct WesternHouseCuspAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用本地真太阳时/平太阳时/均时差语义视图。
 ///
 /// 顺序调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
@@ -1835,6 +1849,9 @@ struct WesternViewModel {
     /// 角度参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternChartPointAspectViewModel>
         chart_point_aspects;
+    /// 宫头参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternHouseCuspAspectViewModel>
+        house_cusp_aspects;
     /// 宫头之间（十二宫头两两）入相/出相相位语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel>
@@ -2317,6 +2334,21 @@ make_western_phased_aspect_view_model(
 /// 月球虚点、中点、七赫尔墨斯点、入相/出相、页面或 LAP。
 [[nodiscard]] std::expected<WesternChartPointAspectViewModel, std::string>
 make_western_chart_point_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
+
+/// 由已建本命盘构建宫头参与黄经相位语义视图。
+///
+/// 以 `orbs`（默认 `AspectOrbs` 五主相位，容许度逐项覆盖，次相位字段
+/// 显式启用）调用 `house_cusp_aspects(chart, orbs)`，按领域顺序生成每条
+/// `太阳 合相 第1宫头 分离 0.000° 容许 0.000°` 文本（十曜按 `kBodyOrder`
+/// 中文名，宫头按 `第N宫头`）；`summary` 为
+/// `十曜与十二宫头 · N 条黄经相位`；`aspects_text` 以 ` · ` 连接；失败
+/// 返回带 `house cusp aspect view` 上下文的错误。不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含 `Chart::angles` 的上升/
+/// 中天、恒星、月球虚点、中点、七赫尔墨斯点、入相/出相、页面或 LAP。
+[[nodiscard]] std::expected<WesternHouseCuspAspectViewModel, std::string>
+make_western_house_cusp_aspect_view_model(
     const western::Chart& chart,
     const western::AspectOrbs& orbs = {});
 

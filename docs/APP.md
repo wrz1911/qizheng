@@ -1846,6 +1846,18 @@ X.XXX° 偏差 Y.YYY°`；`summary` 为 `12 宫头 · 相位容许度 · N 条�
 `角度参与相位视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
 不调用星历、不改变页面、盘种或布局；不含十二宫头其余宫头、恒星、
 月球虚点、中点、七赫尔墨斯点、入相/出相或页面；
+`make_western_house_cusp_aspect_view_model(chart, orbs = {})` 以默认
+`AspectOrbs`（五主相位，容许度逐项覆盖，次相位字段显式启用）调用
+`house_cusp_aspects(chart, orbs)`，对十曜与十二宫头 22 个
+`AspectPatternHouseMember` 锚点生成每条
+`太阳 合相 第1宫头 分离 123.456° 容许 45.678°`（十曜按 `kBodyOrder`
+中文名、宫头按 `第N宫头`、相位中文名、实际角距与容许度三位小数）；
+`summary` 如 `十曜与十二宫头 · 119 条黄经相位`，`aspects_text` 以 ` · `
+连接；主程序在本命视图初始与每次重建后写入
+`WesternViewModel::house_cusp_aspects`（失败打印 `宫头参与相位视图失败`
+并留空），只供只读 LAP 语义状态与测试使用；不调用星历、不改变页面、
+盘种或布局；不含 `Chart::angles` 的上升/中天、恒星、月球虚点、中点、
+七赫尔墨斯点、入相/出相或页面；
 `make_western_fixed_star_phased_aspect_view_model` 以默认
 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
 调用 `fixed_star_phased_aspects(provider, chart, options)`，对 60 颗
@@ -3214,6 +3226,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `state.chart_point_aspects`（`十曜、上升与中天 · 34 条黄经相位`）与
   `state.chart_point_aspects_list`（1120 字符，首条 `太阳 合相 月亮 分离
   7.779° 容许 7.779°`，含上升与中天条目）；
+- 同一测试以测试本命盘独立调用 `house_cusp_aspects(chart)`，按星体中文名/
+  `第N宫头`、相位中文名与三位小数拼装每条 `太阳 合相 第1宫头 分离 …°
+  容许 …°`、`aspects_text` 与 `十曜与十二宫头 · N 条黄经相位` 摘要，核对
+  `aspects`/`aspects_text`/`summary`；启用 `semi_sextile_deg = 2.0` 后与
+  领域一致，负 `square_deg` 返回错误；真实 LAP 读取
+  `state.house_cusp_aspects`（`十曜与十二宫头 · 119 条黄经相位`）与
+  `state.house_cusp_aspects_list`（4198 字符，首条 `太阳 合相 月亮 分离
+  7.779° 容许 7.779°`，含第 1..12 宫头条目）；
 - 同一测试以桩 provider 核对固定恒星与十曜入相/出相视图：独立调用
   `fixed_star_phased_aspects` 核对 `summary`、逐条文本与 `aspects_text`；
   `conjunction_deg = -1.0` 的非法选项返回错误；真实 LAP 读取

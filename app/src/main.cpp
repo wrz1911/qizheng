@@ -3318,6 +3318,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->chart_point_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.house_cusp_aspects", "宫头参与相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_aspects
+                        ? views.western
+                              ->house_cusp_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_cusp_aspects_list",
+              "宫头参与相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_aspects
+                        ? views.western
+                              ->house_cusp_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.house_cusp_phased_aspects",
               "宫头之间入相出相",
               store(views.western != nullptr &&
@@ -6145,6 +6162,19 @@ int main(int argc, char** argv) {
             western_result->chart_point_aspects =
                 std::move(*chart_point_aspect_view);
         }
+        const auto house_cusp_aspect_view =
+            qizheng::app::
+                make_western_house_cusp_aspect_view_model(
+                    western_result->chart);
+        if (!house_cusp_aspect_view) {
+            std::fprintf(
+                stderr,
+                "宫头参与相位视图失败: %s\n",
+                house_cusp_aspect_view.error().c_str());
+        } else {
+            western_result->house_cusp_aspects =
+                std::move(*house_cusp_aspect_view);
+        }
         const auto house_cusp_phased_view =
             qizheng::app::
                 make_western_house_cusp_phased_aspect_view_model(
@@ -8123,6 +8153,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->chart_point_aspects =
                     std::move(*chart_point_aspect_view);
+            }
+            const auto house_cusp_aspect_view =
+                qizheng::app::
+                    make_western_house_cusp_aspect_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_aspect_view) {
+                std::fprintf(
+                    stderr,
+                    "宫头参与相位视图失败: %s\n",
+                    house_cusp_aspect_view.error().c_str());
+            } else {
+                next_western_result->house_cusp_aspects =
+                    std::move(*house_cusp_aspect_view);
             }
             const auto house_cusp_phased_view =
                 qizheng::app::

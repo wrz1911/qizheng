@@ -7021,8 +7021,9 @@ const qizheng::western::Chart marks_a =
   已提供十曜、上升与中天 12 点的黄经相位，应用视图与只读 LAP
   `state.chart_point_aspects`/`state.chart_point_aspects_list` 由 ADR-0483
   接入（不改变视觉）；`house_cusp_aspects`（ADR-0484）已提供十曜与十二
-  宫头 22 点的黄经相位；仍不含恒星、月球虚点、中点、七赫尔墨斯点等参与
-  相位；流年相位只算流年
+  宫头 22 点的黄经相位，应用视图与只读 LAP `state.house_cusp_aspects`/
+  `state.house_cusp_aspects_list` 由 ADR-0485 接入（不改变视觉）；仍不含
+  恒星、月球虚点、中点、七赫尔墨斯点等参与相位；流年相位只算流年
   十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   `Chart::aspects` 尚未包含入相/出相；独立 `phased_aspects`（ADR-0200）

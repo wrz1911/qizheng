@@ -14658,6 +14658,127 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto domain =
+            qizheng::western::house_cusp_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_aspect_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        if (!domain || !view ||
+            view->aspects.size() !=
+                domain->aspects.size() ||
+            view->aspects.empty()) {
+            std::fprintf(
+                stderr,
+                "house cusp aspect view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!domain ? domain.error().c_str()
+                               : "count mismatch"));
+            ++failures;
+        } else {
+            const auto anchor_text =
+                [](qizheng::western::
+                       AspectPatternHouseMember member)
+                -> std::string {
+                const std::size_t index =
+                    static_cast<std::size_t>(member);
+                if (index <
+                    qizheng::western::kBodyCount) {
+                    return std::string{
+                        qizheng::western::chart_point_name(
+                            static_cast<
+                                qizheng::western::ChartPoint>(
+                                index))};
+                }
+                return "第" +
+                       std::to_string(
+                           index -
+                           qizheng::western::kBodyCount +
+                           1) +
+                       "宫头";
+            };
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < domain->aspects.size();
+                 ++index) {
+                const auto& aspect =
+                    domain->aspects[index];
+                std::string expected =
+                    anchor_text(aspect.first);
+                expected += " ";
+                expected += std::string{
+                    qizheng::western::aspect_name(
+                        aspect.kind)};
+                expected += " ";
+                expected += anchor_text(aspect.second);
+                expected += " 分离 " +
+                    fixed3(aspect.separation_deg) +
+                    "°";
+                expected += " 容许 " +
+                    fixed3(aspect.orb_deg) + "°";
+                if (view->aspects[index] != expected) {
+                    std::puts(
+                        "house cusp aspect entry mismatch");
+                    ++failures;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->aspects_text != expected_text) {
+                std::puts(
+                    "house cusp aspect join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "十曜与十二宫头 · " +
+                std::to_string(domain->aspects.size()) +
+                " 条黄经相位";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "house cusp aspect summary mismatch");
+                ++failures;
+            }
+        }
+        auto semi_orbs = qizheng::western::AspectOrbs{};
+        semi_orbs.semi_sextile_deg = 2.0;
+        const auto semi_domain =
+            qizheng::western::house_cusp_aspects(
+                chart, semi_orbs);
+        const auto semi_view =
+            qizheng::app::
+                make_western_house_cusp_aspect_view_model(
+                    chart, semi_orbs);
+        if (!semi_domain || !semi_view ||
+            semi_view->aspects.size() !=
+                semi_domain->aspects.size()) {
+            std::puts(
+                "house cusp aspect semi-sextile view "
+                "mismatch");
+            ++failures;
+        }
+        auto bad_orbs = qizheng::western::AspectOrbs{};
+        bad_orbs.square_deg = -1.0;
+        if (qizheng::app::
+                make_western_house_cusp_aspect_view_model(
+                    chart, bad_orbs)) {
+            std::puts(
+                "house cusp aspect view accepted negative "
+                "orb");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto fixed3 = [](double value) {
             char buffer[32];
             std::snprintf(buffer, sizeof buffer,
