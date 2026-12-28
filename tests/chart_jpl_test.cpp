@@ -8055,6 +8055,308 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::NamedDynamicAyanamsa;
+                    constexpr NamedDynamicAyanamsa all[] = {
+                        NamedDynamicAyanamsa::TrueCitra,
+                        NamedDynamicAyanamsa::TrueRevati,
+                        NamedDynamicAyanamsa::TruePushya,
+                        NamedDynamicAyanamsa::TrueMula,
+                        NamedDynamicAyanamsa::TrueSheoran,
+                        NamedDynamicAyanamsa::
+                            GalacticCenter0Sagittarius,
+                        NamedDynamicAyanamsa::
+                            GalacticCenter0Capricorn,
+                        NamedDynamicAyanamsa::
+                            GalacticCenterGilBrand,
+                        NamedDynamicAyanamsa::
+                            DhruvaGalacticCenter,
+                        NamedDynamicAyanamsa::
+                            GalacticEquatorIAU1958,
+                        NamedDynamicAyanamsa::
+                            GalacticEquator,
+                        NamedDynamicAyanamsa::
+                            GalacticEquatorMula,
+                    };
+                    const double jd = natal->request.jd_tdb;
+                    for (const auto item : all) {
+                        std::expected<double, std::string>
+                            expected =
+                                qizheng::western::
+                                    true_citra_ayanamsa_deg(
+                                        *ephemeris, jd);
+                        switch (item) {
+                            case NamedDynamicAyanamsa::TrueCitra:
+                                expected =
+                                    qizheng::western::
+                                        true_citra_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::TrueRevati:
+                                expected =
+                                    qizheng::western::
+                                        true_revati_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::TruePushya:
+                                expected =
+                                    qizheng::western::
+                                        true_pushya_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::TrueMula:
+                                expected =
+                                    qizheng::western::
+                                        true_mula_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::TrueSheoran:
+                                expected =
+                                    qizheng::western::
+                                        true_sheoran_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticCenter0Sagittarius:
+                                expected =
+                                    qizheng::western::
+                                        galactic_center_0_sagittarius_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticCenter0Capricorn:
+                                expected =
+                                    qizheng::western::
+                                        galactic_center_0_capricorn_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticCenterGilBrand:
+                                expected =
+                                    qizheng::western::
+                                        galactic_center_gil_brand_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                DhruvaGalacticCenter:
+                                expected =
+                                    qizheng::western::
+                                        dhruva_galactic_center_ayanamsa_deg(
+                                            *ephemeris, jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticEquatorIAU1958:
+                                expected =
+                                    qizheng::western::
+                                        galactic_equator_iau1958_ayanamsa_deg(
+                                            jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticEquator:
+                                expected =
+                                    qizheng::western::
+                                        galactic_equator_ayanamsa_deg(
+                                            jd);
+                                break;
+                            case NamedDynamicAyanamsa::
+                                GalacticEquatorMula:
+                                expected =
+                                    qizheng::western::
+                                        galactic_equator_mula_ayanamsa_deg(
+                                            jd);
+                                break;
+                        }
+                        const auto named =
+                            qizheng::western::
+                                named_dynamic_ayanamsa_deg(
+                                    *ephemeris, item, jd);
+                        const auto before =
+                            qizheng::western::
+                                named_dynamic_ayanamsa_deg(
+                                    *ephemeris, item, jd - 0.5);
+                        const auto after =
+                            qizheng::western::
+                                named_dynamic_ayanamsa_deg(
+                                    *ephemeris, item, jd + 0.5);
+                        const auto converted =
+                            qizheng::western::
+                                named_dynamic_sidereal_chart(
+                                    *ephemeris, *natal, item);
+                        const auto name =
+                            qizheng::western::
+                                named_dynamic_ayanamsa_name(item);
+                        if (!named || !before || !after ||
+                            !converted || name.empty()) {
+                            std::printf(
+                                "western named dynamic "
+                                "ayanamsa %u missing\n",
+                                static_cast<unsigned>(item));
+                            ++failures;
+                            continue;
+                        }
+                        bool ok =
+                            near(*named, *expected, 1e-12) &&
+                            converted->ayanamsa == item &&
+                            near(converted->ayanamsa_deg,
+                                 *named, 1e-12) &&
+                            near(converted
+                                     ->ayanamsa_speed_deg_per_day,
+                                 std::remainder(
+                                     *after - *before,
+                                     360.0),
+                                 1e-12) &&
+                            converted->chart.request
+                                    .options.sidereal.enabled ==
+                                false &&
+                            converted->chart.aspects.size() ==
+                                natal->aspects.size();
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             ok;
+                             ++index) {
+                            const auto& src =
+                                natal->bodies[index];
+                            const auto& dst =
+                                converted->chart
+                                    .bodies[index];
+                            const double lam =
+                                normalize_degrees(
+                                    src.ecliptic
+                                            .longitude_deg -
+                                    *named);
+                            const double speed =
+                                src.longitude_speed_deg_per_day -
+                                std::remainder(
+                                    *after - *before,
+                                    360.0);
+                            const auto zodiac =
+                                qizheng::western::
+                                    zodiac_position(lam);
+                            ok = near(
+                                     dst.ecliptic
+                                         .longitude_deg,
+                                     lam, 1e-12) &&
+                                 near(dst
+                                          .longitude_speed_deg_per_day,
+                                      speed, 1e-12) &&
+                                 dst.retrograde ==
+                                     (speed < 0.0) &&
+                                 zodiac &&
+                                 dst.zodiac.sign ==
+                                     zodiac->sign &&
+                                 near(dst.zodiac
+                                          .degree_in_sign,
+                                      zodiac
+                                          ->degree_in_sign,
+                                      1e-12);
+                        }
+                        ok = ok &&
+                             near(converted->chart.angles
+                                      .ascendant_deg,
+                                  normalize_degrees(
+                                      natal->angles
+                                              .ascendant_deg -
+                                      *named),
+                                  1e-12) &&
+                             near(converted->chart.angles
+                                      .midheaven_deg,
+                                  normalize_degrees(
+                                      natal->angles
+                                              .midheaven_deg -
+                                      *named),
+                                  1e-12);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::
+                                     kHouseCount &&
+                             ok;
+                             ++index) {
+                            ok = near(
+                                converted->chart.houses
+                                    .cusp_longitudes_deg
+                                        [index],
+                                normalize_degrees(
+                                    natal->houses
+                                            .cusp_longitudes_deg
+                                                [index] -
+                                    *named),
+                                1e-12);
+                        }
+                        if (!ok) {
+                            std::printf(
+                                "western named dynamic "
+                                "ayanamsa %u mismatch\n",
+                                static_cast<unsigned>(item));
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            named_dynamic_ayanamsa_name(
+                                NamedDynamicAyanamsa::TrueCitra) !=
+                            "True Citra" ||
+                        qizheng::western::
+                            named_dynamic_ayanamsa_name(
+                                NamedDynamicAyanamsa::
+                                    GalacticEquatorMula) !=
+                            "Galactic Equator mid-Mula") {
+                        std::puts(
+                            "western named dynamic ayanamsa "
+                            "name mismatch");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            named_dynamic_ayanamsa_deg(
+                                *ephemeris,
+                                static_cast<
+                                    NamedDynamicAyanamsa>(99),
+                                jd) ||
+                        qizheng::western::
+                            named_dynamic_sidereal_chart(
+                                *ephemeris, *natal,
+                                static_cast<
+                                    NamedDynamicAyanamsa>(99))) {
+                        std::puts(
+                            "western named dynamic ayanamsa "
+                            "accepted invalid kind");
+                        ++failures;
+                    }
+                    auto bad_jd = *natal;
+                    bad_jd.request.jd_tdb = std::nan("");
+                    if (qizheng::western::
+                            named_dynamic_sidereal_chart(
+                                *ephemeris, bad_jd,
+                                NamedDynamicAyanamsa::TrueCitra)) {
+                        std::puts(
+                            "western named dynamic sidereal "
+                            "chart accepted NaN jd");
+                        ++failures;
+                    }
+                    auto bad_body = *natal;
+                    bad_body.bodies[0]
+                        .ecliptic.longitude_deg = std::nan("");
+                    if (qizheng::western::
+                            named_dynamic_sidereal_chart(
+                                *ephemeris, bad_body,
+                                NamedDynamicAyanamsa::TrueCitra)) {
+                        std::puts(
+                            "western named dynamic sidereal "
+                            "chart accepted NaN body");
+                        ++failures;
+                    }
+                    auto marked = *natal;
+                    marked.request.options.sidereal
+                        .enabled = true;
+                    if (qizheng::western::
+                            named_dynamic_sidereal_chart(
+                                *ephemeris, marked,
+                                NamedDynamicAyanamsa::TrueCitra)) {
+                        std::puts(
+                            "western named dynamic sidereal "
+                            "chart accepted marked input");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(

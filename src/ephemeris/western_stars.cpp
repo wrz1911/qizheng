@@ -654,6 +654,180 @@ galactic_equator_mula_ayanamsa_deg(double jd_tdb) {
     return normalize_degrees(*longitude - 150.0 - 6.6666666667);
 }
 
+namespace {
+
+/// 恒星黄道整盘换算（与 sidereal_chart 相同规则）：十曜黄经/速度/星座/
+/// 逆行、上升/中天与十二宫宫头；不改 request.options.sidereal、黄纬、
+/// 落宫、orientation 与 aspects。
+[[nodiscard]] std::expected<void, std::string>
+convert_sidereal_chart(
+    Chart& chart, double ayanamsa_deg,
+    double ayanamsa_speed_deg_per_day,
+    std::string_view context) {
+    for (auto& body : chart.bodies) {
+        if (!std::isfinite(
+                body.ecliptic.longitude_deg)) {
+            return std::unexpected(
+                std::string{context} +
+                ": body longitude must be finite");
+        }
+        if (!std::isfinite(
+                body.longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                std::string{context} +
+                ": body speed must be finite");
+        }
+        body.ecliptic.longitude_deg = normalize_degrees(
+            body.ecliptic.longitude_deg - ayanamsa_deg);
+        const auto zodiac =
+            zodiac_position(body.ecliptic.longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                std::string{context} + ": " + zodiac.error());
+        }
+        body.zodiac = *zodiac;
+        body.longitude_speed_deg_per_day -=
+            ayanamsa_speed_deg_per_day;
+        body.retrograde =
+            body.longitude_speed_deg_per_day < 0.0;
+    }
+    if (!std::isfinite(chart.angles.ascendant_deg) ||
+        !std::isfinite(chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            std::string{context} + ": angles must be finite");
+    }
+    chart.angles.ascendant_deg = normalize_degrees(
+        chart.angles.ascendant_deg - ayanamsa_deg);
+    chart.angles.midheaven_deg = normalize_degrees(
+        chart.angles.midheaven_deg - ayanamsa_deg);
+    for (double& cusp : chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                std::string{context} +
+                ": house cusps must be finite");
+        }
+        cusp = normalize_degrees(cusp - ayanamsa_deg);
+    }
+    return {};
+}
+
+}  // namespace
+
+std::string_view
+named_dynamic_ayanamsa_name(
+    NamedDynamicAyanamsa ayanamsa) noexcept {
+    switch (ayanamsa) {
+        case NamedDynamicAyanamsa::TrueCitra:
+            return "True Citra";
+        case NamedDynamicAyanamsa::TrueRevati:
+            return "True Revati";
+        case NamedDynamicAyanamsa::TruePushya:
+            return "True Pushya (PVRN Rao)";
+        case NamedDynamicAyanamsa::TrueMula:
+            return "True Mula (Chandra Hari)";
+        case NamedDynamicAyanamsa::TrueSheoran:
+            return "Vedic/Sheoran";
+        case NamedDynamicAyanamsa::GalacticCenter0Sagittarius:
+            return "Galactic Center 0 Sagittarius";
+        case NamedDynamicAyanamsa::GalacticCenter0Capricorn:
+            return "Galactic Center 0 Capricorn";
+        case NamedDynamicAyanamsa::GalacticCenterGilBrand:
+            return "Galactic Center (Gil Brand)";
+        case NamedDynamicAyanamsa::DhruvaGalacticCenter:
+            return "Dhruva Galactic Center (Wilhelm)";
+        case NamedDynamicAyanamsa::GalacticEquatorIAU1958:
+            return "Galactic Equator (IAU 1958)";
+        case NamedDynamicAyanamsa::GalacticEquator:
+            return "Galactic Equator";
+        case NamedDynamicAyanamsa::GalacticEquatorMula:
+            return "Galactic Equator mid-Mula";
+    }
+    return {};
+}
+
+std::expected<double, std::string>
+named_dynamic_ayanamsa_deg(const EphemerisProvider& provider,
+                           NamedDynamicAyanamsa ayanamsa,
+                           double jd_tdb) {
+    switch (ayanamsa) {
+        case NamedDynamicAyanamsa::TrueCitra:
+            return true_citra_ayanamsa_deg(provider, jd_tdb);
+        case NamedDynamicAyanamsa::TrueRevati:
+            return true_revati_ayanamsa_deg(provider, jd_tdb);
+        case NamedDynamicAyanamsa::TruePushya:
+            return true_pushya_ayanamsa_deg(provider, jd_tdb);
+        case NamedDynamicAyanamsa::TrueMula:
+            return true_mula_ayanamsa_deg(provider, jd_tdb);
+        case NamedDynamicAyanamsa::TrueSheoran:
+            return true_sheoran_ayanamsa_deg(provider, jd_tdb);
+        case NamedDynamicAyanamsa::GalacticCenter0Sagittarius:
+            return galactic_center_0_sagittarius_ayanamsa_deg(
+                provider, jd_tdb);
+        case NamedDynamicAyanamsa::GalacticCenter0Capricorn:
+            return galactic_center_0_capricorn_ayanamsa_deg(
+                provider, jd_tdb);
+        case NamedDynamicAyanamsa::GalacticCenterGilBrand:
+            return galactic_center_gil_brand_ayanamsa_deg(
+                provider, jd_tdb);
+        case NamedDynamicAyanamsa::DhruvaGalacticCenter:
+            return dhruva_galactic_center_ayanamsa_deg(
+                provider, jd_tdb);
+        case NamedDynamicAyanamsa::GalacticEquatorIAU1958:
+            return galactic_equator_iau1958_ayanamsa_deg(jd_tdb);
+        case NamedDynamicAyanamsa::GalacticEquator:
+            return galactic_equator_ayanamsa_deg(jd_tdb);
+        case NamedDynamicAyanamsa::GalacticEquatorMula:
+            return galactic_equator_mula_ayanamsa_deg(jd_tdb);
+    }
+    return std::unexpected(
+        "named dynamic ayanamsa: invalid ayanamsa");
+}
+
+std::expected<NamedDynamicSiderealChart, std::string>
+named_dynamic_sidereal_chart(
+    const EphemerisProvider& provider, const Chart& chart,
+    NamedDynamicAyanamsa ayanamsa) {
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "named dynamic sidereal chart: jd_tdb must be "
+            "finite");
+    }
+    if (chart.request.options.sidereal.enabled) {
+        return std::unexpected(
+            "named dynamic sidereal chart: input Chart is "
+            "already marked sidereal");
+    }
+    const auto offset = named_dynamic_ayanamsa_deg(
+        provider, ayanamsa, chart.request.jd_tdb);
+    if (!offset) {
+        return std::unexpected(
+            "named dynamic sidereal chart: " + offset.error());
+    }
+    const auto before = named_dynamic_ayanamsa_deg(
+        provider, ayanamsa, chart.request.jd_tdb - 0.5);
+    if (!before) {
+        return std::unexpected(
+            "named dynamic sidereal chart: " + before.error());
+    }
+    const auto after = named_dynamic_ayanamsa_deg(
+        provider, ayanamsa, chart.request.jd_tdb + 0.5);
+    if (!after) {
+        return std::unexpected(
+            "named dynamic sidereal chart: " + after.error());
+    }
+    const double ayanamsa_speed =
+        std::remainder(*after - *before, 360.0);
+    NamedDynamicSiderealChart result{
+        chart, ayanamsa, *offset, ayanamsa_speed};
+    const auto converted = convert_sidereal_chart(
+        result.chart, *offset, ayanamsa_speed,
+        "named dynamic sidereal chart");
+    if (!converted) {
+        return std::unexpected(converted.error());
+    }
+    return result;
+}
+
 std::expected<SpicaSiderealChart, std::string>
 spica_sidereal_chart(const EphemerisProvider& provider,
                      const Chart& chart) {
@@ -688,53 +862,11 @@ spica_sidereal_chart(const EphemerisProvider& provider,
         std::remainder(*after - *before, 360.0);
     SpicaSiderealChart result{
         chart, *offset, ayanamsa_speed};
-    for (auto& body : result.chart.bodies) {
-        if (!std::isfinite(
-                body.ecliptic.longitude_deg)) {
-            return std::unexpected(
-                "spica sidereal chart: body longitude "
-                "must be finite");
-        }
-        if (!std::isfinite(
-                body.longitude_speed_deg_per_day)) {
-            return std::unexpected(
-                "spica sidereal chart: body speed must "
-                "be finite");
-        }
-        body.ecliptic.longitude_deg = normalize_degrees(
-            body.ecliptic.longitude_deg - *offset);
-        const auto zodiac =
-            zodiac_position(body.ecliptic.longitude_deg);
-        if (!zodiac) {
-            return std::unexpected(
-                "spica sidereal chart: " +
-                zodiac.error());
-        }
-        body.zodiac = *zodiac;
-        body.longitude_speed_deg_per_day -=
-            ayanamsa_speed;
-        body.retrograde =
-            body.longitude_speed_deg_per_day < 0.0;
-    }
-    if (!std::isfinite(
-            result.chart.angles.ascendant_deg) ||
-        !std::isfinite(
-            result.chart.angles.midheaven_deg)) {
-        return std::unexpected(
-            "spica sidereal chart: angles must be finite");
-    }
-    result.chart.angles.ascendant_deg = normalize_degrees(
-        result.chart.angles.ascendant_deg - *offset);
-    result.chart.angles.midheaven_deg = normalize_degrees(
-        result.chart.angles.midheaven_deg - *offset);
-    for (double& cusp :
-         result.chart.houses.cusp_longitudes_deg) {
-        if (!std::isfinite(cusp)) {
-            return std::unexpected(
-                "spica sidereal chart: house cusps must "
-                "be finite");
-        }
-        cusp = normalize_degrees(cusp - *offset);
+    const auto converted = convert_sidereal_chart(
+        result.chart, *offset, ayanamsa_speed,
+        "spica sidereal chart");
+    if (!converted) {
+        return std::unexpected(converted.error());
     }
     return result;
 }
@@ -806,53 +938,11 @@ star_sidereal_chart(const EphemerisProvider& provider,
     StarDefinedSiderealChart result{
         chart, star, sidereal_longitude_deg,
         *offset, ayanamsa_speed};
-    for (auto& body : result.chart.bodies) {
-        if (!std::isfinite(
-                body.ecliptic.longitude_deg)) {
-            return std::unexpected(
-                "star sidereal chart: body longitude "
-                "must be finite");
-        }
-        if (!std::isfinite(
-                body.longitude_speed_deg_per_day)) {
-            return std::unexpected(
-                "star sidereal chart: body speed must "
-                "be finite");
-        }
-        body.ecliptic.longitude_deg = normalize_degrees(
-            body.ecliptic.longitude_deg - *offset);
-        const auto zodiac =
-            zodiac_position(body.ecliptic.longitude_deg);
-        if (!zodiac) {
-            return std::unexpected(
-                "star sidereal chart: " +
-                zodiac.error());
-        }
-        body.zodiac = *zodiac;
-        body.longitude_speed_deg_per_day -=
-            ayanamsa_speed;
-        body.retrograde =
-            body.longitude_speed_deg_per_day < 0.0;
-    }
-    if (!std::isfinite(
-            result.chart.angles.ascendant_deg) ||
-        !std::isfinite(
-            result.chart.angles.midheaven_deg)) {
-        return std::unexpected(
-            "star sidereal chart: angles must be finite");
-    }
-    result.chart.angles.ascendant_deg = normalize_degrees(
-        result.chart.angles.ascendant_deg - *offset);
-    result.chart.angles.midheaven_deg = normalize_degrees(
-        result.chart.angles.midheaven_deg - *offset);
-    for (double& cusp :
-         result.chart.houses.cusp_longitudes_deg) {
-        if (!std::isfinite(cusp)) {
-            return std::unexpected(
-                "star sidereal chart: house cusps must "
-                "be finite");
-        }
-        cusp = normalize_degrees(cusp - *offset);
+    const auto converted = convert_sidereal_chart(
+        result.chart, *offset, ayanamsa_speed,
+        "star sidereal chart");
+    if (!converted) {
+        return std::unexpected(converted.error());
     }
     return result;
 }

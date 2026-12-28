@@ -1535,6 +1535,20 @@ ctest --test-dir build-app --output-on-failure
   黄道 · J.N. Bhasin · 平 · 黄经偏移 23.124° · 12 锚点`）验证；不改既有
   体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0511](docs/adr/0511-western-ayanamsa-final-three.md)；
+- 已实现命名动态 ayanamsa 统一入口与整盘换算：`include/qizheng/
+  western_stars.hpp` 新增 `NamedDynamicAyanamsa`（12 值：True
+  Citra/Revati/Pushya/Mula/Sheoran、银心 0 Sag/0 Cap/Gil Brand/Dhruva、
+  银道面 IAU 1958/2010 银极/mid-Mula）、`named_dynamic_ayanamsa_name`、
+  `named_dynamic_ayanamsa_deg`（转发既有独立函数并保留错误上下文；未知
+  枚举 `named dynamic ayanamsa: invalid ayanamsa`）与
+  `named_dynamic_sidereal_chart`（`NamedDynamicSiderealChart`：以
+  `chart.request.jd_tdb` 求 ayanamsa 与 TDB ±0.5 天速度并换算十曜黄经/
+  星座/速度/逆行、上升/中天与十二宫头，`request.options.sidereal` 保持
+  关闭）；内部 `convert_sidereal_chart` 同时供 Spica 与通用星定义整盘
+  换算使用（行为与错误文本不变）；不改 `AyanamsaSystem`、`Chart`，未接入
+  应用或 LAP；真实 DE440s 测试（12 枚举等价与整盘换算、非法枚举、NaN、
+  已标记输入）；见
+  [ADR-0512](docs/adr/0512-western-named-dynamic-ayanamsa-entry.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3733,6 +3747,20 @@ ctest --test-dir build-app --output-on-failure
   黄道 · J.N. Bhasin · 平 · 黄经偏移 23.124° · 12 锚点`）验证；不改既有
   体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0511](docs/adr/0511-western-ayanamsa-final-three.md)；
+- 已实现命名动态 ayanamsa 统一入口与整盘换算：`include/qizheng/
+  western_stars.hpp` 新增 `NamedDynamicAyanamsa`（12 值：True
+  Citra/Revati/Pushya/Mula/Sheoran、银心 0 Sag/0 Cap/Gil Brand/Dhruva、
+  银道面 IAU 1958/2010 银极/mid-Mula）、`named_dynamic_ayanamsa_name`、
+  `named_dynamic_ayanamsa_deg`（转发既有独立函数并保留错误上下文；未知
+  枚举 `named dynamic ayanamsa: invalid ayanamsa`）与
+  `named_dynamic_sidereal_chart`（`NamedDynamicSiderealChart`：以
+  `chart.request.jd_tdb` 求 ayanamsa 与 TDB ±0.5 天速度并换算十曜黄经/
+  星座/速度/逆行、上升/中天与十二宫头，`request.options.sidereal` 保持
+  关闭）；内部 `convert_sidereal_chart` 同时供 Spica 与通用星定义整盘
+  换算使用（行为与错误文本不变）；不改 `AyanamsaSystem`、`Chart`，未接入
+  应用或 LAP；真实 DE440s 测试（12 枚举等价与整盘换算、非法枚举、NaN、
+  已标记输入）；见
+  [ADR-0512](docs/adr/0512-western-named-dynamic-ayanamsa-entry.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -7008,6 +7036,14 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **命名动态 ayanamsa 统一入口与整盘换算（2026-12-28，已实现）**：
+  前几轮已有 12 个独立动态 ayanamsa 函数，但缺统一入口与整盘换算。本轮
+  新增 `NamedDynamicAyanamsa` 枚举、名称、`named_dynamic_ayanamsa_deg` 与
+  `named_dynamic_sidereal_chart`（含 `NamedDynamicSiderealChart`），并提取
+  共享整盘换算辅助 `convert_sidereal_chart` 供 Spica/通用星定义使用（错误
+  文本与行为不变）。验证：真实 DE440s 对 12 枚举逐一核对等价与整盘换算、
+  非法枚举/NaN/已标记输入；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0512](docs/adr/0512-western-named-dynamic-ayanamsa-entry.md)。
 - **西洋恒星黄道补齐 Swiss 剩余三体系（2026-12-28，已实现）**：
   Swiss 公开 ayanamsa 表 0–46 号共 47 个预定义体系；本库此前覆盖 44 个，
   剩余 Djwhal Khul（J1900 锚点 360°−333.0369024°）、J.N. Bhasin（J1900

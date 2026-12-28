@@ -251,6 +251,67 @@ dhruva_galactic_center_ayanamsa_deg(
 true_sheoran_ayanamsa_deg(const EphemerisProvider& provider,
                           double jd_tdb);
 
+/// 命名动态 ayanamsa 体系（Swiss Ephemeris 公开表 27/28/29/35/39/17/40/
+/// 30/36/31/32/33）：五个真星口径（True Citra/Revati/Pushya/Mula/
+/// Sheoran）、四个银心口径（0 Sag/0 Cap/Gil Brand/Dhruva）与三个银道面
+/// 口径（IAU 1958/2010 银极、mid-Mula）。每个值对应上方同名独立函数。
+enum class NamedDynamicAyanamsa : std::uint8_t {
+    TrueCitra,
+    TrueRevati,
+    TruePushya,
+    TrueMula,
+    TrueSheoran,
+    GalacticCenter0Sagittarius,
+    GalacticCenter0Capricorn,
+    GalacticCenterGilBrand,
+    DhruvaGalacticCenter,
+    GalacticEquatorIAU1958,
+    GalacticEquator,
+    GalacticEquatorMula,
+};
+
+/// 命名动态 ayanamsa 名称："True Citra"、"True Revati"、
+/// "True Pushya (PVRN Rao)"、"True Mula (Chandra Hari)"、"Vedic/Sheoran"、
+/// "Galactic Center 0 Sagittarius"、"Galactic Center 0 Capricorn"、
+/// "Galactic Center (Gil Brand)"、"Dhruva Galactic Center (Wilhelm)"、
+/// "Galactic Equator (IAU 1958)"、"Galactic Equator"、"Galactic Equator
+/// mid-Mula"；未知枚举值为空。
+[[nodiscard]] std::string_view
+named_dynamic_ayanamsa_name(NamedDynamicAyanamsa ayanamsa) noexcept;
+
+/// 按命名动态 ayanamsa 体系求目标时刻的 ayanamsa（度，归一到 [0,360)）。
+///
+/// 转发到对应独立函数的实现（错误上下文保持该函数的上下文，如
+/// `true citra ayanamsa`、`galactic center ayanamsa`、`galactic equator
+/// ayanamsa`）；未知枚举值返回 `named dynamic ayanamsa: invalid
+/// ayanamsa`；不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+named_dynamic_ayanamsa_deg(const EphemerisProvider& provider,
+                           NamedDynamicAyanamsa ayanamsa,
+                           double jd_tdb);
+
+/// 由命名动态 ayanamsa 得到的恒星黄道盘。
+///
+/// `chart` 的十曜视黄经/星座/度数/视黄经速度/逆行、上升/中天与十二宫
+/// 宫头已按 `normalize(longitude − ayanamsa)` 换算；`ayanamsa_deg` 为
+/// `chart.request.jd_tdb` 处的值，`ayanamsa_speed_deg_per_day` 为 TDB ±0.5
+/// 天中心差分速率；`request.options.sidereal` 保持关闭（不写入
+/// `ChartOptions::sidereal`），黄纬、落宫、`Chart::orientation` 与
+/// `Chart::aspects` 不变。输入已标记恒星黄道时返回错误；错误带
+/// `named dynamic sidereal chart` 上下文；不修改传入 `Chart`。
+struct NamedDynamicSiderealChart {
+    Chart chart;
+    NamedDynamicAyanamsa ayanamsa = NamedDynamicAyanamsa::TrueCitra;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+};
+
+/// 以命名动态 ayanamsa 将热带 `Chart` 转换为恒星黄道盘。
+[[nodiscard]] std::expected<NamedDynamicSiderealChart, std::string>
+named_dynamic_sidereal_chart(const EphemerisProvider& provider,
+                             const Chart& chart,
+                             NamedDynamicAyanamsa ayanamsa);
+
 /// 银道面口径（Swiss Ephemeris 公开文档 31/32/33）：以银极方向与黄道
 /// 交点定义动态 ayanamsa，仅需 TT 儒略日（不调用星历）。
 ///

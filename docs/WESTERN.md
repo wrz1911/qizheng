@@ -634,6 +634,21 @@ Sheoran，Sunil Sheoran 2017）为第五个命名真星动态入口：
 银道面 3 个）。见
 [ADR-0511](adr/0511-western-ayanamsa-final-three.md)。
 
+动态命名体系的统一入口：`NamedDynamicAyanamsa` 枚举 12 个口径（True
+Citra/Revati/Pushya/Mula/Sheoran、银心 0 Sag/0 Cap/Gil Brand/Dhruva、
+银道面 IAU 1958/2010 银极/mid-Mula），`named_dynamic_ayanamsa_name`
+返回显示名，`named_dynamic_ayanamsa_deg(provider, ayanamsa, jd_tdb)`
+转发到对应独立函数（保留其错误上下文；未知枚举返回
+`named dynamic ayanamsa: invalid ayanamsa`）；`named_dynamic_sidereal_chart
+(provider, chart, ayanamsa)` 以 `chart.request.jd_tdb` 求 ayanamsa 与 TDB
+±0.5 天速度，按既有恒星黄道规则换算十曜黄经/星座/度数/视黄经速度/逆行、
+上升/中天与十二宫宫头（`request.options.sidereal` 保持关闭，黄纬/落宫/
+orientation/aspects 不变），返回 `NamedDynamicSiderealChart`；错误带
+`named dynamic sidereal chart` 上下文。内部 `convert_sidereal_chart` 同时
+供 Spica 与通用星定义整盘换算使用（行为与错误文本不变）；不改
+`AyanamsaSystem`、`Chart`，未接入应用或 LAP。见
+[ADR-0512](adr/0512-western-named-dynamic-ayanamsa-entry.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -5580,6 +5595,12 @@ const qizheng::western::Chart marks_a =
     （1e-9）、名称、J2000 范围与对 Lahiri 差恒定；True Sheoran 核对 J2000
     约 25.2306°（±0.03°）、与 True Pushya 之差 2.50735778375°（1e-9）、
     J2000→J2100 约 1.3972°（±0.02°）与 NaN TDB 错误。
+  - 命名动态统一入口（ADR-0512，真实 DE440s）：12 个枚举逐一核对
+    `named_dynamic_ayanamsa_deg` 与对应独立函数一致（1e-12）与名称；
+    `named_dynamic_sidereal_chart` 的 ayanamsa、速度、十曜黄经/速度/逆行/
+    星座、上升/中天与十二宫头与独立换算一致（1e-12）、
+    `request.options.sidereal.enabled=false`、aspects 条数不变；非法枚举、
+    NaN TDB、NaN 体黄经与已标记输入报错。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7182,7 +7203,9 @@ const qizheng::western::Chart marks_a =
   ADR-0509 提供（内部 Sgr A* 记录）；银道面/银极口径三个体系（IAU 1958、
   2010 银极、Ardra）已由 ADR-0510 提供；Djwhal Khul、J.N. Bhasin 与
   True Sheoran 已由 ADR-0511 提供——Swiss 公开表 0–46 号 47 个预定义体系
-  均已在本库提供领域入口（35 个静态 + 12 个动态）；公开恒星目录扩充未做）；
+  均已在本库提供领域入口（35 个静态 + 12 个动态）；动态 12 个的统一枚举
+  与整盘换算入口由 ADR-0512 提供（未接入应用或 LAP）；公开恒星目录扩充
+  未做）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的
