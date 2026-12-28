@@ -975,6 +975,18 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（7920 条 453601 字符，首条 `Achernar→太阳/月亮 直接 35.063°
   35.063 年 逆向 35.063° 35.063 年`，启动 7.97 秒）验证；见
   [ADR-0472](docs/adr/0472-app-fixed-star-midpoint-directions-view-lap-state.md)；
+- 已实现西洋恒星黄道 Yukteshwar 体系：`AyanamsaSystem` 追加 `Yukteshwar`，
+  `src/ayanamsa.cpp` 以 1894 年春分（JD 2412908.124575 TT）的公开锚点
+  `20°54′36″`（《The Holy Science》；部分版本记 1893 年）按既有
+  IAU 2006/P03 总进动传播（不使用 Yukteshwar 的 54″/年线性岁差；`True`
+  仍加 IAU 2000B 黄经章动），名称返回 `Yukteshwar`；应用
+  `--ayanamsa-system` 接受 `yukteshwar`（及 `Yukteshwar`），默认仍
+  Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差恒定及小于 Lahiri、Raman
+  测试、应用 Yukteshwar+Mean 视图测试与真实 LAP（`恒星黄道 · Yukteshwar ·
+  平 · 黄经偏移 22.749° · 12 锚点`，首条 `太阳 本命 238.922° 恒星
+  216.173°`，启动 8.76 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti、
+  Raman 值、视图/LAP 格式、页面或盘种；见
+  [ADR-0473](docs/adr/0473-western-ayanamsa-yukteshwar.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2613,6 +2625,18 @@ ctest --test-dir build-app --output-on-failure
   真实 LAP（7920 条 453601 字符，首条 `Achernar→太阳/月亮 直接 35.063°
   35.063 年 逆向 35.063° 35.063 年`，启动 7.97 秒）验证；见
   [ADR-0472](docs/adr/0472-app-fixed-star-midpoint-directions-view-lap-state.md)；
+- 已实现西洋恒星黄道 Yukteshwar 体系：`AyanamsaSystem` 追加 `Yukteshwar`，
+  `src/ayanamsa.cpp` 以 1894 年春分（JD 2412908.124575 TT）的公开锚点
+  `20°54′36″`（《The Holy Science》；部分版本记 1893 年）按既有
+  IAU 2006/P03 总进动传播（不使用 Yukteshwar 的 54″/年线性岁差；`True`
+  仍加 IAU 2000B 黄经章动），名称返回 `Yukteshwar`；应用
+  `--ayanamsa-system` 接受 `yukteshwar`（及 `Yukteshwar`），默认仍
+  Fagan/Bradley；新增领域锚点/名称/与 Lahiri 差恒定及小于 Lahiri、Raman
+  测试、应用 Yukteshwar+Mean 视图测试与真实 LAP（`恒星黄道 · Yukteshwar ·
+  平 · 黄经偏移 22.749° · 12 锚点`，首条 `太阳 本命 238.922° 恒星
+  216.173°`，启动 8.76 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti、
+  Raman 值、视图/LAP 格式、页面或盘种；见
+  [ADR-0473](docs/adr/0473-western-ayanamsa-yukteshwar.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5299,7 +5323,7 @@ ctest --test-dir build-app --output-on-failure
   应用 Spica 定义恒星黄道语义视图与只读 LAP
   `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list` 由
   ADR-0443 接入（不改变视觉）；尚未接入盘种选择器或应用界面；
-  Yukteshwar 等其他 ayanamsa 体系仍未实现；
+  其他 ayanamsa 体系仍未实现；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -5881,6 +5905,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 Yukteshwar 体系（2026-12-28，已实现）**：ADR-0470 已
+  加入 Raman，缺口清单仍列 Yukteshwar 等。公开资料（Swami Sri Yukteswar,
+  The Holy Science, p. xx；Swiss Ephemeris 公开文档
+  <https://github.com/aloistr/swisseph/blob/06678c788c5e944fae05c808113d55b88ece3733/doc/swisseph.md>
+  与 LibEphemeris AYANAMSHA 说明
+  <https://github.com/g-battaglia/libephemeris/blob/651d49e197b486fc0588c1fc59df9dd620051eb7/docs/AYANAMSHA.md>）
+  给出 1894 年春分 ayanamsa `20°54′36″`；Swiss Ephemeris 文档指出
+  部分版本记 1893 年、Yukteshwar 使用 499 CE 零点与 54″/年
+  Suryasiddhanta 线性岁差，其预设定义取自 Graham Dawson，与本库字面
+  锚点口径不同。本轮按本库“公开锚点 + P03”模型实现：1894 年春分（JD
+  2412908.124575 TT；Meeus 春分公式与 1894 年天文历/现代历表 14:59 UTC
+  一致）锚点 `20°54′36″`，P03 传播，True 加 IAU 2000B。验证：领域锚点
+  Mean 精确、名称、小于 Lahiri/Raman、与 Lahiri 之差恒定；应用
+  Yukteshwar+Mean 视图；真实 LAP `恒星黄道 · Yukteshwar · 平 · 黄经偏移
+  22.749° · 12 锚点`（首条 `太阳 本命 238.922° 恒星 216.173°`，启动
+  8.76 秒）；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0473](docs/adr/0473-western-ayanamsa-yukteshwar.md)。
 - **应用固定恒星至本命中点主限语义视图及只读 LAP 状态（2026-12-28，
   已实现）**：ADR-0471 已提供
   `primary_directions_from_fixed_stars_to_midpoints`，但应用与 LAP 没有对应

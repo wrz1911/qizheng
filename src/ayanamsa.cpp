@@ -34,6 +34,12 @@ constexpr double kJ1912 = 2419403.0;
 constexpr double kRamanJ1912Deg =
     21.0 + 11.0 / 60.0 + 29.0 / 3600.0;
 
+/// Yukteshwar 在 1894 年春分（1894-03-20 14:59 TT，Meeus 春分公式与
+/// 历史天文历一致）的公开锚定值 20°54′36″；部分版本记作 1893 年。
+constexpr double kYukteshwarEquinox1894 = 2412908.124575;
+constexpr double kYukteshwarDeg =
+    20.0 + 54.0 / 60.0 + 36.0 / 3600.0;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -73,6 +79,10 @@ struct Anchor {
             return true;
         case AyanamsaSystem::Raman:
             anchor = Anchor{kJ1912, kRamanJ1912Deg};
+            return true;
+        case AyanamsaSystem::Yukteshwar:
+            anchor = Anchor{kYukteshwarEquinox1894,
+                            kYukteshwarDeg};
             return true;
     }
     return false;
@@ -136,6 +146,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Krishnamurti";
         case AyanamsaSystem::Raman:
             return "Raman";
+        case AyanamsaSystem::Yukteshwar:
+            return "Yukteshwar";
     }
     return {};
 }

@@ -14841,6 +14841,30 @@ int main() {
             std::puts("sidereal chart Raman/Mean mismatch");
             ++failures;
         }
+        const auto yukteshwar =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::Yukteshwar,
+                qizheng::AyanamsaKind::Mean);
+        const auto yukteshwar_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::Yukteshwar,
+                    qizheng::AyanamsaKind::Mean);
+        if (!yukteshwar || !yukteshwar_view ||
+            yukteshwar_view->system !=
+                qizheng::AyanamsaSystem::Yukteshwar ||
+            yukteshwar_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            yukteshwar_view->summary.find(
+                "恒星黄道 · Yukteshwar · 平 · 黄经偏移 ") !=
+                0 ||
+            yukteshwar_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Yukteshwar/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

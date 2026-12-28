@@ -3135,6 +3135,66 @@ int main() {
                             "western ayanamsa Raman mismatch");
                         ++failures;
                     }
+                    const auto yukteshwar_anchor =
+                        qizheng::ayanamsa_deg(
+                            2412908.124575,
+                            AyanamsaSystem::Yukteshwar,
+                            AyanamsaKind::Mean);
+                    const auto yukteshwar_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Yukteshwar,
+                            AyanamsaKind::Mean);
+                    const auto yukteshwar_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto yukteshwar_raman =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Raman,
+                            AyanamsaKind::Mean);
+                    const auto yukteshwar_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Yukteshwar,
+                            AyanamsaKind::Mean);
+                    const auto yukteshwar_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!yukteshwar_anchor || !yukteshwar_value ||
+                        !yukteshwar_lahiri || !yukteshwar_raman ||
+                        !yukteshwar_2000 ||
+                        !yukteshwar_lahiri_2000 ||
+                        !near(*yukteshwar_anchor,
+                              20.0 + 54.0 / 60.0 +
+                                  36.0 / 3600.0,
+                              1e-12) ||
+                        !(*yukteshwar_value <
+                          *yukteshwar_lahiri) ||
+                        !(*yukteshwar_value <
+                          *yukteshwar_raman) ||
+                        *yukteshwar_value >= 25.0 ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::Yukteshwar) !=
+                            "Yukteshwar" ||
+                        !near(std::remainder(
+                                  *yukteshwar_value -
+                                      *yukteshwar_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *yukteshwar_2000 -
+                                      *yukteshwar_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Yukteshwar "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

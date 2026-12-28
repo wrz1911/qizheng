@@ -255,7 +255,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
-        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）或 raman\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman 或 yukteshwar\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
@@ -498,6 +498,10 @@ void print_usage(const char* program) {
     }
     if (lower == "raman" || text == "Raman") {
         out = qizheng::AyanamsaSystem::Raman;
+        return true;
+    }
+    if (lower == "yukteshwar" || text == "Yukteshwar") {
+        out = qizheng::AyanamsaSystem::Yukteshwar;
         return true;
     }
     return false;
