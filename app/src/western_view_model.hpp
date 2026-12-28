@@ -181,6 +181,22 @@ struct WesternRegiomontanusAntiscionDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Regiomontanus 极球法十曜至十二宫头映点与对映点主限语义视图。
+///
+/// `summary` 为 `十曜 · 24 宫头映点 · 240 条 Regiomontanus 极球法主限弧`；
+/// `entries` 按领域
+/// `primary_directions_to_house_cusp_antiscia_regiomontanus` 顺序（星体
+/// 枚举序、宫头 1..12、映点/对映点）保存每条
+/// `太阳→第1宫 映点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体中文名、宫头序号、映点/对映点名称、正逆弧与按时间键换算的年数
+/// 三位小数；逆向年数取非负）；`entries_text` 以 ` · ` 连接。不调用
+/// 星历、不修改 `Chart`；不含其他方向点或其他体系、页面或 LAP 写入。
+struct WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -1986,6 +2002,10 @@ struct WesternViewModel {
     /// 视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusAntiscionDirectionsViewModel>
         regiomontanus_antiscion_directions;
+    /// Regiomontanus 极球法十曜至十二宫头映点与对映点主限语义汇总；仅本命
+    /// 视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel>
+        regiomontanus_house_cusp_antiscion_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2427,6 +2447,26 @@ make_western_regiomontanus_lunar_point_directions_view_model(
 [[nodiscard]] std::expected<
     WesternRegiomontanusAntiscionDirectionsViewModel, std::string>
 make_western_regiomontanus_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由本命盘构建 Regiomontanus 极球法十曜至十二宫头映点与对映点主限语义
+/// 视图。
+///
+/// 以 `options` 调用
+/// `primary_directions_to_house_cusp_antiscia_regiomontanus(chart, options)`，
+/// 按领域顺序生成 240 条
+/// `太阳→第1宫 映点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （星体中文名、宫头序号、映点/对映点名称、正逆弧与年数三位小数；逆向
+/// 年数取非负），`summary` 为
+/// `十曜 · 24 宫头映点 · 240 条 Regiomontanus 极球法主限弧`，
+/// `entries_text` 以 ` · ` 连接；失败返回带
+/// `Regiomontanus house cusp antiscion direction view` 上下文的错误。
+/// 不调用星历、不修改 `Chart`、不改变界面视觉或既有视图字段；不含其他
+/// 方向点或其他体系、页面或 LAP 写入。
+[[nodiscard]] std::expected<
+    WesternRegiomontanusHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_regiomontanus_house_cusp_antiscion_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 
