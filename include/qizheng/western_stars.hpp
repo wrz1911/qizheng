@@ -1221,4 +1221,63 @@ primary_directions_from_fixed_stars_to_house_cusps(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个七赫尔墨斯点（Lot）的一条主限弧。
+///
+/// `lot` 为七点之一（福、精神、爱欲、必然、勇气、胜利、复仇）；方向点取
+/// `hermetic_lots(chart)` 的黄经（黄纬视为 0），按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；弧在 `[0,180]`，
+/// `1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，日期按
+/// `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarLot {
+    FixedStar star = FixedStar::Sirius;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至七赫尔墨斯点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按 `LotKind`
+/// 顺序（福、精神、爱欲、必然、勇气、胜利、复仇）排列，最多 420 条（在本命
+/// 纬度不能升落或半天弧/子午距退化的恒星跳过，不产生条目）；`ramc_deg`
+/// 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionStarLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStarLot> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至七赫尔墨斯点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。恒星取
+/// `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+/// `hermetic_lots(chart)` 的七个黄经（黄纬视为 0），按 Placidus 比例半日弧
+/// （同 `primary_directions_to_hermetic_lots`）。需要 `hermetic_lots` 的全部
+/// 前提（日月水金火木土七古典、上升、宫头、地球定向、地点等）与恒星/
+/// 选项校验；`hermetic_lots`、选项、本命 TDB、地球定向、地点、恒星坐标、
+/// 恒星位置或七点黄经/半日弧非法时带
+/// `primary directions from fixed stars to hermetic lots` 上下文报错；在本命
+/// 纬度不能升落或半天弧退化的恒星跳过。只读取本命 TDB、GAST、真黄赤交角、
+/// 地理经纬度、七赫尔墨斯点与各恒星的 `fixed_star_position`，不读取十曜
+/// 黄纬或速度（`hermetic_lots` 所需的日、月等黄经除外）、不修改 `Chart`。
+/// 只含恒星至七点，不含十曜至恒星/七点、恒星至四角点/宫头、恒星之间、
+/// 其他方向点、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接
+/// `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarLotSet, std::string>
+primary_directions_from_fixed_stars_to_hermetic_lots(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western

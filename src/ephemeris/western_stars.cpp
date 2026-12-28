@@ -3388,4 +3388,289 @@ primary_directions_from_fixed_stars_to_house_cusps(
     return result;
 }
 
+std::expected<PrimaryDirectionStarLotSet, std::string>
+primary_directions_from_fixed_stars_to_hermetic_lots(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options) {
+    constexpr std::string_view kFeature =
+        "primary directions from fixed stars to hermetic lots";
+    if (!std::isfinite(options.arc_deg_per_year) ||
+        !(options.arc_deg_per_year > 0.0)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " arc_deg_per_year must be finite and greater than zero");
+    }
+    if (!std::isfinite(options.year_days) ||
+        !(options.year_days > 0.0)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " year_days must be finite and greater than zero");
+    }
+    switch (options.frame) {
+        case PrimaryDirectionFrame::InMundo:
+        case PrimaryDirectionFrame::InZodiaco:
+            break;
+        default:
+            return std::unexpected(
+                std::string(kFeature) + " requires a valid frame");
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            std::string(kFeature) + " requires a finite natal TDB");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires a finite Greenwich apparent sidereal time");
+    }
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    if (!std::isfinite(obliquity) || !(obliquity > 0.0) ||
+        !(obliquity < 90.0)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires true obliquity finite in (0, 90) degrees");
+    }
+    const double latitude_deg =
+        chart.request.location.latitude_deg;
+    if (!std::isfinite(latitude_deg) ||
+        !(latitude_deg > -90.0) ||
+        !(latitude_deg < 90.0) ||
+        !std::isfinite(chart.request.location.longitude_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires a valid geographic location");
+    }
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + lots.error());
+    }
+    const double ramc = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    const double tan_latitude =
+        std::tan(latitude_deg * kPi / 180.0);
+    const double obliquity_rad = obliquity * kPi / 180.0;
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    struct SemiArc {
+        double semi_arc = 0.0;
+        double meridian_distance = 0.0;
+    };
+    const auto semi_arc_for =
+        [&](double right_ascension, double declination_deg)
+        -> std::expected<SemiArc, std::string> {
+        if (std::abs(declination_deg) >= 90.0 - 1e-12) {
+            return std::unexpected(
+                "cannot compute an ascensional difference at a "
+                "celestial pole");
+        }
+        const double argument =
+            tan_latitude *
+            std::tan(declination_deg * kPi / 180.0);
+        if (!std::isfinite(argument) ||
+            argument < -1.0 - 1e-12 ||
+            argument > 1.0 + 1e-12) {
+            return std::unexpected(
+                "cannot compute an ascensional difference at the "
+                "natal latitude");
+        }
+        const double ascensional_difference =
+            std::asin(std::clamp(argument, -1.0, 1.0)) *
+            180.0 / kPi;
+        const double diurnal_semi_arc =
+            90.0 + ascensional_difference;
+        const double nocturnal_semi_arc =
+            90.0 - ascensional_difference;
+        double hour_angle =
+            std::fmod(ramc - right_ascension, 360.0);
+        if (hour_angle < 0.0) {
+            hour_angle += 360.0;
+        }
+        if (hour_angle > 180.0) {
+            hour_angle -= 360.0;
+        }
+        const bool upper =
+            std::abs(hour_angle) < diurnal_semi_arc;
+        const double semi_arc =
+            upper ? diurnal_semi_arc : nocturnal_semi_arc;
+        double meridian_distance =
+            upper ? std::abs(hour_angle)
+                  : 180.0 - std::abs(hour_angle);
+        if (!(semi_arc > 1e-9) ||
+            !std::isfinite(semi_arc) ||
+            !std::isfinite(meridian_distance) ||
+            meridian_distance < -1e-9 ||
+            meridian_distance > semi_arc + 1e-9) {
+            return std::unexpected(
+                "cannot compute a proportional semi-arc at the "
+                "natal latitude");
+        }
+        return SemiArc{
+            semi_arc,
+            std::clamp(meridian_distance, 0.0, semi_arc)};
+    };
+
+    std::array<SemiArc, 7> lot_arcs{};
+    for (std::size_t index = 0;
+         index < lots->positions.size(); ++index) {
+        const LotPosition& lot = lots->positions[index];
+        if (!std::isfinite(lot.longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) + " for lot " +
+                std::string(lot_name(lot.kind)) +
+                ": non-finite longitude");
+        }
+        const double longitude_rad =
+            lot.longitude_deg * kPi / 180.0;
+        const double x = std::cos(longitude_rad);
+        const double y =
+            std::sin(longitude_rad) *
+            std::cos(obliquity_rad);
+        const double z =
+            std::sin(longitude_rad) *
+            std::sin(obliquity_rad);
+        const double ra = normalize_degrees(
+            std::atan2(y, x) * 180.0 / kPi);
+        const double dec =
+            std::asin(std::clamp(z, -1.0, 1.0)) *
+            180.0 / kPi;
+        const auto derived = semi_arc_for(ra, dec);
+        if (!derived) {
+            return std::unexpected(
+                std::string(kFeature) + " for lot " +
+                std::string(lot_name(lot.kind)) + ": " +
+                derived.error());
+        }
+        lot_arcs[index] = *derived;
+    }
+
+    PrimaryDirectionStarLotSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kFixedStarCount * 7);
+    for (std::size_t index = 0; index < kFixedStarCount;
+         ++index) {
+        const FixedStar star =
+            static_cast<FixedStar>(index);
+        const auto position = fixed_star_position(
+            provider, star, chart.request.jd_tdb,
+            star_options);
+        if (!position) {
+            return std::unexpected(
+                std::string(kFeature) + " for " +
+                std::string(fixed_star_name(star)) + ": " +
+                position.error());
+        }
+        const double longitude =
+            position->ecliptic_longitude_deg;
+        const double latitude =
+            in_zodiaco
+                ? 0.0
+                : position->ecliptic_latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude) ||
+            latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite ecliptic coordinates for " +
+                std::string(fixed_star_name(star)));
+        }
+        double right_ascension =
+            position->right_ascension_deg;
+        double declination_deg =
+            position->declination_deg;
+        if (in_zodiaco) {
+            const double longitude_rad =
+                longitude * kPi / 180.0;
+            const double x = std::cos(longitude_rad);
+            const double y =
+                std::sin(longitude_rad) *
+                std::cos(obliquity_rad);
+            const double z =
+                std::sin(longitude_rad) *
+                std::sin(obliquity_rad);
+            right_ascension = normalize_degrees(
+                std::atan2(y, x) * 180.0 / kPi);
+            declination_deg = std::asin(
+                std::clamp(z, -1.0, 1.0)) * 180.0 / kPi;
+        }
+        if (!std::isfinite(right_ascension) ||
+            !std::isfinite(declination_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite equatorial coordinates for " +
+                std::string(fixed_star_name(star)));
+        }
+        const auto star_arc =
+            semi_arc_for(right_ascension, declination_deg);
+        if (!star_arc) {
+            continue;  // Star cannot rise at the natal latitude.
+        }
+        for (std::size_t lot_index = 0;
+             lot_index < lot_arcs.size(); ++lot_index) {
+            const SemiArc& lot_arc = lot_arcs[lot_index];
+            double direct_arc = std::abs(
+                lot_arc.meridian_distance -
+                lot_arc.semi_arc *
+                    (star_arc->meridian_distance /
+                     star_arc->semi_arc));
+            double converse_arc = std::abs(
+                star_arc->meridian_distance -
+                star_arc->semi_arc *
+                    (lot_arc.meridian_distance /
+                     lot_arc.semi_arc));
+            if (direct_arc < 1e-9 ||
+                direct_arc > 360.0 - 1e-9) {
+                direct_arc = 0.0;
+            }
+            if (converse_arc < 1e-9 ||
+                converse_arc > 360.0 - 1e-9) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " produces a non-finite direction or date");
+            }
+            result.directions.push_back(
+                PrimaryDirectionStarLot{
+                    star,
+                    lots->positions[lot_index].kind,
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
 }  // namespace qizheng::western

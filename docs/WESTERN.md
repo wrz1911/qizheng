@@ -3434,6 +3434,38 @@ chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
   `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
   [ADR-0462](adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)。
 
+### 主限：固定恒星至七赫尔墨斯点
+
+`western::primary_directions_from_fixed_stars_to_hermetic_lots(provider,
+chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求六十固定恒星至七赫尔墨斯点的主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）与
+`FixedStarPositionOptions`，最多 420 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+  `hermetic_lots(chart)` 的七个黄经（黄纬视为 0）；
+- 按 `AD = asin(tan φ tan δ)`、日/夜半弧、子午距求 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`，弧在 `[0,180]`、
+  `1e-9°` 内视为 0；年数与符号 TDB 按时间键与 `year_days` 映射；
+- 需要 `hermetic_lots` 的全部前提（日、月、水、金、火、木、土七古典、
+  上升、宫头、地球定向、地点等）；`hermetic_lots`、选项、TDB、GAST、交角、
+  地点、恒星坐标或七点黄经/半日弧非法时带
+  `primary directions from fixed stars to hermetic lots` 上下文报错；在本命
+  纬度不能升落或半天弧/子午距退化的恒星跳过；
+- 结果按 `FixedStar` 目录顺序、每个恒星内按 `LotKind` 顺序（福、精神、
+  爱欲、必然、勇气、胜利、复仇）排列，最多 `60 × 7 = 420` 条；
+  `PrimaryDirectionStarLot` 保存 `star`/`lot`/正逆弧/年数/TDB，
+  `PrimaryDirectionStarLotSet` 保存本命 TDB、`ramc_deg`、选项、`frame` 与
+  `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度、七赫尔墨斯点与恒星位置，
+  不读取速度或 `Chart::aspects`，不调用其他主限 API，不修改 `Chart`；不含
+  十曜至恒星/七点、恒星至四角点/宫头、恒星之间、其他方向点、其他体系、
+  解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core`
+  时不可用。见
+  [ADR-0464](adr/0464-western-primary-direction-fixed-stars-to-hermetic-lots.md)。
+
 ### 主限：十曜至本命中点（含对点）
 
 `western::primary_directions_to_midpoints(chart, options)` 求十曜至
