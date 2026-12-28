@@ -1651,6 +1651,14 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 参水 1.86 古度`），`life_self_text` 以 ` · ` 连接；查表失败时三字段留空，
 不影响排盘；主程序另以只读 LAP `state.life_self`/`state.life_self_list`
 暴露，不改变页面、盘种或布局；
+并调用 `life_palace_wuxing_relations(chart.life.palace)` 生成五行恩用仇难
+语义视图：`wuxing_summary` 为 `命宫 宫支 五行 · 恩 … · 用 … · 仇 … · 难 …`
+（示例盘 `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`；午/未
+命宫五行项记作 `太阳`/`太阴`），`wuxing_relations` 为恩、用、仇、难四条
+完整文本（星曜按 `ChartBody` 顺序以 `、` 连接），`wuxing_text` 以
+` · ` 连接；失败（无效宫支）时三字段留空，不影响排盘；主程序另以只读
+LAP `state.wuxing_relations`/`state.wuxing_relations_list` 暴露，不改变
+页面、盘种或布局；
 `make_western_view_model` 调用 `western::build_chart` 并只做显示格式化；
 `make_western_return_view_model` 先用 `western::find_return` 求返照时刻，
 再以该时刻复用 `make_western_view_model` 并追加返照信息行；
@@ -2746,6 +2754,10 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   命宫/身宫视图核对 `life_self_lines`/`life_self_text`/`life_self_summary`
   与 `qizheng::life_self_summary(view.chart)` 独立拼装一致（示例盘：
   `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`）；
+  五行恩用仇难视图核对 `wuxing_relations`/`wuxing_text`/`wuxing_summary`
+  与 `qizheng::life_palace_wuxing_relations(view.chart.life.palace)` 按
+  `ChartBody` 顺序独立拼装一致（示例盘：`命宫 申 水 · 恩 金 · 用 木、炁 ·
+  仇 火、罗 · 难 土、计`）；
   星格视图核对 `star_pattern_names` 与
   `qizheng::star_patterns(view.chart, StarPatternContext{四柱月支, 已提交昼夜, 出生年干, 出生年支, 出生时支})`
   逐项一致，`star_pattern_natures` 与领域 `nature` 逐项一致，并核对

@@ -3730,6 +3730,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->life_self_text
                         : std::string{}));
+    add_state("state.wuxing_relations", "五行恩用仇难",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->wuxing_summary
+                        : std::string{}));
+    add_state("state.wuxing_relations_list", "五行恩用仇难列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->wuxing_text
+                        : std::string{}));
     const auto star_pattern_state =
         [](const qizheng::app::ChartViewModel* view) {
             std::string text;

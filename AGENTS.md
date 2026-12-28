@@ -533,6 +533,16 @@ ctest --test-dir build-app --output-on-failure
   文本不变；不改变盘种、布局、绘制或截图；app 测试独立拼装核对与真实
   LAP（启动 7.90 秒）验证；见
   [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
+- 已实现应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态：
+  `ChartViewModel` 追加 `wuxing_summary`、`wuxing_relations`（4 条）与
+  `wuxing_text`，由 `make_chart_view_model` 调用
+  `life_palace_wuxing_relations(chart.life.palace)` 并按 `ChartBody` 顺序
+  生成恩、用、仇、难星曜文本（失败留空、不影响排盘）；摘要如
+  `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`（午/未命宫
+  五行项记作太阳/太阴）；LAP 新增只读 `state.wuxing_relations` 与
+  `state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见
+  [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1727,6 +1737,16 @@ ctest --test-dir build-app --output-on-failure
   文本不变；不改变盘种、布局、绘制或截图；app 测试独立拼装核对与真实
   LAP（启动 7.90 秒）验证；见
   [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
+- 已实现应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态：
+  `ChartViewModel` 追加 `wuxing_summary`、`wuxing_relations`（4 条）与
+  `wuxing_text`，由 `make_chart_view_model` 调用
+  `life_palace_wuxing_relations(chart.life.palace)` 并按 `ChartBody` 顺序
+  生成恩、用、仇、难星曜文本（失败留空、不影响排盘）；摘要如
+  `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`（午/未命宫
+  五行项记作太阳/太阴）；LAP 新增只读 `state.wuxing_relations` 与
+  `state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；
+  app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见
+  [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4899,7 +4919,9 @@ ctest --test-dir build-app --output-on-failure
   `wuxing_generates`/`wuxing_overcomes` 给出五行相生/相克，
   `chart_body_wuxing`/`life_palace_wuxing` 给出五曜四余与普通十宫五行，
   `life_palace_wuxing_relations` 按公开命宫表给出恩用仇难（午未按日月
-  专表）；不回填现有恩难表；尚未接入页面或 LAP；不包含四时宜忌、强弱、
+  专表）；不回填现有恩难表；应用语义视图（`ChartViewModel::wuxing_*`）
+  与只读 LAP `state.wuxing_relations`/`state.wuxing_relations_list` 由
+  ADR-0440 接入（不改变视觉），页面未接入；不包含四时宜忌、强弱、
   恩受制等组合判断、变五行或坐山化气五行；
 - 七政升殿已有独立领域 API（ADR-0197）：`DignityState::Dian` 与带
   `Mansion` 的 `dignity_set` 重载，按宿度主等于本星判定；两参数查表仍
@@ -4959,6 +4981,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态
+  （2026-12-28，已实现）**：七政领域 `life_palace_wuxing_relations`
+  （ADR-0196）此前应用与 LAP 未使用。本轮为 `ChartViewModel` 追加
+  `wuxing_summary`、`wuxing_relations`（4 条）与 `wuxing_text`，由
+  `make_chart_view_model` 调用 `life_palace_wuxing_relations(chart.life.palace)`
+  并按 `ChartBody` 顺序生成恩、用、仇、难星曜文本（失败留空、不影响
+  排盘）；摘要如 `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`
+  （午/未命宫五行项记作太阳/太阴）；LAP 新增只读 `state.wuxing_relations`
+  与 `state.wuxing_relations_list`，既有状态/页面/盘种/布局/绘制/截图
+  不变。验证：app 测试独立拼装四条文本与摘要核对（`qizheng.app` 8.47
+  秒）；真实 LAP 启动 8.03 秒，`state.wuxing_relations` 为
+  `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`，
+  `state.wuxing_relations_list` 为 `恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`。
+  三套构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。
+  决定见 [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)。
 - **应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态（2026-12-28，
   已实现）**：七政领域 `life_self_summary`（ADR-0195）此前只在页面零散
   文本中出现。本轮为 `ChartViewModel` 追加 `life_self_summary`、

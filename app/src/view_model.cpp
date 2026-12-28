@@ -16,6 +16,7 @@
 #include "qizheng/time.hpp"
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
+#include "qizheng/wuxing.hpp"
 #include "time_input.hpp"
 
 namespace qizheng::app {
@@ -547,6 +548,67 @@ make_chart_view_model(const EphemerisProvider& provider,
             summary_part(life_self->life, "命宫") +
             " · " +
             summary_part(life_self->self, "身宫");
+    }
+    if (const auto relations =
+            life_palace_wuxing_relations(
+                view.chart.life.palace)) {
+        constexpr std::array<WuXingRelation, 4>
+            kRelations = {
+                WuXingRelation::En,
+                WuXingRelation::Yong,
+                WuXingRelation::Chou,
+                WuXingRelation::Nan,
+            };
+        for (std::size_t index = 0;
+             index < kRelations.size(); ++index) {
+            std::string text{
+                wuxing_relation_name(
+                    kRelations[index])};
+            text += ' ';
+            bool first = true;
+            for (std::size_t body = 0;
+                 body < kChartBodyCount; ++body) {
+                const auto star =
+                    static_cast<ChartBody>(body);
+                if (!relations->contains(
+                        kRelations[index], star)) {
+                    continue;
+                }
+                if (!first) {
+                    text += "、";
+                }
+                first = false;
+                text += chart_body_name(star);
+            }
+            view.wuxing_relations[index] =
+                std::move(text);
+        }
+        for (std::size_t index = 0;
+             index < view.wuxing_relations.size();
+             ++index) {
+            if (index != 0) {
+                view.wuxing_text += " · ";
+            }
+            view.wuxing_text +=
+                view.wuxing_relations[index];
+        }
+        std::string palace_text{
+            branch_name(view.chart.life.palace)};
+        palace_text += ' ';
+        if (const auto element =
+                life_palace_wuxing(
+                    view.chart.life.palace)) {
+            palace_text += wuxing_name(*element);
+        } else {
+            palace_text +=
+                view.chart.life.palace ==
+                        EarthlyBranch::Wu
+                    ? "太阳"
+                    : "太阴";
+        }
+        view.wuxing_summary =
+            "命宫 " + palace_text + " · " +
+            view.wuxing_text;
     }
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";

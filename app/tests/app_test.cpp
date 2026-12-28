@@ -18,6 +18,7 @@
 #include "libliui/xun.hpp"
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/ganzhi.hpp"
+#include "qizheng/wuxing.hpp"
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/mansion_star.hpp"
 #include "qizheng/star_pattern.hpp"
@@ -16542,6 +16543,86 @@ int main() {
                     life + " · " + self ||
                 view->life_self_summary != summary) {
                 std::puts("life self view mismatch");
+                ++failures;
+            }
+        }
+    }
+    {
+        const auto relations =
+            qizheng::life_palace_wuxing_relations(
+                view->chart.life.palace);
+        if (!relations) {
+            std::fprintf(
+                stderr, "life palace wuxing: %s\n",
+                relations.error().c_str());
+            ++failures;
+        } else {
+            constexpr std::array<qizheng::WuXingRelation, 4>
+                kRelations = {
+                    qizheng::WuXingRelation::En,
+                    qizheng::WuXingRelation::Yong,
+                    qizheng::WuXingRelation::Chou,
+                    qizheng::WuXingRelation::Nan,
+                };
+            std::array<std::string, 4> expected{};
+            for (std::size_t index = 0;
+                 index < kRelations.size(); ++index) {
+                std::string text{
+                    qizheng::wuxing_relation_name(
+                        kRelations[index])};
+                text += ' ';
+                bool first = true;
+                for (std::size_t body = 0;
+                     body < qizheng::kChartBodyCount;
+                     ++body) {
+                    const auto star =
+                        static_cast<qizheng::ChartBody>(
+                            body);
+                    if (!relations->contains(
+                            kRelations[index], star)) {
+                        continue;
+                    }
+                    if (!first) {
+                        text += "、";
+                    }
+                    first = false;
+                    text +=
+                        qizheng::chart_body_name(star);
+                }
+                expected[index] = std::move(text);
+            }
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < expected.size(); ++index) {
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected[index];
+            }
+            std::string palace_text{
+                qizheng::branch_name(
+                    view->chart.life.palace)};
+            palace_text += ' ';
+            if (const auto element =
+                    qizheng::life_palace_wuxing(
+                        view->chart.life.palace)) {
+                palace_text +=
+                    qizheng::wuxing_name(*element);
+            } else {
+                palace_text +=
+                    view->chart.life.palace ==
+                            qizheng::EarthlyBranch::Wu
+                        ? "太阳"
+                        : "太阴";
+            }
+            const std::string expected_summary =
+                "命宫 " + palace_text + " · " +
+                expected_text;
+            if (view->wuxing_relations != expected ||
+                view->wuxing_text != expected_text ||
+                view->wuxing_summary !=
+                    expected_summary) {
+                std::puts("wuxing view mismatch");
                 ++failures;
             }
         }

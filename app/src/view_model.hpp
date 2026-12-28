@@ -203,6 +203,15 @@ struct ChartViewModel {
     std::array<std::string, 2> life_self_lines{};
     /// 两条 `life_self_lines` 以 ` · ` 连接；计算失败时为空。
     std::string life_self_text;
+    /// 命宫五行与恩用仇难摘要，如
+    /// `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`；
+    /// 午/未命宫分别记作 `太阳`/`太阴`；计算失败时为空。
+    std::string wuxing_summary;
+    /// 恩、用、仇、难四条完整文本（按 `WuXingRelation` 顺序，星曜按
+    /// `ChartBody` 顺序以 `、` 连接，如 `恩 金`）；计算失败时为空。
+    std::array<std::string, 4> wuxing_relations{};
+    /// 四条 `wuxing_relations` 以 ` · ` 连接；计算失败时为空。
+    std::string wuxing_text;
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。

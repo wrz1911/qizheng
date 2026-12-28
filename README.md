@@ -14,7 +14,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主；应用语义视图与只读 LAP 状态见 ADR-0439）、庙旺查表与独立升殿、恩难查表、五行生克与命宫恩用仇难、大限起岁、宫段年数与十二段虚岁区间、
+> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主；应用语义视图与只读 LAP 状态见 ADR-0439）、庙旺查表与独立升殿、恩难查表、五行生克与命宫恩用仇难（应用语义视图与只读 LAP 状态见 ADR-0440）、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 144 条命名星格规则与
 > 244 个参数化星格展开（日月拱夹宫、日月拱夹星主、日月拱夹神煞、命主/身主入宫、财田官福妻嗣宫主守入宫、失躔垣/星殿垣、命身临神煞）、紫气推算、
@@ -320,6 +320,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 庙旺与升殿：GoodStar `dignity.json` 六状态（垣/庙/旺/乐/喜/怒）与多状态集合；新增 `DignityState::Dian`（殿）与带 `Mansion` 的 `dignity_set` 重载，按“宿度主等于本星”判定升殿（日月各四宿，四余不升殿）；两参数查表与 `Chart`/应用六状态输出不变；见 [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
 - [x] 五行生克与命宫恩用仇难：新增 `WuXingRelation`、`WuXingRelationSet`、`wuxing_relation_name`、`wuxing_generates`、`wuxing_overcomes`、`chart_body_wuxing`、`life_palace_wuxing` 与 `life_palace_wuxing_relations`；普通十宫按宫五行与五曜四余生克，午宫按太阳、未宫按太阴专表；五曜四余五行与四余随正曜，日、月不参与普通五行；不回填、不替换 GoodStar 恩难表；见 [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
+- [x] 应用五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态：`ChartViewModel` 追加 `wuxing_summary`、`wuxing_relations`（4 条）与 `wuxing_text`，由 `make_chart_view_model` 调用 `life_palace_wuxing_relations(chart.life.palace)` 生成（失败留空、不影响排盘）；摘要如 `命宫 申 水 · 恩 金 · 用 木、炁 · 仇 火、罗 · 难 土、计`，四条完整文本如 `恩 金` 等；LAP 新增只读 `state.wuxing_relations`/`state.wuxing_relations_list`；不改变页面、盘种、布局、绘制或截图；app 测试独立拼装核对与真实 LAP（启动 8.03 秒）验证；见 [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
 - [x] 大限起岁、命宫以后十一段年数、含命宫在内的十二段虚岁区间、盘面起岁环与虚岁年格（GoodStar `limits.json`；星案 31/39）；
 - [x] 化曜（GoodStar `huayao.json`；18 年干化曜、24 表、四规则；应用整页全部显示；六十甲子纳音）；
 - [x] 神煞 99 张表与七条规则（GoodStar `shensha.json`；`shensha` 六条 + 独立 `guaqi`；卦气需昼夜与日/月宫）；
@@ -1205,8 +1206,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   与 `WuXingRelation`：按公开命宫口径从五行生克推导恩、用、仇、难星曜
   集合（普通十宫按生克，午、未按太阳、太阴专表）；`wuxing_generates` /
   `wuxing_overcomes` 给出五行相生/相克，`chart_body_wuxing` 与
-  `life_palace_wuxing` 给出星曜/命宫五行；不回填现有恩难表；见
-  [docs/WUXING.md](docs/WUXING.md)；
+  `life_palace_wuxing` 给出星曜/命宫五行；不回填现有恩难表；应用字段
+  `ChartViewModel::wuxing_*` 与只读 LAP `state.wuxing_relations`/
+  `state.wuxing_relations_list` 见 [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)；
+  见 [docs/WUXING.md](docs/WUXING.md)；
 - `qizheng::nayin_element(...)` / `sixty_cycle_index(...)`：年柱纳音五行与
   六十甲子序号；`HeavenlyStem`、`WuXing` 提供天干与五行类型；
 - `qizheng::four_pillars(...)` / `pillar_name(...)`：由不带时区的
@@ -1524,6 +1527,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)：应用宫头参与相位格局语义视图及只读 LAP 语义状态
 - [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)：应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
 - [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)：应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态
+- [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)：应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态
 - [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)：应用 ACG 视图与只读 LAP 语义状态
 - [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)：应用固定恒星视位置视图与只读 LAP 语义状态
 - [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)：应用地方空间线视图与只读 LAP 语义状态
