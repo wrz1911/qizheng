@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 十一个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 十七个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -46,7 +46,26 @@ namespace qizheng {
 /// - `VettiusValens`：1 Jan 150 CE（儒略历；JD 1775845.5 TT）的公开锚点
 ///   −2.9422°（Swiss Ephemeris 公开 ayanamsa 表的 `Vettius Valens` 行，
 ///   注明由 Holden 1995 p.12 的 Valens 历元导出，取月交点口径），按 P03
-///   传播；负值按本库约定归一化到 `[0, 360)`（锚点 Mean 为 357°03′28″）。
+///  传播；负值按本库约定归一化到 `[0, 360)`（锚点 Mean 为 357°03′28″）。
+/// - `Suryasiddhanta`：21 Mar 499 CE（mean equinox of date，Ujjain 近
+///   正午；JD 1903396.8128654 TT）的零 ayanamsa 锚点（0°；Swiss
+///   Ephemeris 公开 ayanamsa 表的 `Suryasiddhanta` 行），按 P03 传播。
+/// - `SuryasiddhantaMeanSun`：同一历元（JD 1903396.8128654 TT）的公开
+///   锚点 −0.21463395°（mean Sun 在该历元的真位置；Swiss Ephemeris 公开
+///   ayanamsa 表的 `Suryasiddhanta, mean Sun` 行），按 P03 传播；负值
+///   按本库约定归一化到 `[0, 360)`。
+/// - `Aryabhata`：21 Mar 499 CE（UT 6:56:55.57，JD 1903396.7895321 TT）
+///   的零 ayanamsa 锚点（0°；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Aryabhata` 行），按 P03 传播。
+/// - `AryabhataMeanSun`：同一历元（JD 1903396.7895321 TT）的公开锚点
+///   −0.23763238°（Swiss Ephemeris 公开 ayanamsa 表的 `Aryabhata,
+///   mean Sun` 行），按 P03 传播；负值归一化到 `[0, 360)`。
+/// - `SSRevati`：21 Mar 499 CE（JD 1903396.8128654 TT）的公开锚点
+///   −0.79167046°（Revati/ζ Psc 极黄经 359°50′；Swiss Ephemeris 公开
+///   ayanamsa 表的 `SS Revati` 行），按 P03 传播；负值归一化。
+/// - `SSCitra`：21 Mar 499 CE（JD 1903396.8128654 TT）的公开锚点
+///   2.11070444°（Citra/Spica 极黄经 180°；Swiss Ephemeris 公开 ayanamsa
+///   表的 `SS Citra` 行），按 P03 传播。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
@@ -59,6 +78,12 @@ enum class AyanamsaSystem : std::uint8_t {
     Sassanian,
     BabylonianBritton,
     VettiusValens,
+    Suryasiddhanta,
+    SuryasiddhantaMeanSun,
+    Aryabhata,
+    AryabhataMeanSun,
+    SSRevati,
+    SSCitra,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

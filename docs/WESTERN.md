@@ -408,10 +408,13 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 
 - `AyanamsaSystem`：`FaganBradley`、`Lahiri`、`Krishnamurti`、`Raman`、
   `Yukteshwar`、`UshaShashi`、`DeLuce`、`Hipparchos`、`Sassanian`、
-  `BabylonianBritton` 与 `VettiusValens`；`ayanamsa_system_name` 返回
+  `BabylonianBritton`、`VettiusValens`、`Suryasiddhanta`、
+  `SuryasiddhantaMeanSun`、`Aryabhata`、`AryabhataMeanSun`、`SSRevati` 与
+  `SSCitra`；`ayanamsa_system_name` 返回
   “Fagan/Bradley”“Lahiri”“Krishnamurti”“Raman”“Yukteshwar”“Usha/Shashi”
   “De Luce”“Hipparchos”“Sassanian”“Babylonian/Britton”
-  “Vettius Valens”；
+  “Vettius Valens”“Suryasiddhanta”“Suryasiddhanta, mean Sun”“Aryabhata”
+  “Aryabhata, mean Sun”“SS Revati”“SS Citra”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
@@ -442,7 +445,20 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   （儒略历；JD 1775845.5 TT）的公开锚点 −2.9422°（Swiss Ephemeris 公开
   ayanamsa 表的 `Vettius Valens` 行，注明由 Holden 1995 p.12 的 Valens
   历元导出，取月交点口径），按 P03 传播，负值经归一化后锚点 Mean 为
-  `357°03′28″`；十一者都用 IAU 2006/P03 总进动黄经从锚点传播；
+  `357°03′28″`；Suryasiddhanta 取 JD 1903396.8128654 TT（21 Mar 499 CE，
+  mean equinox of date，Ujjain 近正午）的零锚点（0°；Swiss Ephemeris 公开
+  ayanamsa 表的 `Suryasiddhanta` 行），按 P03 传播；Suryasiddhanta,
+  mean Sun 取同历元的 −0.21463395°（Swiss 表 `Suryasiddhanta, mean Sun`
+  行），按 P03 传播，负值归一化后锚点 Mean 为 `359°47′12″`；Aryabhata 取
+  JD 1903396.7895321 TT（21 Mar 499 CE，UT 6:56:55.57）的零锚点
+  （0°；Swiss 表 `Aryabhata` 行），按 P03 传播；Aryabhata, mean Sun 取同
+  历元的 −0.23763238°（Swiss 表 `Aryabhata, mean Sun` 行），按 P03 传播，
+  负值归一化后锚点 Mean 为 `359°45′44″`；SS Revati 取 JD 1903396.8128654
+  TT 的 −0.79167046°（Revati/ζ Psc 极黄经 359°50′；Swiss 表
+  `SS Revati` 行），按 P03 传播，负值归一化后锚点 Mean 为 `359°12′30″`；
+  SS Citra 取 JD 1903396.8128654 TT 的 2.11070444°（Citra/Spica 极黄经
+  180°；Swiss 表 `SS Citra` 行），按 P03 传播；十七者都用 IAU 2006/P03
+  总进动黄经从锚点传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -5365,7 +5381,10 @@ const qizheng::western::Chart marks_a =
     （Mean 归一化为 `360° − 3.2°`）、名称、J2000 在 20°..30° 之间并与 Lahiri
     之差在两日期恒定；Vettius Valens 的 JD 1775845.5 负锚点（Mean 归一化为
     `360° − 2.9422°`）、名称、J2000 在 20°..30° 之间并与 Lahiri 之差在两
-    日期恒定；
+    日期恒定；六个 499 CE 印度体系（Suryasiddhanta、Suryasiddhanta,
+    mean Sun、Aryabhata、Aryabhata, mean Sun、SS Revati、SS Citra）以表
+    驱动核对锚点 Mean、名称、J2000 范围（前四者 20°..22°、SS Revati
+    20°..21°、SS Citra 22°..24°）与对 Lahiri 差恒定；
   - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
     `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
     到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
@@ -6975,10 +6994,12 @@ const qizheng::western::Chart marks_a =
   应用三限盘种、页面与更多时间键变体；
 - 更多少见宫制；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
-  ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502：
-  Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar、Usha/Shashi、
-  De Luce、Hipparchos、Sassanian、Babylonian/Britton 与 Vettius Valens 的
-  平/真 ayanamsa、双向黄经换算），并已提供
+  ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
+  ADR-0503：Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar、
+  Usha/Shashi、De Luce、Hipparchos、Sassanian、Babylonian/Britton、
+  Vettius Valens、Suryasiddhanta、Suryasiddhanta, mean Sun、Aryabhata、
+  Aryabhata, mean Sun、SS Revati 与 SS Citra 的平/真 ayanamsa、双向黄经
+  换算），并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，

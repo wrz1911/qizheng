@@ -76,6 +76,28 @@ constexpr double kBabylonianBrittonDeg = -3.2;
 constexpr double kVettiusValensEpoch = 1775845.5;
 constexpr double kVettiusValensDeg = -2.9422;
 
+/// 499 CE 印度零 ayanamsa 体系的公开锚点：21 Mar 499 CE（mean equinox of
+/// date，Ujjain 近正午；JD 1903396.8128654 TT）的 0°（Swiss Ephemeris 公开
+/// ayanamsa 表的 `Suryasiddhanta` 行），按 P03 传播。
+constexpr double kSuryasiddhantaEpoch = 1903396.8128654;
+/// 同一历元的 mean Sun 锚点（−0.21463395°；Swiss 表
+/// `Suryasiddhanta, mean Sun` 行）。
+constexpr double kSuryasiddhantaMeanSunDeg = -0.21463395;
+
+/// Aryabhata 的公开锚点：21 Mar 499 CE（UT 6:56:55.57，JD 1903396.7895321
+/// TT）的 0°（Swiss Ephemeris 公开 ayanamsa 表的 `Aryabhata` 行）。
+constexpr double kAryabhataEpoch = 1903396.7895321;
+/// 同一历元的 mean Sun 锚点（−0.23763238°；Swiss 表 `Aryabhata, mean Sun`
+/// 行）。
+constexpr double kAryabhataMeanSunDeg = -0.23763238;
+
+/// SS Revati 的公开锚点：同 Suryasiddhanta 历元的 −0.79167046°（Revati/
+/// ζ Psc 极黄经 359°50′；Swiss 表 `SS Revati` 行）。
+constexpr double kSuryasiddhantaRevatiDeg = -0.79167046;
+/// SS Citra 的公开锚点：同 Suryasiddhanta 历元的 2.11070444°（Citra/Spica
+/// 极黄经 180°；Swiss 表 `SS Citra` 行）。
+constexpr double kSuryasiddhantaCitraDeg = 2.11070444;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -139,6 +161,28 @@ struct Anchor {
         case AyanamsaSystem::VettiusValens:
             anchor = Anchor{kVettiusValensEpoch,
                             kVettiusValensDeg};
+            return true;
+        case AyanamsaSystem::Suryasiddhanta:
+            anchor = Anchor{kSuryasiddhantaEpoch, 0.0};
+            return true;
+        case AyanamsaSystem::SuryasiddhantaMeanSun:
+            anchor = Anchor{kSuryasiddhantaEpoch,
+                            kSuryasiddhantaMeanSunDeg};
+            return true;
+        case AyanamsaSystem::Aryabhata:
+            anchor = Anchor{kAryabhataEpoch, 0.0};
+            return true;
+        case AyanamsaSystem::AryabhataMeanSun:
+            anchor = Anchor{kAryabhataEpoch,
+                            kAryabhataMeanSunDeg};
+            return true;
+        case AyanamsaSystem::SSRevati:
+            anchor = Anchor{kSuryasiddhantaEpoch,
+                            kSuryasiddhantaRevatiDeg};
+            return true;
+        case AyanamsaSystem::SSCitra:
+            anchor = Anchor{kSuryasiddhantaEpoch,
+                            kSuryasiddhantaCitraDeg};
             return true;
     }
     return false;
@@ -216,6 +260,18 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Babylonian/Britton";
         case AyanamsaSystem::VettiusValens:
             return "Vettius Valens";
+        case AyanamsaSystem::Suryasiddhanta:
+            return "Suryasiddhanta";
+        case AyanamsaSystem::SuryasiddhantaMeanSun:
+            return "Suryasiddhanta, mean Sun";
+        case AyanamsaSystem::Aryabhata:
+            return "Aryabhata";
+        case AyanamsaSystem::AryabhataMeanSun:
+            return "Aryabhata, mean Sun";
+        case AyanamsaSystem::SSRevati:
+            return "SS Revati";
+        case AyanamsaSystem::SSCitra:
+            return "SS Citra";
     }
     return {};
 }

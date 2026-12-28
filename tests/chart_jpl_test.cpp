@@ -3506,6 +3506,81 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
+                    struct IndianSystemCase {
+                        AyanamsaSystem system;
+                        double anchor_jd_tt;
+                        double anchor_deg;
+                        double j2000_min;
+                        double j2000_max;
+                        const char* name;
+                    };
+                    const IndianSystemCase indian_cases[] = {
+                        {AyanamsaSystem::Suryasiddhanta,
+                         1903396.8128654, 0.0, 20.0, 22.0,
+                         "Suryasiddhanta"},
+                        {AyanamsaSystem::SuryasiddhantaMeanSun,
+                         1903396.8128654, -0.21463395, 20.0, 22.0,
+                         "Suryasiddhanta, mean Sun"},
+                        {AyanamsaSystem::Aryabhata,
+                         1903396.7895321, 0.0, 20.0, 22.0,
+                         "Aryabhata"},
+                        {AyanamsaSystem::AryabhataMeanSun,
+                         1903396.7895321, -0.23763238, 20.0, 22.0,
+                         "Aryabhata, mean Sun"},
+                        {AyanamsaSystem::SSRevati,
+                         1903396.8128654, -0.79167046, 20.0, 21.0,
+                         "SS Revati"},
+                        {AyanamsaSystem::SSCitra,
+                         1903396.8128654, 2.11070444, 22.0, 24.0,
+                         "SS Citra"},
+                    };
+                    for (const auto& item : indian_cases) {
+                        const double anchor_expected =
+                            item.anchor_deg < 0.0
+                                ? 360.0 + item.anchor_deg
+                                : item.anchor_deg;
+                        const auto anchor = qizheng::ayanamsa_deg(
+                            item.anchor_jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto value = qizheng::ayanamsa_deg(
+                            natal->request.jd_tt, item.system,
+                            AyanamsaKind::Mean);
+                        const auto j2000 = qizheng::ayanamsa_deg(
+                            2451545.0, item.system,
+                            AyanamsaKind::Mean);
+                        const auto lahiri =
+                            qizheng::ayanamsa_deg(
+                                natal->request.jd_tt,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        const auto lahiri_2000 =
+                            qizheng::ayanamsa_deg(
+                                2451545.0,
+                                AyanamsaSystem::Lahiri,
+                                AyanamsaKind::Mean);
+                        if (!anchor || !value || !j2000 ||
+                            !lahiri || !lahiri_2000 ||
+                            !near(*anchor, anchor_expected, 1e-9) ||
+                            qizheng::ayanamsa_system_name(
+                                item.system) != item.name ||
+                            !(*j2000 > item.j2000_min) ||
+                            !(*j2000 < item.j2000_max) ||
+                            !near(std::remainder(
+                                      *value - *lahiri, 360.0),
+                                  std::remainder(
+                                      *j2000 - *lahiri_2000,
+                                      360.0),
+                                  1e-10)) {
+                            std::printf(
+                                "western ayanamsa %s mismatch\n",
+                                item.name);
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     using qizheng::western::SolarProximityKind;
                     const auto proximities =
                         qizheng::western::solar_proximities(

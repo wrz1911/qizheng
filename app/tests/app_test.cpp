@@ -16652,6 +16652,46 @@ int main() {
                 "sidereal chart Vettius Valens/Mean mismatch");
             ++failures;
         }
+        struct IndianViewCase {
+            qizheng::AyanamsaSystem system;
+            const char* name;
+        };
+        const IndianViewCase indian_views[] = {
+            {qizheng::AyanamsaSystem::Suryasiddhanta,
+             "Suryasiddhanta"},
+            {qizheng::AyanamsaSystem::SuryasiddhantaMeanSun,
+             "Suryasiddhanta, mean Sun"},
+            {qizheng::AyanamsaSystem::Aryabhata, "Aryabhata"},
+            {qizheng::AyanamsaSystem::AryabhataMeanSun,
+             "Aryabhata, mean Sun"},
+            {qizheng::AyanamsaSystem::SSRevati, "SS Revati"},
+            {qizheng::AyanamsaSystem::SSCitra, "SS Citra"},
+        };
+        for (const auto& item : indian_views) {
+            const auto chart_view =
+                qizheng::western::sidereal_chart(
+                    chart, item.system,
+                    qizheng::AyanamsaKind::Mean);
+            const auto view =
+                qizheng::app::
+                    make_western_sidereal_chart_view_model(
+                        chart, item.system,
+                        qizheng::AyanamsaKind::Mean);
+            const std::string prefix =
+                std::string{"恒星黄道 · "} + item.name +
+                " · 平 · 黄经偏移 ";
+            if (!chart_view || !view ||
+                view->system != item.system ||
+                view->kind != qizheng::AyanamsaKind::Mean ||
+                view->summary.find(prefix) != 0 ||
+                view->entries_text.find("太阳 本命 ") ==
+                    std::string::npos) {
+                std::printf(
+                    "sidereal chart %s/Mean mismatch\n",
+                    item.name);
+                ++failures;
+            }
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

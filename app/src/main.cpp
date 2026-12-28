@@ -255,7 +255,7 @@ void print_usage(const char* program) {
         "  --latitude DEG     西洋本命盘纬度（北纬为正，默认 0；南纬为负）\n"
         "  --longitude DEG    西洋本命盘经度（东经为正，默认 0；西经为负）\n"
         "  --house-system NAME 西洋宫制：placidus（默认）或 whole-sign\n"
-        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton 或 vettius-valens\n"
+        "  --ayanamsa-system NAME 恒星黄道体系：fagan-bradley（默认）、lahiri、krishnamurti（KP）、raman、yukteshwar、usha-shashi、de-luce、hipparchos、sassanian、babylonian-britton、vettius-valens、suryasiddhanta、suryasiddhanta-mean-sun、aryabhata、aryabhata-mean-sun、ss-revati 或 ss-citra\n"
         "  --ayanamsa-kind NAME   恒星黄道种类：true（默认）或 mean\n"
         "  --star-defined-ayanamsa STAR:DEG 通用恒星定义 ayanamsa（星名如 spica、regulus；默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
@@ -536,6 +536,41 @@ void print_usage(const char* program) {
         text == "Vettius Valens" ||
         text == "VettiusValens") {
         out = qizheng::AyanamsaSystem::VettiusValens;
+        return true;
+    }
+    if (lower == "suryasiddhanta" ||
+        text == "Suryasiddhanta") {
+        out = qizheng::AyanamsaSystem::Suryasiddhanta;
+        return true;
+    }
+    if (lower == "suryasiddhanta-mean-sun" ||
+        lower == "suryasiddhanta_mean_sun" ||
+        text == "Suryasiddhanta, mean Sun" ||
+        text == "SuryasiddhantaMeanSun") {
+        out = qizheng::AyanamsaSystem::SuryasiddhantaMeanSun;
+        return true;
+    }
+    if (lower == "aryabhata" || text == "Aryabhata") {
+        out = qizheng::AyanamsaSystem::Aryabhata;
+        return true;
+    }
+    if (lower == "aryabhata-mean-sun" ||
+        lower == "aryabhata_mean_sun" ||
+        text == "Aryabhata, mean Sun" ||
+        text == "AryabhataMeanSun") {
+        out = qizheng::AyanamsaSystem::AryabhataMeanSun;
+        return true;
+    }
+    if (lower == "ss-revati" || lower == "ss_revati" ||
+        lower == "revati" || text == "SS Revati" ||
+        text == "SSRevati") {
+        out = qizheng::AyanamsaSystem::SSRevati;
+        return true;
+    }
+    if (lower == "ss-citra" || lower == "ss_citra" ||
+        lower == "citra" || text == "SS Citra" ||
+        text == "SSCitra") {
+        out = qizheng::AyanamsaSystem::SSCitra;
         return true;
     }
     return false;

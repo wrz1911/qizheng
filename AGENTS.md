@@ -1382,6 +1382,26 @@ ctest --test-dir build-app --output-on-failure
   首条 `太阳 本命 238.922° 恒星 215.765°`，启动 8.39 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0502](docs/adr/0502-western-ayanamsa-vettius-valens.md)；
+- 已实现西洋恒星黄道 499 CE 印度六体系：`AyanamsaSystem` 追加
+  `Suryasiddhanta`、`SuryasiddhantaMeanSun`、`Aryabhata`、
+  `AryabhataMeanSun`、`SSRevati`、`SSCitra`；`src/ayanamsa.cpp` 以
+  21 Mar 499 CE 的公开锚点（`Suryasiddhanta`/`SS Revati`/`SS Citra` 用
+  JD 1903396.8128654 TT，`Aryabhata` 用 JD 1903396.7895321 TT；锚点分别
+  为 0°、0°、−0.79167046°、2.11070444° 及两个 mean Sun 变体的
+  −0.21463395°、−0.23763238°；Swiss Ephemeris 公开 ayanamsa 表同名行）
+  按既有 IAU 2006/P03 总进动传播（`True` 仍加 IAU 2000B 黄经章动），
+  负值经归一化（Mean 锚点分别为 359°47′12″、359°45′44″、359°12′30″），
+  名称返回 `Suryasiddhanta`、`Suryasiddhanta, mean Sun`、`Aryabhata`、
+  `Aryabhata, mean Sun`、`SS Revati`、`SS Citra`；应用
+  `--ayanamsa-system` 接受 `suryasiddhanta`、`suryasiddhanta-mean-sun`、
+  `aryabhata`、`aryabhata-mean-sun`、`ss-revati`、`ss-citra`（及下划线与
+  简写别名），默认仍 Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、
+  J2000 范围、对 Lahiri 差恒定）、应用六体系 +Mean 视图测试与真实 LAP
+  （六摘要，Suryasiddhanta 21.257°、Suryasiddhanta, mean Sun 21.042°、
+  Aryabhata 21.257°、Aryabhata, mean Sun 21.019°、SS Revati 20.465°、
+  SS Citra 23.367°，启动 8.51–9.10 秒）；不改既有体系值、视图/LAP 格式、
+  页面或盘种；见
+  [ADR-0503](docs/adr/0503-western-ayanamsa-indian-499ce.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3427,6 +3447,26 @@ ctest --test-dir build-app --output-on-failure
   首条 `太阳 本命 238.922° 恒星 215.765°`，启动 8.39 秒）；不改既有体系值、
   视图/LAP 格式、页面或盘种；见
   [ADR-0502](docs/adr/0502-western-ayanamsa-vettius-valens.md)；
+- 已实现西洋恒星黄道 499 CE 印度六体系：`AyanamsaSystem` 追加
+  `Suryasiddhanta`、`SuryasiddhantaMeanSun`、`Aryabhata`、
+  `AryabhataMeanSun`、`SSRevati`、`SSCitra`；`src/ayanamsa.cpp` 以
+  21 Mar 499 CE 的公开锚点（`Suryasiddhanta`/`SS Revati`/`SS Citra` 用
+  JD 1903396.8128654 TT，`Aryabhata` 用 JD 1903396.7895321 TT；锚点分别
+  为 0°、0°、−0.79167046°、2.11070444° 及两个 mean Sun 变体的
+  −0.21463395°、−0.23763238°；Swiss Ephemeris 公开 ayanamsa 表同名行）
+  按既有 IAU 2006/P03 总进动传播（`True` 仍加 IAU 2000B 黄经章动），
+  负值经归一化（Mean 锚点分别为 359°47′12″、359°45′44″、359°12′30″），
+  名称返回 `Suryasiddhanta`、`Suryasiddhanta, mean Sun`、`Aryabhata`、
+  `Aryabhata, mean Sun`、`SS Revati`、`SS Citra`；应用
+  `--ayanamsa-system` 接受 `suryasiddhanta`、`suryasiddhanta-mean-sun`、
+  `aryabhata`、`aryabhata-mean-sun`、`ss-revati`、`ss-citra`（及下划线与
+  简写别名），默认仍 Fagan/Bradley；领域表驱动测试（锚点 Mean、名称、
+  J2000 范围、对 Lahiri 差恒定）、应用六体系 +Mean 视图测试与真实 LAP
+  （六摘要，Suryasiddhanta 21.257°、Suryasiddhanta, mean Sun 21.042°、
+  Aryabhata 21.257°、Aryabhata, mean Sun 21.019°、SS Revati 20.465°、
+  SS Citra 23.367°，启动 8.51–9.10 秒）；不改既有体系值、视图/LAP 格式、
+  页面或盘种；见
+  [ADR-0503](docs/adr/0503-western-ayanamsa-indian-499ce.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6702,6 +6742,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 499 CE 印度六个体系（2026-12-28，已实现）**：
+  ADR-0502 已加入 Vettius Valens，缺口清单仍列其他 ayanamsa。Swiss
+  Ephemeris 公开 ayanamsa 表给出以 21 Mar 499 CE（mean equinox of date，
+  Ujjain）为零点的一组印度体系：`Suryasiddhanta`、`Suryasiddhanta,
+  mean Sun`、`Aryabhata`、`Aryabhata, mean Sun`、`SS Revati`、`SS Citra`；
+  锚点分别为 0°、−0.21463395°、0°、−0.23763238°、−0.79167046°、
+  2.11070444°（历元 JD 1903396.8128654 / 1903396.7895321 TT）。本轮按
+  “公开锚点 + P03”模型批量实现：负值归一化、P03 传播、True 加 IAU 2000B；
+  J2000 约 20.10°–23.01°；应用接受六个别名。验证：领域表驱动核对锚点
+  Mean、名称、J2000 范围（前四者 20°..22°、SS Revati 20°..21°、SS Citra
+  22°..24°）与对 Lahiri 差恒定；应用六体系 +Mean 视图；真实 LAP 六摘要
+  （Suryasiddhanta 21.257°、Suryasiddhanta, mean Sun 21.042°、Aryabhata
+  21.257°、Aryabhata, mean Sun 21.019°、SS Revati 20.465°、SS Citra
+  23.367°，首条太阳本命均为 238.922°，启动 8.51–9.10 秒）；三套构建、
+  CTest、文档链接与 LAP 通过。决定见
+  [ADR-0503](docs/adr/0503-western-ayanamsa-indian-499ce.md)。
 - **西洋恒星黄道新增 Vettius Valens 体系（2026-12-28，已实现）**：
   ADR-0501 已加入 Babylonian/Britton，缺口清单仍列其他 ayanamsa。Swiss
   Ephemeris 公开 ayanamsa 表的 `Vettius Valens` 行给出 1 Jan 150 CE（儒略
