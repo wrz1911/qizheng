@@ -16599,6 +16599,66 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::DecennialsOptions;
+                    using qizheng::western::DecennialsSubdivision;
+                    DecennialsOptions from_l2;
+                    from_l2.max_level = 2;
+                    from_l2.subdivision =
+                        DecennialsSubdivision::DayCycleFromL2;
+                    const auto l2 =
+                        qizheng::western::decennials(
+                            *natal, 30.0, from_l2);
+                    DecennialsOptions from_l1;
+                    from_l1.max_level = 2;
+                    from_l1.subdivision =
+                        DecennialsSubdivision::DayCycleFromL1;
+                    const auto l1 =
+                        qizheng::western::decennials(
+                            *natal, 1.0, from_l1);
+                    bool ok =
+                        l2 && l1 &&
+                        l2->subdivision ==
+                            DecennialsSubdivision::
+                                DayCycleFromL2 &&
+                        l1->subdivision ==
+                            DecennialsSubdivision::
+                                DayCycleFromL1 &&
+                        !l2->periods.empty() &&
+                        !l1->periods.empty();
+                    if (ok) {
+                        const auto& first_l1 =
+                            l2->periods[0];
+                        ok = first_l1.children.size() ==
+                             210;
+                    }
+                    if (ok) {
+                        const auto& first_l1 =
+                            l1->periods[0];
+                        ok =
+                            near(first_l1.end_jd_tdb -
+                                     first_l1.start_jd_tdb,
+                                 129.0, 1e-9) &&
+                            first_l1.children.size() == 7;
+                        double total = 0.0;
+                        if (ok) {
+                            for (const auto& child :
+                                 first_l1.children) {
+                                total +=
+                                    child.end_jd_tdb -
+                                    child.start_jd_tdb;
+                            }
+                            ok = near(total, 129.0,
+                                      1e-9);
+                        }
+                    }
+                    if (!ok) {
+                        std::puts(
+                            "western decennials day variants "
+                            "mismatch");
+                        ++failures;
+                    }
+                }
+                {
                     const auto dec_afflicted =
                         qizheng::western::decennials(
                             *natal, 80.0,

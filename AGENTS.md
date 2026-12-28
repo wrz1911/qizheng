@@ -427,6 +427,15 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、`ChartOptions`、星历、盘种、界面或 LAP；桩盘（Lahiri/Fagan
   锚点与系统一致、任意锚点、双向换算/回绕、错误路径）与真实 DE440s
   测试；见 [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)；
+- 已实现西洋希腊十年 L1/L2 日周期变体：`DecennialsSubdivision` 追加
+  `DayCycleFromL2`/`DayCycleFromL1`；`DayCycleFromL2` 的 L1 仍 129 个月、
+  L2–L4 为小年天数循环；`DayCycleFromL1` 每个 L1 为 129 天、L2–L4 为
+  日周期；主周期数上限按 L1 日周期估算；名称追加“129 天周期（自 L2）”
+  “129 天周期（自 L1）”；默认 `Proportional`、既有 `DayCycle` 与
+  `max_level` 1..4 不变；不改 `Chart`、星历、盘种、界面或 LAP；
+  桩盘（L2 40 年 210 个 L2、L1 2 年 6 个 L1 与截断、max_level=1）与
+  真实 DE440s 测试；见
+  [ADR-0431](docs/adr/0431-western-decennials-day-cycle-l1-l2.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1515,6 +1524,15 @@ ctest --test-dir build-app --output-on-failure
   `Chart`、`ChartOptions`、星历、盘种、界面或 LAP；桩盘（Lahiri/Fagan
   锚点与系统一致、任意锚点、双向换算/回绕、错误路径）与真实 DE440s
   测试；见 [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)；
+- 已实现西洋希腊十年 L1/L2 日周期变体：`DecennialsSubdivision` 追加
+  `DayCycleFromL2`/`DayCycleFromL1`；`DayCycleFromL2` 的 L1 仍 129 个月、
+  L2–L4 为小年天数循环；`DayCycleFromL1` 每个 L1 为 129 天、L2–L4 为
+  日周期；主周期数上限按 L1 日周期估算；名称追加“129 天周期（自 L2）”
+  “129 天周期（自 L1）”；默认 `Proportional`、既有 `DayCycle` 与
+  `max_level` 1..4 不变；不改 `Chart`、星历、盘种、界面或 LAP；
+  桩盘（L2 40 年 210 个 L2、L1 2 年 6 个 L1 与截断、max_level=1）与
+  真实 DE440s 测试；见
+  [ADR-0431](docs/adr/0431-western-decennials-day-cycle-l1-l2.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4392,17 +4410,18 @@ ctest --test-dir build-app --output-on-failure
   `state.zodiacal_releasing_periods`，不改变视觉），页面未接入；不包含
   lot 自动枚举、其他同宫变体、其他小年表或解释文本；
 - 西洋希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
-  ADR-0296、ADR-0300；应用视图见 ADR-0325）：由本命七曜与太阳高度判定
+  ADR-0296、ADR-0300、ADR-0431；应用视图见 ADR-0325）：由本命七曜与太阳高度判定
   的昼夜/黄经序列、
-  129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
-  `DecennialsSubdivision::DayCycle` 重复 129 天周期细分、末段截断与
+  129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或日周期族
+  （`DayCycle` L3/L4、`DayCycleFromL2` L2–L4、`DayCycleFromL1` 每个 L1
+  129 天且 L2–L4 日周期）、末段截断与
   360 天或自定义分配年、显式起算主星 `first_ruler` 与 `start_rule`
   自动推导（另一光体/上升之后行星/上升主星/受克时改用另一光体）；
   受克判据由 `DecennialsAfflictionOptions` 配置、结果
   `sect_light_afflicted` 与 `subdivision` 回显；应用希腊十年视图模型与
   只读 LAP 语义状态由 ADR-0325 接入（`state.decennials`/
   `state.decennials_periods`，不改变视觉），页面未接入；不包含其他起算
-  规则、其他受克定义与连锁、L1/L2 日周期变体、民用历月/
+  规则、其他受克定义与连锁、超出上述三种日周期范围的变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307；应用视图
@@ -4731,6 +4750,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋希腊十年 L1/L2 日周期变体（2026-12-28，已实现）**：
+  缺口第 15 域仍记“L1/L2 日周期变体未实现”。既有 `DayCycle`（ADR-0300）
+  只在 L3/L4 使用各曜小年天数循环，本轮把起始层扩到 L2 与 L1：
+  `DecennialsSubdivision` 追加 `DayCycleFromL2`/`DayCycleFromL1`，
+  `DayCycleFromL2` 保持 L1 129 个月、L2–L4 日周期；`DayCycleFromL1` 每个
+  L1 改为 129 天、L2–L4 日周期；日周期层子周期长度 = 各曜小年天数
+  （19/25/20/8/15/12/30，合计 129 天）从父主星按同一 `sequence` 循环
+  到父终点并截断，子周期数上限 1000；`DayCycleFromL1` 的主周期数估算改
+  用 `129/year_days`。验证：桩盘 `DayCycleFromL2` 40 年首个 L1 3870 天
+  与 210 个 L2、`max_level=4` 退化 L3/L4；`DayCycleFromL1` 2 年 6 个 L1
+  （5×129 + 75）、首个 L1 七项 L2 合计 129、末个 L1 月亮 25/土星 30/
+  太阳 19/水星 1、`max_level=1` 只 3 个 L1；名称表；真实 DE440s 30 年
+  `DayCycleFromL2` 首个 L1 210 个 L2 与 1 年 `DayCycleFromL1` 首个 L1
+  129 天/7 个 L2。三套构建零告警、CTest 19/19、20/20、20/20、文档链接
+  与 LAP 通过。决定见
+  [ADR-0431](docs/adr/0431-western-decennials-day-cycle-l1-l2.md)。
 - **恒星黄道用户自定义 ayanamsa 锚点（2026-12-28，已实现）**：
   缺口第 25 域仍记“用户自定义锚点未实现”。P03 总进动黄经与 IAU 2000B
   章动已由 ADR-0216 引入，本轮新增 `AyanamsaAnchor` 与

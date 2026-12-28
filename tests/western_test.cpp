@@ -41990,6 +41990,313 @@ int main() {
             }
         }
 
+        // DayCycleFromL2：L1 仍 129 个月；L2 起按小年天数循环。
+        DecennialsOptions from_l2;
+        from_l2.max_level = 2;
+        from_l2.subdivision =
+            DecennialsSubdivision::DayCycleFromL2;
+        const auto l2_set =
+            qizheng::western::decennials(
+                chart, 40.0, from_l2);
+        if (!l2_set) {
+            std::fprintf(
+                stderr,
+                "decennials day from L2: %s\n",
+                l2_set.error().c_str());
+            ++failures;
+        } else {
+            const double natal = kStubBaseJd;
+            const double major_days =
+                129.0 * kMonthDays;
+            bool l2_ok =
+                l2_set->subdivision ==
+                    DecennialsSubdivision::
+                        DayCycleFromL2 &&
+                l2_set->max_level == 2 &&
+                l2_set->periods.size() == 4;
+            if (l2_ok) {
+                const auto& first =
+                    l2_set->periods[0];
+                l2_ok =
+                    first.level == 1 &&
+                    first.ruler ==
+                        kSequence[0] &&
+                    near_abs(
+                        first.start_jd_tdb,
+                        natal, 1e-9) &&
+                    near_abs(
+                        first.end_jd_tdb -
+                            first.start_jd_tdb,
+                        major_days, 1e-9) &&
+                    first.children.size() == 210;
+                if (l2_ok) {
+                    constexpr std::array<
+                        double, 7>
+                        kMinorDays = {
+                            19.0, 20.0, 8.0, 15.0,
+                            12.0, 25.0, 30.0,
+                        };
+                    double total = 0.0;
+                    for (std::size_t index = 0;
+                         index <
+                         first.children.size();
+                         ++index) {
+                        const auto& child =
+                            first.children[index];
+                        if (child.level != 2 ||
+                            child.ruler !=
+                                kSequence[index % 7] ||
+                            !near_abs(
+                                child.start_jd_tdb,
+                                natal + total,
+                                1e-9) ||
+                            !near_abs(
+                                child.end_jd_tdb -
+                                    child.start_jd_tdb,
+                                kMinorDays[index % 7],
+                                1e-9)) {
+                            l2_ok = false;
+                        }
+                        total += kMinorDays[
+                            index % 7];
+                    }
+                    if (!near_abs(
+                            total, major_days,
+                            1e-9)) {
+                        l2_ok = false;
+                    }
+                }
+            }
+            if (!l2_ok) {
+                std::puts(
+                    "decennials day from L2 mismatch");
+                ++failures;
+            }
+        }
+
+        // DayCycleFromL2 且 max_level=4：L2 为小年天数后，L3/L4
+        // 在其内退化为单个同长同主的子周期。
+        DecennialsOptions from_l2_four = from_l2;
+        from_l2_four.max_level = 4;
+        const auto l2_four =
+            qizheng::western::decennials(
+                chart, 12.0, from_l2_four);
+        if (!l2_four) {
+            std::fprintf(
+                stderr,
+                "decennials day from L2 L4: %s\n",
+                l2_four.error().c_str());
+            ++failures;
+        } else {
+            bool ok =
+                !l2_four->periods.empty() &&
+                l2_four->periods[0].children.size() ==
+                    210;
+            if (ok) {
+                const auto& l2 =
+                    l2_four->periods[0]
+                        .children[0];
+                ok = l2.level == 2 &&
+                     l2.ruler ==
+                         ClassicalRuler::Sun &&
+                     l2.children.size() == 1 &&
+                     l2.children[0].level == 3 &&
+                     l2.children[0].ruler ==
+                         l2.ruler &&
+                     near_abs(
+                         l2.children[0].end_jd_tdb -
+                             l2.children[0].start_jd_tdb,
+                         19.0, 1e-9) &&
+                     l2.children[0].children.size() ==
+                         1 &&
+                     l2.children[0].children[0]
+                             .level == 4 &&
+                     l2.children[0].children[0]
+                             .ruler == l2.ruler &&
+                     near_abs(
+                         l2.children[0].children[0]
+                                 .end_jd_tdb -
+                             l2.children[0].children[0]
+                                 .start_jd_tdb,
+                         19.0, 1e-9);
+            }
+            if (!ok) {
+                std::puts(
+                    "decennials day from L2 L4 mismatch");
+                ++failures;
+            }
+        }
+
+        // DayCycleFromL1：每个 L1 为 129 天，L2 起按小年天数。
+        DecennialsOptions from_l1;
+        from_l1.max_level = 2;
+        from_l1.subdivision =
+            DecennialsSubdivision::DayCycleFromL1;
+        const auto l1_set =
+            qizheng::western::decennials(
+                chart, 2.0, from_l1);
+        if (!l1_set) {
+            std::fprintf(
+                stderr,
+                "decennials day from L1: %s\n",
+                l1_set.error().c_str());
+            ++failures;
+        } else {
+            const double natal = kStubBaseJd;
+            bool l1_ok =
+                l1_set->subdivision ==
+                    DecennialsSubdivision::
+                        DayCycleFromL1 &&
+                l1_set->max_level == 2 &&
+                l1_set->periods.size() == 6;
+            if (l1_ok) {
+                double cursor = 0.0;
+                for (std::size_t index = 0;
+                     index < l1_set->periods.size();
+                     ++index) {
+                    const auto& l1 =
+                        l1_set->periods[index];
+                    const double expected_length =
+                        index + 1 ==
+                                l1_set->periods.size()
+                            ? 75.0
+                            : 129.0;
+                    if (l1.level != 1 ||
+                        l1.ruler !=
+                            kSequence[index % 7] ||
+                        !near_abs(
+                            l1.start_jd_tdb,
+                            natal + cursor,
+                            1e-9) ||
+                        !near_abs(
+                            l1.end_jd_tdb -
+                                l1.start_jd_tdb,
+                            expected_length,
+                            1e-9)) {
+                        l1_ok = false;
+                    }
+                    cursor += expected_length;
+                }
+                const auto& first_children =
+                    l1_set->periods[0].children;
+                l1_ok = l1_ok &&
+                        first_children.size() == 7;
+                if (l1_ok) {
+                    double total = 0.0;
+                    for (std::size_t index = 0;
+                         index <
+                         first_children.size();
+                         ++index) {
+                        const auto& child =
+                            first_children[index];
+                        if (child.level != 2 ||
+                            child.ruler !=
+                                kSequence[index % 7] ||
+                            !near_abs(
+                                child.end_jd_tdb -
+                                    child.start_jd_tdb,
+                                minor_months(
+                                    child.ruler),
+                                1e-9)) {
+                            l1_ok = false;
+                        }
+                        total += child.end_jd_tdb -
+                                 child.start_jd_tdb;
+                    }
+                    if (!near_abs(
+                            total, 129.0, 1e-9)) {
+                        l1_ok = false;
+                    }
+                }
+                // 最后一个 L1（月亮 75 天）的 L2 截断：
+                // 月亮 25 + 土星 30 + 太阳 19 + 水星 1 = 75。
+                const auto& last_children =
+                    l1_set->periods.back().children;
+                if (last_children.size() != 4 ||
+                    last_children[0].ruler !=
+                        ClassicalRuler::Moon ||
+                    !near_abs(
+                        last_children[0]
+                                .end_jd_tdb -
+                            last_children[0]
+                                .start_jd_tdb,
+                        25.0, 1e-9) ||
+                    last_children[1].ruler !=
+                        ClassicalRuler::Saturn ||
+                    !near_abs(
+                        last_children[1]
+                                .end_jd_tdb -
+                            last_children[1]
+                                .start_jd_tdb,
+                        30.0, 1e-9) ||
+                    last_children[2].ruler !=
+                        ClassicalRuler::Sun ||
+                    !near_abs(
+                        last_children[2]
+                                .end_jd_tdb -
+                            last_children[2]
+                                .start_jd_tdb,
+                        19.0, 1e-9) ||
+                    last_children[3].ruler !=
+                        ClassicalRuler::Mercury ||
+                    !near_abs(
+                        last_children[3]
+                                .end_jd_tdb -
+                            last_children[3]
+                                .start_jd_tdb,
+                        1.0, 1e-9)) {
+                    l1_ok = false;
+                }
+            }
+            if (!l1_ok) {
+                std::puts(
+                    "decennials day from L1 mismatch");
+                ++failures;
+            }
+        }
+
+        DecennialsOptions l1_only = from_l1;
+        l1_only.max_level = 1;
+        const auto l1_only_set =
+            qizheng::western::decennials(
+                chart, 1.0, l1_only);
+        if (!l1_only_set) {
+            std::fprintf(
+                stderr,
+                "decennials day from L1 only: %s\n",
+                l1_only_set.error().c_str());
+            ++failures;
+        } else {
+            const auto& first =
+                l1_only_set->periods[0];
+            if (l1_only_set->periods.size() != 3 ||
+                first.level != 1 ||
+                first.ruler != kSequence[0] ||
+                !near_abs(
+                    first.end_jd_tdb -
+                        first.start_jd_tdb,
+                    129.0, 1e-9) ||
+                !first.children.empty()) {
+                std::puts(
+                    "decennials day from L1 max_level=1 "
+                    "mismatch");
+                ++failures;
+            }
+        }
+
+        if (qizheng::western::
+                decennials_subdivision_name(
+                    DecennialsSubdivision::DayCycleFromL2) !=
+                "129 天周期（自 L2）" ||
+            qizheng::western::
+                decennials_subdivision_name(
+                    DecennialsSubdivision::DayCycleFromL1) !=
+                "129 天周期（自 L1）") {
+            std::puts(
+                "decennials day variant name mismatch");
+            ++failures;
+        }
+
         DecennialsOptions invalid_subdivision;
         invalid_subdivision.subdivision =
             static_cast<DecennialsSubdivision>(9);

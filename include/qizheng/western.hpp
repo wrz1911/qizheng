@@ -3865,17 +3865,25 @@ struct DecennialsAfflictionOptions {
     double solar_beams_orb_deg = 17.0;
 };
 
-/// 希腊十年 L3/L4 子周期的细分方式。
+/// 希腊十年子周期的细分方式。
 enum class DecennialsSubdivision : std::uint8_t {
     /// 按小年比例细分（默认）：L3/L4 标称长度 = 父周期标称长度 × 小年/129。
     Proportional,
-    /// 重复 129 天周期：L3/L4 子周期标称长度 = 各曜小年的天数（太阳 19、
+    /// 重复 129 天周期（L3/L4）：子周期标称长度 = 各曜小年的天数（太阳 19、
     /// 月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30 天，合计
     /// 129 天），从父周期主星起按同一序列循环至父周期终点，末项截断。
     DayCycle,
+    /// 重复 129 天周期（L2/L3/L4）：L1 仍为 129 个月；L2 起子周期标称
+    /// 长度改为各曜小年的天数并循环至父周期终点，末项截断。
+    DayCycleFromL2,
+    /// 重复 129 天周期（L1/L2/L3/L4）：每个 L1 主周期改为 129 天；
+    /// L2 起子周期标称长度改为各曜小年的天数并循环至父周期终点，末项
+    /// 截断。
+    DayCycleFromL1,
 };
 
-/// 细分方式名称（“按小年比例”“129 天周期”）；未知枚举值为空。
+/// 细分方式名称（“按小年比例”“129 天周期”“129 天周期（自 L2）”
+/// “129 天周期（自 L1）”）；未知枚举值为空。
 [[nodiscard]] std::string_view decennials_subdivision_name(
     DecennialsSubdivision subdivision) noexcept;
 
@@ -3907,8 +3915,10 @@ struct DecennialsOptions {
     /// `SectLightOrOtherIfAfflicted` 的受克判据；其他起算规则不用。
     /// 选项校验始终进行（非法容许度返回错误）。
     DecennialsAfflictionOptions affliction{};
-    /// L3/L4 的细分方式；默认 `Proportional`（按小年比例，与既有行为
-    /// 一致）；`DayCycle` 为重复 129 天周期变体。L1/L2 不受影响。
+    /// 细分方式；默认 `Proportional`（按小年比例，与既有行为一致）。
+    /// `DayCycle` 为 L3/L4 的重复 129 天周期变体（L1/L2 不受影响）；
+    /// `DayCycleFromL2` 从 L2 起使用日周期（L1 仍为 129 个月）；
+    /// `DayCycleFromL1` 从 L1 起使用日周期（每个 L1 主周期为 129 天）。
     DecennialsSubdivision subdivision =
         DecennialsSubdivision::Proportional;
 };
@@ -3943,7 +3953,7 @@ struct DecennialsSet {
     /// `SectLightOrOtherIfAfflicted` 时宗派光体是否受克；其他规则恒为
     /// false。
     bool sect_light_afflicted = false;
-    /// 本次采用的 L3/L4 细分方式。
+    /// 本次采用的细分方式。
     DecennialsSubdivision subdivision =
         DecennialsSubdivision::Proportional;
 };
@@ -3959,15 +3969,18 @@ struct DecennialsSet {
 /// 火土夹持或月亮与太阳的光束下）并在受克时改用另一光体；
 /// `first_ruler` 仍可显式指定起算主星，此时有效规则为
 /// `ExplicitFirstRuler`。`day_chart` 始终按太阳高度判定并回显。
-/// L3/L4 的细分方式由 `options.subdivision` 选择：`Proportional`（默认，
-/// 按小年比例）或 `DayCycle`（重复 129 天周期：各曜小年的天数 19/25/
-/// 20/8/15/12/30 天，从父周期主星起循环到父周期终点，末项截断；L4 在
-/// 其 L3 内同样按此规则再分）。
+/// 细分方式由 `options.subdivision` 选择：`Proportional`（默认，L3/L4
+/// 按小年比例）或重复 129 天周期族——`DayCycle`（L3/L4 起）、
+/// `DayCycleFromL2`（L2/L3/L4 起，L1 仍 129 个月）、`DayCycleFromL1`
+/// （L1 起，每个 L1 为 129 天）；日周期层的子周期标称长度为各曜小年的
+/// 天数 19/25/20/8/15/12/30 天，从父周期主星起循环到父周期终点，末项
+/// 截断；L4 在其 L3 内同样按此规则再分。
 /// 其余六曜按本命黄经从起算主星起的顺行黄道弧升序排列，绕白羊 0°
 /// 继续；起算主星始终第一。若两颗不同行星黄经完全相等而无法确定顺序，
 /// 则返回错误，不私设规则。七曜为日、月、水、金、火、木、土，不取外行星。
 ///
-/// 每个 L1 主周期固定为 129 个月（10 年 9 个月），七主周期共 903 个月；
+/// 每个 L1 主周期固定为 129 个月（10 年 9 个月；`DayCycleFromL1` 时为
+/// 129 天），七主周期共 903 个月；
 /// 七颗行星按上述序列轮流主事，超过一整轮后重复。每个主周期从该主星起
 /// 按同一序列分配七个 L2 子周期，长度依次为各曜小年对应的月数：太阳 19、
 /// 月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30，合计 129 个月。
@@ -3981,7 +3994,7 @@ struct DecennialsSet {
 /// 不修改 `Chart`，不写入相位/盘项，不接入 LAP 或界面。起算主星可由
 /// `first_ruler` 显式给出，或按 `start_rule` 推导为宗派光体、另一光体、
 /// 上升之后行星、上升主星或受克时改用另一光体；不实现其他主星序列、
-/// L3/L4 的“重复 129 天周期”变体、月制变体、
+/// 超出上述三种日周期范围的变体、月制变体、
 /// 其他小年表、解释文本或农历/民用历月换算。相邻周期左闭右开；时间/
 /// 黄经/跨度/年长非有限、跨度或年长非正、`max_level` 不在 1..4、
 /// `first_ruler` 不是七古典主星、`start_rule` 非法或与 `first_ruler`

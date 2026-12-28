@@ -9017,6 +9017,10 @@ std::string_view decennials_subdivision_name(
             return "按小年比例";
         case DecennialsSubdivision::DayCycle:
             return "129 天周期";
+        case DecennialsSubdivision::DayCycleFromL2:
+            return "129 天周期（自 L2）";
+        case DecennialsSubdivision::DayCycleFromL1:
+            return "129 天周期（自 L1）";
     }
     return std::string_view{};
 }
@@ -9066,12 +9070,15 @@ decennials(const Chart& chart,
             "decennials affliction solar beams orb must "
             "be finite and in [0, 180) degrees");
     }
-    if (options.subdivision !=
-            DecennialsSubdivision::Proportional &&
-        options.subdivision !=
-            DecennialsSubdivision::DayCycle) {
-        return std::unexpected(
-            "decennials subdivision is invalid");
+    switch (options.subdivision) {
+        case DecennialsSubdivision::Proportional:
+        case DecennialsSubdivision::DayCycle:
+        case DecennialsSubdivision::DayCycleFromL2:
+        case DecennialsSubdivision::DayCycleFromL1:
+            break;
+        default:
+            return std::unexpected(
+                "decennials subdivision is invalid");
     }
     if (!std::isfinite(chart.request.jd_tdb)) {
         return std::unexpected(
@@ -9398,8 +9405,13 @@ decennials(const Chart& chart,
         return std::unexpected(
             "decennials end jd_tdb must be finite");
     }
+    const double major_span_years =
+        options.subdivision ==
+                DecennialsSubdivision::DayCycleFromL1
+            ? 129.0 / options.year_days
+            : 10.75;
     const double estimated_major_periods =
-        std::ceil(span_years / 10.75);
+        std::ceil(span_years / major_span_years);
     if (!std::isfinite(estimated_major_periods) ||
         estimated_major_periods > 10000.0) {
         return std::unexpected(
@@ -9423,14 +9435,32 @@ decennials(const Chart& chart,
 
     const double month_days = options.year_days / 12.0;
     constexpr double kMajorMonths = 129.0;
-    const double major_days = kMajorMonths * month_days;
+    std::uint8_t day_cycle_min_level = 5;
+    switch (options.subdivision) {
+        case DecennialsSubdivision::DayCycle:
+            day_cycle_min_level = 3;
+            break;
+        case DecennialsSubdivision::DayCycleFromL2:
+            day_cycle_min_level = 2;
+            break;
+        case DecennialsSubdivision::DayCycleFromL1:
+            day_cycle_min_level = 1;
+            break;
+        case DecennialsSubdivision::Proportional:
+            break;
+    }
+    const double major_days =
+        day_cycle_min_level <= 1
+            ? kMajorMonths
+            : kMajorMonths * month_days;
 
     // 递归生成下级周期：每级都从父周期的主星起按同一序列轮转。
     // L2 的标称长度仍取各曜小年月数（与旧实现逐位一致）；
     // 默认 L3/L4 把父周期的标称长度按小年/129 的比例再分配给七个
-    // 子周期；`DayCycle` 则把各曜小年按“天数”分配（19/25/20/8/15/
-    // 12/30 天，一周期 129 天）循环到父周期终点。实际子周期截断到
-    // 父周期的实际终点。
+    // 子周期；日周期族（`DayCycle`、`DayCycleFromL2`、`DayCycleFromL1`）
+    // 从各自起始层起把各曜小年按“天数”分配（19/25/20/8/15/12/30 天，
+    // 一周期 129 天）循环到父周期终点；`DayCycleFromL1` 的 L1 每个
+    // 129 天。实际子周期截断到父周期的实际终点。
     const auto sequence_position =
         [&result](ClassicalRuler ruler) -> std::size_t {
         for (std::size_t index = 0; index < 7; ++index) {
@@ -9451,9 +9481,7 @@ decennials(const Chart& chart,
         const std::size_t sequence_start =
             sequence_position(parent.ruler);
         const bool day_cycle =
-            child_level >= 3 &&
-            options.subdivision ==
-                DecennialsSubdivision::DayCycle;
+            child_level >= day_cycle_min_level;
         const std::size_t child_limit =
             day_cycle ? std::size_t{1000}
                       : std::size_t{7};

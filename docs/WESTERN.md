@@ -1439,9 +1439,10 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
     宗派光体；`start_rule` 仍回显 `SectLightOrOtherIfAfflicted`；
   - 选项校验始终进行；`first_ruler` 不能与该规则同时使用；不读宫头、
     黄纬、速度、相位表、地点或外行星，不调用星历；
-- 每个 L1 主周期固定 129 个月；`year_days` 默认 360 天分配年且可覆写，
-  一月为 `year_days / 12`（默认 30 天），故一段为 `10.75 × year_days`；
-  七主周期共 903 个月，按七项 `sequence` 轮流，超过一轮后重复；
+- 每个 L1 主周期固定 129 个月（`DayCycleFromL1` 时为 129 天）；
+  `year_days` 默认 360 天分配年且可覆写，一月为 `year_days / 12`
+  （默认 30 天），故一段为 `10.75 × year_days`；七主周期共 903 个月，
+  按七项 `sequence` 轮流，超过一轮后重复；
 - L2 在每个 L1 内从该主星起按同一 `sequence` 循环，长度取各曜小年月数：
   太阳 19、月亮 25、水星 20、金星 8、火星 15、木星 12、土星 30，合计
   129 个月；最后一个 L1 与其子周期截断到
@@ -1451,14 +1452,18 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
   主星起按同一 `sequence` 循环七个子周期，标称长度 = 父周期标称长度 ×
   该曜小年 / 129（七份之和等于父标称长度）；L2 的标称长度仍为各曜小年
   月数；实际子周期截断到父周期实际终点与分析终点中较早者；
-- `DecennialsSubdivision::DayCycle`（重复 129 天周期）时，L1/L2 不变，
-  L3/L4 的每个子周期标称长度 = 其主星的“小年天数”（太阳 19、月亮 25、
-  水星 20、金星 8、火星 15、木星 12、土星 30，合计 129 天），从父周期
-  主星起按同一 `sequence` 循环到父周期终点，末项截断；每个 L2/L3 的
-  子周期数可超过 7（上限保护 1000）；L4 按同一规则再分，通常为单个等于
-  L3 区间的子周期；非法 `subdivision` 返回错误；
-  `decennials_subdivision_name` 返回“按小年比例”“129 天周期”，未知枚举
-  为空；结果 `DecennialsSet::subdivision` 回显本次采用的方式；
+- 日周期族各枚举值均使用“小年天数”（太阳 19、月亮 25、水星 20、金星
+  8、火星 15、木星 12、土星 30，合计 129 天），从父周期主星起按同一
+  `sequence` 循环到父周期终点，末项截断，子周期数可超过 7（上限保护
+  1000）：
+  - `DayCycle`：L1/L2 不变，L3/L4 为日周期；L4 通常为单个等于 L3 区间
+    的子周期；
+  - `DayCycleFromL2`：L1 仍为 129 个月，L2/L3/L4 为日周期；
+  - `DayCycleFromL1`：每个 L1 为 129 天，L2/L3/L4 为日周期；
+  非法 `subdivision` 返回错误；`decennials_subdivision_name` 返回
+  “按小年比例”“129 天周期”“129 天周期（自 L2）”“129 天周期
+  （自 L1）”，未知枚举为空；结果 `DecennialsSet::subdivision` 回显本次
+  采用的方式；
 - `DecennialsOptions::max_level` 接受 1..4（1 只 L1；2 加 L2，默认；3/4
   再加 L3/L4）；`first_ruler` 为 `std::optional<ClassicalRuler>`，默认
   `std::nullopt` 按 `start_rule` 推导，给出时以该七古典主星为序列第一位
@@ -1474,14 +1479,16 @@ span_years, options)` 从显式起运时刻与黄经求 L1..L4 周期：
 - 不调用星历、不修改 `Chart`、既有相位表、盘种、界面或 LAP；不包含
   其他起算规则、其他受克定义（凶宫落位、落陷/失势、逆行、焦伤以外的
   条件等）与“另一光体也受克再取上升之后行星”的连锁、其他固定序列、
-  L1/L2 的日周期变体、民用历月或太阳年换算、其他月制或小年表、解释
+  超出上述三种日周期范围的变体、民用历月或太阳年换算、其他月制或小年表、
+  解释
   文本、盘面显示或搜索。见
   [ADR-0170](adr/0170-western-decennials.md)、
   [ADR-0256](adr/0256-western-decennials-l3-l4.md)、
   [ADR-0259](adr/0259-western-decennials-explicit-start-ruler.md)、
   [ADR-0262](adr/0262-western-decennials-start-rules.md)、
   [ADR-0296](adr/0296-western-decennials-sect-light-affliction.md) 与
-  [ADR-0300](adr/0300-western-decennials-day-cycle-subdivision.md)。
+  [ADR-0300](adr/0300-western-decennials-day-cycle-subdivision.md) 与
+  [ADR-0431](adr/0431-western-decennials-day-cycle-l1-l2.md)。
 
 ### 古典尊贵（Essential Dignities）
 
@@ -4361,6 +4368,13 @@ const auto spirit_releasing =
 const auto decades =
     *qizheng::western::decennials(chart, 80.0);
 // options.max_level 可设为 3 或 4，按小年比例递归展开 L3/L4。
+// 日周期族：DayCycle 从 L3 起、DayCycleFromL2 从 L2 起（L1 仍 129 个月）、
+// DayCycleFromL1 从 L1 起（每个 L1 为 129 天）。
+qizheng::western::DecennialsOptions decennials_day;
+decennials_day.subdivision =
+    qizheng::western::DecennialsSubdivision::DayCycleFromL2;
+const auto decades_day =
+    *qizheng::western::decennials(chart, 80.0, decennials_day);
 
 // 古典尊贵：七曜的庙/旺/三分/界/十度与陷/弱；options 可切换三分、界体系。
 const auto dignities =
@@ -5409,6 +5423,14 @@ const qizheng::western::Chart marks_a =
     恰有一个等于 L3 区间的 L4 子周期；非法 `subdivision` 报错与名称表；
     真实 DE440s 30 年、`max_level=3` 核对每个 L2 的 L3 循环/长度/
     截断/末尾等于 L2 终点且至少一个 L2 超过 7 个子周期。
+  - L1/L2 日周期变体（ADR-0431）：`DayCycleFromL2` 40 年时首个 L1 仍
+    3870 天、210 个 L2（30 个 129 天周期）逐项核对主星/起止/长度与合计，
+    `max_level=4` 时 L2 太阳 19 天退化为单个同主同长的 L3/L4；
+    `DayCycleFromL1` 2 年时 6 个 L1（5×129 天 + 75 天），首个 L1 的 L2
+    七项合计 129 天、末个 L1（月亮 75 天）的 L2 为月亮 25/土星 30/太阳
+    19/水星 1 天，`max_level=1` 只返回 3 个 L1 且无 `children`；两个新
+    名称；真实 DE440s 30 年 `DayCycleFromL2` 首个 L1 210 个 L2、1 年
+    `DayCycleFromL1` 首个 L1 129 天且 L2 7 项合计 129 天。
 - 古典尊贵（ADR-0163）：
   - 桩盘核对 12 星座的庙、旺、陷、弱，七古典行星顺序、名称与未知
     枚举空名称；以太阳几何高度区分昼夜，核对两套三分主星体系、
@@ -6145,14 +6167,15 @@ const qizheng::western::Chart marks_a =
   相位表、盘面或 LAP；不包含 lot 自动枚举、其他同宫变体、其他小年表
   或解释文本；
 - 希腊十年已有独立领域 API（ADR-0170、ADR-0256、ADR-0259、ADR-0262、
-  ADR-0296、ADR-0300）：由本命七曜与太阳高度判定的昼夜/黄经序列、
-  129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
-  `DecennialsSubdivision::DayCycle` 的重复 129 天周期细分、起算主星推导
+  ADR-0296、ADR-0300、ADR-0431）：由本命七曜与太阳高度判定的昼夜/黄经
+  序列、129 个月 L1、L2 小年月数、L3/L4 按小年比例递归再分（默认）或
+  日周期族（`DayCycle` L3/L4、`DayCycleFromL2` L2–L4、`DayCycleFromL1`
+  每个 L1 129 天且 L2–L4 日周期）、起算主星推导
   （`start_rule`：宗派光体、另一光体、上升之后行星、上升主星/首年小限
   主星、受克时改用另一光体）与显式 `first_ruler`、末段截断、360 天或
   自定义分配年；尚未接入盘面或 LAP；不包含其他起算规则、其他受克定义
-  与连锁、L1/L2 的日周期变体、民用历月/太阳年换算、其他小年表或解释
-  文本；
+  与连锁、超出上述三种日周期范围的变体、民用历月/太阳年换算、其他
+  小年表或解释文本；
 - 古典尊贵已有独立领域 API（ADR-0163）：七曜的庙、旺、三分、界、
   十度与陷、弱，三分/界体系可显式选择；太阳附近状态另有独立领域 API
   （ADR-0217：日核/焦伤/光束下/无，默认阈值 17′/8°30′/17°，可覆盖）；
