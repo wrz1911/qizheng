@@ -85,7 +85,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > Parans 纬度带（与经度无关）领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
 > Parans 纬度带出生地筛选领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0333）、
 > 辅助点（宿命点/反宿命点/东升点/西降点）领域 API（未接入盘面；应用辅助点视图与只读 LAP 语义状态见 ADR-0349）、
-> 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri、ADR-0430 自定义锚点与 ADR-0442 Spica 定义动态 ayanamsa）领域 API（未接入盘面；应用恒星黄道视图与只读 LAP 语义状态见 ADR-0406）、
+> 恒星黄道 ayanamsa（Fagan/Bradley、Lahiri、ADR-0430 自定义锚点与 ADR-0442 Spica 定义动态 ayanamsa）领域 API（未接入盘面；应用恒星黄道视图与只读 LAP 语义状态见 ADR-0406；Spica 定义视图与只读 LAP 状态见 ADR-0443）、
 > Chart 恒星黄道化领域 API（未接入盘面）、
 > 恒星黄道 ChartOptions/build_chart 选项领域 API（未接入盘面）、
 > 太阳附近状态（日核/焦伤/光束下/无）领域 API（未接入盘面）、
@@ -298,6 +298,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用固定恒星赤纬/黄纬平行反平行视图及 LAP 语义状态：新增 `WesternFixedStarDeclinationAspectViewModel`、`WesternFixedStarLatitudeAspectViewModel`、`WesternFixedStarPairDeclinationAspectViewModel`、`WesternFixedStarPairLatitudeAspectViewModel` 与四个 `make_western_fixed_star_*_view_model`（恒星-锚点取 `chart`、恒星之间取 `jd_tdb`，默认 `orb_deg=1.2°`），调用 `fixed_star_declination_aspects`、`fixed_star_latitude_aspects`、`fixed_star_pair_declination_aspects`、`fixed_star_pair_latitude_aspects`；`summary` 如 `60 颗固定恒星 · 12 锚点 · 容许 1.200° · 30 条赤纬平行反平行` 与 `60 颗固定恒星 · 容许 1.200° · 74 对赤纬平行反平行`，`aspects` 如 `Acubens 平行 上升 恒星赤纬 11.757° 锚点赤纬 12.141° 偏差 0.383°`、`Achernar 反平行 Megrez 赤纬 -57.107°/56.885° 偏差 0.222°`；`WesternViewModel` 追加四个可选字段；主程序在本命视图初始与每次重建后填充；LAP 新增 8 个只读状态（四组摘要与列表）；不改变页面、盘种、布局、绘制或截图；app 测试以 `orb_deg=30.0` 核对逐条文本/摘要与负 orb 错误；真实 LAP 初始赤纬 30 条、黄纬 24 条、恒星之间赤纬 74 对、恒星之间黄纬 59 对，星盘时刻改为 2025-12-01 12:00:00 后黄纬变 26 条且列表更新；见 [ADR-0404](docs/adr/0404-app-fixed-star-declination-latitude-views-lap-state.md)；
 - [x] 应用真太阳时/平太阳时/均时差视图及 LAP 语义状态：新增 `WesternSolarTimeViewModel`（六个数值字段、`summary`/`rows`/`rows_text`）与 `make_western_solar_time_view_model(chart)`，依次调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与 `equation_of_time(chart)`；`summary` 如 `真太阳时 0.237 时 · 平太阳时 0.000 时 · 均时差 0.237 时`，三行 `rows` 为 `真太阳时`（`时角 183.552° · 0.237 时`）、`平太阳时`（`0.000 时`）、`均时差`（`0.237 时 · 3.552° · 14.207 分`）；`WesternViewModel` 追加可选 `solar_time`；主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.solar_time`/`state.solar_time_list`；不改变页面、盘种、布局、绘制或截图；app 测试核对六个数值字段/摘要/三行与负值非有限 GAST 错误；真实 LAP 初始 `真太阳时 0.237 时 · 平太阳时 0.000 时 · 均时差 0.237 时`，星盘时刻改为 2025-12-01 12:00:00 后 `真太阳时 12.181 时 · 平太阳时 12.000 时 · 均时差 0.181 时`；见 [ADR-0405](docs/adr/0405-app-solar-time-view-lap-state.md)；
 - [x] 应用恒星黄道（ayanamsa）视图及 LAP 语义状态：新增 `WesternSiderealChartViewModel`（`system`/`kind`/`ayanamsa_deg`/`ayanamsa_speed_deg_per_day`/`summary`/`entries`/`entries_text`）与 `make_western_sidereal_chart_view_model(chart, system = FaganBradley, kind = True)`，调用 `western::sidereal_chart(chart, system, kind)`；`summary` 如 `恒星黄道 · Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`，`entries` 如 `太阳 本命 238.922° 恒星 213.819°`；`WesternViewModel` 追加可选 `sidereal_chart`；新增启动参数 `--ayanamsa-system`（`fagan-bradley`/`lahiri`）与 `--ayanamsa-kind`（`true`/`mean`），主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.sidereal_chart`/`state.sidereal_chart_list`；主盘仍为热带盘；不改变页面、盘种、布局、绘制或截图；app 测试核对字段/摘要/12 条文本、Lahiri + Mean、非法体系与已标记恒星盘错误；真实 LAP 默认 `Fagan/Bradley · 真 · 黄经偏移 25.103°`（首条 `太阳 本命 238.922° 恒星 213.819°`），`--ayanamsa-system lahiri --ayanamsa-kind mean` 读到 `Lahiri · 平 · 黄经偏移 24.219°`（首条 `太阳 本命 238.922° 恒星 214.703°`）；见 [ADR-0406](docs/adr/0406-app-sidereal-chart-view-lap-state.md)；
+- [x] 应用 Spica 定义动态 ayanamsa 恒星黄道视图及只读 LAP 语义状态：新增 `WesternSpicaSiderealChartViewModel` 与 `make_western_spica_sidereal_chart_view_model(provider, chart)`，调用 `spica_sidereal_chart`，生成 12 条 `锚点 本命 X° 恒星 Y°` 文本与 `恒星黄道 · Spica 定义 · 黄经偏移 N.NNN° · 12 锚点` 摘要；`WesternViewModel` 追加可选 `spica_sidereal_chart`，主程序本命视图初始与每次重建后构建；LAP 新增只读 `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list`；既有恒星黄道（system/kind）视图/状态、页面、盘种、布局、绘制与截图不变；app 测试（桩 provider）与真实 LAP（启动 7.91 秒，24.199°，12 条 343 字符）验证；见 [ADR-0443](docs/adr/0443-app-spica-sidereal-view-lap-state.md)；
 - [x] 应用地方空间线视图与 LAP 语义状态：新增 `WesternLocalSpaceViewModel` 与 `make_western_local_space_view_model(chart, options)`，以默认 `LocalSpaceOptions`（整圈 360°、步长 1°）调用 `local_space_lines`，生成十曜出生地方位角/高度与采样数文本（`太阳 方位 170.298° 高度 -69.781° 采样 361`）与 `lines_text`；`WesternViewModel` 追加可选 `local_space`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.local_space_lines`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 10 条逐条/汇总与出生纬度 90° 错误；真实 LAP 读取 10 条；见 [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)；
 - [x] 应用 Parans 视图与 LAP 语义状态：新增 `WesternParanViewModel` 与 `make_western_paran_view_model(chart, options)`，以默认 `ParanOptions`（纬度上限 89°）调用 `parans`，生成十曜地平角×子午角与地平角×地平角交点文本（`太阳 上升 × 月亮 中天 纬度 -12.345° 经度 67.890°`）与 `parans_text`（默认最多 270 条）；`WesternViewModel` 追加可选 `parans`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.parans`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖逐条/汇总与非法纬度上限错误；真实 LAP 读取 `state.parans` 270 条；见 [ADR-0332](docs/adr/0332-app-parans-view-lap-state.md)；
 - [x] 应用 Parans 纬度带与出生地筛选视图及 LAP 语义状态：新增 `WesternParanLatitudeViewModel` 与 `make_western_paran_latitude_view_model(chart, places, options)`，以默认 `ParanLatitudeProximityOptions`（纬度带上限 89°、地点容差 1°）调用 `paran_latitude_bands` 与 `paran_latitude_proximities`，生成 270 条与经度无关的纬度带文本（`土星 天底 × 海王星 下降 纬度 -88.544°`）与本命地点匹配文本（`地点 纬度 … 经度 … · 星体 角型 × 星体 角型 纬度 … · 距离 …° · 最近点 纬度 … 经度 …`）；`WesternViewModel` 追加可选 `paran_latitude`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.paran_latitude_bands` 与 `state.paran_latitude_proximities`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 270 条纬度带、默认空匹配、`orb_deg=90°` 全 270 条匹配、空地点与非法纬度上限错误；真实 LAP 读取 270 条纬度带（首条 `土星 天底 × 海王星 下降 纬度 -88.544°`）与空出生地匹配；见 [ADR-0333](docs/adr/0333-app-paran-latitude-view-lap-state.md)；
@@ -759,7 +760,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)`：以固定恒星表
   Spica 的视黄经减 180° 定义动态 ayanamsa（Spica 恒星黄经恒为 180°）；
   `spica_sidereal_chart(provider, chart)` 返回 `SpicaSiderealChart`，按
-  `sidereal_chart` 规则换算整盘；仅 `qizheng_ephemeris` 目标可用，见
+  `sidereal_chart` 规则换算整盘；仅 `qizheng_ephemeris` 目标可用；应用视图
+  `WesternSpicaSiderealChartViewModel` 与只读 LAP
+  `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list` 见
+  [ADR-0443](docs/adr/0443-app-spica-sidereal-view-lap-state.md)；见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::ChartOptions::sidereal`（`SiderealOptions`）：
   `build_chart` 的恒星黄道输出选项（`enabled` 默认 false，`system`/
@@ -1744,6 +1748,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0216](docs/adr/0216-ayanamsa-sidereal-zodiac.md)：恒星黄道 ayanamsa（Fagan/Bradley、Lahiri）
 - [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)：恒星黄道用户自定义 ayanamsa 锚点
 - [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)：恒星黄道角宿一（Spica）定义动态 ayanamsa 与 Spica 恒星黄道盘
+- [ADR-0443](docs/adr/0443-app-spica-sidereal-view-lap-state.md)：应用 Spica 定义动态 ayanamsa 恒星黄道视图及只读 LAP 语义状态
 - [ADR-0217](docs/adr/0217-western-solar-proximity.md)：西洋太阳附近状态（日核、焦伤与光束下）
 - [ADR-0218](docs/adr/0218-western-void-of-course-moon.md)：西洋月空亡（传统/现代范围）
 - [ADR-0219](docs/adr/0219-western-planetary-joys-and-sect.md)：西洋喜乐宫与昼夜宗派

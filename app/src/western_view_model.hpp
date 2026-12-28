@@ -1239,6 +1239,22 @@ struct WesternSiderealChartViewModel {
     std::string entries_text;
 };
 
+/// 应用 Spica 定义动态 ayanamsa 的恒星黄道盘语义视图。
+///
+/// `ayanamsa_deg` 为 `chart.request.jd_tdb` 处的 Spica ayanamsa
+/// （`normalize(Spica 视黄经 − 180°)`），`ayanamsa_speed_deg_per_day` 取其
+/// TDB ±0.5 天中心差分；`summary` 形如
+/// `恒星黄道 · Spica 定义 · 黄经偏移 23.852° · 12 锚点`；`entries` 按
+/// `ChartPoint` 顺序保存每条 `太阳 本命 238.922° 恒星 215.070°`；
+/// `entries_text` 以 ` · ` 连接。
+struct WesternSpicaSiderealChartViewModel {
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用泛音盘（harmonic chart）语义视图。
 ///
 /// `summary` 含谐波数、锚点数与相位数，如 `泛音盘 H5 · 12 锚点 · 0 相位`；
@@ -1770,6 +1786,10 @@ struct WesternViewModel {
     /// 恒星黄道盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternSiderealChartViewModel>
         sidereal_chart;
+    /// Spica 定义动态 ayanamsa 恒星黄道盘语义汇总；仅本命视图由主程序
+    /// 填充，其他盘种或失败时为空。
+    std::optional<WesternSpicaSiderealChartViewModel>
+        spica_sidereal_chart;
     /// 泛音盘语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternHarmonicChartViewModel>
         harmonic_chart;
@@ -3021,6 +3041,18 @@ make_western_sidereal_chart_view_model(
         qizheng::AyanamsaSystem::FaganBradley,
     qizheng::AyanamsaKind kind =
         qizheng::AyanamsaKind::True);
+
+/// 由已建本命盘与 provider 构建 Spica 定义动态 ayanamsa 恒星黄道盘视图。
+///
+/// 以 `spica_sidereal_chart(provider, chart)` 换算整盘，按 `ChartPoint`
+/// 顺序生成 12 条 `锚点 本命 X° 恒星 Y°` 文本与
+/// `恒星黄道 · Spica 定义 · 黄经偏移 N.NNN° · 12 锚点` 摘要；失败返回带
+/// `spica sidereal chart view` 上下文的错误。只读；不依赖应用界面、不修改
+/// `Chart`、不改变既有恒星黄道（system/kind）视图。
+[[nodiscard]] std::expected<WesternSpicaSiderealChartViewModel, std::string>
+make_western_spica_sidereal_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart);
 
 /// 由星历 provider、目标 TDB 与地点构建太阳出没与 24 行星时语义视图。
 ///

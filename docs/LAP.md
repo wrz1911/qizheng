@@ -415,6 +415,8 @@ host 的 grant 提供：
 | `state.medieval_profection_hermetic_lot_aspects_list` | 中世纪小限七赫尔墨斯点精确相位事件（`年龄 N.NNN 岁 赫尔墨斯点 相位名 推进 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.sidereal_chart` | 恒星黄道盘摘要（`恒星黄道 · Fagan/Bradley|Lahiri · 真|平 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.sidereal_chart_list` | 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.spica_sidereal_chart` | Spica 定义动态 ayanamsa 恒星黄道盘摘要（`恒星黄道 · Spica 定义 · 黄经偏移 N.NNN° · 12 锚点`）；视图不可用时为空 |
+| `state.spica_sidereal_chart_list` | Spica 恒星黄道盘 12 锚点黄经（`锚点 本命 N.NNN° 恒星 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.draconic_chart` | 龙首盘摘要（`龙首盘 · 真交点 · 北交点 N.NNN° · 12 锚点`）；视图不可用时为空 |
 | `state.draconic_chart_list` | 龙首盘黄经（`锚点 本命 N.NNN° 龙首 N.NNN°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.harmonic_chart` | 泛音盘摘要（`泛音盘 H5 · 12 锚点 · N 相位`）；视图不可用时为空 |
@@ -1280,6 +1282,13 @@ Fagan/Bradley · 真 · 黄经偏移 25.103° · 12 锚点`（Lahiri/平为 `恒
 `state.sidereal_chart_list` 为 12 条（首条 `太阳 本命 238.922° 恒星
 213.819°`，Lahiri/平首条 `太阳 本命 238.922° 恒星 214.703°`）。只读；
 本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变页面、盘种或视觉。
+`state.spica_sidereal_chart` 对应应用 Spica 定义动态 ayanamsa 恒星黄道
+视图：调用 `spica_sidereal_chart(provider, chart)` 换算整盘，摘要如
+`恒星黄道 · Spica 定义 · 黄经偏移 24.199° · 12 锚点`，
+`state.spica_sidereal_chart_list` 为 12 条（如首条 `太阳 本命 238.922°
+恒星 214.723°`），按 `ChartPoint` 顺序为 `锚点 本命 X° 恒星 Y°`。只读；
+本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变既有恒星黄道
+（system/kind）状态、页面、盘种或视觉。
 
 `state.draconic_chart` 对应应用龙首盘语义视图：以显式
 `NodeModel::TrueNode` 调用 `build_draconic_chart(provider, chart,

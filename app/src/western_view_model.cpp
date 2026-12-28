@@ -2777,6 +2777,63 @@ make_western_sidereal_chart_view_model(
     return view;
 }
 
+std::expected<WesternSpicaSiderealChartViewModel, std::string>
+make_western_spica_sidereal_chart_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart) {
+    const auto sidereal =
+        western::spica_sidereal_chart(provider, chart);
+    if (!sidereal) {
+        return std::unexpected(
+            "spica sidereal chart view: " +
+            sidereal.error());
+    }
+    WesternSpicaSiderealChartViewModel view;
+    view.ayanamsa_deg = sidereal->ayanamsa_deg;
+    view.ayanamsa_speed_deg_per_day =
+        sidereal->ayanamsa_speed_deg_per_day;
+    const auto longitude =
+        [](const western::Chart& c,
+           std::size_t index) -> double {
+            if (index < western::kBodyCount) {
+                return c.bodies[index]
+                    .ecliptic.longitude_deg;
+            }
+            if (index == western::kBodyCount) {
+                return c.angles.ascendant_deg;
+            }
+            return c.angles.midheaven_deg;
+        };
+    view.entries.reserve(western::kChartPointCount);
+    for (std::size_t index = 0;
+         index < western::kChartPointCount; ++index) {
+        std::string text{
+            western::chart_point_name(
+                static_cast<western::ChartPoint>(index))};
+        text += " 本命 ";
+        text += fixed(longitude(chart, index), 3);
+        text += "° 恒星 ";
+        text += fixed(
+            longitude(sidereal->chart, index), 3);
+        text += "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "恒星黄道 · Spica 定义 · 黄经偏移 " +
+        fixed(sidereal->ayanamsa_deg, 3) +
+        "° · " +
+        std::to_string(view.entries.size()) +
+        " 锚点";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternHarmonicChartViewModel, std::string>
 make_western_harmonic_chart_view_model(
     const western::Chart& chart,

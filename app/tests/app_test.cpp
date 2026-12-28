@@ -13898,6 +13898,105 @@ int main() {
         }
     }
     {
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto point_longitude =
+            [](const qizheng::western::Chart& c,
+               std::size_t index) -> double {
+                if (index < qizheng::western::kBodyCount) {
+                    return c.bodies[index]
+                        .ecliptic.longitude_deg;
+                }
+                if (index ==
+                    qizheng::western::kBodyCount) {
+                    return c.angles.ascendant_deg;
+                }
+                return c.angles.midheaven_deg;
+            };
+        const auto set =
+            qizheng::western::spica_sidereal_chart(
+                provider, chart);
+        const auto view =
+            qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    provider, chart);
+        if (!set || !view) {
+            std::fprintf(
+                stderr, "spica sidereal chart view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            bool ok =
+                view->ayanamsa_deg ==
+                    set->ayanamsa_deg &&
+                view->ayanamsa_speed_deg_per_day ==
+                    set->ayanamsa_speed_deg_per_day &&
+                view->entries.size() ==
+                    qizheng::western::kChartPointCount &&
+                view->summary ==
+                    "恒星黄道 · Spica 定义 · 黄经偏移 " +
+                        fixed3(set->ayanamsa_deg) +
+                        "° · 12 锚点";
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < view->entries.size();
+                 ++index) {
+                std::string text{
+                    qizheng::western::chart_point_name(
+                        static_cast<
+                            qizheng::western::
+                                ChartPoint>(index))};
+                text += " 本命 ";
+                text += fixed3(point_longitude(
+                    chart, index));
+                text += "° 恒星 ";
+                text += fixed3(point_longitude(
+                    set->chart, index));
+                text += "°";
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += text;
+                if (view->entries[index] != text) {
+                    ok = false;
+                }
+            }
+            if (view->entries_text != expected_text) {
+                ok = false;
+            }
+            if (!ok) {
+                std::puts(
+                    "spica sidereal chart view mismatch");
+                ++failures;
+            }
+        }
+        auto marked = chart;
+        marked.request.options.sidereal.enabled = true;
+        if (qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    provider, marked)) {
+            std::puts(
+                "spica sidereal chart view accepted marked "
+                "sidereal chart");
+            ++failures;
+        }
+        auto bad = chart;
+        bad.request.jd_tdb = std::nan("");
+        if (qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    provider, bad)) {
+            std::puts(
+                "spica sidereal chart view accepted NaN jd");
+            ++failures;
+        }
+    }
+    {
         const libliui::core::Rect area{0.0f, 40.0f, 1620.0f, 840.0f};
         const qizheng::app::PageViewport viewport =
             qizheng::app::fit_page_viewport(area.width, area.height);

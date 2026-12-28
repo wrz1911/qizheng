@@ -2806,6 +2806,19 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->sidereal_chart
                               ->entries_text
                         : std::string{}));
+    add_state("state.spica_sidereal_chart", "Spica 恒星黄道盘",
+              store(views.western != nullptr &&
+                            views.western->spica_sidereal_chart
+                        ? views.western->spica_sidereal_chart
+                              ->summary
+                        : std::string{}));
+    add_state("state.spica_sidereal_chart_list",
+              "Spica 恒星黄道盘列表",
+              store(views.western != nullptr &&
+                            views.western->spica_sidereal_chart
+                        ? views.western->spica_sidereal_chart
+                              ->entries_text
+                        : std::string{}));
     add_state("state.harmonic_chart", "泛音盘",
               store(views.western != nullptr &&
                             views.western->harmonic_chart
@@ -5225,6 +5238,18 @@ int main(int argc, char** argv) {
             western_result->sidereal_chart =
                 std::move(*sidereal_chart);
         }
+        const auto spica_sidereal_chart =
+            qizheng::app::
+                make_western_spica_sidereal_chart_view_model(
+                    *ephemeris, western_result->chart);
+        if (!spica_sidereal_chart) {
+            std::fprintf(
+                stderr, "Spica 恒星黄道视图失败: %s\n",
+                spica_sidereal_chart.error().c_str());
+        } else {
+            western_result->spica_sidereal_chart =
+                std::move(*spica_sidereal_chart);
+        }
         const auto harmonic_chart =
             qizheng::app::
                 make_western_harmonic_chart_view_model(
@@ -6939,6 +6964,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->sidereal_chart =
                     std::move(*sidereal_chart);
+            }
+            const auto spica_sidereal_chart =
+                qizheng::app::
+                    make_western_spica_sidereal_chart_view_model(
+                        *ephemeris,
+                        next_western_result->chart);
+            if (!spica_sidereal_chart) {
+                std::fprintf(
+                    stderr,
+                    "Spica 恒星黄道视图失败: %s\n",
+                    spica_sidereal_chart.error().c_str());
+            } else {
+                next_western_result->spica_sidereal_chart =
+                    std::move(*spica_sidereal_chart);
             }
             const auto harmonic_chart =
                 qizheng::app::
