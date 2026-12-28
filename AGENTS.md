@@ -817,6 +817,21 @@ ctest --test-dir build-app --output-on-failure
   与真实 LAP（3540 条 202671 字符，首条 `Achernar→Acubens 直接
   39.159° 39.159 年 逆向 39.159° 39.159 年`，启动 7.97 秒）验证；见
   [ADR-0461](docs/adr/0461-app-fixed-star-pair-primary-directions-view-lap-state.md)；
+- 已实现西洋主限固定恒星至十二宫头：在 `western_stars.hpp`（实现属于
+  `qizheng_ephemeris`）新增 `PrimaryDirectionStarCusp`、
+  `PrimaryDirectionStarCuspSet` 与
+  `primary_directions_from_fixed_stars_to_house_cusps(provider, chart,
+  options, star_options)`；六十 BSC5 子集恒星取 `fixed_star_position`
+  （`InMundo` 直接使用位置真赤道 RA/δ，`InZodiaco` 只用真黄经、黄纬
+  视为 0 并按本命真黄赤交角换算），角宫头 1/4/7/10 沿用四角点弧，其余
+  宫头取 `chart.houses.cusp_longitudes_deg` 并黄纬视为 0 按 Placidus
+  比例半日弧，最多 720 条；不可升落/半天弧退化的恒星跳过；只读本命
+  TDB、GAST、交角、地点、本命宫头与恒星位置，不读十曜、速度或
+  `Chart::aspects`，不调用其他主限 API，不修改 `Chart`、既有主限 API、
+  盘种或界面；错误带
+  `primary directions from fixed stars to house cusps` 上下文；真实
+  DE440s 测试；见
+  [ADR-0462](docs/adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2297,6 +2312,21 @@ ctest --test-dir build-app --output-on-failure
   与真实 LAP（3540 条 202671 字符，首条 `Achernar→Acubens 直接
   39.159° 39.159 年 逆向 39.159° 39.159 年`，启动 7.97 秒）验证；见
   [ADR-0461](docs/adr/0461-app-fixed-star-pair-primary-directions-view-lap-state.md)；
+- 已实现西洋主限固定恒星至十二宫头：在 `western_stars.hpp`（实现属于
+  `qizheng_ephemeris`）新增 `PrimaryDirectionStarCusp`、
+  `PrimaryDirectionStarCuspSet` 与
+  `primary_directions_from_fixed_stars_to_house_cusps(provider, chart,
+  options, star_options)`；六十 BSC5 子集恒星取 `fixed_star_position`
+  （`InMundo` 直接使用位置真赤道 RA/δ，`InZodiaco` 只用真黄经、黄纬
+  视为 0 并按本命真黄赤交角换算），角宫头 1/4/7/10 沿用四角点弧，其余
+  宫头取 `chart.houses.cusp_longitudes_deg` 并黄纬视为 0 按 Placidus
+  比例半日弧，最多 720 条；不可升落/半天弧退化的恒星跳过；只读本命
+  TDB、GAST、交角、地点、本命宫头与恒星位置，不读十曜、速度或
+  `Chart::aspects`，不调用其他主限 API，不修改 `Chart`、既有主限 API、
+  盘种或界面；错误带
+  `primary directions from fixed stars to house cusps` 上下文；真实
+  DE440s 测试；见
+  [ADR-0462](docs/adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5048,7 +5078,9 @@ ctest --test-dir build-app --output-on-failure
    （`primary_directions_from_fixed_stars`，最多 240 条、正逆弧，不可升落
   恒星跳过，需星历目标）、固定恒星之间
    （`primary_directions_between_fixed_stars`，最多 3540 条、正逆弧，不可
-  升落恒星跳过，需星历目标）、十曜至本命中点
+  升落恒星跳过，需星历目标）、固定恒星至十二宫头
+   （`primary_directions_from_fixed_stars_to_house_cusps`，最多 720 条、
+  正逆弧，不可升落恒星跳过，需星历目标）、十曜至本命中点
    （`primary_directions_to_midpoints`，66 对 × direct/opposite，方向点
   黄纬 0、固定 1320 条、正逆弧）与十曜至扩展中点
    （`primary_directions_to_extended_midpoints`，含七赫尔墨斯点的 19
@@ -5557,6 +5589,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限固定恒星至十二宫头（2026-12-28，已实现）**：已有十曜至
+  十二宫头（ADR-0310）、恒星至四角点（ADR-0458）与恒星之间（ADR-0460），
+  但固定恒星到宫头没有 API。本轮新增 `PrimaryDirectionStarCusp`/`Set` 与
+  `primary_directions_from_fixed_stars_to_house_cusps(provider, chart,
+  options, star_options)`：六十 BSC5 子集恒星，`InMundo` 用位置真赤道
+  RA/δ，`InZodiaco` 只用真黄经加 0 黄纬按本命交角换算；角宫头 1/4/7/10
+  沿用四角点弧，其余宫头取 `chart.houses.cusp_longitudes_deg` 并黄纬视为 0
+  按 Placidus 比例半日弧，最多 720 条，不可升落/半天弧退化跳过；只读
+  本命 TDB、GAST、交角、地点、本命宫头与恒星位置，不读十曜等。验证：
+  真实 DE440s 按 `fixed_star_position` 的 RA/δ 独立重算每颗星 SA/MD、
+  AD/OA/OD，逐条核对角宫头四角弧与其余宫头比例弧、年数/日期、顺序与
+  跳过、InZodiaco、十曜黄纬 NaN 仍成功、零速率与非有限 TDB 报错；
+  `qizheng.chart_jpl` 4.39 秒。三套构建零告警、CTest 19/19、20/20、20/20、
+  文档链接与 LAP 通过。决定见
+  [ADR-0462](docs/adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)。
 - **应用固定恒星之间主限语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0460 已提供 `primary_directions_between_fixed_stars`，但应用与 LAP
   没有对应视图。本轮新增 `WesternFixedStarPairDirectionsViewModel` 与
@@ -9834,7 +9881,9 @@ ctest --test-dir build-app --output-on-failure
   （`PrimaryDirectionStarPair`/`Set`）由 ADR-0460 提供并由真实 DE440s
   测试覆盖，应用语义视图与只读 LAP
   `state.fixed_star_pair_directions`/`state.fixed_star_pair_directions_list`
-  由 ADR-0461 接入（`qizheng.app` 与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
+  由 ADR-0461 接入（`qizheng.app` 与真实 LAP 验证）；固定恒星至十二宫头
+  （`PrimaryDirectionStarCusp`/`Set`）由 ADR-0462 提供并由真实 DE440s
+  测试覆盖；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、

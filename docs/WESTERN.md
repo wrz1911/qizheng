@@ -3402,6 +3402,38 @@ star_options)`（声明在 `western_stars.hpp`，实现属于
   时不可用。见
   [ADR-0460](adr/0460-western-primary-direction-between-fixed-stars.md)。
 
+### 主限：固定恒星至十二宫头
+
+`western::primary_directions_from_fixed_stars_to_house_cusps(provider,
+chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
+`qizheng_ephemeris`）求六十固定恒星至十二宫头的主限弧，复用
+`PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）与
+`FixedStarPositionOptions`，最多 720 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；
+- 角宫头（1/4/7/10）沿用四角点弧：上升 `OA − (RAMC + 90°)`、天底
+  `RA − (RAMC + 180°)`、下降 `OD − (RAMC + 270°)`、中天 `RA − RAMC`，
+  归一到 `[0,360)`，`1e-9°` 内视为 0，直接/逆向非精确时互补 360°；
+- 其余宫头取 `chart.houses.cusp_longitudes_deg[house-1]`（黄纬视为 0）按
+  本命真黄赤交角换算 RA/δ，并按 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_宫 − SA_宫 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_宫 / SA_宫|`，弧在 `[0,180]`、
+  `1e-9°` 内视为 0；年数与符号 TDB 按时间键与 `year_days` 映射；
+- 在本命纬度不能升落或半天弧/子午距退化的恒星跳过（整颗星不产生 12
+  条）；非角宫头黄经非有限或宫头半日弧不能计算时返回
+  `primary directions from fixed stars to house cusps` 上下文错误；结果按
+  `FixedStar` 目录顺序、每个恒星内宫头 1..12 排列，最多 `60 × 12 = 720`
+  条；`PrimaryDirectionStarCusp` 保存 `star`/`house`/正逆弧/年数/TDB，
+  `PrimaryDirectionStarCuspSet` 保存本命 TDB、`ramc_deg`、选项、`frame` 与
+  `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度、本命宫头与
+  `fixed_star_position`，不读取十曜、速度或 `Chart::aspects`，不调用其他
+  主限 API；不修改 `Chart`；不包含十曜至恒星/宫头、恒星至四角点、恒星
+  之间、其他方向点、其他体系、解释文本、页面或 LAP。需要
+  `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+  [ADR-0462](adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)。
+
 ### 主限：十曜至本命中点（含对点）
 
 `western::primary_directions_to_midpoints(chart, options)` 求十曜至
