@@ -64,6 +64,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 星体容许度与入相/出相分析领域 API（未接入盘面；应用星体容许度与入相/出相视图与只读 LAP 语义状态见 ADR-0403）、
 > 月球交点/平莉莉丝独立虚点 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
 > 七赫尔墨斯点独立领域 API（未接入盘面）、
+> 自定义阿拉伯点（Lot）公式领域 API（未接入盘面）、
 > 独立中点表领域 API（未接入盘面）、
 > 含七赫尔墨斯点的扩展中点表领域 API（未接入盘面）、
 > 扩展中点相位领域 API（未接入盘面）、
@@ -329,6 +330,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋本命盘领域：十曜视位置、±0.5 天中心差分速度/逆行、热带星座与度数、主相位与可选次相位、容许度、宫位落宫；
 - [x] 西洋交点与平莉莉丝虚点领域：新增 `NodeModel`、`LunarPointKind`、`LunarPointPosition`、`LunarPointSet` 与 `lunar_point_positions`；显式选择真/平交点，返回北/南交点与平莉莉丝的黄经、±0.5 天中心差分速度、逆行、星座/度数与落宫；调用方显式提供 TDB 与 `HouseCusps`，provider 失败、宫头不覆盖或非法输入返回错误；新增 `lunar_point_name`；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0158](docs/adr/0158-western-lunar-points.md)；
 - [x] 七赫尔墨斯点领域：新增 `LotKind`、`LotPosition`、`LotSet`、`hermetic_lots` 与 `lot_name`；按公开昼夜公式计算福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经、星座/度数与落宫；昼夜沿用 `part_of_fortune` 的太阳几何高度判定；要求七颗古典星曜、上升点、宫头与地点有效；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0159](docs/adr/0159-western-hermetic-lots.md)；
+- [x] 自定义阿拉伯点（Lot）公式领域：新增 `LotOperandKind`、`LotOperand`、`CustomLotFormula`、`CustomLotResult` 与 `custom_lot(chart, formula)`；按三项公式（日生 `first + second − third`，`sect_flip=true` 且夜生时 `first + third − second`）计算一个自定义 Lot，操作数可为十曜/上升/中天（`ChartPoint`）或七赫尔墨斯点（`LotKind`，按需调用 `hermetic_lots` 并继承其前提）；返回昼夜判定、归一黄经、星座与落宫；昼夜判定沿用太阳几何高度，始终需要太阳黄经/黄纬、真黄赤交角、GAST 与地点；不调用星历、不改 `Chart`、既有 API、相位、盘种、界面或 LAP；不提供固定 177 项表；桩与真实 DE440s 测试；见 [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)；
 - [x] 独立中点表领域：新增 `MidpointAnchor`、`MidpointPosition`、`MidpointSet`、`chart_midpoints` 与 `midpoint_anchor_name`；十曜、上升、中天两两组合共 66 对，按与组合中点盘相同的较短弧规则给出 `direct`/`opposite` 极点、星座/度数与落宫；不改 `Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0160](docs/adr/0160-western-chart-midpoints.md)；
 - [x] 含七赫尔墨斯点的扩展中点表：新增 `ExtendedMidpointAnchor`（19 锚点：十曜、上升、中天与七赫尔墨斯点）、`ExtendedMidpointPosition`、`ExtendedMidpointSet`、`chart_midpoints_extended` 与 `extended_midpoint_anchor_name`；按 `first < second` 枚举 171 对，沿用较短弧中点与对点规则，前 12 锚点的 66 对与 `chart_midpoints` 一致；需要 `hermetic_lots` 的全部输入（七古典行星、宫头、地球定向、真黄赤交角与地点）；不改 `MidpointAnchor`/`ChartPoint`、既有中点表、`hermetic_lots`、`Chart`、相位、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0245](docs/adr/0245-western-extended-midpoints-with-hermetic-lots.md)；
 - [x] 扩展中点相位：新增 `ExtendedMidpointAspect`、`ExtendedMidpointAspectSet` 与 `midpoint_aspects_extended`；复用 `MidpointAspectOptions` 与 `MidpointPole`；以 19 个扩展锚点的 171 个中点为被相位点，检查除组成锚点外的 17 个扩展锚点，五个主相位共用 `orb_deg`（默认 1.5°），`include_opposite` 可选 direct/opposite；需要 `hermetic_lots` 的输入，不要求宫头覆盖全部 171 个中点；不改 `midpoint_aspects`、`chart_midpoints_extended`、`hermetic_lots`、`Chart`、既有相位表、现有盘种、应用界面、LAP 或截图；桩与真实 DE440s 测试；见 [ADR-0246](docs/adr/0246-western-extended-midpoint-aspects.md)；
@@ -658,6 +660,10 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::hermetic_lots(chart)`：按昼夜公式求七个赫尔墨斯点，
   返回黄经、星座/度数与落宫；不写入 `Chart` 或相位，见
+  [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::custom_lot(chart, formula)`：按三项公式与可选昼夜
+  翻转求一个自定义阿拉伯点（操作数为 `ChartPoint` 或七赫尔墨斯点），
+  返回昼夜判定、黄经、星座与落宫；不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::chart_midpoints(chart)`：由已建西文盘求十曜、上升、
   中天两两组合的 66 对独立中点，返回较短弧中点、对点、星座/度数与
@@ -1461,6 +1467,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0157](docs/adr/0157-western-house-systems-completion.md)：西洋宫制补齐（Koch、Equal(MC)、Morinus、Topocentric）
 - [ADR-0158](docs/adr/0158-western-lunar-points.md)：西洋交点与平莉莉丝虚点
 - [ADR-0159](docs/adr/0159-western-hermetic-lots.md)：七赫尔墨斯点
+- [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)：西洋自定义阿拉伯点（Lot）公式
 - [ADR-0160](docs/adr/0160-western-chart-midpoints.md)：独立中点表
 - [ADR-0161](docs/adr/0161-western-firdaria.md)：法达（Firdaria）
 - [ADR-0162](docs/adr/0162-western-profections.md)：西洋小限（Profections）

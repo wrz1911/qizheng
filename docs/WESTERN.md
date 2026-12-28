@@ -589,8 +589,35 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
 - `lot_name` 返回“福点”“精神点”“爱欲点”“必然点”“勇气点”
   “胜利点”“复仇点”，未知枚举值为空；
 - 七点是独立领域 API：不写入 `Chart`、不参与相位、现有宫位表、盘种
-  视图、LAP 或界面；不等同于 177 项阿拉伯点全表，也不提供其他传统
-  变体或自定义公式。见 [ADR-0159](adr/0159-western-hermetic-lots.md)。
+  视图、LAP 或界面；不等同于 177 项阿拉伯点全表；其他传统变体的固定表
+  未提供，自定义公式由下方 API 提供。见
+  [ADR-0159](adr/0159-western-hermetic-lots.md)。
+
+### 自定义阿拉伯点（Custom lots）
+
+`western::custom_lot(chart, formula)` 按调用方给出的三项公式求一个
+阿拉伯点（Lot/Part），无需复制固定表：
+
+- `LotOperandKind` 选择操作数类别：`ChartPoint` 使用 `ChartPoint`（即
+  `MidpointAnchor`）的十曜/上升/中天，`Lot` 使用 `LotKind` 的七赫尔墨斯
+  点（按需调用 `hermetic_lots` 并继承其前提）；`LotOperand` 的 `kind`
+  决定 `point` 或 `lot` 字段生效；
+- `CustomLotFormula` 含 `first`、`second`、`third` 与 `sect_flip`（默认
+  true）：日生 `first + second − third`；`sect_flip=true` 且夜生（太阳
+  几何高度 ≤ 0°）改为 `first + third − second`；`sect_flip=false` 昼夜
+  同用日生公式；结果归一到 `[0, 360)`；
+- `CustomLotResult` 保存 `day_chart`、`longitude_deg`、`zodiac` 与按本命
+  宫头判定的 `house`；
+- 昼夜判定始终需要太阳视黄经/黄纬有限、真黄赤交角在 `(0, 90)`、GAST
+  有限与地点合法，使用与 `part_of_fortune` 相同的太阳几何高度判据（即使
+  `sect_flip=false` 也需要，以保证 `day_chart` 可信）；每个 `ChartPoint`
+  操作数要求该星曜存在且黄经有限，或上升/中天有限；`Lot` 操作数继承
+  `hermetic_lots` 全部前提（七古典行星、宫头、地球定向、真黄赤交角与
+  地点）；结果落宫另需十二宫头有限并覆盖结果黄经；错误带 `custom lot`
+  上下文；
+- 不调用星历、不修改 `Chart`、不写入相位/盘种/界面/LAP；不提供固定
+  177 项表、名称列表或解释文本；调用方可组合三项公式与昼夜翻转表达其他
+  传统变体。见 [ADR-0437](adr/0437-western-custom-lot-formula.md)。
 
 ### 独立中点表（Midpoints）
 
@@ -4163,6 +4190,16 @@ const double fortune = *qizheng::western::part_of_fortune(chart);
 // 胜利点、复仇点；lot.day_chart 为昼夜判定，结果含黄经、星座与落宫。
 const auto lots = *qizheng::western::hermetic_lots(chart);
 
+// 自定义阿拉伯点：三项公式 + 可选昼夜翻转；操作数可为 ChartPoint 或
+// 七赫尔墨斯点，如福点公式 Asc + Moon − Sun（夜生自动翻转）。
+qizheng::western::CustomLotFormula fortune_formula;
+fortune_formula.first.kind = qizheng::western::LotOperandKind::ChartPoint;
+fortune_formula.first.point = qizheng::western::ChartPoint::Ascendant;
+fortune_formula.second.point = qizheng::western::ChartPoint::Moon;
+fortune_formula.third.point = qizheng::western::ChartPoint::Sun;
+const auto custom_fortune =
+    *qizheng::western::custom_lot(chart, fortune_formula);
+
 // 独立中点表：十曜、上升与中天共 66 对；每对含 direct/opposite 极点。
 const auto midpoints = *qizheng::western::chart_midpoints(chart);
 
@@ -4881,6 +4918,16 @@ const qizheng::western::Chart marks_a =
     上升点、非有限宫头与宫头不覆盖；
   - 真实 DE440s 本命盘上核对 `hermetic_lots` 可计算、顺序正确、福点与
     `part_of_fortune` 一致、各点星座度数与落宫字段和盘一致。
+- 自定义阿拉伯点公式（ADR-0437）：
+  - 桩盘核对 Fortune `{Asc, Moon, Sun}` 与精神点 `{Asc, Sun, Moon}` 昼夜
+    黄经/落宫和 `hermetic_lots` 一致；自定义 `{Asc, Venus, Saturn}` 昼 70°、
+    夜 130°，`sect_flip=false` 昼夜均 70°；`Lot` 操作数
+    `{Fortune, Moon, Sun}` 昼夜为 `normalize(Fortune + 90)`；错误路径覆盖
+    非法操作数类别/坐标/点、NaN 星曜/上升/宫头/太阳黄纬/地点、非法黄赤
+    交角与缺少星曜；
+  - 真实 DE440s 本命盘核对 Fortune/精神点与 `hermetic_lots` 一致（1e-9）、
+    自定义 `{Asc, Venus, Saturn}` 按昼夜与独立公式一致、`Lot` 操作数与
+    `normalize(Fortune + Moon − Sun)` 一致。
 - 独立中点表（ADR-0160）：
   - 桩盘以 `Angles{100°, 15°}`、十曜含 0°/190°、0°/180°、0°/350° 与
     等宫宫头，核对 66 对、首尾顺序、较短弧中点、对点、星座/度数与落宫，
@@ -6119,7 +6166,9 @@ const qizheng::western::Chart marks_a =
   福点尚未实现（流年自身/关系第二盘/推运本命福点已接入；比较盘两张
   轮盘各自显示本命福点，十曜表不单列福点行）；
 - 七赫尔墨斯点已有独立领域 API（ADR-0159），不进入 `Chart`、相位、
-  现有宫位表或盘面；其他传统变体与 177 项阿拉伯点全表尚未实现；
+  现有宫位表或盘面；自定义 Lot 公式由 ADR-0437 提供（三项公式 + 昼夜
+  翻转，可表达其他传统变体，不进入 `Chart`/相位/盘面/LAP）；固定其他
+  传统变体表与 177 项阿拉伯点全表尚未实现；
 - 独立中点表已有独立领域 API（ADR-0160）：十曜、上升、中天共 66 对，
   含较短弧中点与对点、星座与落宫；尚未进入 `Chart`、相位、现有宫位表、
   盘种视图或界面；含七赫尔墨斯点的 19 锚点扩展表由 ADR-0245 另行提供；

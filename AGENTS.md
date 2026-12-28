@@ -492,6 +492,21 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试（大三角/星群文本、NaN 宫头）与真实 LAP
   （557 条，启动 7.99 秒）验证；见
   [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)；
+- 已实现西洋自定义阿拉伯点（Lot）公式领域 API：新增 `LotOperandKind`
+  （`ChartPoint` 使用十曜/上升/中天的 `ChartPoint`，`Lot` 使用七赫尔墨斯
+  点的 `LotKind`）、`LotOperand`、`CustomLotFormula`（`first`/`second`/
+  `third` 与 `sect_flip`，默认 true）、`CustomLotResult`（`day_chart`、
+  `longitude_deg`、`zodiac`、`house`）与 `custom_lot(chart, formula)`；
+  日生 `first + second − third`，`sect_flip=true` 且夜生改为
+  `first + third − second`，结果归一 `[0, 360)` 并给出星座与落宫；昼夜
+  判定沿用太阳几何高度，始终需要太阳黄经/黄纬、真黄赤交角 `(0, 90)`、
+  GAST 与地点；`ChartPoint` 操作数要求该星曜存在或上升/中天有限，
+  `Lot` 操作数按需调用 `hermetic_lots` 并继承其前提，结果落宫需十二宫头
+  有限并覆盖；不调用星历、不改 `Chart`、既有 API、相位、盘种、界面或
+  LAP；不提供固定 177 项表；桩盘（Fortune/Spirit、自定义 70°/130°、
+  无翻转、Lot 操作数与错误路径）与真实 DE440s（七点一致、自定义公式、
+  Lot 操作数）测试；见
+  [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1645,6 +1660,21 @@ ctest --test-dir build-app --output-on-failure
   布局、绘制或截图；app 测试（大三角/星群文本、NaN 宫头）与真实 LAP
   （557 条，启动 7.99 秒）验证；见
   [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)；
+- 已实现西洋自定义阿拉伯点（Lot）公式领域 API：新增 `LotOperandKind`
+  （`ChartPoint` 使用十曜/上升/中天的 `ChartPoint`，`Lot` 使用七赫尔墨斯
+  点的 `LotKind`）、`LotOperand`、`CustomLotFormula`（`first`/`second`/
+  `third` 与 `sect_flip`，默认 true）、`CustomLotResult`（`day_chart`、
+  `longitude_deg`、`zodiac`、`house`）与 `custom_lot(chart, formula)`；
+  日生 `first + second − third`，`sect_flip=true` 且夜生改为
+  `first + third − second`，结果归一 `[0, 360)` 并给出星座与落宫；昼夜
+  判定沿用太阳几何高度，始终需要太阳黄经/黄纬、真黄赤交角 `(0, 90)`、
+  GAST 与地点；`ChartPoint` 操作数要求该星曜存在或上升/中天有限，
+  `Lot` 操作数按需调用 `hermetic_lots` 并继承其前提，结果落宫需十二宫头
+  有限并覆盖；不调用星历、不改 `Chart`、既有 API、相位、盘种、界面或
+  LAP；不提供固定 177 项表；桩盘（Fortune/Spirit、自定义 70°/130°、
+  无翻转、Lot 操作数与错误路径）与真实 DE440s（七点一致、自定义公式、
+  Lot 操作数）测试；见
+  [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4402,6 +4432,12 @@ ctest --test-dir build-app --output-on-failure
   （ADR-0215），应用辅助点视图与只读 LAP 语义状态由 ADR-0349 接入
   （不改变视觉），同样尚未接入 `Chart`、相位或盘面；凯龙与小行星
   等仍未实现；
+- 西洋阿拉伯点已有独立领域 API：七赫尔墨斯点由 ADR-0159 提供（福点、
+  精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经/星座/落宫），
+  自定义 Lot 公式由 ADR-0437 提供（三项公式 + 可选昼夜翻转，操作数为
+  `ChartPoint` 或七赫尔墨斯点，可表达其他传统变体）；均不进入 `Chart`、
+  相位、现有宫位表、盘种视图、LAP 或界面；固定其他传统变体表与 177 项
+  阿拉伯点全表未提供；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；应用中点表视图与只读 LAP 语义状态
   已由 ADR-0390 接入（不改变视觉）；尚未接入 `Chart`、相位或盘面；
@@ -4868,6 +4904,23 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋自定义阿拉伯点（Lot）公式（2026-12-28，已实现）**：
+  缺口第 17 域仍记“无其他传统变体、177 项全表或完整系统列表”。本轮新增
+  `LotOperandKind`、`LotOperand`、`CustomLotFormula`、`CustomLotResult` 与
+  `custom_lot(chart, formula)`：操作数可为 `ChartPoint`（十曜/上升/中天）
+  或 `LotKind`（七赫尔墨斯点，按需调用 `hermetic_lots` 并继承其前提）；
+  公式日生 `first + second − third`，`sect_flip=true` 且夜生改为
+  `first + third − second`，`sect_flip=false` 昼夜同式；结果归一
+  `[0, 360)` 并给出昼夜判定、星座与落宫；昼夜判定沿用太阳几何高度，始终
+  需要太阳黄经/黄纬、真黄赤交角 `(0, 90)`、GAST 与地点；`ChartPoint`
+  操作数要求该星曜存在且黄经有限或上升/中天有限，结果落宫需十二宫头有限
+  并覆盖；不调用星历、不改 `Chart`、既有 API、相位、盘种、界面或 LAP；
+  不复制固定 177 项表。验证：桩盘（Fortune/Spirit 与 `hermetic_lots`
+  一致、`{Asc, Venus, Saturn}` 昼 70°/夜 130°、无翻转、`Lot` 操作数与
+  错误路径）与真实 DE440s（七点黄经 1e-9/落宫/昼夜一致、自定义公式、
+  `Lot` 操作数）。`qizheng.western` 与 `qizheng.chart_jpl` 通过。三套
+  构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)。
 - **应用宫头参与相位格局语义视图及只读 LAP 语义状态（2026-12-28，已实现）**：
   领域 22 点宫头参与格局（ADR-0435）上轮加入；本轮沿用应用格局视图/
   只读 LAP 模式（ADR-0328）新增

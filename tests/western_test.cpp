@@ -813,6 +813,259 @@ int main() {
             ++failures;
         }
 
+        {
+            using qizheng::western::ChartPoint;
+            using qizheng::western::CustomLotFormula;
+            using qizheng::western::LotKind;
+            using qizheng::western::LotOperand;
+            using qizheng::western::LotOperandKind;
+            const auto point_operand =
+                [](ChartPoint point) {
+                    LotOperand value;
+                    value.kind =
+                        LotOperandKind::ChartPoint;
+                    value.point = point;
+                    return value;
+                };
+            const auto lot_operand =
+                [](LotKind lot) {
+                    LotOperand value;
+                    value.kind = LotOperandKind::Lot;
+                    value.lot = lot;
+                    return value;
+                };
+            CustomLotFormula fortune;
+            fortune.first = point_operand(
+                ChartPoint::Ascendant);
+            fortune.second =
+                point_operand(ChartPoint::Moon);
+            fortune.third =
+                point_operand(ChartPoint::Sun);
+            const auto night_fortune_custom =
+                qizheng::western::custom_lot(
+                    lot_chart, fortune);
+            if (!night_fortune_custom || !night_lots ||
+                night_fortune_custom->day_chart ||
+                !near_angle(
+                    night_fortune_custom->longitude_deg,
+                    night_lots->positions[0]
+                        .longitude_deg,
+                    1e-10) ||
+                night_fortune_custom->house !=
+                    night_lots->positions[0].house) {
+                std::fprintf(
+                    stderr,
+                    "custom lot night fortune: %s\n",
+                    night_fortune_custom
+                        ? "value mismatch"
+                        : night_fortune_custom.error()
+                              .c_str());
+                ++failures;
+            }
+            auto day_lot_chart = lot_chart;
+            day_lot_chart.orientation.gast_deg = 0.0;
+            const auto day_fortune_custom =
+                qizheng::western::custom_lot(
+                    day_lot_chart, fortune);
+            if (!day_fortune_custom || !day_lots ||
+                !day_fortune_custom->day_chart ||
+                !near_angle(
+                    day_fortune_custom->longitude_deg,
+                    day_lots->positions[0]
+                        .longitude_deg,
+                    1e-10) ||
+                day_fortune_custom->house !=
+                    day_lots->positions[0].house) {
+                std::fprintf(
+                    stderr,
+                    "custom lot day fortune: %s\n",
+                    day_fortune_custom
+                        ? "value mismatch"
+                        : day_fortune_custom.error()
+                              .c_str());
+                ++failures;
+            }
+            CustomLotFormula spirit;
+            spirit.first = point_operand(
+                ChartPoint::Ascendant);
+            spirit.second =
+                point_operand(ChartPoint::Sun);
+            spirit.third =
+                point_operand(ChartPoint::Moon);
+            const auto day_spirit_custom =
+                qizheng::western::custom_lot(
+                    day_lot_chart, spirit);
+            const auto night_spirit_custom =
+                qizheng::western::custom_lot(
+                    lot_chart, spirit);
+            if (!day_spirit_custom || !night_spirit_custom ||
+                !day_lots || !night_lots ||
+                !near_angle(
+                    day_spirit_custom->longitude_deg,
+                    day_lots->positions[1]
+                        .longitude_deg,
+                    1e-10) ||
+                !near_angle(
+                    night_spirit_custom->longitude_deg,
+                    night_lots->positions[1]
+                        .longitude_deg,
+                    1e-10)) {
+                std::puts(
+                    "custom lot spirit mismatch");
+                ++failures;
+            }
+            CustomLotFormula custom;
+            custom.first = point_operand(
+                ChartPoint::Ascendant);
+            custom.second =
+                point_operand(ChartPoint::Venus);
+            custom.third =
+                point_operand(ChartPoint::Saturn);
+            const auto custom_day =
+                qizheng::western::custom_lot(
+                    day_lot_chart, custom);
+            const auto custom_night =
+                qizheng::western::custom_lot(
+                    lot_chart, custom);
+            if (!custom_day || !custom_night ||
+                !near_angle(
+                    custom_day->longitude_deg, 70.0,
+                    1e-10) ||
+                !near_angle(
+                    custom_night->longitude_deg,
+                    130.0, 1e-10) ||
+                custom_day->house < 1 ||
+                custom_day->house > 12 ||
+                custom_night->house < 1 ||
+                custom_night->house > 12) {
+                std::puts(
+                    "custom lot flip mismatch");
+                ++failures;
+            }
+            CustomLotFormula no_flip = custom;
+            no_flip.sect_flip = false;
+            const auto noon_flip_day =
+                qizheng::western::custom_lot(
+                    day_lot_chart, no_flip);
+            const auto noon_flip_night =
+                qizheng::western::custom_lot(
+                    lot_chart, no_flip);
+            if (!noon_flip_day || !noon_flip_night ||
+                !near_angle(
+                    noon_flip_day->longitude_deg,
+                    70.0, 1e-10) ||
+                !near_angle(
+                    noon_flip_night->longitude_deg,
+                    70.0, 1e-10)) {
+                std::puts(
+                    "custom lot no-flip mismatch");
+                ++failures;
+            }
+            CustomLotFormula from_lot;
+            from_lot.first =
+                lot_operand(LotKind::Fortune);
+            from_lot.second =
+                point_operand(ChartPoint::Moon);
+            from_lot.third =
+                point_operand(ChartPoint::Sun);
+            from_lot.sect_flip = false;
+            const auto from_lot_day =
+                qizheng::western::custom_lot(
+                    day_lot_chart, from_lot);
+            const auto from_lot_night =
+                qizheng::western::custom_lot(
+                    lot_chart, from_lot);
+            if (!from_lot_day || !from_lot_night ||
+                !day_lots || !night_lots ||
+                !near_angle(
+                    from_lot_day->longitude_deg,
+                    normalize_degrees(
+                        day_lots->positions[0]
+                                .longitude_deg +
+                        90.0),
+                    1e-10) ||
+                !near_angle(
+                    from_lot_night->longitude_deg,
+                    normalize_degrees(
+                        night_lots->positions[0]
+                                .longitude_deg +
+                        90.0),
+                    1e-10)) {
+                std::puts(
+                    "custom lot lot-operand mismatch");
+                ++failures;
+            }
+            CustomLotFormula bad_kind;
+            bad_kind.first.kind =
+                static_cast<LotOperandKind>(99);
+            failures += expect_error(
+                "custom lot invalid operand kind",
+                qizheng::western::custom_lot(
+                    day_lot_chart, bad_kind));
+            CustomLotFormula bad_point;
+            bad_point.first.point =
+                static_cast<ChartPoint>(99);
+            failures += expect_error(
+                "custom lot invalid chart point",
+                qizheng::western::custom_lot(
+                    day_lot_chart, bad_point));
+            CustomLotFormula bad_lot;
+            bad_lot.first =
+                lot_operand(static_cast<LotKind>(99));
+            failures += expect_error(
+                "custom lot invalid lot kind",
+                qizheng::western::custom_lot(
+                    day_lot_chart, bad_lot));
+            auto bad_body = day_lot_chart;
+            bad_body.bodies[3].ecliptic.longitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "custom lot non-finite operand",
+                qizheng::western::custom_lot(
+                    bad_body, custom));
+            auto bad_asc = day_lot_chart;
+            bad_asc.angles.ascendant_deg = std::nan("");
+            failures += expect_error(
+                "custom lot non-finite ascendant",
+                qizheng::western::custom_lot(
+                    bad_asc, custom));
+            auto bad_cusp = day_lot_chart;
+            bad_cusp.houses.cusp_longitudes_deg[2] =
+                std::nan("");
+            failures += expect_error(
+                "custom lot non-finite cusp",
+                qizheng::western::custom_lot(
+                    bad_cusp, custom));
+            auto bad_sun = day_lot_chart;
+            bad_sun.bodies[0].ecliptic.latitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "custom lot non-finite Sun",
+                qizheng::western::custom_lot(
+                    bad_sun, custom));
+            auto bad_location = day_lot_chart;
+            bad_location.request.location.longitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "custom lot invalid location",
+                qizheng::western::custom_lot(
+                    bad_location, custom));
+            auto bad_obliquity = day_lot_chart;
+            bad_obliquity.orientation.true_obliquity_deg =
+                0.0;
+            failures += expect_error(
+                "custom lot invalid obliquity",
+                qizheng::western::custom_lot(
+                    bad_obliquity, custom));
+            auto missing_body = day_lot_chart;
+            missing_body.bodies[3].body =
+                qizheng::Body::Earth;
+            failures += expect_error(
+                "custom lot missing body",
+                qizheng::western::custom_lot(
+                    missing_body, custom));
+        }
+
         auto missing_lot_body = lot_chart;
         missing_lot_body.bodies[2].body = qizheng::Body::Earth;
         failures += expect_error(

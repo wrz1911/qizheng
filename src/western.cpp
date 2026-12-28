@@ -3974,6 +3974,208 @@ std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {
     return result;
 }
 
+
+std::expected<CustomLotResult, std::string>
+custom_lot(const Chart& chart, const CustomLotFormula& formula) {
+    constexpr std::string_view kFeature = "custom lot";
+    for (const LotOperand& operand :
+         {formula.first, formula.second, formula.third}) {
+        switch (operand.kind) {
+            case LotOperandKind::ChartPoint: {
+                const auto index =
+                    static_cast<std::size_t>(operand.point);
+                if (index < kBodyCount) {
+                    if (find_chart_body(
+                            chart,
+                            kBodyOrder[index]) == nullptr) {
+                        return std::unexpected(
+                            std::string(kFeature) +
+                            " requires the " +
+                            std::string(
+                                qizheng::body_name(
+                                    kBodyOrder[index])) +
+                            " position");
+                    }
+                } else if (operand.point ==
+                           ChartPoint::Ascendant) {
+                    if (!std::isfinite(
+                            chart.angles.ascendant_deg)) {
+                        return std::unexpected(
+                            std::string(kFeature) +
+                            " requires a finite ascendant");
+                    }
+                } else if (operand.point ==
+                           ChartPoint::Midheaven) {
+                    if (!std::isfinite(
+                            chart.angles.midheaven_deg)) {
+                        return std::unexpected(
+                            std::string(kFeature) +
+                            " requires a finite midheaven");
+                    }
+                } else {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " chart point is invalid");
+                }
+                break;
+            }
+            case LotOperandKind::Lot:
+                if (static_cast<std::size_t>(
+                        operand.lot) >= 7) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " lot is invalid");
+                }
+                break;
+            default:
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " operand kind is invalid");
+        }
+    }
+    const BodyPosition* sun =
+        find_chart_body(chart, Body::Sun);
+    if (sun == nullptr ||
+        !std::isfinite(sun->ecliptic.longitude_deg) ||
+        !std::isfinite(sun->ecliptic.latitude_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires a finite Sun position");
+    }
+    if (!std::isfinite(chart.orientation.gast_deg) ||
+        !std::isfinite(
+            chart.orientation.true_obliquity_deg) ||
+        !valid_obliquity(
+            chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires finite Earth orientation and "
+            "obliquity in (0, 90) degrees");
+    }
+    if (!std::isfinite(
+            chart.request.location.longitude_deg) ||
+        !valid_latitude(
+            chart.request.location.latitude_deg)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " requires a valid geographic location");
+    }
+    const bool day_chart =
+        sun_above_horizon(chart, *sun);
+    std::optional<LotSet> lots;
+    const auto resolve_operand =
+        [&](const LotOperand& operand)
+        -> std::expected<double, std::string> {
+        if (operand.kind == LotOperandKind::ChartPoint) {
+            const auto index =
+                static_cast<std::size_t>(operand.point);
+            if (index < kBodyCount) {
+                const BodyPosition* position =
+                    find_chart_body(
+                        chart, kBodyOrder[index]);
+                if (position == nullptr) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " requires the " +
+                        std::string(qizheng::body_name(
+                            kBodyOrder[index])) +
+                        " position");
+                }
+                if (!std::isfinite(
+                        position->ecliptic
+                            .longitude_deg)) {
+                    return std::unexpected(
+                        std::string(kFeature) +
+                        " operand longitude must be finite");
+                }
+                return normalize_degrees(
+                    position->ecliptic.longitude_deg);
+            }
+            if (operand.point ==
+                ChartPoint::Ascendant) {
+                return normalize_degrees(
+                    chart.angles.ascendant_deg);
+            }
+            if (operand.point ==
+                ChartPoint::Midheaven) {
+                return normalize_degrees(
+                    chart.angles.midheaven_deg);
+            }
+            return std::unexpected(
+                std::string(kFeature) +
+                " chart point is invalid");
+        }
+        if (!lots) {
+            const auto computed = hermetic_lots(chart);
+            if (!computed) {
+                return std::unexpected(
+                    std::string(kFeature) +
+                    " hermetic lots: " +
+                    computed.error());
+            }
+            lots = *computed;
+        }
+        const auto index =
+            static_cast<std::size_t>(operand.lot);
+        if (index >= lots->positions.size()) {
+            return std::unexpected(
+                std::string(kFeature) + " lot is invalid");
+        }
+        if (!std::isfinite(
+                lots->positions[index].longitude_deg)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " operand longitude must be finite");
+        }
+        return normalize_degrees(
+            lots->positions[index].longitude_deg);
+    };
+    const auto first = resolve_operand(formula.first);
+    if (!first) {
+        return std::unexpected(first.error());
+    }
+    const auto second = resolve_operand(formula.second);
+    if (!second) {
+        return std::unexpected(second.error());
+    }
+    const auto third = resolve_operand(formula.third);
+    if (!third) {
+        return std::unexpected(third.error());
+    }
+    const double value = normalize_degrees(
+        formula.sect_flip && !day_chart
+            ? *first + *third - *second
+            : *first + *second - *third);
+    if (!std::isfinite(value)) {
+        return std::unexpected(
+            std::string(kFeature) +
+            " produces a non-finite longitude");
+    }
+    for (const double cusp :
+         chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                std::string(kFeature) +
+                " requires finite house cusps");
+        }
+    }
+    const auto zodiac = zodiac_position(value);
+    if (!zodiac) {
+        return std::unexpected(
+            std::string(kFeature) + " zodiac: " +
+            zodiac.error());
+    }
+    const auto house =
+        house_of_longitude(chart.houses, value);
+    if (!house) {
+        return std::unexpected(
+            std::string(kFeature) + " house: " +
+            house.error());
+    }
+    return CustomLotResult{
+        day_chart, value, *zodiac, *house};
+}
+
 std::expected<MidpointSet, std::string> chart_midpoints(
     const Chart& chart) {
     constexpr std::size_t kAnchorCount = kBodyCount + 2;

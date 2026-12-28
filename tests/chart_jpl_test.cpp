@@ -12015,6 +12015,170 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::ChartPoint;
+                    using qizheng::western::CustomLotFormula;
+                    using qizheng::western::LotKind;
+                    using qizheng::western::LotOperand;
+                    using qizheng::western::LotOperandKind;
+                    const auto lots =
+                        qizheng::western::hermetic_lots(
+                            *natal);
+                    if (!lots) {
+                        std::fprintf(stderr,
+                                     "western custom lot: %s\n",
+                                     lots.error().c_str());
+                        ++failures;
+                    } else {
+                        const auto point_operand =
+                            [](ChartPoint point) {
+                                LotOperand value;
+                                value.kind =
+                                    LotOperandKind::ChartPoint;
+                                value.point = point;
+                                return value;
+                            };
+                        CustomLotFormula fortune;
+                        fortune.first = point_operand(
+                            ChartPoint::Ascendant);
+                        fortune.second = point_operand(
+                            ChartPoint::Moon);
+                        fortune.third = point_operand(
+                            ChartPoint::Sun);
+                        const auto fortune_result =
+                            qizheng::western::custom_lot(
+                                *natal, fortune);
+                        CustomLotFormula spirit;
+                        spirit.first = point_operand(
+                            ChartPoint::Ascendant);
+                        spirit.second = point_operand(
+                            ChartPoint::Sun);
+                        spirit.third = point_operand(
+                            ChartPoint::Moon);
+                        const auto spirit_result =
+                            qizheng::western::custom_lot(
+                                *natal, spirit);
+                        bool ok =
+                            fortune_result &&
+                            fortune_result->day_chart ==
+                                lots->day_chart &&
+                            near(
+                                fortune_result
+                                    ->longitude_deg,
+                                lots->positions[0]
+                                    .longitude_deg,
+                                1e-9) &&
+                            fortune_result->house ==
+                                lots->positions[0].house &&
+                            spirit_result &&
+                            spirit_result->day_chart ==
+                                lots->day_chart &&
+                            near(
+                                spirit_result
+                                    ->longitude_deg,
+                                lots->positions[1]
+                                    .longitude_deg,
+                                1e-9) &&
+                            spirit_result->house ==
+                                lots->positions[1].house;
+                        const auto longitude_of =
+                            [&](qizheng::Body body,
+                                double& out) {
+                                for (const auto& position :
+                                     natal->bodies) {
+                                    if (position.body ==
+                                        body) {
+                                        out = position
+                                                  .ecliptic
+                                                  .longitude_deg;
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            };
+                        double venus = 0.0;
+                        double saturn = 0.0;
+                        double moon = 0.0;
+                        double sun = 0.0;
+                        if (!longitude_of(
+                                qizheng::Body::Venus,
+                                venus) ||
+                            !longitude_of(
+                                qizheng::Body::Saturn,
+                                saturn) ||
+                            !longitude_of(
+                                qizheng::Body::Moon,
+                                moon) ||
+                            !longitude_of(
+                                qizheng::Body::Sun,
+                                sun)) {
+                            ok = false;
+                        } else {
+                            CustomLotFormula custom;
+                            custom.first =
+                                point_operand(
+                                    ChartPoint::Ascendant);
+                            custom.second =
+                                point_operand(
+                                    ChartPoint::Venus);
+                            custom.third =
+                                point_operand(
+                                    ChartPoint::Saturn);
+                            const auto custom_result =
+                                qizheng::western::custom_lot(
+                                    *natal, custom);
+                            const double expected =
+                                normalize_degrees(
+                                    lots->day_chart
+                                        ? natal->angles
+                                                  .ascendant_deg +
+                                              venus -
+                                              saturn
+                                        : natal->angles
+                                                  .ascendant_deg +
+                                              saturn -
+                                              venus);
+                            ok = ok && custom_result &&
+                                 near(
+                                     custom_result
+                                         ->longitude_deg,
+                                     expected, 1e-9);
+                            CustomLotFormula from_lot;
+                            from_lot.first =
+                                LotOperand{};
+                            from_lot.first.kind =
+                                LotOperandKind::Lot;
+                            from_lot.first.lot =
+                                LotKind::Fortune;
+                            from_lot.second =
+                                point_operand(
+                                    ChartPoint::Moon);
+                            from_lot.third =
+                                point_operand(
+                                    ChartPoint::Sun);
+                            from_lot.sect_flip = false;
+                            const auto from_lot_result =
+                                qizheng::western::custom_lot(
+                                    *natal, from_lot);
+                            const double from_lot_expected =
+                                normalize_degrees(
+                                    lots->positions[0]
+                                            .longitude_deg +
+                                    moon - sun);
+                            ok = ok && from_lot_result &&
+                                 near(
+                                     from_lot_result
+                                         ->longitude_deg,
+                                     from_lot_expected,
+                                     1e-9);
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western custom lot mismatch");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto midpoints =
                         qizheng::western::chart_midpoints(*natal);
                     if (!midpoints) {

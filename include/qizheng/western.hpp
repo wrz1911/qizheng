@@ -599,6 +599,57 @@ enum class MidpointAnchor : std::uint8_t {
 /// 通用十二锚点；与 `MidpointAnchor` 为同一枚举的别名。
 using ChartPoint = MidpointAnchor;
 
+/// 自定义阿拉伯点（Lot/Part）公式中的操作数类别。
+enum class LotOperandKind : std::uint8_t {
+    /// 十曜、上升或中天（`ChartPoint`，即 `MidpointAnchor`）。
+    ChartPoint,
+    /// 七赫尔墨斯点之一（`LotKind`），由 `hermetic_lots` 求取。
+    Lot,
+};
+
+/// 自定义阿拉伯点公式的一个操作数。
+///
+/// `kind` 选择 `ChartPoint`（使用 `point`）或 `Lot`（使用 `lot`）；另一
+/// 字段被忽略。默认 `ChartPoint::Sun`。
+struct LotOperand {
+    LotOperandKind kind = LotOperandKind::ChartPoint;
+    ChartPoint point = ChartPoint::Sun;
+    LotKind lot = LotKind::Fortune;
+};
+
+/// 自定义阿拉伯点公式：日生 `first + second − third`。
+///
+/// `sect_flip` 为真时，夜生（太阳几何高度 ≤ 0°）改为
+/// `first + third − second`；为假时昼夜同用日生公式。公式结果归一到
+/// `[0, 360)`。默认 `first`/`second`/`third` 都为太阳、`sect_flip=true`。
+struct CustomLotFormula {
+    LotOperand first{};
+    LotOperand second{};
+    LotOperand third{};
+    bool sect_flip = true;
+};
+
+/// 自定义阿拉伯点结果：昼夜判定、黄经（归一到 [0, 360)、星座与落宫。
+struct CustomLotResult {
+    bool day_chart = false;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    std::uint8_t house = 1;
+};
+
+/// 由本命盘按自定义三项公式求一个阿拉伯点（Lot/Part）。
+///
+/// 操作数可为十曜/上升/中天（`ChartPoint`）或七赫尔墨斯点（`LotKind`，
+/// 按需调用 `hermetic_lots` 并继承其前提）。`first`/`second`/`third` 的
+/// 黄经须有限；`day_chart` 由太阳几何高度判定（需要太阳黄经与黄纬有限、
+/// 真黄赤交角在 (0, 90)、地点有效）；结果落宫需要十二宫头有限并覆盖结果
+/// 黄经。公式为日生 `first + second − third`，`sect_flip=true` 且夜生时
+/// `first + third − second`；结果归一到 `[0, 360)`。不调用星历、不修改
+/// `Chart`、不写入相位/盘种/界面；不提供固定 177 项表或解释文本；错误带
+/// `custom lot` 上下文。
+[[nodiscard]] std::expected<CustomLotResult, std::string>
+custom_lot(const Chart& chart, const CustomLotFormula& formula);
+
 /// 一对锚点的中点轴：direct 是较短弧中点，opposite 是其 180° 对点。
 struct MidpointPosition {
     MidpointAnchor first = MidpointAnchor::Sun;
