@@ -28,7 +28,19 @@ constexpr std::array<std::string_view, western::kBodyCount> kBodyShortNames =
     {
         "日", "月", "水", "金", "火",
         "木", "土", "天", "海", "冥",
-};
+    };
+
+[[nodiscard]] std::string_view body_display_name(
+    Body body) noexcept {
+    const auto found = std::find(
+        western::kBodyOrder.begin(),
+        western::kBodyOrder.end(), body);
+    if (found == western::kBodyOrder.end()) {
+        return {};
+    }
+    return kBodyNames[static_cast<std::size_t>(
+        found - western::kBodyOrder.begin())];
+}
 
 [[nodiscard]] std::string fixed(double value, int precision) {
     std::ostringstream out;
@@ -2025,6 +2037,87 @@ make_western_primary_directions_view_model(
     view.rows.push_back(
         WesternPrimaryDirectionRow{"恒星至虚点",
                                    row_value(*star_lunar_points)});
+    return view;
+}
+
+std::expected<WesternRegiomontanusDirectionsViewModel, std::string>
+make_western_regiomontanus_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set =
+        western::primary_directions_between_bodies_regiomontanus(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "Regiomontanus direction view: " + set.error());
+    }
+    WesternRegiomontanusDirectionsViewModel view;
+    view.entries.reserve(set->directions.size());
+    for (const auto& direction : set->directions) {
+        std::string text{
+            body_display_name(direction.significator)};
+        text += "→";
+        text += body_display_name(direction.promissor);
+        text += " 直接 " +
+                fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " +
+                fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) +
+                " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜 · " + std::to_string(view.entries.size()) +
+        " 条 Regiomontanus 极球法主限弧";
+    for (std::size_t index = 0; index < view.entries.size();
+         ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
+std::expected<WesternRegiomontanusCuspDirectionsViewModel, std::string>
+make_western_regiomontanus_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set =
+        western::primary_directions_to_house_cusps_regiomontanus(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "Regiomontanus cusp direction view: " + set.error());
+    }
+    WesternRegiomontanusCuspDirectionsViewModel view;
+    view.entries.reserve(set->directions.size());
+    for (const auto& direction : set->directions) {
+        std::string text{
+            body_display_name(direction.body)};
+        text += "→第";
+        text += std::to_string(direction.cusp);
+        text += "宫 直接 " +
+                fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " +
+                fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) +
+                " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜 · 12 宫头 · " +
+        std::to_string(view.entries.size()) +
+        " 条 Regiomontanus 极球法主限方向";
+    for (std::size_t index = 0; index < view.entries.size();
+         ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
     return view;
 }
 

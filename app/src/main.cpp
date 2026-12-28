@@ -2784,6 +2784,38 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
         };
     add_state("state.primary_direction_options", "主限选项",
               store(primary_direction_options_text(views.western)));
+    add_state("state.regiomontanus_directions",
+              "Regiomontanus 星体主限",
+              store(views.western != nullptr &&
+                            views.western->regiomontanus_directions
+                        ? views.western->regiomontanus_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.regiomontanus_directions_list",
+              "Regiomontanus 星体主限列表",
+              store(views.western != nullptr &&
+                            views.western->regiomontanus_directions
+                        ? views.western->regiomontanus_directions
+                              ->entries_text
+                        : std::string{}));
+    add_state("state.regiomontanus_cusp_directions",
+              "Regiomontanus 宫头主限",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_cusp_directions
+                        ? views.western
+                              ->regiomontanus_cusp_directions
+                              ->summary
+                        : std::string{}));
+    add_state("state.regiomontanus_cusp_directions_list",
+              "Regiomontanus 宫头主限列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->regiomontanus_cusp_directions
+                        ? views.western
+                              ->regiomontanus_cusp_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -5672,6 +5704,38 @@ int main(int argc, char** argv) {
             western_result->primary_directions =
                 std::move(*primary_directions);
         }
+        const auto regiomontanus_directions =
+            qizheng::app::
+                make_western_regiomontanus_directions_view_model(
+                    western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!regiomontanus_directions) {
+            std::fprintf(
+                stderr,
+                "Regiomontanus 星体主限视图失败: %s\n",
+                regiomontanus_directions.error().c_str());
+        } else {
+            western_result->regiomontanus_directions =
+                std::move(*regiomontanus_directions);
+        }
+        const auto regiomontanus_cusp_directions =
+            qizheng::app::
+                make_western_regiomontanus_cusp_directions_view_model(
+                    western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!regiomontanus_cusp_directions) {
+            std::fprintf(
+                stderr,
+                "Regiomontanus 宫头主限视图失败: %s\n",
+                regiomontanus_cusp_directions.error().c_str());
+        } else {
+            western_result->regiomontanus_cusp_directions =
+                std::move(*regiomontanus_cusp_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -7694,6 +7758,39 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->primary_directions =
                     std::move(*primary_directions);
+            }
+            const auto regiomontanus_directions =
+                qizheng::app::
+                    make_western_regiomontanus_directions_view_model(
+                        next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!regiomontanus_directions) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus 星体主限视图失败: %s\n",
+                    regiomontanus_directions.error().c_str());
+            } else {
+                next_western_result->regiomontanus_directions =
+                    std::move(*regiomontanus_directions);
+            }
+            const auto regiomontanus_cusp_directions =
+                qizheng::app::
+                    make_western_regiomontanus_cusp_directions_view_model(
+                        next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!regiomontanus_cusp_directions) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus 宫头主限视图失败: %s\n",
+                    regiomontanus_cusp_directions.error().c_str());
+            } else {
+                next_western_result
+                    ->regiomontanus_cusp_directions =
+                    std::move(*regiomontanus_cusp_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

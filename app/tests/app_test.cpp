@@ -5124,6 +5124,215 @@ int main() {
         const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::
+                primary_directions_between_bodies_regiomontanus(
+                    chart);
+        const auto view =
+            qizheng::app::
+                make_western_regiomontanus_directions_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto body_name = [](qizheng::Body body)
+            -> std::string_view {
+            switch (body) {
+                case qizheng::Body::Sun: return "太阳";
+                case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星";
+                case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星";
+                case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星";
+                case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星";
+                case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        if (!set || !view ||
+            view->entries.size() !=
+                set->directions.size() ||
+            view->entries.empty()) {
+            std::fprintf(
+                stderr,
+                "regiomontanus direction view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->directions.size();
+                 ++index) {
+                const auto& direction =
+                    set->directions[index];
+                std::string expected{
+                    body_name(direction.significator)};
+                expected += "→";
+                expected += body_name(direction.promissor);
+                expected += " 直接 " +
+                    fixed3(direction.direct_arc_deg) +
+                    "° " +
+                    fixed3(direction.direct_years) +
+                    " 年";
+                expected += " 逆向 " +
+                    fixed3(direction.converse_arc_deg) +
+                    "° " +
+                    fixed3(std::abs(
+                        direction.converse_years)) +
+                    " 年";
+                if (view->entries[index] != expected) {
+                    std::puts(
+                        "regiomontanus direction entry mismatch");
+                    ++failures;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "regiomontanus direction join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "十曜 · " +
+                std::to_string(set->directions.size()) +
+                " 条 Regiomontanus 极球法主限弧";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "regiomontanus direction summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::PrimaryDirectionOptions
+            bad_options;
+        bad_options.arc_deg_per_year = 0.0;
+        if (qizheng::app::
+                make_western_regiomontanus_directions_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "regiomontanus direction view accepted zero rate");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
+                primary_directions_to_house_cusps_regiomontanus(
+                    chart);
+        const auto view =
+            qizheng::app::
+                make_western_regiomontanus_cusp_directions_view_model(
+                    chart);
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto body_name = [](qizheng::Body body)
+            -> std::string_view {
+            switch (body) {
+                case qizheng::Body::Sun: return "太阳";
+                case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星";
+                case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星";
+                case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星";
+                case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星";
+                case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        if (!set || !view ||
+            view->entries.size() !=
+                set->directions.size() ||
+            view->entries.empty()) {
+            std::fprintf(
+                stderr,
+                "regiomontanus cusp direction view: %s\n",
+                !view
+                    ? view.error().c_str()
+                    : (!set ? set.error().c_str()
+                            : "count mismatch"));
+            ++failures;
+        } else {
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < set->directions.size();
+                 ++index) {
+                const auto& direction =
+                    set->directions[index];
+                std::string expected{
+                    body_name(direction.body)};
+                expected += "→第";
+                expected +=
+                    std::to_string(direction.cusp);
+                expected += "宫 直接 " +
+                    fixed3(direction.direct_arc_deg) +
+                    "° " +
+                    fixed3(direction.direct_years) +
+                    " 年";
+                expected += " 逆向 " +
+                    fixed3(direction.converse_arc_deg) +
+                    "° " +
+                    fixed3(std::abs(
+                        direction.converse_years)) +
+                    " 年";
+                if (view->entries[index] != expected) {
+                    std::puts(
+                        "regiomontanus cusp direction entry mismatch");
+                    ++failures;
+                    break;
+                }
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += expected;
+            }
+            if (view->entries_text != expected_text) {
+                std::puts(
+                    "regiomontanus cusp direction join mismatch");
+                ++failures;
+            }
+            const std::string expected_summary =
+                "十曜 · 12 宫头 · " +
+                std::to_string(set->directions.size()) +
+                " 条 Regiomontanus 极球法主限方向";
+            if (view->summary != expected_summary) {
+                std::puts(
+                    "regiomontanus cusp direction summary mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::PrimaryDirectionOptions
+            bad_options;
+        bad_options.arc_deg_per_year = 0.0;
+        if (qizheng::app::
+                make_western_regiomontanus_cusp_directions_view_model(
+                    chart, bad_options)) {
+            std::puts(
+                "regiomontanus cusp direction view accepted zero rate");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto set =
+            qizheng::western::
                 primary_directions_between_fixed_stars(
                     provider, chart);
         const auto view =

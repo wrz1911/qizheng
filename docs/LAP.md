@@ -255,6 +255,10 @@ host 的 grant 提供：
 | `state.primary_angle_directions` | 主限四角方向 40 条逐条文本（`日→中天 直接 … 逆向 …`，以 ` · ` 连接）；主限视图不可用时为空 |
 | `state.primary_angle_years` | 主限四角方向 40 条按时间键换算的年数与符号 TDB 日期（`日→中天 直接 X.XXX 年（JD N.NNN） 逆向 Y.YYY 年（JD M.MMM）`，逆向年数非负，以 ` · ` 连接）；主限视图不可用时为空 |
 | `state.primary_direction_options` | 主限选项回显（时间键名称 · 年速率 · 回归年天数 · 坐标口径，如 `Ptolemy 键 · 1.000000°/年 · 365.2422 天/年 · 实际位置`；Naibod 为 `Naibod 键 · 0.985647°/年 · …`，Cardan 为 `Cardan 键 · 0.986667°/年 · …`，其他速率为 `自定义速率`）；主限视图不可用时为空 |
+| `state.regiomontanus_directions` | Regiomontanus 极球法星体间主限摘要（`十曜 · 90 条 Regiomontanus 极球法主限弧`）；视图不可用时为空 |
+| `state.regiomontanus_directions_list` | Regiomontanus 极球法星体间主限 90 条文本（`太阳→月亮 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.regiomontanus_cusp_directions` | Regiomontanus 极球法十曜至十二宫头主限摘要（`十曜 · 12 宫头 · 120 条 Regiomontanus 极球法主限方向`）；视图不可用时为空 |
+| `state.regiomontanus_cusp_directions_list` | Regiomontanus 极球法十曜至十二宫头主限 120 条文本（`太阳→第1宫 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -667,6 +671,19 @@ UT1 … · 推运 UT1 … · 年龄 … 年`；目标留空时末尾还有 `说�
 `--primary-direction-time-key cardan`），速率不等于三种具名键时显示
 `自定义速率`。主限方向在本命视图初始构建与每次重建时计算；任一方向族
 失败时四份状态为空，既有页面与其他状态不变。
+
+`state.regiomontanus_directions` 对应应用 Regiomontanus 极球法星体间
+主限语义视图：按启动参数 `--primary-direction-time-key` 选定选项调用
+`primary_directions_between_bodies_regiomontanus(chart, options)`，
+格式如 `十曜 · 90 条 Regiomontanus 极球法主限弧`；
+`state.regiomontanus_directions_list` 为 90 条 4623 字符（首条
+`太阳→月亮 直接 7.226° 7.226 年 逆向 352.774° 352.774 年`）。
+`state.regiomontanus_cusp_directions` 对应宫头语义视图：调用
+`primary_directions_to_house_cusps_regiomontanus(chart, options)`，格式
+如 `十曜 · 12 宫头 · 120 条 Regiomontanus 极球法主限方向`；
+`state.regiomontanus_cusp_directions_list` 为 120 条 6271 字符（首条
+`太阳→第1宫 直接 86.448° 86.448 年 逆向 273.552° 273.552 年`）。
+四份状态只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认
 `AspectPatternOptions` 调用 `aspect_patterns` 得到；格式为
