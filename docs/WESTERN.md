@@ -406,13 +406,16 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 `qizheng::ayanamsa_deg(jd_tt, system, kind)` 求恒星黄道与热带黄道的
 差值：
 
-- `AyanamsaSystem`：`FaganBradley` 与 `Lahiri`；`ayanamsa_system_name`
-  返回“Fagan/Bradley”“Lahiri”；
+- `AyanamsaSystem`：`FaganBradley`、`Lahiri` 与 `Krishnamurti`；
+  `ayanamsa_system_name` 返回“Fagan/Bradley”“Lahiri”“Krishnamurti”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
-  `24°02′31″.36`）的字面 1950 年定义；Lahiri 取 J2000.0 的官方值
-  `23°51′25″.53`；两者都用 IAU 2006/P03 总进动黄经从锚点传播；
+  24°02′31″.36`）的字面 1950 年定义；Lahiri 取 J2000.0 的官方值
+  `23°51′25″.53`；Krishnamurti（KP）取 J1900.0（JD 2415020.0 TT）的
+  公开锚点 `22°21′50″`，按 P03 传播（不使用 KP 文献的 Newcomb 线性年率，
+  与部分 KP 软件在 2000 年附近可能有约 20″ 差异）；三者都用 IAU 2006/P03
+  总进动黄经从锚点传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -424,10 +427,11 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   参考时刻的平 ayanamsa，按
   `normalize(anchor.ayanamsa_deg + P03(jd_tt) − P03(anchor.jd_tt) +
   (True 时 Δψ(jd_tt)))` 传播，`True` 只在目标日期加章动；要求锚点两项
-  有限、`kind` 已定义，错误带 `ayanamsa` 上下文。仍不包含其他 ayanamsa
-  体系、动态星位 ayanamsa 或恒星宫头算法。见
-  [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md) 与
-  [ADR-0430](adr/0430-ayanamsa-custom-anchor.md)。
+  有限、`kind` 已定义，错误带 `ayanamsa` 上下文。仍不包含 Raman、
+  Yukteshwar 等其他 ayanamsa 体系、动态星位 ayanamsa 或恒星宫头算法。见
+  [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md)、
+  [ADR-0430](adr/0430-ayanamsa-custom-anchor.md) 与
+  [ADR-0467](adr/0467-western-ayanamsa-krishnamurti.md)。
 
 `qizheng::western::spica_ayanamsa_deg(provider, jd_tdb)` 在星历层按角宿一
 （Spica）定义动态 ayanamsa：`normalize(Spica 视黄经 − 180°)`，使 Spica 的
@@ -4957,10 +4961,11 @@ const qizheng::western::Chart marks_a =
     经度 NaN、十曜黄经 NaN）；真实 DE440s 核对每曜扇区/分区与独立重算
     一致、计数合计 10。
   - `local_apparent_sidereal_time_deg` 的经纬度归一化。
-  - ayanamsa（ADR-0216）：Lahiri 的 J2000 官方锚定值、Fagan/Bradley 的
-    B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与
+  - ayanamsa（ADR-0216、ADR-0467）：Lahiri 的 J2000 官方锚定值、
+    Fagan/Bradley 的 B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与
     `earth_orientation` 章动的一致性、双向换算与跨 0°/360° 回绕，以及
-    非法 TT/黄经/枚举错误路径；
+    非法 TT/黄经/枚举错误路径；Krishnamurti 的 J1900.0 锚点（Mean）、
+    名称、与 Lahiri 之差在两日期恒定；
   - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
     `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
     到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
@@ -6441,8 +6446,9 @@ const qizheng::western::Chart marks_a =
   日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
   应用三限盘种、页面与更多时间键变体；
 - 更多少见宫制；
-- 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216：Fagan/Bradley 与
-  Lahiri 的平/真 ayanamsa、双向黄经换算），并已提供
+- 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467：
+  Fagan/Bradley、Lahiri 与 Krishnamurti 的平/真 ayanamsa、双向黄经换算），
+  并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，

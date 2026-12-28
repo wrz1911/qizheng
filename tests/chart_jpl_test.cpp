@@ -3039,6 +3039,54 @@ int main() {
                             ++failures;
                         }
                     }
+                    const auto kp_anchor =
+                        qizheng::ayanamsa_deg(
+                            2415020.0,
+                            AyanamsaSystem::Krishnamurti,
+                            AyanamsaKind::Mean);
+                    const auto kp_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Krishnamurti,
+                            AyanamsaKind::Mean);
+                    const auto kp_lahiri_here =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto kp_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Krishnamurti,
+                            AyanamsaKind::Mean);
+                    const auto kp_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!kp_anchor || !kp_value ||
+                        !kp_lahiri_here || !kp_2000 ||
+                        !kp_lahiri_2000 ||
+                        !near(*kp_anchor,
+                              22.0 + 21.0 / 60.0 +
+                                  50.0 / 3600.0,
+                              1e-12) ||
+                        !(*kp_value < *kp_lahiri_here) ||
+                        *kp_value >= 25.0 ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::Krishnamurti) !=
+                            "Krishnamurti" ||
+                        !near(std::remainder(
+                                  *kp_value - *kp_lahiri_here,
+                                  360.0),
+                              std::remainder(
+                                  *kp_2000 - *kp_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Krishnamurti mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;
@@ -7332,7 +7380,7 @@ int main() {
                         }
                         sidereal_request.options.sidereal
                             .system =
-                            static_cast<AyanamsaSystem>(2);
+                            static_cast<AyanamsaSystem>(99);
                         if (qizheng::western::build_chart(
                                 *ephemeris,
                                 sidereal_request)) {

@@ -888,6 +888,18 @@ ctest --test-dir build-app --output-on-failure
   不改星历、盘种、界面或 LAP；tyme4cpp CTest 6/6（含新增 sidereal
   测试）与 qizheng 三套构建/CTest 通过；见
   [ADR-0466](docs/adr/0466-qizheng-earth-orientation-tyme4cpp.md)；
+- 已实现西洋恒星黄道 Krishnamurti（KP）体系：`AyanamsaSystem` 追加
+  `Krishnamurti`，`src/ayanamsa.cpp` 以 J1900.0（JD 2415020.0 TT）的
+  公开锚点 `22°21′50″` 按既有 IAU 2006/P03 总进动传播（不使用 KP 的
+  Newcomb 线性年率；`True` 仍加 IAU 2000B 黄经章动），名称返回
+  `Krishnamurti`；应用 `--ayanamsa-system` 接受 `krishnamurti`/`kp`
+  （及 `Krishnamurti`），默认仍 Fagan/Bradley；原把枚举 2 当非法的测试
+  改用 99；新增领域锚点/名称/与 Lahiri 差恒定测试、应用
+  Krishnamurti+Mean 视图测试与真实 LAP（`恒星黄道 · Krishnamurti · 平 ·
+  黄经偏移 24.122° · 12 锚点`，首条 `太阳 本命 238.922° 恒星 214.800°`，
+  启动 8.33 秒）；不改既有 Fagan/Bradley、Lahiri 值、视图/LAP 格式、
+  页面或盘种；见
+  [ADR-0467](docs/adr/0467-western-ayanamsa-krishnamurti.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2439,6 +2451,18 @@ ctest --test-dir build-app --output-on-failure
   不改星历、盘种、界面或 LAP；tyme4cpp CTest 6/6（含新增 sidereal
   测试）与 qizheng 三套构建/CTest 通过；见
   [ADR-0466](docs/adr/0466-qizheng-earth-orientation-tyme4cpp.md)；
+- 已实现西洋恒星黄道 Krishnamurti（KP）体系：`AyanamsaSystem` 追加
+  `Krishnamurti`，`src/ayanamsa.cpp` 以 J1900.0（JD 2415020.0 TT）的
+  公开锚点 `22°21′50″` 按既有 IAU 2006/P03 总进动传播（不使用 KP 的
+  Newcomb 线性年率；`True` 仍加 IAU 2000B 黄经章动），名称返回
+  `Krishnamurti`；应用 `--ayanamsa-system` 接受 `krishnamurti`/`kp`
+  （及 `Krishnamurti`），默认仍 Fagan/Bradley；原把枚举 2 当非法的测试
+  改用 99；新增领域锚点/名称/与 Lahiri 差恒定测试、应用
+  Krishnamurti+Mean 视图测试与真实 LAP（`恒星黄道 · Krishnamurti · 平 ·
+  黄经偏移 24.122° · 12 锚点`，首条 `太阳 本命 238.922° 恒星 214.800°`，
+  启动 8.33 秒）；不改既有 Fagan/Bradley、Lahiri 值、视图/LAP 格式、
+  页面或盘种；见
+  [ADR-0467](docs/adr/0467-western-ayanamsa-krishnamurti.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5125,7 +5149,7 @@ ctest --test-dir build-app --output-on-failure
   应用 Spica 定义恒星黄道语义视图与只读 LAP
   `state.spica_sidereal_chart`/`state.spica_sidereal_chart_list` 由
   ADR-0443 接入（不改变视觉）；尚未接入盘种选择器或应用界面；
-  其他 ayanamsa 体系仍未实现；
+  Raman、Yukteshwar 等其他 ayanamsa 体系仍未实现；
 - 西洋相位领域已扩为 11 种（ADR-0156）：主相位五项始终启用，半六合/
   半刑/五分相/补八分相/补五分相/梅花相六项由默认空的
   `AspectOrbs` 可选字段启用；三类精确相位搜索选项可接收同一容许度
@@ -5703,6 +5727,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 Krishnamurti（KP）体系（2026-12-28，已实现）**：
+  `AyanamsaSystem` 此前只有 Fagan/Bradley 与 Lahiri，缺口清单仍列其他
+  ayanamsa 体系未做。本轮新增 `Krishnamurti`，以公开的 KP 1900 年锚点
+  `22°21′50″`（J1900.0，JD 2415020.0 TT）按既有 P03 传播（不使用 KP 的
+  Newcomb 线性年率，与部分 KP 软件 2000 年附近可能约 20″ 差异），
+  `True` 仍加 IAU 2000B；应用接受 `krishnamurti`/`kp`。验证：领域锚点
+  Mean 精确、名称、与 Lahiri 之差恒定、范围，旧非法枚举 2 改 99；应用
+  视图 Krishnamurti+Mean；真实 LAP 摘要 `恒星黄道 · Krishnamurti · 平 ·
+  黄经偏移 24.122° · 12 锚点`（首条 `太阳 本命 238.922° 恒星
+  214.800°`，启动 8.33 秒）；三套构建、CTest 与 LAP 通过。决定见
+  [ADR-0467](docs/adr/0467-western-ayanamsa-krishnamurti.md)。
 - **地球定向与恒星时下沉 tyme4cpp 1.6.0（2026-12-28，已迁移）**：
   `qizheng::earth_orientation` 是只依赖 IAU 2006 ERA/GMST、章动（已用
   tyme4cpp 的 `nutation2000b`）与真黄赤交角的纯时间/天文几何组件；

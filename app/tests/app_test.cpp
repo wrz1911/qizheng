@@ -14599,6 +14599,29 @@ int main() {
                 "sidereal chart Lahiri/Mean mismatch");
             ++failures;
         }
+        const auto krishnamurti =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::Krishnamurti,
+                qizheng::AyanamsaKind::Mean);
+        const auto krishnamurti_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::Krishnamurti,
+                    qizheng::AyanamsaKind::Mean);
+        if (!krishnamurti || !krishnamurti_view ||
+            krishnamurti_view->system !=
+                qizheng::AyanamsaSystem::Krishnamurti ||
+            krishnamurti_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            krishnamurti_view->summary.find(
+                "恒星黄道 · Krishnamurti · 平 · 黄经偏移 ") != 0 ||
+            krishnamurti_view->entries_text.find(
+                "太阳 本命 ") == std::string::npos) {
+            std::puts(
+                "sidereal chart Krishnamurti/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,

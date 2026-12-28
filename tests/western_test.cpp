@@ -38465,7 +38465,7 @@ int main() {
                   qizheng::ayanamsa_system_name(
                       AyanamsaSystem::Lahiri) == "Lahiri" &&
                   qizheng::ayanamsa_system_name(
-                      static_cast<AyanamsaSystem>(2))
+                      static_cast<AyanamsaSystem>(99))
                       .empty() &&
                   qizheng::ayanamsa_kind_name(
                       AyanamsaKind::Mean) == "平" &&
@@ -38485,7 +38485,7 @@ int main() {
             "ayanamsa invalid system",
             qizheng::ayanamsa_deg(
                 kJ2000,
-                static_cast<AyanamsaSystem>(2),
+                static_cast<AyanamsaSystem>(99),
                 AyanamsaKind::Mean));
         failures += expect_error(
             "ayanamsa invalid kind",
@@ -38514,7 +38514,7 @@ int main() {
             "tropical longitude invalid system",
             qizheng::tropical_longitude_deg(
                 100.0, kJ2000,
-                static_cast<AyanamsaSystem>(2),
+                static_cast<AyanamsaSystem>(99),
                 AyanamsaKind::Mean));
         {
             using qizheng::Body;
@@ -38925,7 +38925,7 @@ int main() {
                 "sidereal chart invalid system",
                 qizheng::western::sidereal_chart(
                     source,
-                    static_cast<AyanamsaSystem>(2),
+                    static_cast<AyanamsaSystem>(99),
                     AyanamsaKind::Mean));
             failures += expect_error(
                 "sidereal chart invalid kind",

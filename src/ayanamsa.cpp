@@ -24,6 +24,11 @@ constexpr double kFaganBradleyB1950Deg =
 constexpr double kLahiriJ2000Deg =
     23.0 + 51.0 / 60.0 + 25.53 / 3600.0;
 
+/// Krishnamurti（KP）在 J1900.0 的公开锚定值 22°21′50″。
+constexpr double kJ1900 = 2415020.0;
+constexpr double kKrishnamurtiJ1900Deg =
+    22.0 + 21.0 / 60.0 + 50.0 / 3600.0;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -57,6 +62,9 @@ struct Anchor {
             return true;
         case AyanamsaSystem::Lahiri:
             anchor = Anchor{kJ2000, kLahiriJ2000Deg};
+            return true;
+        case AyanamsaSystem::Krishnamurti:
+            anchor = Anchor{kJ1900, kKrishnamurtiJ1900Deg};
             return true;
     }
     return false;
@@ -116,6 +124,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Fagan/Bradley";
         case AyanamsaSystem::Lahiri:
             return "Lahiri";
+        case AyanamsaSystem::Krishnamurti:
+            return "Krishnamurti";
     }
     return {};
 }
