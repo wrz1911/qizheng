@@ -6505,6 +6505,65 @@ primary_directions_to_antiscia(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个宫头映点或对映点的主限弧。
+///
+/// 方向点取 `house_cusp_antiscia(chart)` 的十二宫头（1..12）映点与对映点
+/// 黄经，视为黄纬 0；`body` 为目标星体，`house` 为来源宫头（1..12），
+/// `kind` 区分映点与对映点。星体与方向点的半天弧与子午距按
+/// `PrimaryDirectionOptions::frame` 计算（`InMundo` 用星体实际视黄纬，
+/// `InZodiaco` 把星体黄纬视为 0；方向点始终黄纬 0），与
+/// `PrimaryDirectionCusp` 的非角宫头、`PrimaryDirectionLot` 与
+/// `PrimaryDirectionAntiscionPoint` 相同，按 Placidus 比例半日弧：
+/// `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+/// `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；两条弧在
+/// `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionHouseCuspAntiscion {
+    Body body = Body::Sun;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至十二宫头映点与对映点的主限结果。
+///
+/// `directions` 按 `body`（`kBodyOrder`）→`house`（1..12）→`kind`（映点、
+/// 对映点）排列，固定 240 条（10 × 12 × 2）；`ramc_deg` 为地方视恒星时；
+/// `frame` 回显采用的坐标口径。
+struct PrimaryDirectionHouseCuspAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionHouseCuspAntiscion> directions;
+};
+
+/// 由本命盘求十曜至十二宫头映点与对映点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）。
+/// 需要 `primary_directions` 的全部前提与 `house_cusp_antiscia` 的全部
+/// 前提（十二宫头有限并覆盖全部映点/对映点）；二者错误原样带
+/// `primary directions to house cusp antiscia` 上下文返回；十曜与 24 个
+/// 方向点（12 宫头 × 2 类）的半天弧须可计算，否则带宫头号报错。固定
+/// 240 条，含宫头 1（上升）与 10（中天）的映点/对映点（`antiscion` 族
+/// 在相同黄经上的条目按该族的来源分别报告，本函数按宫头来源报告）。
+/// 不读取速度、`Chart::aspects` 或 GMST，不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含宫头直接黄经（另见
+/// `primary_directions_to_house_cusps`）、上升/中天映点（另见
+/// `primary_directions_to_antiscia`）、恒星、月球虚点、七赫尔墨斯点、
+/// 中点、其他阿拉伯点、其他时间键、解释文本、页面或 LAP。
+/// 见 [ADR-0433](../../docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)。
+[[nodiscard]] std::expected<PrimaryDirectionHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体至一个月球虚点（交点、莉莉丝、近地点）的主限弧。
 ///
 /// 方向点取 `lunar_point_positions(provider, chart.request.jd_tdb,

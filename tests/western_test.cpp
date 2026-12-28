@@ -35258,6 +35258,343 @@ int main() {
     {
         using qizheng::Body;
         using qizheng::GeoLocation;
+        using qizheng::western::AntiscionKind;
+        using qizheng::western::PrimaryDirectionFrame;
+        using qizheng::western::PrimaryDirectionOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            GeoLocation{40.0, 30.0}};
+        constexpr double kGast = 100.0;
+        constexpr double kObliquity = 23.4392911;
+        qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, kGast, kObliquity},
+            qizheng::western::Angles{},
+            qizheng::western::HouseCusps{}, {}, {}};
+        constexpr std::array<double, qizheng::western::kBodyCount>
+            kLongitudes = {
+                0.0, 30.0, 60.0, 90.0, 120.0,
+                150.0, 180.0, 210.0, 240.0, 270.0,
+            };
+        constexpr std::array<double, qizheng::western::kBodyCount>
+            kLatitudes = {
+                0.0, 0.0, 2.0, -1.0, 3.0,
+                0.0, -2.0, 1.0, 0.0, -3.0,
+            };
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount; ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic.longitude_deg =
+                kLongitudes[index];
+            chart.bodies[index].ecliptic.latitude_deg =
+                kLatitudes[index];
+        }
+        for (std::size_t index = 0; index < 12; ++index) {
+            chart.houses.cusp_longitudes_deg[index] =
+                30.0 * static_cast<double>(index);
+        }
+        const auto check = [&failures](bool condition,
+                                       const char* message) {
+            if (!condition) {
+                std::fprintf(stderr, "%s\n", message);
+                ++failures;
+            }
+        };
+        const auto cusps =
+            qizheng::western::house_cusp_antiscia(chart);
+        if (!cusps) {
+            std::fprintf(stderr,
+                         "house cusp antiscia: %s\n",
+                         cusps.error().c_str());
+            ++failures;
+        } else {
+            const auto signed_degrees =
+                [](double degrees) {
+                    const double normalized =
+                        normalize_degrees(degrees);
+                    return normalized > 180.0
+                               ? normalized - 360.0
+                               : normalized;
+                };
+            struct CuspAntisciaRadical {
+                double semi_arc = 0.0;
+                double meridian_distance = 0.0;
+            };
+            const auto make_radical =
+                [&](double longitude, double latitude) {
+                    const double longitude_rad =
+                        longitude *
+                        std::numbers::pi / 180.0;
+                    const double latitude_rad =
+                        latitude *
+                        std::numbers::pi / 180.0;
+                    const double obliquity_rad =
+                        kObliquity *
+                        std::numbers::pi / 180.0;
+                    const double cos_latitude =
+                        std::cos(latitude_rad);
+                    const double sin_latitude =
+                        std::sin(latitude_rad);
+                    const double x =
+                        cos_latitude *
+                        std::cos(longitude_rad);
+                    const double y =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::cos(obliquity_rad) -
+                        sin_latitude *
+                            std::sin(obliquity_rad);
+                    const double z =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::sin(obliquity_rad) +
+                        sin_latitude *
+                            std::cos(obliquity_rad);
+                    const double ra = normalize_degrees(
+                        std::atan2(y, x) * 180.0 /
+                        std::numbers::pi);
+                    const double dec =
+                        std::asin(std::clamp(z, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    const double argument =
+                        std::tan(40.0 * std::numbers::pi /
+                                 180.0) *
+                        std::tan(dec * std::numbers::pi /
+                                 180.0);
+                    const double ad =
+                        std::asin(std::clamp(argument, -1.0,
+                                             1.0)) *
+                        180.0 / std::numbers::pi;
+                    const double dsa = 90.0 + ad;
+                    const double nsa = 90.0 - ad;
+                    const double hour_angle =
+                        signed_degrees(130.0 - ra);
+                    const bool upper =
+                        std::abs(hour_angle) < dsa;
+                    const double semi =
+                        upper ? dsa : nsa;
+                    double md =
+                        upper ? std::abs(hour_angle)
+                              : 180.0 - std::abs(hour_angle);
+                    md = std::clamp(md, 0.0, semi);
+                    return CuspAntisciaRadical{semi, md};
+                };
+            const auto clean_arc = [](double arc) {
+                if (arc < 1e-9 ||
+                    arc > 360.0 - 1e-9) {
+                    return 0.0;
+                }
+                return arc;
+            };
+            const auto check_set =
+                [&](const qizheng::western::
+                        PrimaryDirectionHouseCuspAntiscionSet& set,
+                    bool in_zodiaco) {
+                    std::array<CuspAntisciaRadical, 24>
+                        point_arcs{};
+                    for (std::size_t house_index = 0;
+                         house_index < 12;
+                         ++house_index) {
+                        const double source =
+                            30.0 *
+                            static_cast<double>(house_index);
+                        const double reflected[2] = {
+                            normalize_degrees(180.0 - source),
+                            normalize_degrees(360.0 - source),
+                        };
+                        check(
+                            near_abs(
+                                cusps->positions[house_index]
+                                    .antiscion_longitude_deg,
+                                reflected[0], 1e-12) &&
+                                near_abs(
+                                    cusps->positions[house_index]
+                                        .contra_antiscion_longitude_deg,
+                                    reflected[1], 1e-12),
+                            "house cusp antiscion source formula mismatch");
+                        for (std::size_t kind_index = 0;
+                             kind_index < 2; ++kind_index) {
+                            point_arcs[house_index * 2 +
+                                       kind_index] =
+                                make_radical(
+                                    reflected[kind_index], 0.0);
+                        }
+                    }
+                    std::size_t entry_index = 0;
+                    for (std::size_t body_index = 0;
+                         body_index <
+                         qizheng::western::kBodyCount;
+                         ++body_index) {
+                        const CuspAntisciaRadical body_arc =
+                            make_radical(
+                                kLongitudes[body_index],
+                                in_zodiaco
+                                    ? 0.0
+                                    : kLatitudes[body_index]);
+                        for (std::size_t house_index = 0;
+                             house_index < 12;
+                             ++house_index) {
+                            for (std::size_t kind_index = 0;
+                                 kind_index < 2; ++kind_index) {
+                                const CuspAntisciaRadical&
+                                    point_arc =
+                                        point_arcs[house_index *
+                                                       2 +
+                                                   kind_index];
+                                const double direct = clean_arc(
+                                    std::abs(
+                                        point_arc
+                                                .meridian_distance -
+                                        point_arc.semi_arc *
+                                            (body_arc
+                                                     .meridian_distance /
+                                             body_arc
+                                                 .semi_arc)));
+                                const double converse = clean_arc(
+                                    std::abs(
+                                        body_arc
+                                                .meridian_distance -
+                                        body_arc.semi_arc *
+                                            (point_arc
+                                                     .meridian_distance /
+                                             point_arc
+                                                 .semi_arc)));
+                                const auto& entry =
+                                    set.directions[entry_index++];
+                                check(
+                                    entry.body ==
+                                            qizheng::western::
+                                                kBodyOrder
+                                                    [body_index] &&
+                                        entry.house ==
+                                            static_cast<std::uint8_t>(
+                                                house_index + 1) &&
+                                        entry.kind ==
+                                            (kind_index == 0
+                                                 ? AntiscionKind::
+                                                       Antiscion
+                                                 : AntiscionKind::
+                                                       ContraAntiscion),
+                                    "primary direction house cusp antiscia order mismatch");
+                                check(
+                                    near_abs(
+                                        entry.direct_arc_deg,
+                                        direct, 1e-8) &&
+                                        near_abs(
+                                            entry.converse_arc_deg,
+                                            converse, 1e-8) &&
+                                        near_abs(
+                                            entry.direct_years,
+                                            direct, 1e-8) &&
+                                        near_abs(
+                                            entry.converse_years,
+                                            converse == 0.0
+                                                ? 0.0
+                                                : -converse,
+                                            1e-8) &&
+                                        entry.converse_years <= 0.0 &&
+                                        near_abs(
+                                            entry.direct_jd_tdb,
+                                            2451545.0 +
+                                                direct * 365.2422,
+                                            1e-4) &&
+                                        near_abs(
+                                            entry.converse_jd_tdb,
+                                            2451545.0 -
+                                                converse * 365.2422,
+                                            1e-4),
+                                    "primary direction house cusp antiscia value mismatch");
+                            }
+                        }
+                    }
+                    check(entry_index == 240,
+                          "primary direction house cusp antiscia count mismatch");
+                };
+            const auto result =
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        chart, PrimaryDirectionOptions{});
+            if (!result) {
+                std::fprintf(stderr,
+                             "primary direction house cusp antiscia: %s\n",
+                             result.error().c_str());
+                ++failures;
+            } else {
+                check(
+                    near_abs(result->natal_jd_tdb,
+                             2451545.0, 1e-12) &&
+                        near_abs(result->ramc_deg, 130.0,
+                                 1e-9) &&
+                        near_abs(
+                            result->arc_deg_per_year,
+                            1.0, 1e-12) &&
+                        near_abs(result->year_days,
+                                 365.2422, 1e-12) &&
+                        result->frame ==
+                            PrimaryDirectionFrame::InMundo &&
+                        result->directions.size() == 240,
+                    "primary direction house cusp antiscia header mismatch");
+                if (result->directions.size() == 240) {
+                    check_set(*result, false);
+                }
+            }
+            PrimaryDirectionOptions zodiac_options;
+            zodiac_options.frame =
+                PrimaryDirectionFrame::InZodiaco;
+            auto zodiac_chart = chart;
+            for (auto& position : zodiac_chart.bodies) {
+                position.ecliptic.latitude_deg =
+                    std::nan("");
+            }
+            const auto zodiac_result =
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        zodiac_chart, zodiac_options);
+            check(zodiac_result &&
+                      zodiac_result->frame ==
+                          PrimaryDirectionFrame::InZodiaco &&
+                      zodiac_result->directions.size() == 240,
+                  "primary direction house cusp antiscia in-zodiaco should ignore latitude");
+            if (zodiac_result &&
+                zodiac_result->directions.size() == 240) {
+                check_set(*zodiac_result, true);
+            }
+            failures += expect_error(
+                "primary direction house cusp antiscia non-finite latitude",
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        zodiac_chart,
+                        PrimaryDirectionOptions{}));
+            auto bad_cusp = chart;
+            bad_cusp.houses.cusp_longitudes_deg[3] =
+                std::nan("");
+            failures += expect_error(
+                "primary direction house cusp antiscia non-finite cusp",
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        bad_cusp, PrimaryDirectionOptions{}));
+            PrimaryDirectionOptions bad_options;
+            bad_options.arc_deg_per_year = 0.0;
+            failures += expect_error(
+                "primary direction house cusp antiscia zero rate",
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        chart, bad_options));
+            auto missing_body = chart;
+            missing_body.bodies[4].body = Body::Sun;
+            failures += expect_error(
+                "primary direction house cusp antiscia missing body",
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        missing_body,
+                        PrimaryDirectionOptions{}));
+        }
+    }
+
+    {
+        using qizheng::Body;
+        using qizheng::GeoLocation;
         using qizheng::western::LunarPointKind;
         using qizheng::western::NodeModel;
         using qizheng::western::PrimaryDirectionFrame;

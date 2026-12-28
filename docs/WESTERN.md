@@ -3078,6 +3078,38 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   恒星、中点与映点之外）、其他时间键、解释文本、页面或 LAP。见
   [ADR-0426](adr/0426-western-primary-direction-antiscia.md)。
 
+### 主限：十曜至十二宫头映点与对映点
+
+`western::primary_directions_to_house_cusp_antiscia(chart, options)` 求
+十曜至十二宫头映点与对映点的主限弧，复用 `PrimaryDirectionOptions`
+（默认 1°/年、365.2422 天/年、`InMundo`），固定 240 条：
+
+- 方向点取 `house_cusp_antiscia(chart)` 十二宫头（1..12）的映点与对映点
+  黄经（`normalize(180° − L)`/`normalize(360° − L)`），视为黄纬 0；
+  `house` 为来源宫头、`kind` 区分映点/对映点；十曜按 `options.frame` 取
+  实际视黄纬或 0；
+- 与既有非角宫头、辅助点、映点方向点相同，按 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；
+- 结果按 `body`（`kBodyOrder`）→`house`（1..12）→`kind`（映点、对映点）
+  排列，固定 240 条（10 × 12 × 2）；两条弧在 `[0,180]`，1e-9° 内视为 0；
+  `direct_years` 非负、`converse_years` 非正，日期按时间键映射；
+  `PrimaryDirectionHouseCuspAntiscion` 保存 `body`/`house`/`kind`/正逆弧/
+  年数/TDB，`PrimaryDirectionHouseCuspAntiscionSet` 保存本命 TDB、
+  `ramc_deg`、选项、`frame` 与 `directions`；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `house_cusp_antiscia(chart)`，错误带
+  `primary directions to house cusp antiscia` 上下文返回（需十二宫头有限
+  并覆盖全部映点/对映点）；十曜与 24 个方向点的半日弧须可计算，否则带
+  宫头号报错；不读取速度、`Chart::aspects` 或 GMST，不调用星历、不修改
+  `Chart`、既有主限 API、盘种或界面；
+- 宫头 1/10 的映点与 `primary_directions_to_antiscia` 的上升/中天映点在
+  相同黄经上可能重复，本入口按宫头来源单独报告；不包含宫头直接黄经
+  （另见 `primary_directions_to_house_cusps`）、上升/中天映点、恒星、月球
+  虚点、七赫尔墨斯点、中点、其他阿拉伯点、其他时间键、解释文本、页面或
+  LAP。见
+  [ADR-0433](adr/0433-western-primary-direction-house-cusp-antiscia.md)。
+
 ### 主限：十曜至六月球虚点
 
 `western::primary_directions_to_lunar_points(provider, chart, node_model,
@@ -4213,6 +4245,10 @@ const auto auxiliary_directions =
 // 固定 200 条；按 body→source→kind 排列。
 const auto antiscion_directions =
     *qizheng::western::primary_directions_to_antiscia(chart);
+// 主限十曜至十二宫头映点与对映点（12 宫头 × 两面，黄纬视为 0）：
+// 固定 240 条；按 body→house（1..12）→kind 排列。
+const auto house_cusp_antiscia_directions =
+    *qizheng::western::primary_directions_to_house_cusp_antiscia(chart);
 // 主限十曜至六月球虚点（交点/莉莉丝/近地点，黄纬视为 0，需星历目标）：
 // 固定 60 条；node_model 显式选择真/平交点。
 const auto lunar_point_directions =
@@ -4775,6 +4811,12 @@ const qizheng::western::Chart marks_a =
     `normalize(180−L)`/`normalize(360−L)` 核对），独立重算 200 条正逆弧、
     年数与 TDB；`InZodiaco` 把全部十曜黄纬设 NaN 并按 0 重算，`InMundo`
     报错；覆盖宫头非有限、零速率与缺曜；真实 DE440s 逐条独立重算。
+- 主限十曜至十二宫头映点与对映点（ADR-0433）：
+  - 桩盘（40°N/30°E、GAST 100°、RAMC 130°、30° 等宫宫头）以
+    `house_cusp_antiscia` 十二宫头映点/对映点黄经为方向点（并与独立公式
+    核对），独立重算 240 条正逆弧、年数与 TDB；`InZodiaco` 把全部十曜
+    黄纬设 NaN 并按 0 重算，`InMundo` 报错；覆盖宫头非有限、零速率与
+    缺曜；真实 DE440s 逐条独立重算。
 - 主限十曜至六月球虚点（ADR-0316）：
   - 桩 provider 以默认虚点（真/平交点、平/真远地点与对宫）独立重算 60
     条，`TrueNode` 与 `MeanNode` 分别核对交点条目；`InZodiaco` 十曜黄纬
@@ -6332,6 +6374,7 @@ const qizheng::western::Chart marks_a =
   contra-parallel（十曜有序对 90 条、正逆弧）、十曜至七赫尔
   墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）、
   十曜至映点与对映点（十曜自身映点/对映点，固定 200 条、正逆弧）、
+  十曜至十二宫头映点与对映点（固定 240 条、正逆弧）、
   十曜至六月球虚点（固定 60 条、正逆弧，需星历目标）与十曜至六十固定
   恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标）、十曜至本命
   中点（66 对 × direct/opposite，固定 1320 条、正逆弧）与十曜至扩展中点
@@ -6340,8 +6383,8 @@ const qizheng::western::Chart marks_a =
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
-  墨斯点、四辅助点、映点/对映点、六月球虚点、固定恒星、66 对本命中点与
-  171 对扩展中点之外）；
+  墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
+  恒星、66 对本命中点与 171 对扩展中点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），并已由 ADR-0316 作为主限方向点接入，但尚未进入 `Chart`、

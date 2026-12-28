@@ -446,6 +446,20 @@ ctest --test-dir build-app --output-on-failure
   结果、盘种、界面或 LAP；桩盘（六种起点、冲突/缺来源错误、名称表）与
   真实 DE440s 测试；见
   [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)；
+- 已实现西洋主限十曜至十二宫头映点与对映点：新增
+  `PrimaryDirectionHouseCuspAntiscion`、
+  `PrimaryDirectionHouseCuspAntiscionSet` 与
+  `primary_directions_to_house_cusp_antiscia(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `house_cusp_antiscia` 十二宫头
+  （1..12）映点与对映点黄经并视为黄纬 0，`house` 为来源宫头、`kind`
+  区分映点/对映点，十曜按 `frame` 取实际黄纬或 0；按比例半日弧求正逆弧；
+  固定 240 条（`body`→`house`→`kind`）；校验继承 `primary_directions`
+  与 `house_cusp_antiscia`，错误带 `primary directions to house cusp
+  antiscia` 上下文；宫头 1/10 的映点与 `antiscion` 族同黄经时按宫头来源
+  分别报告；不含宫头直接黄经、上升/中天映点、恒星、月球虚点、七赫尔墨斯
+  点、中点、其他阿拉伯点、其他方向点、其他体系、页面或 LAP；不调用星历、
+  不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见
+  [ADR-0433](docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1553,6 +1567,20 @@ ctest --test-dir build-app --output-on-failure
   结果、盘种、界面或 LAP；桩盘（六种起点、冲突/缺来源错误、名称表）与
   真实 DE440s 测试；见
   [ADR-0432](docs/adr/0432-western-medieval-profection-origins.md)；
+- 已实现西洋主限十曜至十二宫头映点与对映点：新增
+  `PrimaryDirectionHouseCuspAntiscion`、
+  `PrimaryDirectionHouseCuspAntiscionSet` 与
+  `primary_directions_to_house_cusp_antiscia(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `house_cusp_antiscia` 十二宫头
+  （1..12）映点与对映点黄经并视为黄纬 0，`house` 为来源宫头、`kind`
+  区分映点/对映点，十曜按 `frame` 取实际黄纬或 0；按比例半日弧求正逆弧；
+  固定 240 条（`body`→`house`→`kind`）；校验继承 `primary_directions`
+  与 `house_cusp_antiscia`，错误带 `primary directions to house cusp
+  antiscia` 上下文；宫头 1/10 的映点与 `antiscion` 族同黄经时按宫头来源
+  分别报告；不含宫头直接黄经、上升/中天映点、恒星、月球虚点、七赫尔墨斯
+  点、中点、其他阿拉伯点、其他方向点、其他体系、页面或 LAP；不调用星历、
+  不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见
+  [ADR-0433](docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4260,7 +4288,7 @@ ctest --test-dir build-app --output-on-failure
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
   不改变视觉）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -4281,7 +4309,9 @@ ctest --test-dir build-app --output-on-failure
   （`primary_directions_to_auxiliary_points`，宿命/反宿命/东升/西降，
   方向点黄纬 0、固定 40 条、正逆弧）、十曜至映点与对映点
   （`primary_directions_to_antiscia`，十曜自身映点/对映点，方向点黄纬 0、
-  固定 200 条、正逆弧，含星体到自身映点/对映点）、十曜至六月球虚点
+  固定 200 条、正逆弧，含星体到自身映点/对映点）、十曜至十二宫头映点与
+  对映点（`primary_directions_to_house_cusp_antiscia`，十二宫头 1..12 ×
+  映点/对映点，方向点黄纬 0、固定 240 条、正逆弧）、十曜至六月球虚点
   （`primary_directions_to_lunar_points`，交点/莉莉丝/近地点，方向点
   黄纬 0、固定 60 条、正逆弧，需星历目标）、十曜至六十固定恒星
   （`primary_directions_to_fixed_stars`，最多 600 条、正逆弧，不可升落
@@ -4296,7 +4326,8 @@ ctest --test-dir build-app --output-on-failure
   由 ADR-0327 追加、世界反平行后由 ADR-0416 追加、映点族后由 ADR-0427
   追加，共 14 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
-  （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426 接入）；
+  （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426、十二宫头映点与对映点
+  已由 ADR-0433 接入）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -4770,6 +4801,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至十二宫头映点与对映点（2026-12-28，已实现）**：
+  缺口第 24 域仍记“其他方向点未完成”。十二宫头映点/对映点已由
+  ADR-0271（`house_cusp_antiscia`）提供，十曜映点方向点由 ADR-0426
+  接入；本轮把宫头映点作为方向点：取十二宫头（1..12）映点/对映点黄经
+  并视为黄纬 0，沿用非角宫头 Placidus 比例半日弧（ADR-0310），固定
+  240 条（`body`→`house`→`kind`）；校验继承 `primary_directions` 与
+  `house_cusp_antiscia`，错误带 `primary directions to house cusp
+  antiscia` 上下文；宫头 1/10 与 `antiscion` 族同黄经时按宫头来源分别
+  报告。验证：桩盘（40°N/30°E、GAST 100°、30° 等宫）独立映点公式与
+  RA/δ、DSA/NSA、H、MD、比例半日弧重算全部 240 条；`InZodiaco` 全部
+  十曜黄纬 NaN 按 0 重算、`InMundo` 报错；宫头 NaN、零速率与缺曜错误；
+  真实 DE440s 逐条独立重算。三套构建零告警、CTest 19/19、20/20、20/20、
+  文档链接与 LAP 通过。决定见
+  [ADR-0433](docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)。
 - **西洋中世纪连续度数小限命名起点（2026-12-28，已实现）**：
   缺口第 16 域仍记“其他起点体系未实现”。`medieval_profection_at` 已有
   默认上升与任意显式黄经入口，本轮新增 `MedievalProfectionOrigin`
