@@ -7584,6 +7584,126 @@ int main() {
                 }
                 {
                     using qizheng::western::FixedStar;
+                    const double mula_offset = 240.0;
+                    const auto citra =
+                        qizheng::western::
+                            true_citra_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb);
+                    const auto spica =
+                        qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris,
+                            natal->request.jd_tdb);
+                    const auto mula =
+                        qizheng::western::
+                            true_mula_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb);
+                    const auto mula_before =
+                        qizheng::western::
+                            true_mula_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb - 0.5);
+                    const auto mula_after =
+                        qizheng::western::
+                            true_mula_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb + 0.5);
+                    const auto mula_position =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, FixedStar::Shaula,
+                            natal->request.jd_tdb);
+                    const auto mula_generic =
+                        qizheng::western::
+                            star_ayanamsa_deg(
+                                *ephemeris, FixedStar::Shaula,
+                                mula_offset,
+                                natal->request.jd_tdb);
+                    const auto mula_chart =
+                        qizheng::western::
+                            star_sidereal_chart(
+                                *ephemeris, FixedStar::Shaula,
+                                mula_offset, *natal);
+                    if (!citra || !spica || !mula ||
+                        !mula_before || !mula_after ||
+                        !mula_position || !mula_generic ||
+                        !mula_chart) {
+                        std::fprintf(
+                            stderr,
+                            "western named true ayanamsa: %s\n",
+                            !mula ? mula.error().c_str()
+                                  : !citra
+                                        ? citra.error().c_str()
+                                        : !mula_generic
+                                              ? mula_generic
+                                                    .error()
+                                                    .c_str()
+                                              : mula_chart
+                                                    .error()
+                                                    .c_str());
+                        ++failures;
+                    } else {
+                        const auto ok =
+                            near(*citra, *spica, 1e-12) &&
+                            near(
+                                *mula,
+                                normalize_degrees(
+                                    mula_position
+                                            ->ecliptic_longitude_deg -
+                                        mula_offset),
+                                1e-12) &&
+                            near(*mula, *mula_generic, 1e-12) &&
+                            near(
+                                normalize_degrees(
+                                    mula_position
+                                            ->ecliptic_longitude_deg -
+                                        *mula),
+                                mula_offset, 1e-12) &&
+                            near(
+                                *mula,
+                                mula_chart->ayanamsa_deg,
+                                1e-12) &&
+                            near(
+                                mula_chart
+                                    ->ayanamsa_speed_deg_per_day,
+                                std::remainder(
+                                    *mula_after -
+                                        *mula_before,
+                                    360.0),
+                                1e-12) &&
+                            mula_chart->star ==
+                                FixedStar::Shaula &&
+                            mula_chart->sidereal_longitude_deg ==
+                                mula_offset &&
+                            mula_chart->chart.request
+                                    .options.sidereal.enabled ==
+                                false;
+                        if (!ok) {
+                            std::puts(
+                                "western named true ayanamsa "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            true_citra_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western true citra ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            true_mula_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western true mula ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                }
+                {
+                    using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(
                             *ephemeris,

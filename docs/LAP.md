@@ -1613,6 +1613,9 @@ Krishnamurti-Senthilathiban 214.780°、Lahiri ICRC 214.703°、Skydram
 本命视图缺失或计算失败时为空；主盘仍为热带盘；不改变既有恒星黄道
 （system/kind）状态、页面、盘种或视觉。
 `state.star_defined_sidereal_chart` 对应应用通用恒星定义动态 ayanamsa
+（命名口径 `--star-defined-ayanamsa Shaula:240` 即真 Mula：启动后摘要
+`恒星黄道 · Shaula 定义 240.000° · 黄经偏移 N.NNN° · 12 锚点`；真 Citra
+等价于 `Spica:180`；领域入口见 ADR-0507）
 恒星黄道视图（ADR-0449、ADR-0450）：以启动参数
 `--star-defined-ayanamsa STAR:DEG` 启用时，主程序在本命视图初始与每次
 重建后调用 `make_western_star_defined_sidereal_chart_view_model(provider,

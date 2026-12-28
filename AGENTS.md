@@ -1456,6 +1456,22 @@ ctest --test-dir build-app --output-on-failure
   24.142°、Lahiri ICRC 24.219°、Skydram 30.379°、Fiorenza 25.362°）；
   不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0506](docs/adr/0506-western-ayanamsa-remaining-anchors.md)；
+- 已实现西洋恒星黄道命名动态 ayanamsa（真 Citra 与真 Mula）：`include/
+  qizheng/western_stars.hpp` 新增 `true_citra_ayanamsa_deg(provider,
+  jd_tdb)`（等价 `spica_ayanamsa_deg`，Spica 恒星黄经恒为 180°）与
+  `true_mula_ayanamsa_deg(provider, jd_tdb)`（K. Chandra Hari；Shaula/
+  λ Sco 恒星黄经恒为 240°，即 `normalize(Shaula 视黄经 − 240°)`，与
+  `star_ayanamsa_deg(provider, FixedStar::Shaula, 240.0, jd_tdb)` 等价）；
+  两者随固定恒星自行与视位置（自行、太阳引力偏折、周年光行差、岁差与
+  章动）逐日变化，要求 `jd_tdb` 有限且 `fixed_star_position` 成功，错误
+  分别带 `true citra ayanamsa`/`true mula ayanamsa` 上下文；不改
+  `AyanamsaSystem`、核心 `ayanamsa` 函数或 `Chart`；整盘用通用
+  `star_sidereal_chart`，应用沿用 `--star-defined-ayanamsa Spica:180`/
+  `Shaula:240` 与既有只读 LAP 状态；真实 DE440s 测试（等价性、星位 240°、
+  速度与 NaN 路径）与真实 LAP（`恒星黄道 · Shaula 定义 240.000° · 黄经
+  偏移 24.943° · 12 锚点`，启动 8.00 秒）验证；True Revati/True Pushya
+  需补 ζ Psc/δ Cnc 星表；见
+  [ADR-0507](docs/adr/0507-western-named-true-ayanamsas.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3575,6 +3591,22 @@ ctest --test-dir build-app --output-on-failure
   24.142°、Lahiri ICRC 24.219°、Skydram 30.379°、Fiorenza 25.362°）；
   不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0506](docs/adr/0506-western-ayanamsa-remaining-anchors.md)；
+- 已实现西洋恒星黄道命名动态 ayanamsa（真 Citra 与真 Mula）：`include/
+  qizheng/western_stars.hpp` 新增 `true_citra_ayanamsa_deg(provider,
+  jd_tdb)`（等价 `spica_ayanamsa_deg`，Spica 恒星黄经恒为 180°）与
+  `true_mula_ayanamsa_deg(provider, jd_tdb)`（K. Chandra Hari；Shaula/
+  λ Sco 恒星黄经恒为 240°，即 `normalize(Shaula 视黄经 − 240°)`，与
+  `star_ayanamsa_deg(provider, FixedStar::Shaula, 240.0, jd_tdb)` 等价）；
+  两者随固定恒星自行与视位置（自行、太阳引力偏折、周年光行差、岁差与
+  章动）逐日变化，要求 `jd_tdb` 有限且 `fixed_star_position` 成功，错误
+  分别带 `true citra ayanamsa`/`true mula ayanamsa` 上下文；不改
+  `AyanamsaSystem`、核心 `ayanamsa` 函数或 `Chart`；整盘用通用
+  `star_sidereal_chart`，应用沿用 `--star-defined-ayanamsa Spica:180`/
+  `Shaula:240` 与既有只读 LAP 状态；真实 DE440s 测试（等价性、星位 240°、
+  速度与 NaN 路径）与真实 LAP（`恒星黄道 · Shaula 定义 240.000° · 黄经
+  偏移 24.943° · 12 锚点`，启动 8.00 秒）验证；True Revati/True Pushya
+  需补 ζ Psc/δ Cnc 星表；见
+  [ADR-0507](docs/adr/0507-western-named-true-ayanamsas.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6850,6 +6882,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道命名动态 ayanamsa（真 Citra 与真 Mula）（2026-12-28，已实现）**：
+  ADR-0448 已提供任意固定恒星的动态 ayanamsa，Swiss Ephemeris 公开文档
+  另列 “True Citra（Spica 恰在天秤 0°）”与 “True Mula（Chandra Hari，
+  Mula/λ Scorpionis 位于射手 0°）”。本库目录已含 Spica 与 Shaula，无需
+  新增星表项。本轮新增两个命名入口：真 Citra 等价
+  `spica_ayanamsa_deg`；真 Mula 为 `normalize(Shaula 视黄经 − 240°)`，
+  与通用 `star_ayanamsa_deg(..., Shaula, 240°)` 等价；错误上下文分别为
+  `true citra ayanamsa`/`true mula ayanamsa`。验证：真实 DE440s 等价性、
+  Shaula 恒星黄经 240°、速度与 TDB ±0.5 天中心差分、NaN 路径；真实 LAP
+  `--star-defined-ayanamsa Shaula:240`（启动 8.00 秒，摘要 `恒星黄道 ·
+  Shaula 定义 240.000° · 黄经偏移 24.943° · 12 锚点`，首条 `太阳 本命
+  238.922° 恒星 213.979°`）；三套构建、CTest、文档链接与 LAP 通过。
+  决定见 [ADR-0507](docs/adr/0507-western-named-true-ayanamsas.md)。
 - **西洋恒星黄道新增剩余有锚点体系（2026-12-28，已实现）**：
   ADR-0504 后 `AyanamsaSystem` 已有 23 个体系；Swiss Ephemeris 公开
   ayanamsa 表仍列若干明确给出历元与锚点的体系：`J2000`、`J1900`、`B1950`

@@ -556,6 +556,23 @@ sidereal_longitude_deg, chart)` 返回 `StarDefinedSiderealChart`（`chart`、
 180` 与既有 Spica 定义等价。见
 [ADR-0448](adr/0448-western-star-defined-ayanamsa.md)。
 
+按公开命名口径提供两个命名动态 ayanamsa 入口：
+`qizheng::western::true_citra_ayanamsa_deg(provider, jd_tdb)` 等价于
+Spica 视黄经恒为 180°（`spica_ayanamsa_deg`）；`qizheng::western::
+true_mula_ayanamsa_deg(provider, jd_tdb)`（K. Chandra Hari）取 Shaula
+（λ Sco）视黄经恒为 240°（射手 0°），即 `normalize(Shaula 视黄经 − 240°)`，
+与 `star_ayanamsa_deg(provider, FixedStar::Shaula, 240.0, jd_tdb)` 等价；
+两者随固定恒星自行与视位置（视位置链含自行、太阳引力偏折、周年光行差、
+岁差与章动）逐日变化，要求 `jd_tdb` 有限且 `fixed_star_position` 成功，
+错误分别带 `true citra ayanamsa` / `true mula ayanamsa` 上下文；
+不修改 `Chart`、`AyanamsaSystem`；整盘用通用
+`star_sidereal_chart(provider, FixedStar::Spica, 180.0, chart)` /
+`star_sidereal_chart(provider, FixedStar::Shaula, 240.0, chart)`，应用沿用
+`--star-defined-ayanamsa Spica:180` / `Shaula:240` 与既有只读 LAP 状态。
+True Revati（ζ Psc 在双鱼 29°50′）与 True Pushya（δ Cnc 在巨蟹 16°）需先
+补 ζ Psc 与 δ Cnc 星表项，尚未实现。见
+[ADR-0507](adr/0507-western-named-true-ayanamsas.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -5482,6 +5499,11 @@ const qizheng::western::Chart marks_a =
     以 Regulus + 150° 核对自星黄经 150°、整盘十曜/上升/中天/宫头换算与
     定义回显；错误路径覆盖非法恒星、NaN 指定黄经、NaN TDB、NaN 体黄经与
     已标记恒星输入。
+  - 命名动态 ayanamsa（ADR-0507，真实 DE440s）：True Citra 与
+    `spica_ayanamsa_deg` 逐位一致；True Mula 等于
+    `normalize(Shaula 视黄经 − 240°)`、与 `star_ayanamsa_deg(...Shaula,
+    240°)` 与 `star_sidereal_chart` 的 ayanamsa 一致、Shaula 恒星黄经为
+    240°、速度与 TDB ±0.5 天中心差分一致；错误覆盖 NaN TDB。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7078,7 +7100,9 @@ const qizheng::western::Chart marks_a =
   `ChartOptions::sidereal`）；通用恒星定义动态 ayanamsa 由 ADR-0448 在
   星历层提供（任意 `FixedStar` + 指定黄经）；尚未接入盘种选择器、应用
   界面或 LAP；
-  其他 ayanamsa 体系仍未实现；
+  其他 ayanamsa 体系仍未实现（动态星位口径的 True Citra 与 True Mula
+  已由 ADR-0507 提供；True Revati/True Pushya 需补 ζ Psc/δ Cnc 星表，
+  Galactic Center/Equator 等需银心/银极数据）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

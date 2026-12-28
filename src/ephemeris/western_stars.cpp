@@ -280,6 +280,50 @@ spica_ayanamsa_deg(const EphemerisProvider& provider,
         position->ecliptic_longitude_deg - 180.0);
 }
 
+std::expected<double, std::string>
+true_citra_ayanamsa_deg(const EphemerisProvider& provider,
+                        double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "true citra ayanamsa: jd_tdb must be finite");
+    }
+    const auto position = fixed_star_position(
+        provider, FixedStar::Spica, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "true citra ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "true citra ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg - 180.0);
+}
+
+std::expected<double, std::string>
+true_mula_ayanamsa_deg(const EphemerisProvider& provider,
+                       double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "true mula ayanamsa: jd_tdb must be finite");
+    }
+    const auto position = fixed_star_position(
+        provider, FixedStar::Shaula, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "true mula ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "true mula ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg - 240.0);
+}
+
 std::expected<SpicaSiderealChart, std::string>
 spica_sidereal_chart(const EphemerisProvider& provider,
                      const Chart& chart) {

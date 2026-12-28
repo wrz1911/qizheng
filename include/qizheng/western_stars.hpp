@@ -166,6 +166,28 @@ fixed_star_position(const EphemerisProvider& provider,
 spica_ayanamsa_deg(const EphemerisProvider& provider,
                    double jd_tdb);
 
+/// 真 Citra（True Citra）动态 ayanamsa：Spica 视黄经恒为 180°（天秤 0°）。
+///
+/// 等价于 `spica_ayanamsa_deg`，即 `normalize(Spica 视黄经 − 180°)`，作为
+/// Swiss Ephemeris `True Citra` 命名口径的显式入口。要求 `jd_tdb` 有限且
+/// `fixed_star_position` 成功；错误带 `true citra ayanamsa` 上下文；
+/// 不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+true_citra_ayanamsa_deg(const EphemerisProvider& provider,
+                        double jd_tdb);
+
+/// 真 Mula（True Mula，K. Chandra Hari）动态 ayanamsa：Shaula（λ Sco）
+/// 视黄经恒为 240°（射手 0°）。
+///
+/// 即 `normalize(Shaula 视黄经 − 240°)`，与
+/// `star_ayanamsa_deg(provider, FixedStar::Shaula, 240.0, jd_tdb)` 等价；
+/// 随 Shaula 的自行与视位置逐日变化。要求 `jd_tdb` 有限且
+/// `fixed_star_position` 成功；错误带 `true mula ayanamsa` 上下文；
+/// 不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+true_mula_ayanamsa_deg(const EphemerisProvider& provider,
+                       double jd_tdb);
+
 /// 由 Spica 定义 ayanamsa 得到的恒星黄道盘。
 ///
 /// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头

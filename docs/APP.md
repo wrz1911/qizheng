@@ -2733,6 +2733,8 @@ star, sidereal_longitude_deg)` 以 `star_sidereal_chart`（ADR-0448）换算整�
 并写入 LAP 状态（见下）；调用方或测试也可显式调用；失败返回带
 `star defined sidereal chart view` 上下文的错误；
 `--star-defined-ayanamsa STAR:DEG`（默认关闭）按固定恒星目录英文名归一化
+（命名动态口径可用 `Spica:180` 表示真 Citra、`Shaula:240` 表示真 Mula；
+领域入口见 ADR-0507 的 `true_citra_ayanamsa_deg`/`true_mula_ayanamsa_deg`）
 匹配星名（忽略大小写、空格、连字符与下划线，如 `spica`、`regulus`、
 `deneb-algedi`）并解析有限黄经；启用时主程序在 `WesternViewModel` 初始与
 每次重建后调用上述视图，写入
