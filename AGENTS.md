@@ -1121,6 +1121,18 @@ ctest --test-dir build-app --output-on-failure
   十二宫头其余宫头、恒星、月球虚点、中点、赫尔墨斯点、入相/出相、页面
   或 LAP；桩盘与真实 DE440s 测试；见
   [ADR-0482](docs/adr/0482-western-chart-point-aspects.md)；
+- 已实现应用角度参与黄经相位语义视图及只读 LAP 状态：新增
+  `WesternChartPointAspectViewModel`（`summary`/`aspects`/`aspects_text`）与
+  `make_western_chart_point_aspect_view_model(chart, orbs = {})`，调用
+  `chart_point_aspects` 生成每条 `太阳 刑相 上升 分离 123.456° 容许
+  45.678°`、摘要 `十曜、上升与中天 · N 条黄经相位` 与 `aspects_text`；
+  `WesternViewModel` 追加可选 `chart_point_aspects`，主程序本命视图初始与
+  每次重建后构建（失败打印 `角度参与相位视图失败` 并留空）；LAP 新增只读
+  `state.chart_point_aspects` 与 `state.chart_point_aspects_list`；不改既有
+  相位/格局视图与状态、页面或盘种；app 测试（独立拼装一致、半六合一致、
+  负容许度报错）与真实 LAP（34 条、1120 字符，首条 `太阳 合相 月亮 分离
+  7.779° 容许 7.779°`，启动 8.49 秒）验证；见
+  [ADR-0483](docs/adr/0483-app-chart-point-aspects-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2905,6 +2917,18 @@ ctest --test-dir build-app --output-on-failure
   十二宫头其余宫头、恒星、月球虚点、中点、赫尔墨斯点、入相/出相、页面
   或 LAP；桩盘与真实 DE440s 测试；见
   [ADR-0482](docs/adr/0482-western-chart-point-aspects.md)；
+- 已实现应用角度参与黄经相位语义视图及只读 LAP 状态：新增
+  `WesternChartPointAspectViewModel`（`summary`/`aspects`/`aspects_text`）与
+  `make_western_chart_point_aspect_view_model(chart, orbs = {})`，调用
+  `chart_point_aspects` 生成每条 `太阳 刑相 上升 分离 123.456° 容许
+  45.678°`、摘要 `十曜、上升与中天 · N 条黄经相位` 与 `aspects_text`；
+  `WesternViewModel` 追加可选 `chart_point_aspects`，主程序本命视图初始与
+  每次重建后构建（失败打印 `角度参与相位视图失败` 并留空）；LAP 新增只读
+  `state.chart_point_aspects` 与 `state.chart_point_aspects_list`；不改既有
+  相位/格局视图与状态、页面或盘种；app 测试（独立拼装一致、半六合一致、
+  负容许度报错）与真实 LAP（34 条、1120 字符，首条 `太阳 合相 月亮 分离
+  7.779° 容许 7.779°`，启动 8.49 秒）验证；见
+  [ADR-0483](docs/adr/0483-app-chart-point-aspects-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6180,6 +6204,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用角度参与黄经相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
+  ADR-0482 已提供 `chart_point_aspects`，但应用与 LAP 没有对应视图。本轮
+  新增 `WesternChartPointAspectViewModel` 与
+  `make_western_chart_point_aspect_view_model(chart, orbs = {})`，每条
+  `太阳 刑相 上升 分离 …° 容许 …°`，摘要 `十曜、上升与中天 · N 条黄经
+  相位`；主程序初始/重建构建，LAP 新增只读 `state.chart_point_aspects` 与
+  `state.chart_point_aspects_list`。验证：app 测试（独立拼装、半六合、
+  负容许度）；真实 LAP 34 条 1120 字符（首条 `太阳 合相 月亮 分离 7.779°
+  容许 7.779°`，启动 8.49 秒）；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0483](docs/adr/0483-app-chart-point-aspects-view-lap-state.md)。
 - **西洋角度参与黄经相位（2026-12-28，已实现）**：`Chart::aspects` 与
   `phased_aspects` 只处理十曜，相位格局已有含上升/中天的参与但缺少通用
   的 12 点相位列表。本轮新增 `ChartPointAspect`/`Set` 与

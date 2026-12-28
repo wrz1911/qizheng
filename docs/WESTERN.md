@@ -6997,8 +6997,10 @@ const qizheng::western::Chart marks_a =
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
 - 相位：`Chart::aspects` 只看星体黄经；`chart_point_aspects`（ADR-0482）
-  已提供十曜、上升与中天 12 点的黄经相位；仍不含十二宫头其余宫头参与
-  相位；流年相位只算流年十曜→本命
+  已提供十曜、上升与中天 12 点的黄经相位，应用视图与只读 LAP
+  `state.chart_point_aspects`/`state.chart_point_aspects_list` 由 ADR-0483
+  接入（不改变视觉）；仍不含十二宫头其余宫头参与相位；流年相位只算流年
+  十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   `Chart::aspects` 尚未包含入相/出相；独立 `phased_aspects`（ADR-0200）
   已提供星体 moiety/sum 容许度与入相/出相，但尚未接入 `Chart`/盘面；

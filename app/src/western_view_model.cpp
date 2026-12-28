@@ -4765,6 +4765,45 @@ make_western_phased_aspect_view_model(
     return view;
 }
 
+std::expected<WesternChartPointAspectViewModel, std::string>
+make_western_chart_point_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto set =
+        western::chart_point_aspects(chart, orbs);
+    if (!set) {
+        return std::unexpected(
+            "chart point aspect view: " + set.error());
+    }
+    WesternChartPointAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{
+            western::chart_point_name(aspect.first)};
+        text += " ";
+        text += western::aspect_name(aspect.kind);
+        text += " ";
+        text += western::chart_point_name(aspect.second);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) + "°";
+        text += " 容许 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜、上升与中天 · " +
+        std::to_string(view.aspects.size()) +
+        " 条黄经相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternPhasedAspectViewModel, std::string>
 make_western_house_cusp_phased_aspect_view_model(
     const western::Chart& chart,

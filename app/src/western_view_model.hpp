@@ -247,6 +247,19 @@ struct WesternPhasedAspectViewModel {
     std::string aspects_text;
 };
 
+/// 应用角度参与黄经相位语义视图。
+///
+/// `summary` 为 `十曜、上升与中天 · N 条黄经相位`；`aspects` 按领域
+/// `chart_point_aspects` 顺序（`first < second` 的 `ChartPoint` 枚举序）
+/// 保存每条 `太阳 刑相 上升 分离 0.000° 容许 0.000°`（第一锚点中文名、
+/// 相位中文名、第二锚点中文名、实际角距与容许度三位小数）；`aspects_text`
+/// 以 ` · ` 连接。
+struct WesternChartPointAspectViewModel {
+    std::string summary;
+    std::vector<std::string> aspects;
+    std::string aspects_text;
+};
+
 /// 应用本地真太阳时/平太阳时/均时差语义视图。
 ///
 /// 顺序调用 `apparent_solar_time(chart)`、`mean_solar_time(chart)` 与
@@ -1819,6 +1832,9 @@ struct WesternViewModel {
         fixed_star_pair_latitude_aspects;
     /// 星体容许度与入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel> phased_aspects;
+    /// 角度参与黄经相位语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternChartPointAspectViewModel>
+        chart_point_aspects;
     /// 宫头之间（十二宫头两两）入相/出相相位语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel>
@@ -2289,6 +2305,20 @@ make_western_fixed_star_pair_latitude_aspect_view_model(
 make_western_phased_aspect_view_model(
     const western::Chart& chart,
     const western::PhasedAspectOptions& options = {});
+
+/// 由已建本命盘构建角度参与黄经相位语义视图。
+///
+/// 以 `orbs`（默认 `AspectOrbs` 五主相位，容许度逐项覆盖，次相位字段
+/// 显式启用）调用 `chart_point_aspects(chart, orbs)`，按领域顺序生成每条
+/// `太阳 刑相 上升 分离 0.000° 容许 0.000°` 文本；`summary` 为
+/// `十曜、上升与中天 · N 条黄经相位`；`aspects_text` 以 ` · ` 连接；失败
+/// 返回带 `chart point aspect view` 上下文的错误。不调用星历、不修改
+/// `Chart`、不改变界面视觉或既有视图字段；不含十二宫头其余宫头、恒星、
+/// 月球虚点、中点、七赫尔墨斯点、入相/出相、页面或 LAP。
+[[nodiscard]] std::expected<WesternChartPointAspectViewModel, std::string>
+make_western_chart_point_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
 
 /// 由已建本命盘构建十二宫头之间入相/出相相位语义视图。
 ///
