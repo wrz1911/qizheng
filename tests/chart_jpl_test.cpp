@@ -14918,6 +14918,428 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::FixedStar;
+                    using qizheng::western::PrimaryDirectionFrame;
+                    using qizheng::western::PrimaryDirectionOptions;
+                    using qizheng::western::
+                        PrimaryDirectionStarHouseCuspAntiscionSet;
+                    const auto star_hca_result =
+                        qizheng::western::
+                            primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                                *ephemeris, *natal);
+                    const double star_hca_ramc =
+                        normalize_degrees(
+                            natal->orientation.gast_deg +
+                            natal->request.location.longitude_deg);
+                    if (!star_hca_result ||
+                        !near(star_hca_result->natal_jd_tdb,
+                              natal->request.jd_tdb, 1e-12) ||
+                        !near(star_hca_result->ramc_deg,
+                              star_hca_ramc, 1e-6) ||
+                        !near(star_hca_result->arc_deg_per_year,
+                              1.0, 1e-12) ||
+                        !near(star_hca_result->year_days,
+                              365.2422, 1e-12) ||
+                        star_hca_result->frame !=
+                            PrimaryDirectionFrame::InMundo) {
+                        std::puts(
+                            "western primary directions from fixed "
+                            "stars to house cusp antiscia header mismatch");
+                        ++failures;
+                    } else {
+                        const auto antiscia =
+                            qizheng::western::house_cusp_antiscia(
+                                *natal);
+                        if (!antiscia) {
+                            std::puts(
+                                "western primary directions from "
+                                "fixed stars to house cusp antiscia: "
+                                "antiscia failed");
+                            ++failures;
+                        } else {
+                            const auto verify_star_ant =
+                                [&](const PrimaryDirectionStarHouseCuspAntiscionSet&
+                                        set,
+                                    bool in_zodiaco) {
+                                    struct Arc {
+                                        double sa = 0.0;
+                                        double md = 0.0;
+                                    };
+                                    const double obliquity =
+                                        natal->orientation
+                                            .true_obliquity_deg;
+                                    const double obliquity_rad =
+                                        obliquity *
+                                        std::numbers::pi / 180.0;
+                                    const double tan_latitude =
+                                        std::tan(
+                                            natal->request
+                                                .location
+                                                .latitude_deg *
+                                            std::numbers::pi /
+                                            180.0);
+                                    const auto arc_for =
+                                        [&](double ra,
+                                            double dec,
+                                            Arc& out) {
+                                            if (std::abs(dec) >=
+                                                90.0 - 1e-12) {
+                                                return false;
+                                            }
+                                            const double argument =
+                                                tan_latitude *
+                                                std::tan(
+                                                    dec *
+                                                    std::numbers::pi /
+                                                    180.0);
+                                            if (!std::isfinite(
+                                                    argument) ||
+                                                argument <
+                                                    -1.0 - 1e-12 ||
+                                                argument >
+                                                    1.0 + 1e-12) {
+                                                return false;
+                                            }
+                                            const double ad =
+                                                std::asin(
+                                                    std::clamp(
+                                                        argument,
+                                                        -1.0,
+                                                        1.0)) *
+                                                180.0 /
+                                                std::numbers::pi;
+                                            const double dsa =
+                                                90.0 + ad;
+                                            const double nsa =
+                                                90.0 - ad;
+                                            double hour =
+                                                std::fmod(
+                                                    star_hca_ramc -
+                                                        ra,
+                                                    360.0);
+                                            if (hour < 0.0) {
+                                                hour += 360.0;
+                                            }
+                                            if (hour > 180.0) {
+                                                hour -= 360.0;
+                                            }
+                                            const bool upper =
+                                                std::abs(hour) <
+                                                dsa;
+                                            const double sa =
+                                                upper ? dsa : nsa;
+                                            double md =
+                                                upper
+                                                    ? std::abs(hour)
+                                                    : 180.0 -
+                                                          std::abs(
+                                                              hour);
+                                            if (!(sa > 1e-9) ||
+                                                md < -1e-9 ||
+                                                md > sa + 1e-9) {
+                                                return false;
+                                            }
+                                            md = std::clamp(
+                                                md, 0.0, sa);
+                                            out = Arc{sa, md};
+                                            return true;
+                                        };
+                                    std::array<Arc, 24>
+                                        point_arcs{};
+                                    std::array<
+                                        qizheng::western::
+                                            AntiscionKind,
+                                        24>
+                                        point_kinds{};
+                                    std::size_t point_count = 0;
+                                    for (std::size_t house_index = 0;
+                                         house_index <
+                                         qizheng::western::
+                                             kHouseCount;
+                                         ++house_index) {
+                                        const auto& position =
+                                            antiscia
+                                                ->positions
+                                                    [house_index];
+                                        const std::array<double, 2>
+                                            longitudes{
+                                                position
+                                                    .antiscion_longitude_deg,
+                                                position
+                                                    .contra_antiscion_longitude_deg,
+                                            };
+                                        for (std::size_t kind_index = 0;
+                                             kind_index < 2;
+                                             ++kind_index) {
+                                            const double lon =
+                                                longitudes[kind_index];
+                                            if (!std::isfinite(lon)) {
+                                                return false;
+                                            }
+                                            const double lon_rad =
+                                                lon *
+                                                std::numbers::pi /
+                                                180.0;
+                                            const double x =
+                                                std::cos(lon_rad);
+                                            const double y =
+                                                std::sin(lon_rad) *
+                                                std::cos(
+                                                    obliquity_rad);
+                                            const double z =
+                                                std::sin(lon_rad) *
+                                                std::sin(
+                                                    obliquity_rad);
+                                            const double ra =
+                                                normalize_degrees(
+                                                    std::atan2(y, x) *
+                                                    180.0 /
+                                                    std::numbers::pi);
+                                            const double dec =
+                                                std::asin(
+                                                    std::clamp(
+                                                        z, -1.0,
+                                                        1.0)) *
+                                                180.0 /
+                                                std::numbers::pi;
+                                            if (!arc_for(
+                                                    ra, dec,
+                                                    point_arcs
+                                                        [point_count])) {
+                                                return false;
+                                            }
+                                            point_kinds[point_count] =
+                                                kind_index == 0
+                                                    ? qizheng::western::AntiscionKind::Antiscion
+                                                    : qizheng::western::AntiscionKind::ContraAntiscion;
+                                            ++point_count;
+                                        }
+                                    }
+                                    std::size_t index = 0;
+                                    for (std::size_t star_index = 0;
+                                         star_index <
+                                         qizheng::western::
+                                             kFixedStarCount;
+                                         ++star_index) {
+                                        const auto star =
+                                            static_cast<FixedStar>(
+                                                star_index);
+                                        const auto position =
+                                            qizheng::western::
+                                                fixed_star_position(
+                                                    *ephemeris,
+                                                    star,
+                                                    natal->request
+                                                        .jd_tdb);
+                                        if (!position) {
+                                            return false;
+                                        }
+                                        double ra =
+                                            position
+                                                ->right_ascension_deg;
+                                        double dec =
+                                            position->declination_deg;
+                                        if (in_zodiaco) {
+                                            const double lon =
+                                                position
+                                                    ->ecliptic_longitude_deg *
+                                                std::numbers::pi /
+                                                180.0;
+                                            ra = normalize_degrees(
+                                                std::atan2(
+                                                    std::sin(lon) *
+                                                        std::cos(
+                                                            obliquity_rad),
+                                                    std::cos(
+                                                        lon)) *
+                                                180.0 /
+                                                std::numbers::pi);
+                                            dec = std::asin(
+                                                      std::clamp(
+                                                          std::sin(
+                                                              lon) *
+                                                              std::sin(
+                                                                  obliquity_rad),
+                                                          -1.0,
+                                                          1.0)) *
+                                                  180.0 /
+                                                  std::numbers::pi;
+                                        }
+                                        Arc star_arc{};
+                                        if (!std::isfinite(ra) ||
+                                            !std::isfinite(dec)) {
+                                            return false;
+                                        }
+                                        if (!arc_for(ra, dec,
+                                                     star_arc)) {
+                                            continue;
+                                        }
+                                        for (std::size_t point_index = 0;
+                                             point_index <
+                                             point_count;
+                                             ++point_index) {
+                                            const Arc& pa =
+                                                point_arcs
+                                                    [point_index];
+                                            double direct =
+                                                std::abs(
+                                                    pa.md -
+                                                    pa.sa *
+                                                        (star_arc
+                                                             .md /
+                                                         star_arc
+                                                             .sa));
+                                            double converse =
+                                                std::abs(
+                                                    star_arc
+                                                        .md -
+                                                    star_arc.sa *
+                                                        (pa.md /
+                                                         pa.sa));
+                                            if (direct < 1e-9 ||
+                                                direct >
+                                                    360.0 -
+                                                        1e-9) {
+                                                direct = 0.0;
+                                            }
+                                            if (converse <
+                                                    1e-9 ||
+                                                converse >
+                                                    360.0 -
+                                                        1e-9) {
+                                                converse = 0.0;
+                                            }
+                                            if (index >=
+                                                set.directions
+                                                    .size()) {
+                                                return false;
+                                            }
+                                            const auto& entry =
+                                                set.directions
+                                                    [index++];
+                                            const std::size_t
+                                                house_index =
+                                                    point_index / 2;
+                                            if (entry.star !=
+                                                    star ||
+                                                entry.house !=
+                                                    static_cast<
+                                                        std::uint8_t>(
+                                                        house_index +
+                                                        1) ||
+                                                entry.kind !=
+                                                    point_kinds
+                                                        [point_index] ||
+                                                !near(entry.direct_arc_deg,
+                                                      direct,
+                                                      1e-9) ||
+                                                !near(entry.converse_arc_deg,
+                                                      converse,
+                                                      1e-9) ||
+                                                !near(entry.direct_years,
+                                                      direct,
+                                                      1e-12) ||
+                                                !near(entry.converse_years,
+                                                      -converse,
+                                                      1e-12) ||
+                                                !near(entry.direct_jd_tdb,
+                                                      natal->request
+                                                              .jd_tdb +
+                                                          direct *
+                                                              365.2422,
+                                                      1e-6) ||
+                                                !near(entry.converse_jd_tdb,
+                                                      natal->request
+                                                              .jd_tdb -
+                                                          converse *
+                                                              365.2422,
+                                                      1e-6)) {
+                                                return false;
+                                            }
+                                        }
+                                    }
+                                    return index ==
+                                           set.directions.size();
+                                };
+                            if (star_hca_result->directions
+                                    .empty() ||
+                                !verify_star_ant(
+                                    *star_hca_result,
+                                    false)) {
+                                std::puts(
+                                    "western primary directions from "
+                                    "fixed stars to house cusp antiscia "
+                                    "in-mundo mismatch");
+                                ++failures;
+                            }
+                            PrimaryDirectionOptions
+                                star_hca_zodiac;
+                            star_hca_zodiac.frame =
+                                PrimaryDirectionFrame::InZodiaco;
+                            const auto star_hca_zodiac_result =
+                                qizheng::western::
+                                    primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                                        *ephemeris, *natal,
+                                        star_hca_zodiac);
+                            if (!star_hca_zodiac_result ||
+                                star_hca_zodiac_result->frame !=
+                                    PrimaryDirectionFrame::InZodiaco ||
+                                !verify_star_ant(
+                                    *star_hca_zodiac_result,
+                                    true)) {
+                                std::puts(
+                                    "western primary directions from "
+                                    "fixed stars to house cusp antiscia "
+                                    "in-zodiaco mismatch");
+                                ++failures;
+                            }
+                            auto no_body_lat = *natal;
+                            for (auto& body :
+                                 no_body_lat.bodies) {
+                                body.ecliptic.latitude_deg =
+                                    std::nan("");
+                            }
+                            if (!qizheng::western::
+                                    primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                                        *ephemeris,
+                                        no_body_lat)) {
+                                std::puts(
+                                    "western primary directions from "
+                                    "fixed stars to house cusp antiscia read "
+                                    "body latitude");
+                                ++failures;
+                            }
+                            auto bad_star_hca_options =
+                                PrimaryDirectionOptions{};
+                            bad_star_hca_options
+                                .arc_deg_per_year = 0.0;
+                            if (qizheng::western::
+                                    primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                                        *ephemeris, *natal,
+                                        bad_star_hca_options)) {
+                                std::puts(
+                                    "western primary directions from "
+                                    "fixed stars to house cusp antiscia "
+                                    "accepted zero rate");
+                                ++failures;
+                            }
+                            auto bad_star_hca_chart = *natal;
+                            bad_star_hca_chart.request.jd_tdb =
+                                std::nan("");
+                            if (qizheng::western::
+                                    primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+                                        *ephemeris,
+                                        bad_star_hca_chart)) {
+                                std::puts(
+                                    "western primary directions from "
+                                    "fixed stars to house cusp antiscia "
+                                    "accepted non-finite TDB");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+                {
                     using qizheng::western::
                         PrimaryDirectionFrame;
                     using qizheng::western::

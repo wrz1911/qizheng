@@ -1464,4 +1464,64 @@ primary_directions_from_fixed_stars_to_antiscia(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个宫头映点或对映点的主限弧。
+///
+/// 方向点取 `house_cusp_antiscia(chart)` 的十二宫头（1..12）映点与对映点
+/// 黄经，视为黄纬 0；`house` 为来源宫头（1..12），`kind` 区分映点与对映点。
+/// 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；按
+/// Placidus 比例半日弧：`direct_arc_deg = |MD_点 − SA_点 × MD_星 /
+/// SA_星|`、`converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；弧在
+/// `[0,180]`，`1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，
+/// 日期按 `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarHouseCuspAntiscion {
+    FixedStar star = FixedStar::Sirius;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至十二宫头映点与对映点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序、每个恒星内按 `house`（1..12）、
+/// `kind`（映点、对映点）排列，最多 60 × 12 × 2 = 1440 条；`ramc_deg` 为
+/// 地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionStarHouseCuspAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStarHouseCuspAntiscion> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至十二宫头映点与对映点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。方向点取
+/// `house_cusp_antiscia(chart)` 的 `antiscion_longitude_deg` 与
+/// `contra_antiscion_longitude_deg`（黄纬视为 0）；需要
+/// `house_cusp_antiscia` 的全部前提（十二宫头有限并覆盖全部映点/对映点）
+/// 以及恒星位置前提；`house_cusp_antiscia`、选项、TDB、GAST、交角、地点、
+/// 恒星坐标或宫头映点半日弧非法时带
+/// `primary directions from fixed stars to house cusp antiscia` 上下文
+/// 报错；在本命纬度不能升落或半天弧/子午距退化的恒星跳过。只读取本命
+/// TDB、GAST、真黄赤交角、地理经纬度、宫头映点与各恒星的
+/// `fixed_star_position`，不读取十曜黄纬或速度（`house_cusp_antiscia`
+/// 所需的宫头除外）、不修改 `Chart`。只含恒星至十二宫头映点与对映点，不含
+/// 十曜至恒星/宫头映点、恒星至四角点/宫头/七赫尔墨斯点/四辅助点/中点/
+/// 十曜映点、恒星之间、其他方向点、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarHouseCuspAntiscionSet, std::string>
+primary_directions_from_fixed_stars_to_house_cusp_antiscia(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
