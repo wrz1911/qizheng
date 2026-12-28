@@ -1422,6 +1422,22 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine（Treindl）宫制：`HouseSystem` 末尾追加
+  `SunshineTreindl`；新增五参 `house_cusps(system, last, true_obliquity,
+  latitude, sun_declination_deg)`，四参对 Sunshine 返回错误（不静默回退），
+  五参对非 Sunshine 忽略太阳赤纬并委托四参；以太阳视赤纬求升差
+  `AD = asin(tan δ⊙ tan φ)`，昼/夜半日弧三等分后经球面三角投影到黄道，
+  宫头 1/10 取上升/中天、4/7 取对宫；`normalize(上升 − 中天)` 为负时先
+  同时翻转上升与中天，中天在地平线下（`|φ − δ_MC| > 90°`）时
+  2/3/5/6/8/9/11/12 宫头各加 180°；`c < 1e-6°` 的球面三角形退化、
+  太阳赤纬 NaN/±90°/越界、四参调用均报错；应用视图模型仅补名称映射
+  `Sunshine (Treindl)`，输入面板选择器、`--house-system`、LAP、页面与
+  视觉不变；领域测试以 9 组 Swiss 2.10.03 I 参考样本（含 80°N 轴交换与
+  中天翻转、89°N、−30°、赤道）核对 12 宫头（差 < 1e-6°）、核对
+  1/10/4/7 宫头与上升/中天关系、退化与非法参数错误路径以及五参对
+  Placidus/整宫制/Porphyry/Horizontal 与四参一致；不改 `Chart`、
+  `build_chart`、既有宫制结果、界面或视觉；见
+  [ADR-0514](docs/adr/0514-western-sunshine-treindl-house-system.md)；
 - 已实现西洋 Horizontal（Azimuthal）宫制：`HouseSystem` 末尾追加
   `Horizontal`；`house_cusps` 以 LAST/真黄赤交角/纬度构造地平框架
   （`zenith`、`east`、`north`），第 1..6 宫头取方位角 A_h 的过天顶垂直圈
@@ -1991,7 +2007,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient、Horizontal 二十二种宫制；另有高奎林 36 扇区领域 API
+  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载）；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
@@ -3652,6 +3668,22 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine（Treindl）宫制：`HouseSystem` 末尾追加
+  `SunshineTreindl`；新增五参 `house_cusps(system, last, true_obliquity,
+  latitude, sun_declination_deg)`，四参对 Sunshine 返回错误（不静默回退），
+  五参对非 Sunshine 忽略太阳赤纬并委托四参；以太阳视赤纬求升差
+  `AD = asin(tan δ⊙ tan φ)`，昼/夜半日弧三等分后经球面三角投影到黄道，
+  宫头 1/10 取上升/中天、4/7 取对宫；`normalize(上升 − 中天)` 为负时先
+  同时翻转上升与中天，中天在地平线下（`|φ − δ_MC| > 90°`）时
+  2/3/5/6/8/9/11/12 宫头各加 180°；`c < 1e-6°` 的球面三角形退化、
+  太阳赤纬 NaN/±90°/越界、四参调用均报错；应用视图模型仅补名称映射
+  `Sunshine (Treindl)`，输入面板选择器、`--house-system`、LAP、页面与
+  视觉不变；领域测试以 9 组 Swiss 2.10.03 I 参考样本（含 80°N 轴交换与
+  中天翻转、89°N、−30°、赤道）核对 12 宫头（差 < 1e-6°）、核对
+  1/10/4/7 宫头与上升/中天关系、退化与非法参数错误路径以及五参对
+  Placidus/整宫制/Porphyry/Horizontal 与四参一致；不改 `Chart`、
+  `build_chart`、既有宫制结果、界面或视觉；见
+  [ADR-0514](docs/adr/0514-western-sunshine-treindl-house-system.md)；
 - 已实现西洋 Horizontal（Azimuthal）宫制：`HouseSystem` 末尾追加
   `Horizontal`；`house_cusps` 以 LAST/真黄赤交角/纬度构造地平框架
   （`zenith`、`east`、`north`），第 1..6 宫头取方位角 A_h 的过天顶垂直圈
@@ -6462,13 +6494,17 @@ ctest --test-dir build-app --output-on-failure
   已在领域补齐，
   输入时区/城市库仍
   待做；
-- 西洋宫制领域已支持 19 种：Placidus、整宫制、Porphyry、Equal、
+- 西洋宫制领域已支持 23 种：Placidus、整宫制、Porphyry、Equal、
   Alcabitius、Campanus、Regiomontanus（ADR-0155）、Koch、Equal(MC)、
   Morinus、Topocentric（ADR-0157）、Vehlow、Meridian（ADR-0241）、
   Pullen SD、Pullen SR（ADR-0242）、Sripati（ADR-0265）、
-  Krusinski（ADR-0266）、Savard-A（ADR-0267）与
-  Carter Poli-Equatorial（ADR-0268）；应用输入面板的宫制选择器仍只有
-  Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
+  Krusinski（ADR-0266）、Savard-A（ADR-0267）、
+  Carter Poli-Equatorial（ADR-0268）、APC（ADR-0280）、
+  Natural Gradient（ADR-0281）、Horizontal（ADR-0505）与
+  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载）；
+  应用输入面板的宫制选择器仍只有
+  Placidus/整宫制；更多少见宫制（如 Sunshine 的 Makransky 变体）
+  尚未实现；恒星黄道 ayanamsa 已有独立
   领域 API（ADR-0216、ADR-0430 用户自定义锚点，已由 ADR-0451 接入
   `SiderealOptions::anchor`/`build_chart`；应用自定义锚点视图、启动选项与
   只读 LAP 状态由 ADR-0452 接入，默认关闭），并已由 ADR-0231 的 `sidereal_chart` 将热带
@@ -7072,6 +7108,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Sunshine（Treindl）宫制（2026-12-28，已实现）**：
+  缺口清单“宫制”仍记更多少见宫制；Sunshine 需要太阳视赤纬，四参
+  `house_cusps` 无法表达。本轮追加 `HouseSystem::SunshineTreindl` 与五参
+  重载：由升差 `AD = asin(tan δ⊙ tan φ)` 求昼/夜半日弧，各三等分后经球面
+  三角投影到黄道；`上升 − 中天` 归一到 `[0, 360)` 后落在 `[180°, 360°)`
+  时同时翻转上升与中天，中天在地平线下时 8 个中间宫头各加 180°；
+  `c < 1e-6°` 报错；四参调用 Sunshine 报错，五参对非 Sunshine 委托四参。
+  开发期以 Swiss Ephemeris 2.10.03 I（`houses_armc_ex2`，太阳赤纬为末参）
+  对照：9 组参考样本差 < 1e-6°，网格 5040 组（含 96 组双方退化报错）一致；
+  三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0514](docs/adr/0514-western-sunshine-treindl-house-system.md)。
 - **应用命名动态 ayanamsa 启动选项与只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0512 提供领域统一入口后，本轮按只读视图模式把 12 个命名动态
   ayanamsa 接入应用：新增视图模型与构建函数、`--dynamic-ayanamsa NAME`

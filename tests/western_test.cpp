@@ -20474,6 +20474,189 @@ int main() {
     }
 
     {
+        using qizheng::western::HouseSystem;
+        struct SunshineReference {
+            const char* label;
+            double last;
+            double obliquity;
+            double latitude;
+            double sun_declination;
+            bool axis_swapped;
+            std::array<double, qizheng::western::kHouseCount> cusps;
+        };
+        // Swiss Ephemeris 2.10.03 I (houses_armc_ex2 with the solar
+        // declination as the last argument) at the stated spherical
+        // inputs; only a development oracle, not a runtime dependency.
+        const SunshineReference kSunshineReference[] = {
+            {"mid-lat zero dec", 123.456, 23.4, 40.0, 0.0, false,
+             {206.641223237, 232.007980831, 263.637685441,
+              301.234109898, 335.654288098, 2.864669481,
+              26.641223237, 52.007980831, 83.637685441,
+              121.234109898, 155.654288098, 182.864669481}},
+            {"mid-lat +20 dec", 123.456, 23.4, 40.0, 20.0, false,
+             {206.641223237, 228.271970597, 259.108144153,
+              301.234109898, 339.530570754, 6.195907096,
+              26.641223237, 54.814130390, 86.322459246,
+              121.234109898, 153.344223800, 180.390981301}},
+            {"mid-lat -20 dec", 123.456, 23.4, 40.0, -20.0, false,
+             {206.641223237, 234.814130390, 266.322459246,
+              301.234109898, 333.344223800, 0.390981301,
+              26.641223237, 48.271970597, 79.108144153,
+              121.234109898, 159.530570754, 186.195907096}},
+            {"southern latitude", 280.457, 23.4, -30.0, 10.0, false,
+             {9.110448049, 36.918306711, 66.852622607,
+              99.613707684, 132.082386839, 161.520065956,
+              189.110448049, 214.745768300, 244.757176529,
+              279.613707684, 314.144151989, 343.662248791}},
+            {"equator", 0.0, 23.4, 0.0, 0.0, false,
+             {90.000000000, 117.917590086, 147.826411976,
+              180.000000000, 212.173588024, 242.082409914,
+              270.000000000, 297.917590086, 327.826411976,
+              0.000000000, 32.173588024, 62.082409914}},
+            {"89N", 90.0, 23.4, 89.0, 0.0, false,
+             {180.000000000, 181.397241151, 184.185095643,
+              270.000000000, 355.814904357, 358.602758849,
+              0.000000000, 1.397241151, 4.185095643,
+              90.000000000, 175.814904357, 178.602758849}},
+            {"80N axis swap", 270.0, 23.44, 80.0, 0.0, true,
+             {0.000000000, 336.667370680, 307.696118873,
+              270.000000000, 232.303881127, 203.332629320,
+              180.000000000, 156.667370680, 127.696118873,
+              90.000000000, 52.303881127, 23.332629320}},
+            {"67N -20 dec", 200.0, 23.44, 67.0, -20.0, false,
+             {236.442107406, 268.676331476, 346.201910505,
+              21.638608167, 34.782212600, 43.813076863,
+              56.442107406, 63.437279162, 88.737717721,
+              201.638608167, 223.802771664, 231.260455068}},
+            {"80N no swap", 90.0, 23.44, 80.0, 0.0, false,
+             {180.000000000, 190.311133642, 208.625474953,
+              270.000000000, 331.374525047, 349.688866358,
+              0.000000000, 10.311133642, 28.625474953,
+              90.000000000, 151.374525047, 169.688866358}},
+        };
+        for (const auto& reference : kSunshineReference) {
+            const auto cusps = qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, reference.last,
+                reference.obliquity, reference.latitude,
+                reference.sun_declination);
+            const auto axes = qizheng::western::angles(
+                reference.last, reference.obliquity,
+                reference.latitude);
+            if (!cusps || !axes) {
+                std::fprintf(stderr, "%s Sunshine: %s\n",
+                             reference.label,
+                             cusps ? "angles failed"
+                                   : cusps.error().c_str());
+                ++failures;
+                continue;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount; ++index) {
+                if (!near_angle(
+                        cusps->cusp_longitudes_deg[index],
+                        reference.cusps[index], 1e-6)) {
+                    std::fprintf(
+                        stderr,
+                        "%s Sunshine cusp %zu mismatch: %.9f "
+                        "(want %.9f)\n",
+                        reference.label, index + 1,
+                        cusps->cusp_longitudes_deg[index],
+                        reference.cusps[index]);
+                    ++failures;
+                    break;
+                }
+            }
+            const double ascendant =
+                reference.axis_swapped
+                    ? normalize_degrees(axes->ascendant_deg + 180.0)
+                    : axes->ascendant_deg;
+            const double midheaven =
+                reference.axis_swapped
+                    ? normalize_degrees(axes->midheaven_deg + 180.0)
+                    : axes->midheaven_deg;
+            if (!near_angle(cusps->cusp_longitudes_deg[0],
+                            ascendant, 1e-9) ||
+                !near_angle(cusps->cusp_longitudes_deg[9],
+                            midheaven, 1e-9) ||
+                !near_angle(cusps->cusp_longitudes_deg[3],
+                            normalize_degrees(midheaven + 180.0),
+                            1e-9) ||
+                !near_angle(cusps->cusp_longitudes_deg[6],
+                            normalize_degrees(ascendant + 180.0),
+                            1e-9)) {
+                std::fprintf(stderr,
+                             "%s Sunshine axis relation mismatch\n",
+                             reference.label);
+                ++failures;
+            }
+        }
+        failures += expect_error(
+            "Sunshine four-arg without solar declination",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, 123.456, 23.4, 40.0));
+        failures += expect_error(
+            "Sunshine degenerate cusp c too small",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, 200.0, 23.44,
+                70.0, 20.0));
+        failures += expect_error(
+            "Sunshine degenerate cusp c too small (negative dec)",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, 200.0, 23.44,
+                70.0, -20.0));
+        for (const double bad_declination :
+             {std::nan(""), 90.0, -90.0, 91.0, -91.0}) {
+            failures += expect_error(
+                "Sunshine invalid solar declination",
+                qizheng::western::house_cusps(
+                    HouseSystem::SunshineTreindl, 123.456,
+                    23.4, 40.0, bad_declination));
+        }
+        failures += expect_error(
+            "Sunshine five-arg non-finite LAST",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, std::nan(""),
+                23.4, 40.0, 0.0));
+        failures += expect_error(
+            "Sunshine five-arg invalid obliquity",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, 0.0, 0.0, 40.0,
+                0.0));
+        failures += expect_error(
+            "Sunshine five-arg invalid latitude",
+            qizheng::western::house_cusps(
+                HouseSystem::SunshineTreindl, 0.0, 23.4, 90.0,
+                0.0));
+        // Non-Sunshine systems ignore the fifth argument and delegate
+        // to the four-argument overload unchanged.
+        for (const HouseSystem system :
+             {HouseSystem::Placidus, HouseSystem::WholeSign,
+              HouseSystem::Porphyry, HouseSystem::Horizontal}) {
+            const auto four = qizheng::western::house_cusps(
+                system, 123.456, 23.4, 40.0);
+            const auto five = qizheng::western::house_cusps(
+                system, 123.456, 23.4, 40.0, 23.4);
+            if (!four || !five) {
+                std::puts(
+                    "Sunshine five-arg delegation failed");
+                ++failures;
+                continue;
+            }
+            for (std::size_t index = 0;
+                 index < qizheng::western::kHouseCount; ++index) {
+                if (!near_angle(
+                        four->cusp_longitudes_deg[index],
+                        five->cusp_longitudes_deg[index], 1e-12)) {
+                    std::puts(
+                        "Sunshine five-arg delegation mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+    }
+
+    {
         using qizheng::western::GauquelinSectorSet;
         bool gauquelin_ok = true;
         for (const double last : {0.0, 100.0, 210.0}) {

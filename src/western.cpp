@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 namespace qizheng::western {
@@ -2739,6 +2740,9 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             }
             return result;
         }
+        case HouseSystem::SunshineTreindl:
+            return std::unexpected(
+                "sunshine house cusps require solar declination");
         case HouseSystem::Apc: {
             const DegreeAngles angles_deg =
                 degree_angles(
@@ -3210,6 +3214,225 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
         }
     }
     return std::unexpected("unknown house system");
+}
+
+namespace {
+
+/// Swiss `swe_difdeg2n` 语义：p1 − p2 归一到 [-180, 180)。
+[[nodiscard]] double difference_deg_180(double p1, double p2) noexcept {
+    const double dif = normalize_degrees(p1 - p2);
+    return dif >= 180.0 ? dif - 360.0 : dif;
+}
+
+/// Sunshine 室内点：把赤经（或等价的 pole height）映射到黄经。
+[[nodiscard]] double sunshine_ra_to_ecliptic_deg(
+    double right_ascension_deg, double pole_height_deg,
+    double sin_obliquity, double cos_obliquity) noexcept {
+    if (std::fabs(90.0 - pole_height_deg) < 1e-10) {
+        return 180.0;
+    }
+    if (std::fabs(90.0 + pole_height_deg) < 1e-10) {
+        return 0.0;
+    }
+    const double ra_rad =
+        normalize_degrees(right_ascension_deg) * kPi / 180.0;
+    const double numerator = std::sin(ra_rad);
+    const double denominator =
+        cos_obliquity * std::cos(ra_rad) -
+        sin_obliquity * std::tan(pole_height_deg * kPi / 180.0);
+    if (std::fabs(numerator) < 1e-12 &&
+        std::fabs(denominator) < 1e-12) {
+        return normalize_degrees(right_ascension_deg);
+    }
+    return normalize_degrees(
+        std::atan2(numerator, denominator) * 180.0 / kPi);
+}
+
+/// Sunshine 半日弧分点：把日/夜半日弧上的偏移投影到黄道。
+/// 返回 std::nullopt 表示球面三角形退化（Swiss 在此报错并回退）。
+[[nodiscard]] std::optional<double> sunshine_arc_to_ecliptic_deg(
+    double offset_deg, bool diurnal, double armc_deg,
+    double latitude_deg, double sun_declination_deg,
+    double sin_obliquity, double cos_obliquity) noexcept {
+    const double sun_dec_rad = sun_declination_deg * kPi / 180.0;
+    const double offset_rad = offset_deg * kPi / 180.0;
+    const double xhs =
+        2.0 * std::asin(std::clamp(
+            std::cos(sun_dec_rad) * std::sin(offset_rad / 2.0),
+            -1.0, 1.0)) * 180.0 / kPi;
+    const double xhs_rad = xhs * kPi / 180.0;
+    const double cos_alpha = std::clamp(
+        std::tan(sun_dec_rad) * std::tan(xhs_rad / 2.0),
+        -1.0, 1.0);
+    const double alpha = std::acos(cos_alpha) * 180.0 / kPi;
+    double triangle_angle_deg;
+    double triangle_side_deg;
+    if (diurnal) {
+        triangle_angle_deg = 180.0 - alpha;
+        triangle_side_deg = 90.0 - latitude_deg + sun_declination_deg;
+    } else {
+        triangle_angle_deg = alpha;
+        triangle_side_deg = 90.0 - latitude_deg - sun_declination_deg;
+    }
+    const double triangle_angle = triangle_angle_deg * kPi / 180.0;
+    const double triangle_side = triangle_side_deg * kPi / 180.0;
+    const double cos_c =
+        std::cos(xhs_rad) * std::cos(triangle_side) +
+        std::sin(xhs_rad) * std::sin(triangle_side) *
+            std::cos(triangle_angle);
+    const double c_deg =
+        std::acos(std::clamp(cos_c, -1.0, 1.0)) * 180.0 / kPi;
+    if (c_deg < 1e-6) {
+        return std::nullopt;
+    }
+    const double sin_zd = std::clamp(
+        std::sin(xhs_rad) * std::sin(triangle_angle) /
+            std::sin(c_deg * kPi / 180.0),
+        -1.0, 1.0);
+    const double zenith_distance_deg =
+        std::asin(sin_zd) * 180.0 / kPi;
+    const double zd_rad = zenith_distance_deg * kPi / 180.0;
+    const double lat_rad = latitude_deg * kPi / 180.0;
+    const double equator_ra_offset_deg =
+        std::atan(std::cos(lat_rad) * std::tan(zd_rad)) * 180.0 / kPi;
+    double pole_height_deg =
+        std::asin(std::sin(zd_rad) * std::sin(lat_rad)) * 180.0 / kPi;
+    double right_ascension_deg;
+    if (diurnal) {
+        right_ascension_deg =
+            armc_deg + equator_ra_offset_deg;
+    } else {
+        pole_height_deg = -pole_height_deg;
+        right_ascension_deg =
+            armc_deg + 180.0 + equator_ra_offset_deg;
+    }
+    return sunshine_ra_to_ecliptic_deg(
+        right_ascension_deg, pole_height_deg,
+        sin_obliquity, cos_obliquity);
+}
+
+[[nodiscard]] std::expected<HouseCusps, std::string>
+sunshine_treindl_house_cusps(
+    double local_apparent_sidereal_time_deg,
+    double true_obliquity_deg, double latitude_deg,
+    double sun_declination_deg) {
+    const DegreeAngles angles_deg = degree_angles(
+        local_apparent_sidereal_time_deg,
+        true_obliquity_deg, latitude_deg);
+    double ascendant = angles_deg.ascendant;
+    double midheaven = angles_deg.midheaven;
+    // Swiss 对 'I' 的轴交换：AC 位于 MC 之前（AC−MC 归一化为负）时
+    // 同时翻转 AC 与 MC，保证 MC 位于 AC 之前。
+    if (difference_deg_180(ascendant, midheaven) < 0.0) {
+        ascendant = normalize_degrees(ascendant + 180.0);
+        midheaven = normalize_degrees(midheaven + 180.0);
+    }
+    const double last_rad =
+        local_apparent_sidereal_time_deg * kPi / 180.0;
+    const double eps_rad = true_obliquity_deg * kPi / 180.0;
+    const double mc_declination_deg =
+        std::atan(std::sin(last_rad) * std::tan(eps_rad)) *
+        180.0 / kPi;
+    const bool mc_under_horizon =
+        std::fabs(latitude_deg - mc_declination_deg) > 90.0;
+
+    HouseCusps result;
+    result.cusp_longitudes_deg[0] = ascendant;
+    result.cusp_longitudes_deg[9] = midheaven;
+    result.cusp_longitudes_deg[3] =
+        normalize_degrees(midheaven + 180.0);
+    result.cusp_longitudes_deg[6] =
+        normalize_degrees(ascendant + 180.0);
+
+    const double ad_arg =
+        std::tan(sun_declination_deg * kPi / 180.0) *
+        std::tan(latitude_deg * kPi / 180.0);
+    double ascensional_difference_deg;
+    if (ad_arg >= 1.0) {
+        ascensional_difference_deg = 90.0 - 1e-10;
+    } else if (ad_arg <= -1.0) {
+        ascensional_difference_deg = -90.0 + 1e-10;
+    } else {
+        ascensional_difference_deg =
+            std::asin(ad_arg) * 180.0 / kPi;
+    }
+    const double nocturnal_semi_arc =
+        90.0 - ascensional_difference_deg;
+    const double diurnal_semi_arc =
+        90.0 + ascensional_difference_deg;
+    const double sin_obliquity = std::sin(eps_rad);
+    const double cos_obliquity = std::cos(eps_rad);
+    const auto place = [&](std::size_t house_index, double offset_deg,
+                           bool diurnal)
+        -> std::expected<void, std::string> {
+        const auto value = sunshine_arc_to_ecliptic_deg(
+            offset_deg, diurnal, local_apparent_sidereal_time_deg,
+            latitude_deg, sun_declination_deg, sin_obliquity,
+            cos_obliquity);
+        if (!value) {
+            return std::unexpected(
+                "sunshine house cusps: degenerate cusp geometry for "
+                "house " +
+                std::to_string(house_index + 1) +
+                " (c too small)");
+        }
+        result.cusp_longitudes_deg[house_index] =
+            mc_under_horizon
+                ? normalize_degrees(*value + 180.0)
+                : *value;
+        return {};
+    };
+    const std::array<std::tuple<std::size_t, double, bool>, 8> twelve = {{
+        {1, -2.0 * nocturnal_semi_arc / 3.0, false},
+        {2, -nocturnal_semi_arc / 3.0, false},
+        {4, nocturnal_semi_arc / 3.0, false},
+        {5, 2.0 * nocturnal_semi_arc / 3.0, false},
+        {7, -2.0 * diurnal_semi_arc / 3.0, true},
+        {8, -diurnal_semi_arc / 3.0, true},
+        {10, diurnal_semi_arc / 3.0, true},
+        {11, 2.0 * diurnal_semi_arc / 3.0, true},
+    }};
+    for (const auto& [house_index, offset_deg, diurnal] : twelve) {
+        if (const auto placed = place(house_index, offset_deg, diurnal);
+            !placed) {
+            return std::unexpected(placed.error());
+        }
+    }
+    return result;
+}
+
+}  // namespace
+
+std::expected<HouseCusps, std::string>
+house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
+            double true_obliquity_deg, double latitude_deg,
+            double sun_declination_deg) {
+    if (system != HouseSystem::SunshineTreindl) {
+        return house_cusps(system, local_apparent_sidereal_time_deg,
+                           true_obliquity_deg, latitude_deg);
+    }
+    if (!valid_last(local_apparent_sidereal_time_deg)) {
+        return std::unexpected(
+            "local apparent sidereal time must be finite");
+    }
+    if (!valid_obliquity(true_obliquity_deg)) {
+        return std::unexpected(
+            "true obliquity must be in (0, 90) degrees");
+    }
+    if (!valid_latitude(latitude_deg)) {
+        return std::unexpected(
+            "latitude must be in (-90, 90) degrees");
+    }
+    if (!std::isfinite(sun_declination_deg) ||
+        sun_declination_deg <= -90.0 ||
+        sun_declination_deg >= 90.0) {
+        return std::unexpected(
+            "sunshine house cusps: sun declination must be in "
+            "(-90, 90) degrees");
+    }
+    return sunshine_treindl_house_cusps(
+        local_apparent_sidereal_time_deg, true_obliquity_deg,
+        latitude_deg, sun_declination_deg);
 }
 
 std::expected<std::uint8_t, std::string>

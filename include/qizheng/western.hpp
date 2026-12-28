@@ -44,6 +44,7 @@ enum class HouseSystem : std::uint8_t {
     Apc,
     NaturalGradient,
     Horizontal,
+    SunshineTreindl,
 };
 
 /// 上升与中天的黄经。
@@ -271,11 +272,30 @@ angles(double local_apparent_sidereal_time_deg,
 /// （−23°26′..0°）附近，Swiss Ephemeris 的 H 输出相对该几何定义整体翻转
 /// 180°；本库按公开几何定义取东点。黄道经过天顶/天底（此时方位角无定义）
 /// 或垂直圈与黄道重合时返回错误。
+/// Sunshine（Treindl）需要太阳视赤纬，故只用五参重载：以太阳赤纬求升差
+/// AD（sin AD = tan δ⊙ · tan φ，|tan δ⊙ tan φ| ≥ 1 时取 ±(90° − 1e-10)），
+/// 昼/夜半日弧为 90° ± AD，各三等分后经球面三角投影到黄道；宫头 1/10 为
+/// 上升/中天，4/7 为其对宫。若 `normalize(上升 − 中天)` 落在 [180°, 360°)
+/// （即上升位于中天“之前”的一侧），先把上升与中天各加 180°；若中天在地平
+/// 线下（|φ − 中天赤纬| > 90°），再把 2/3/5/6/8/9/11/12 宫头各加 180°。
+/// 因 c 过小（< 1e-6°）导致球面三角形退化时报错，不静默回退到其他宫制。
+/// 四参重载对 Sunshine 返回错误（缺少太阳赤纬）；其余宫制忽略太阳赤纬。
 /// 输入 LAST、真黄赤交角与纬度先按公共校验检查；不静默改用其他宫制。
 [[nodiscard]] std::expected<HouseCusps, std::string>
 house_cusps(HouseSystem system,
             double local_apparent_sidereal_time_deg,
             double true_obliquity_deg, double latitude_deg);
+
+/// 带太阳赤纬的宫头重载。
+///
+/// 仅 `HouseSystem::SunshineTreindl` 使用 `sun_declination_deg`（太阳视赤纬，
+/// 度，须有限且位于 (-90, 90)）；其余宫制忽略该参数并委托四参重载。输入
+/// LAST、真黄赤交角与纬度的校验同四参重载。四参重载对 Sunshine 返回错误。
+[[nodiscard]] std::expected<HouseCusps, std::string>
+house_cusps(HouseSystem system,
+            double local_apparent_sidereal_time_deg,
+            double true_obliquity_deg, double latitude_deg,
+            double sun_declination_deg);
 
 /// 由十二宫宫头判断某黄经所在的宫位，返回 1..12。
 ///

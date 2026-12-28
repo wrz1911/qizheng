@@ -198,7 +198,7 @@ LAP；应用仍以 UTC/UT1 输入。
 ### 宫位制
 
 `qizheng::western::house_cusps(system, last, true_obliquity, latitude)`
-目前支持二十二种宫制：
+目前支持二十三种宫制：
 
 - **Placidus**：按每个宫头黄道点的半日弧三等分。
   记 `θ` 为地方视恒星时、`ε` 为真黄赤交角、`φ` 为纬度，
@@ -324,6 +324,19 @@ LAP；应用仍以 UTC/UT1 输入。
   重合时返回错误。低南纬与部分恒星时下 Swiss Ephemeris 的 H 输出相对
   该公开定义可能相差 180°，本库按定义取东点。
 
+- **Sunshine（Treindl）**：以太阳视赤纬 `δ⊙` 与纬度求升差
+  `AD = asin(tan δ⊙ tan φ)`（`|tan δ⊙ tan φ| ≥ 1` 时取 `±(90° − 1e-10)`），
+  昼/夜半日弧为 `90° + AD` / `90° − AD`，各三等分后按球面三角投影到黄道；
+  宫头 1/10 取上升/中天，4/7 为其对宫。若 `normalize(上升 − 中天)` 落在
+  `[180°, 360°)`（上升位于中天之前一侧的差为负），先把上升与中天各加
+  180°；若中天在地平线下（`|φ − δ_MC| > 90°`，`δ_MC = atan(sin LAST tan ε)`），
+  再为第 2/3/5/6/8/9/11/12 宫头各加 180°。该宫制需要太阳视赤纬，只能经
+  五参重载 `house_cusps(system, last, true_obliquity, latitude,
+  sun_declination_deg)` 计算；四参重载对它返回错误，不静默回退。太阳
+  赤纬须有限且位于 `(-90, 90)`；球面三角的 `c < 1e-6°` 退化时返回错误。
+  Swiss Ephemeris 2.10.03 的 I 在同一组输入下（含高纬轴交换与中天翻转）
+  与本实现一致；其 Makransky 变体 `i` 未提供。
+
 Placidus 在约 66.56° 以上可能因黄道点变成拱极而不可定义；测试覆盖
 65°N 成功与 70°N 返回错误的边界。Koch 以 `|φ| ≥ 90°−ε` 为极圈边界，
 测试覆盖 66°N 成功与 67°N 返回错误；Porphyry、Equal、Alcabitius、
@@ -351,7 +364,16 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
 参考值差 < 1e-6°；赤道首宫头取东点；黄道过天顶/天底或垂直圈与黄道重合
 时返回错误。
 
-领域 `HouseSystem` 枚举已包含以上二十二种值；应用输入面板的宫制选择器
+Sunshine（Treindl）（ADR-0514）需要太阳视赤纬，由五参重载计算：以 9 组
+Swiss Ephemeris 2.10.03 I 参考样本（LAST 0/90/123.456/200/270/280.457，
+ε 23.4/23.44，纬度 −30/0/40/67/80/89，太阳视赤纬 −20..20）逐项核对
+12 宫头，差 < 1e-6°；80°N 轴交换样本核对宫头 1/10 同时 +180°、4/7 为
+对宫；`200°/70°N` 的 ±20° 太阳赤纬退化输入（`c < 1e-6°`）返回错误；
+四参调用 Sunshine、太阳赤纬 NaN/±90°/越界与 LAST/交角/纬度非法均报错；
+五参对 Placidus/整宫制/Porphyry/Horizontal 与四参一致；开发期 5040 组
+网格与 Swiss 2.10.03 I（除 96 组双方退化外）一致（最大差 4.3e-8°）。
+
+领域 `HouseSystem` 枚举已包含以上二十三种值；应用输入面板的宫制选择器
 当前仍只提供 Placidus 与整宫制，新增宫制的界面选择与 LAP 选项留待
 后续 UI 阶段接入。
 
@@ -385,10 +407,13 @@ Horizontal（ADR-0505）由独立向量算法实现：以 LAST {123.456, 280.457
 新增 Horizontal 的决定与验证见
 [ADR-0505](adr/0505-western-horizontal-house-system.md)。
 
+新增 Sunshine（Treindl）的决定与验证见
+[ADR-0514](adr/0514-western-sunshine-treindl-house-system.md)。
+
 ### 高奎林扇区（Gauquelin sectors）
 
 `qizheng/western.hpp`（`qizheng_core`）提供高奎林 36 扇区的边界与归属
-查询，不改变上面的二十二种宫制：
+查询，不改变上面的二十三种宫制：
 
 - `GauquelinSectorSet { cusp_longitudes_deg[36] }` 按扇区 1..36 的起点
   顺序给出边界黄经（[0,360)）：扇区 1 起于上升点、扇区 10 起于中天、
@@ -5505,6 +5530,12 @@ const qizheng::western::Chart marks_a =
     +180°、第 4/10 宫头为天底/中天；Swiss 2.10.03 H 参考样本（lat 40/−30）
     差 < 1e-6°；赤道首宫头为 0°（东点）；黄道过天顶/天底与 LAST/ε/纬度
     非法路径报错；
+  - Sunshine（Treindl）（ADR-0514）：9 组 Swiss 2.10.03 I 参考样本核对
+    12 宫头（差 < 1e-6°）；核对 1/10/4/7 宫头与上升/中天（80°N 轴交换
+    时同时 +180°）；覆盖 80°N 中天翻转、89°N、−30°、赤道；200°/70°N 的
+    ±20° 太阳赤纬退化输入报错；四参调用、太阳赤纬 NaN/±90°/越界与
+    LAST/交角/纬度非法报错；五参对 Placidus/整宫制/Porphyry/Horizontal
+    与四参一致；
   - 非法 UT1/TT、黄赤交角、纬度、未知宫制及 70°N Placidus 的错误路径；
   - 高奎林 36 扇区（ADR-0287）：LAST {0,100,210} × 交角 {23.4,10} ×
     纬度 {0,40,−30} 共 18 组，核对扇区起点 1/10/19/28 等于上升/中天/
@@ -7180,7 +7211,7 @@ const qizheng::western::Chart marks_a =
   支持逆向；相位范围搜索复用流年引擎，分别按 T I/T II 时间键反算目标
   日期与年龄；推运盘按推进时刻重算完整星盘；尚未接入盘面或 LAP；不含
   应用三限盘种、页面与更多时间键变体；
-- 更多少见宫制；
+- 更多少见宫制（Sunshine/Treindl 已由 ADR-0514 提供领域 API；Makransky 变体 `i` 等尚未实现）；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
   ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494、ADR-0501、ADR-0502、
   ADR-0503、ADR-0504、ADR-0506：Fagan/Bradley、Lahiri、Krishnamurti、Raman、
