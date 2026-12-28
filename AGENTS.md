@@ -375,6 +375,20 @@ ctest --test-dir build-app --output-on-failure
   UT1 与公开目录差 ≤ 7 秒；改时刻后含 2025-03-14（1.179/2.260）等三次；
   见
   [ADR-0425](docs/adr/0425-app-lunar-eclipse-danjon-view-lap-state.md)；
+- 已实现西洋主限十曜至映点与对映点：新增 `PrimaryDirectionAntiscionPoint`、
+  `PrimaryDirectionAntiscionPointSet` 与
+  `primary_directions_to_antiscia(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `antiscion_positions` 中十曜映点
+  `normalize(180°−L)` 与对映点 `normalize(360°−L)` 黄经并视为黄纬 0，
+  `source` 为映点来源星、`kind` 区分映点/对映点，十曜按 `frame` 取实际
+  黄纬或 0；按非角宫头 Placidus 比例半日弧求正逆弧；固定 200 条
+  （`body`→`source`→`kind`，含星体到自身映点/对映点）；校验先调用
+  `primary_directions` 再调用 `antiscion_positions`，错误带
+  `primary directions to antiscia` 上下文；不含上升/中天映点、恒星、
+  月球虚点、七赫尔墨斯点、中点、其他阿拉伯点、其他方向点、其他体系、
+  页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
+  桩与真实 DE440s 测试；见
+  [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1576,6 +1590,20 @@ ctest --test-dir build-app --output-on-failure
   LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；桩与真实
   DE440s 测试；见
   [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)；
+- 已实现西洋主限十曜至映点与对映点：新增
+  `PrimaryDirectionAntiscionPoint`、
+  `PrimaryDirectionAntiscionPointSet` 与
+  `primary_directions_to_antiscia(chart, options)`，复用
+  `PrimaryDirectionOptions`；方向点取 `antiscion_positions` 中十曜映点
+  `normalize(180°−L)` 与对映点 `normalize(360°−L)` 黄经并视为黄纬 0，
+  `source` 为映点来源星、`kind` 区分映点/对映点，十曜按 `frame` 取实际
+  黄纬或 0；按非角宫头 Placidus 比例半日弧求正逆弧；固定 200 条
+  （`body`→`source`→`kind`，含星体到自身映点/对映点）；校验继承
+  `primary_directions` 与 `antiscion_positions`；不含上升/中天映点、恒星、
+  月球虚点、七赫尔墨斯点、中点、其他阿拉伯点、其他方向点、其他体系、
+  页面或 LAP；不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
+  桩与真实 DE440s 测试；见
+  [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)；
 - 已实现西洋主限十曜至六月球虚点：新增
   `PrimaryDirectionLunarPoint`、`PrimaryDirectionLunarPointSet` 与
   `primary_directions_to_lunar_points(provider, chart, node_model,
@@ -4117,7 +4145,7 @@ ctest --test-dir build-app --output-on-failure
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
   不改变视觉）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -4136,7 +4164,9 @@ ctest --test-dir build-app --output-on-failure
   （`primary_directions_to_hermetic_lots`，方向点黄纬 0、固定 70 条、
   正逆弧）、十曜至四辅助点
   （`primary_directions_to_auxiliary_points`，宿命/反宿命/东升/西降，
-  方向点黄纬 0、固定 40 条、正逆弧）、十曜至六月球虚点
+  方向点黄纬 0、固定 40 条、正逆弧）、十曜至映点与对映点
+  （`primary_directions_to_antiscia`，十曜自身映点/对映点，方向点黄纬 0、
+  固定 200 条、正逆弧，含星体到自身映点/对映点）、十曜至六月球虚点
   （`primary_directions_to_lunar_points`，交点/莉莉丝/近地点，方向点
   黄纬 0、固定 60 条、正逆弧，需星历目标）、十曜至六十固定恒星
   （`primary_directions_to_fixed_stars`，最多 600 条、正逆弧，不可升落
@@ -4150,7 +4180,7 @@ ctest --test-dir build-app --output-on-failure
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
   由 ADR-0327 追加、世界反平行后由 ADR-0416 追加，共 13 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
-  （其他阿拉伯点等）；
+  （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426 接入）；
 - 西洋交点、莉莉丝与近地点虚点领域已有独立 API（ADR-0158、ADR-0220）：
   显式选择真/平交点，返回北/南交点、平/真莉莉丝、平/真近地点的黄经、
   中心差分速度、逆行、星座与落宫；真莉莉丝由 DE440 月球状态求密切
@@ -4621,6 +4651,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限十曜至映点与对映点（2026-12-28，已实现）**：
+  缺口第 24 域仍记“其他阿拉伯点等方向点未做”。映点/对映点已有独立
+  领域 API（ADR-0164），本轮把它们作为主限方向点接入：方向点取
+  `antiscion_positions` 中十曜映点 `normalize(180°−L)` 与对映点
+  `normalize(360°−L)` 黄经并视为黄纬 0，沿用非角宫头的 Placidus 比例
+  半日弧公式（ADR-0310）与 ADR-0315 的接入方式，固定 200 条
+  （10 × 10 × 2，含星体到自身映点/对映点），按 body→source→kind 排序；
+  校验继承 `primary_directions` 与 `antiscion_positions`。验证：桩盘
+  （40°N/30°E、GAST 100°、30° 等宫）以 `antiscion_positions` 与独立公式
+  核对源黄经，独立重算 200 条正逆弧、年数与 TDB；`InZodiaco` 全部黄纬
+  NaN 按 0 重算、`InMundo` 报错；覆盖宫头 NaN、零速率与缺曜；真实
+  DE440s 逐条独立重算。三套构建零告警、CTest 19/19、20/20、20/20、
+  文档链接与 LAP 通过。决定见
+  [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)。
 - **应用月食 Danjon 地影口径视图及只读 LAP 语义状态（2026-12-28，已实现）**：
   领域月食地影模型选项（ADR-0422）已加入，但应用月食视图只用默认几何
   口径。本轮把选项接到应用构建入口：`make_western_lunar_eclipse_view_model`

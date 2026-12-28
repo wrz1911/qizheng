@@ -3018,6 +3018,37 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   时间键、解释文本、页面或 LAP。见
   [ADR-0315](adr/0315-western-primary-direction-auxiliary-points.md)。
 
+### 主限：十曜至映点与对映点
+
+`western::primary_directions_to_antiscia(chart, options)` 求十曜至十曜映点
+与对映点的主限弧，复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/
+年、`InMundo`），固定 200 条：
+
+- 方向点取 `antiscion_positions(chart)` 中十曜的映点
+  `normalize(180° − L)` 与对映点 `normalize(360° − L)` 黄经（黄纬视为 0），
+  `source` 为映点来源星、`kind` 区分映点/对映点；十曜按 `options.frame` 取
+  实际视黄纬（`InMundo`）或 0（`InZodiaco`）；
+- 与 `PrimaryDirectionCusp` 的非角宫头、`PrimaryDirectionLot`、
+  `PrimaryDirectionAuxiliaryPoint` 相同，按 Placidus 比例半日弧：
+  `direct_arc_deg = |MD_点 − SA_点 × MD_星 / SA_星|`、
+  `converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；
+- 结果按 `body`（`kBodyOrder`）→`source`（`kBodyOrder`）→`kind`（映点、
+  对映点）排列，固定 200 条（10 × 10 × 2，含星体到自身映点/对映点的方向）；
+  两条弧在 `[0,180]`，通常不互补，1e-9° 内视为 0；`direct_years` 非负、
+  `converse_years` 非正，日期按时间键映射；`PrimaryDirectionAntiscionPoint`
+  保存 `body`/`source`/`kind`/正逆弧/年数/TDB，
+  `PrimaryDirectionAntiscionPointSet` 保存本命 TDB、`ramc_deg`、选项、
+  `frame` 与 `directions`；
+- 校验先调用 `primary_directions(chart, options)`，再调用
+  `antiscion_positions(chart)`，二者错误带 `primary directions to antiscia`
+  上下文返回（需十曜与上升/中天黄经有限、十二宫头有限）；十曜与 20 个方向
+  点的半日弧必须可计算，否则带星名报错；不读取速度、`Chart::aspects` 或
+  GMST，不调用星历、不修改 `Chart`、既有主限 API、盘种或界面；
+- 不包含上升/中天映点、恒星、月球虚点、七赫尔墨斯点、中点、其他阿拉伯点、
+  其他方向点（四角、十二宫头、七赫尔墨斯点、四辅助点、六月球虚点、固定
+  恒星、中点与映点之外）、其他时间键、解释文本、页面或 LAP。见
+  [ADR-0426](adr/0426-western-primary-direction-antiscia.md)。
+
 ### 主限：十曜至六月球虚点
 
 `western::primary_directions_to_lunar_points(provider, chart, node_model,
@@ -4144,6 +4175,10 @@ const auto lot_directions =
 // 主限十曜至四辅助点（宿命/反宿命/东升/西降，黄纬视为 0）：固定 40 条。
 const auto auxiliary_directions =
     *qizheng::western::primary_directions_to_auxiliary_points(chart);
+// 主限十曜至映点与对映点（十曜源星，黄纬视为 0，含星体到自身映点）：
+// 固定 200 条；按 body→source→kind 排列。
+const auto antiscion_directions =
+    *qizheng::western::primary_directions_to_antiscia(chart);
 // 主限十曜至六月球虚点（交点/莉莉丝/近地点，黄纬视为 0，需星历目标）：
 // 固定 60 条；node_model 显式选择真/平交点。
 const auto lunar_point_directions =
@@ -4682,6 +4717,12 @@ const qizheng::western::Chart marks_a =
     `auxiliary_points` 四点黄经为方向点，独立重算 40 条正逆弧、年数与
     TDB；`InZodiaco` 把全部十曜黄纬设 NaN 并按 0 重算，`InMundo` 报错；
     覆盖宫头非有限、零速率与缺曜；真实 DE440s 逐条独立重算。
+- 主限十曜至映点与对映点（ADR-0426）：
+  - 桩盘（40°N/30°E、GAST 100°、RAMC 130°、30° 等宫宫头）以
+    `antiscion_positions` 十曜映点/对映点黄经为方向点（并与
+    `normalize(180−L)`/`normalize(360−L)` 核对），独立重算 200 条正逆弧、
+    年数与 TDB；`InZodiaco` 把全部十曜黄纬设 NaN 并按 0 重算，`InMundo`
+    报错；覆盖宫头非有限、零速率与缺曜；真实 DE440s 逐条独立重算。
 - 主限十曜至六月球虚点（ADR-0316）：
   - 桩 provider 以默认虚点（真/平交点、平/真远地点与对宫）独立重算 60
     条，`TrueNode` 与 `MeanNode` 分别核对交点条目；`InZodiaco` 十曜黄纬
@@ -6203,7 +6244,7 @@ const qizheng::western::Chart marks_a =
   提供（星体到四角的精确时刻与 `orb_deg` 时间窗，需 `qizheng_ephemeris`）；
   尚未接入盘面或 LAP；仍不包含城市库/名称、地图底图与页面、极区角点
   替代、恒星/虚点/中点时间窗或时区/地形/折射修正；
-- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415）：十曜至中天/
+- 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
   弧 [0,180]、支持 InMundo/InZodiaco）与黄道平行/反平行族（等赤纬
@@ -6213,6 +6254,7 @@ const qizheng::western::Chart marks_a =
   mundane parallel（单动点，十曜有序对 90 条、正逆弧）、Placidian mundane
   contra-parallel（十曜有序对 90 条、正逆弧）、十曜至七赫尔
   墨斯点（固定 70 条、正逆弧）、十曜至四辅助点（固定 40 条、正逆弧）、
+  十曜至映点与对映点（十曜自身映点/对映点，固定 200 条、正逆弧）、
   十曜至六月球虚点（固定 60 条、正逆弧，需星历目标）与十曜至六十固定
   恒星（最多 600 条、正逆弧，不可升落恒星跳过，需星历目标）、十曜至本命
   中点（66 对 × direct/opposite，固定 1320 条、正逆弧）与十曜至扩展中点
@@ -6221,8 +6263,8 @@ const qizheng::western::Chart marks_a =
   （Ptolemy 键）并可用 Naibod 或自定义速率；尚未接入盘面或 LAP；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
-  墨斯点、四辅助点、六月球虚点、固定恒星、66 对本命中点与 171 对扩展
-  中点之外）；
+  墨斯点、四辅助点、映点/对映点、六月球虚点、固定恒星、66 对本命中点与
+  171 对扩展中点之外）；
 - 凯龙、谷神、智神、婚神、灶神；
 - 月球交点、平/真莉莉丝与平/真近地点已有独立领域 API（ADR-0158、
   ADR-0220），并已由 ADR-0316 作为主限方向点接入，但尚未进入 `Chart`、

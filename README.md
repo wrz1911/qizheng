@@ -98,7 +98,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 偶然尊贵星历扩展（节点与固定恒星）领域 API（未接入盘面）、
 > 星历层尊贵合计（必然/互容/星历偶然）领域 API（未接入盘面）、
 > 真莉莉丝与平/真近地点领域 API（未接入盘面；应用交点与平/真莉莉丝视图与只读 LAP 语义状态见 ADR-0348）、
-> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；Placidian mundane contra-parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
+> 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；Placidian mundane contra-parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至映点与对映点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与）领域 API（未接入盘面）、
 > 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉）、
@@ -476,6 +476,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋主限 Placidian mundane contra-parallel（世界反平行）：新增 `PrimaryDirectionMundaneContraParallel`、`PrimaryDirectionMundaneContraParallelSet` 与 `primary_directions_mundane_contra_parallels(chart, options)`；复用 `PrimaryDirectionOptions`；按公开定义两星子午圈同侧、地平线异侧且 MD/SA 比值相等；目标 `f_promissor=f_significator`，参照星在上方时取下方解 `H_target=signed(180°−f_significator×NSA_promissor)`、在下方时取上方解 `f_significator×DSA_promissor`；直接/逆向弧沿 H 增加/减少方向到唯一目标，固定 90 个有序对；校验同 mundane parallel，错误带 `primary directions mundane contra parallels`；不含 mundane parallel/rapt parallel/Regiomontanus 等；位于 `qizheng_core`，不修改 `Chart` 等；桩与真实 DE440s 测试；见 [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)；
 - [x] 西洋主限十曜至七赫尔墨斯点：新增 `PrimaryDirectionLot`、`PrimaryDirectionLotSet` 与 `primary_directions_to_hermetic_lots(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `hermetic_lots` 七个黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 70 条（星体 × 七点）；校验继承 `primary_directions` 与 `hermetic_lots`；不含恒星/虚点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)；
 - [x] 西洋主限十曜至四辅助点：新增 `PrimaryDirectionAuxiliaryPoint`、`PrimaryDirectionAuxiliaryPointSet` 与 `primary_directions_to_auxiliary_points(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `auxiliary_points` 的宿命点/反宿命点/东升点/西降点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 40 条（星体 × 四点）；校验继承 `primary_directions` 与 `auxiliary_points`；不含恒星/交点/莉莉丝/近地点/七赫尔墨斯点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)；
+- [x] 西洋主限十曜至映点与对映点：新增 `PrimaryDirectionAntiscionPoint`、`PrimaryDirectionAntiscionPointSet` 与 `primary_directions_to_antiscia(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `antiscion_positions` 十曜映点 `normalize(180°−L)` 与对映点 `normalize(360°−L)` 黄经（黄纬视为 0），`source` 为映点来源星、`kind` 区分映点/对映点，十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求正逆弧；固定 200 条（`body`→`source`→`kind`，含星体到自身映点/对映点）；校验继承 `primary_directions` 与 `antiscion_positions`；不含上升/中天映点、恒星、月球虚点、七赫尔墨斯点、中点、其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)；
 - [x] 西洋主限十曜至六月球虚点：新增 `PrimaryDirectionLunarPoint`、`PrimaryDirectionLunarPointSet` 与 `primary_directions_to_lunar_points(provider, chart, node_model, options)`；复用 `PrimaryDirectionOptions`；方向点取 `lunar_point_positions` 的北/南交点、平/真莉莉丝、平/真近地点黄经（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0，按非角宫头比例半日弧求 `|MD_点−SA_点×MD_星/SA_星|` 与 `|MD_星−SA_星×MD_点/SA_点|`；固定 60 条（星体 × 六点）；校验继承 `primary_directions` 与 `lunar_point_positions`（provider 三个时刻、宫头覆盖、node_model）；不含恒星/七赫尔墨斯点/四辅助点/中点/其他阿拉伯点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩 provider 与真实 DE440s 测试；见 [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)；
 - [x] 西洋主限十曜至固定恒星：在 `western_stars.hpp` 新增 `PrimaryDirectionStar`、`PrimaryDirectionStarSet` 与 `primary_directions_to_fixed_stars(provider, chart, options, star_options)`；复用 `PrimaryDirectionOptions` 与 `FixedStarPositionOptions`；恒星位置取 `fixed_star_position`（BSC5 子集），`InMundo` 用恒星黄经/黄纬、`InZodiaco` 只用黄经；按非角宫头比例半日弧求解，按星体→星表顺序最多 600 条，在本命纬度不能升落或半天弧退化的恒星跳过；校验继承 `primary_directions` 与 `fixed_star_position`；不含中点/其他阿拉伯点/七赫尔墨斯点/四辅助点/月球虚点作为方向点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；真实 DE440s 测试；见 [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)；
 - [x] 西洋主限十曜至本命中点：新增 `PrimaryDirectionMidpoint`、`PrimaryDirectionMidpointSet` 与 `primary_directions_to_midpoints(chart, options)`；复用 `PrimaryDirectionOptions`；方向点取 `chart_midpoints` 66 对中点的 `direct_longitude_deg` 与 `opposite_longitude_deg`（黄纬视为 0），十曜按 `frame` 取实际黄纬或 0；按非角宫头比例半日弧求解，按星体→中点对→direct/opposite 排列，固定 1320 条；校验继承 `primary_directions` 与 `chart_midpoints`；不含扩展中点（171 对，后由 ADR-0321 提供）/固定恒星/七赫尔墨斯点/四辅助点/月球虚点/其他阿拉伯点作为方向点、其他体系、页面或 LAP；不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见 [ADR-0318](docs/adr/0318-western-primary-direction-midpoints.md)；
@@ -800,6 +801,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - `qizheng::western::primary_directions_to_auxiliary_points(chart, options)`：
   求十曜至宿命点/反宿命点/东升点/西降点的主限（固定 40 条，方向点
   黄纬视为 0）；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
+- `qizheng::western::primary_directions_to_antiscia(chart, options)`：
+  求十曜至十曜映点/对映点的主限（固定 200 条，方向点黄纬视为 0，含星体
+  到自身映点/对映点）；不写入 `Chart`，见 [docs/WESTERN.md](docs/WESTERN.md)；
 - `qizheng::western::primary_directions_to_lunar_points(provider, chart,
   node_model, options)`：
   求十曜至北/南交点、平/真莉莉丝、平/真近地点的主限（固定 60 条，
@@ -1464,6 +1468,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0415](docs/adr/0415-western-primary-direction-mundane-contra-parallels.md)：西洋主限 Placidian mundane contra-parallel（世界反平行）
 - [ADR-0314](docs/adr/0314-western-primary-direction-hermetic-lots.md)：西洋主限十曜至七赫尔墨斯点
 - [ADR-0315](docs/adr/0315-western-primary-direction-auxiliary-points.md)：西洋主限十曜至四辅助点
+- [ADR-0426](docs/adr/0426-western-primary-direction-antiscia.md)：西洋主限十曜至映点与对映点
 - [ADR-0316](docs/adr/0316-western-primary-direction-lunar-points.md)：西洋主限十曜至六月球虚点
 - [ADR-0317](docs/adr/0317-western-primary-direction-fixed-stars.md)：西洋主限十曜至六十固定恒星
 - [ADR-0318](docs/adr/0318-western-primary-direction-midpoints.md)：西洋主限十曜至本命中点
