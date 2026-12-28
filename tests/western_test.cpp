@@ -22495,6 +22495,224 @@ int main() {
         }
     }
 
+    if (sunshine_chart && chart) {
+        using qizheng::western::AspectApplication;
+        const auto no_provider =
+            qizheng::western::house_cusp_phased_aspects(
+                *sunshine_chart);
+        if (no_provider) {
+            std::puts(
+                "Sunshine no-provider house cusp phased "
+                "aspects unexpectedly succeeded");
+            ++failures;
+        }
+        const auto with_provider =
+            qizheng::western::house_cusp_phased_aspects(
+                provider, *sunshine_chart);
+        if (!with_provider) {
+            std::fprintf(
+                stderr,
+                "Sunshine provider house cusp phased aspects: "
+                "%s\n",
+                with_provider.error().c_str());
+            ++failures;
+        } else {
+            constexpr double kPi = std::numbers::pi;
+            constexpr double kStep = 0.001;
+            const auto cusps_at =
+                [&](double delta)
+                -> std::expected<
+                    qizheng::western::HouseCusps,
+                    std::string> {
+                const auto orientation =
+                    qizheng::earth_orientation(
+                        2460889.0000007767 + delta,
+                        2460889.0008007409 + delta);
+                if (!orientation) {
+                    return std::unexpected(
+                        orientation.error());
+                }
+                const auto sun =
+                    provider.apparent_geocentric_ecliptic(
+                        qizheng::Body::Sun,
+                        kStubBaseJd + delta);
+                if (!sun) {
+                    return std::unexpected(sun.error());
+                }
+                const double obliquity =
+                    orientation->true_obliquity_deg *
+                    kPi / 180.0;
+                const double longitude =
+                    sun->longitude_deg * kPi / 180.0;
+                const double latitude =
+                    sun->latitude_deg * kPi / 180.0;
+                const double declination =
+                    std::asin(std::clamp(
+                        std::sin(latitude) *
+                                std::cos(obliquity) +
+                            std::cos(latitude) *
+                                std::sin(obliquity) *
+                                std::sin(longitude),
+                        -1.0, 1.0)) *
+                    180.0 / kPi;
+                return qizheng::western::house_cusps(
+                    qizheng::western::HouseSystem::
+                        SunshineTreindl,
+                    qizheng::
+                        local_apparent_sidereal_time_deg(
+                            orientation->gast_deg,
+                            beijing),
+                    orientation->true_obliquity_deg,
+                    beijing.latitude_deg, declination);
+            };
+            const auto before_cusps = cusps_at(-kStep);
+            const auto after_cusps = cusps_at(kStep);
+            if (!before_cusps || !after_cusps) {
+                std::puts(
+                    "Sunshine provider cusp speeds prerequisite "
+                    "failed");
+                ++failures;
+            } else {
+                std::array<double,
+                           qizheng::western::kHouseCount>
+                    speeds{};
+                for (std::size_t index = 0;
+                     index < speeds.size(); ++index) {
+                    speeds[index] = std::remainder(
+                        after_cusps->cusp_longitudes_deg
+                                [index] -
+                            before_cusps
+                                ->cusp_longitudes_deg[index],
+                        360.0) /
+                        (2.0 * kStep);
+                }
+                bool applications_ok = true;
+                for (const auto& aspect :
+                     with_provider->aspects) {
+                    const double first_longitude =
+                        sunshine_chart->houses
+                            .cusp_longitudes_deg
+                                [aspect.first - 1];
+                    const double second_longitude =
+                        sunshine_chart->houses
+                            .cusp_longitudes_deg
+                                [aspect.second - 1];
+                    const double difference =
+                        std::remainder(
+                            first_longitude -
+                                second_longitude,
+                            360.0);
+                    const double error =
+                        aspect.separation_deg -
+                        aspect.exact_angle_deg;
+                    AspectApplication expected =
+                        AspectApplication::Neither;
+                    if (std::abs(error) > 1e-12) {
+                        const double direction =
+                            difference > 0.0
+                                ? 1.0
+                                : (difference < 0.0
+                                       ? -1.0
+                                       : 0.0);
+                        const double rate =
+                            direction *
+                            (speeds[aspect.first - 1] -
+                             speeds[aspect.second - 1]);
+                        const double error_rate =
+                            (error > 0.0 ? 1.0 : -1.0) *
+                            rate;
+                        if (error_rate < 0.0) {
+                            expected =
+                                AspectApplication::Applying;
+                        } else if (error_rate > 0.0) {
+                            expected =
+                                AspectApplication::Separating;
+                        }
+                    }
+                    if (aspect.application != expected) {
+                        applications_ok = false;
+                    }
+                }
+                if (!applications_ok) {
+                    std::puts(
+                        "Sunshine provider house cusp "
+                        "applications mismatch");
+                    ++failures;
+                }
+            }
+        }
+        StubProvider failing_provider;
+        failing_provider.fail_sun = true;
+        const auto failed =
+            qizheng::western::house_cusp_phased_aspects(
+                failing_provider, *sunshine_chart);
+        if (failed) {
+            std::puts(
+                "Sunshine provider house cusp phased aspects "
+                "accepted Sun failure");
+            ++failures;
+        } else if (failed.error().find("sun declination") ==
+                   std::string::npos) {
+            std::fprintf(
+                stderr,
+                "Sunshine provider house cusp Sun failure "
+                "context: %s\n",
+                failed.error().c_str());
+            ++failures;
+        }
+        const auto plain_no_provider =
+            qizheng::western::house_cusp_phased_aspects(
+                *chart);
+        const auto plain_provider =
+            qizheng::western::house_cusp_phased_aspects(
+                failing_provider, *chart);
+        if (!plain_no_provider || !plain_provider) {
+            std::puts(
+                "house cusp phased provider delegation failed");
+            ++failures;
+        } else {
+            bool same =
+                plain_no_provider->aspects.size() ==
+                plain_provider->aspects.size();
+            if (same) {
+                for (std::size_t index = 0;
+                     index <
+                     plain_no_provider->aspects.size();
+                     ++index) {
+                    const auto& left =
+                        plain_no_provider->aspects[index];
+                    const auto& right =
+                        plain_provider->aspects[index];
+                    if (left.first != right.first ||
+                        left.second != right.second ||
+                        left.kind != right.kind ||
+                        !near_angle(
+                            left.exact_angle_deg,
+                            right.exact_angle_deg,
+                            1e-12) ||
+                        !near_angle(
+                            left.separation_deg,
+                            right.separation_deg,
+                            1e-12) ||
+                        !near_abs(left.orb_deg,
+                                  right.orb_deg,
+                                  1e-12) ||
+                        left.application !=
+                            right.application) {
+                        same = false;
+                        break;
+                    }
+                }
+            }
+            if (!same) {
+                std::puts(
+                    "house cusp phased provider non-Sunshine "
+                    "delegation mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (chart) {
         const double transit_jd = kStubBaseJd + 10.0;
         const auto transit = qizheng::western::build_transit_chart(

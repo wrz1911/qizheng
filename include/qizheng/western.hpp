@@ -590,9 +590,25 @@ struct HouseCuspPhasedAspectSet {
 /// 需要 UT1/TT 有限、地点经纬度有效、十二宫头有限与宫制合法；不读取
 /// `Chart::aspects`，不调用星历、不修改 `Chart`；不包含星体或恒星与宫头
 /// 相位、次相位、其他时间键或盘面/LAP。错误带 `house cusp phased aspects`
-/// 上下文。
+/// 上下文。`SunshineTreindl` 需要太阳视赤纬，本无 provider 重载遇到它会
+/// 返回错误；需要 Sunshine 时使用下方带 provider 的重载。
 [[nodiscard]] std::expected<HouseCuspPhasedAspectSet, std::string>
 house_cusp_phased_aspects(const Chart& chart,
+                          const AspectOrbs& orbs = {});
+
+/// 带星历 provider 的十二宫头入相/出相重载。
+///
+/// 与无 provider 重载相同；当 `chart.request.options.house_system` 为
+/// `SunshineTreindl` 时，在 `jd_ut1`/`jd_tt ± 0.001` 天以
+/// `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb ± 0.001)` 的太阳
+/// 视黄经/黄纬与该时刻真黄赤交角求太阳赤纬，再调用五参 `house_cusps`
+/// 重算宫头（宫头速度包含太阳视赤纬随时间的变化）；其他宫制不调用
+/// provider，结果与错误文本与无 provider 重载一致。provider 失败、太阳
+/// 黄经/黄纬非有限或其余错误均带 `house cusp phased aspects` 上下文；
+/// 不修改 `Chart`、不包含星体或恒星与宫头、次相位、其他时间键或盘面/LAP。
+[[nodiscard]] std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects(const EphemerisProvider& provider,
+                          const Chart& chart,
                           const AspectOrbs& orbs = {});
 
 /// 由已建本命盘构建重置盘（relocation chart）。

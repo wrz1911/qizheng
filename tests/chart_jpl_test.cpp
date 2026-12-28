@@ -564,6 +564,196 @@ int main() {
     }
 
     {
+        const auto tt = qizheng::tt_jd_from_tdb(kJd);
+        const auto ut1 = qizheng::ut1_jd_from_tdb(kJd);
+        if (!tt || !ut1) {
+            std::puts("sunshine cusp phased time conversion failed");
+            ++failures;
+        } else {
+            qizheng::western::ChartOptions options;
+            options.house_system =
+                qizheng::western::HouseSystem::SunshineTreindl;
+            const qizheng::GeoLocation beijing{39.9042, 116.4074};
+            const auto sunshine = qizheng::western::build_chart(
+                *ephemeris,
+                qizheng::western::ChartRequest{
+                    kJd, *ut1, *tt, beijing, options});
+            if (!sunshine) {
+                std::fprintf(stderr, "sunshine cusp chart: %s\n",
+                             sunshine.error().c_str());
+                ++failures;
+            } else {
+                using qizheng::western::AspectApplication;
+                const auto set =
+                    qizheng::western::
+                        fixed_star_cusp_phased_aspects(
+                            *ephemeris, *sunshine);
+                if (!set) {
+                    std::fprintf(
+                        stderr,
+                        "sunshine fixed star cusp phased: %s\n",
+                        set.error().c_str());
+                    ++failures;
+                } else if (set->aspects.empty()) {
+                    std::puts(
+                        "sunshine fixed star cusp phased empty");
+                    ++failures;
+                } else {
+                    const auto& aspect = set->aspects.front();
+                    const auto star_center =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, aspect.star, kJd);
+                    const auto star_before =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, aspect.star,
+                            kJd - 0.5);
+                    const auto star_after =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, aspect.star,
+                            kJd + 0.5);
+                    if (!star_center || !star_before ||
+                        !star_after) {
+                        std::puts(
+                            "sunshine fixed star position failed");
+                        ++failures;
+                    } else {
+                        const double star_speed =
+                            std::remainder(
+                                star_after
+                                        ->ecliptic_longitude_deg -
+                                    star_before
+                                        ->ecliptic_longitude_deg,
+                                360.0);
+                        constexpr double kStep = 0.001;
+                        const auto cusps_at =
+                            [&](double delta)
+                            -> std::expected<
+                                qizheng::western::HouseCusps,
+                                std::string> {
+                            const auto orientation =
+                                qizheng::earth_orientation(
+                                    *ut1 + delta,
+                                    *tt + delta);
+                            if (!orientation) {
+                                return std::unexpected(
+                                    orientation.error());
+                            }
+                            const auto sun =
+                                ephemeris
+                                    ->apparent_geocentric_ecliptic(
+                                        qizheng::Body::Sun,
+                                        kJd + delta);
+                            if (!sun) {
+                                return std::unexpected(
+                                    sun.error());
+                            }
+                            constexpr double kPi =
+                                std::numbers::pi;
+                            const double obliquity =
+                                orientation
+                                    ->true_obliquity_deg *
+                                kPi / 180.0;
+                            const double longitude =
+                                sun->longitude_deg * kPi /
+                                180.0;
+                            const double latitude =
+                                sun->latitude_deg * kPi /
+                                180.0;
+                            const double declination =
+                                std::asin(std::clamp(
+                                    std::sin(latitude) *
+                                            std::cos(obliquity) +
+                                        std::cos(latitude) *
+                                            std::sin(obliquity) *
+                                            std::sin(longitude),
+                                    -1.0, 1.0)) *
+                                180.0 / kPi;
+                            return qizheng::western::
+                                house_cusps(
+                                    qizheng::western::
+                                        HouseSystem::
+                                            SunshineTreindl,
+                                    qizheng::
+                                        local_apparent_sidereal_time_deg(
+                                            orientation->gast_deg,
+                                            beijing),
+                                    orientation
+                                        ->true_obliquity_deg,
+                                    beijing.latitude_deg,
+                                    declination);
+                        };
+                        const auto before_cusps =
+                            cusps_at(-kStep);
+                        const auto after_cusps =
+                            cusps_at(kStep);
+                        if (!before_cusps || !after_cusps) {
+                            std::puts(
+                                "sunshine fixed star cusp speeds "
+                                "prerequisite failed");
+                            ++failures;
+                        } else {
+                            const double cusp_speed =
+                                std::remainder(
+                                    after_cusps
+                                            ->cusp_longitudes_deg
+                                                [aspect.house - 1] -
+                                        before_cusps
+                                            ->cusp_longitudes_deg
+                                                [aspect.house - 1],
+                                    360.0) /
+                                (2.0 * kStep);
+                            const double first_longitude =
+                                star_center
+                                    ->ecliptic_longitude_deg;
+                            const double second_longitude =
+                                sunshine->houses
+                                    .cusp_longitudes_deg
+                                        [aspect.house - 1];
+                            const double difference =
+                                std::remainder(
+                                    first_longitude -
+                                        second_longitude,
+                                    360.0);
+                            const double error =
+                                aspect.separation_deg -
+                                aspect.exact_angle_deg;
+                            AspectApplication expected =
+                                AspectApplication::Neither;
+                            if (std::abs(error) > 1e-12) {
+                                const double direction =
+                                    difference > 0.0
+                                        ? 1.0
+                                        : (difference < 0.0
+                                               ? -1.0
+                                               : 0.0);
+                                const double rate =
+                                    direction *
+                                    (star_speed - cusp_speed);
+                                const double error_rate =
+                                    (error > 0.0 ? 1.0 : -1.0) *
+                                    rate;
+                                if (error_rate < 0.0) {
+                                    expected = AspectApplication::
+                                        Applying;
+                                } else if (error_rate > 0.0) {
+                                    expected = AspectApplication::
+                                        Separating;
+                                }
+                            }
+                            if (aspect.application != expected) {
+                                std::puts(
+                                    "sunshine fixed star cusp "
+                                    "application mismatch");
+                                ++failures;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    {
         const auto summary = qizheng::life_self_summary(*chart);
         const auto life_ruler =
             qizheng::branch_ruler(chart->life.palace);

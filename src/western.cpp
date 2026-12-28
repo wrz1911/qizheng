@@ -4278,9 +4278,13 @@ phased_aspects(const Chart& chart,
     return result;
 }
 
-std::expected<HouseCuspPhasedAspectSet, std::string>
-house_cusp_phased_aspects(const Chart& chart,
-                          const AspectOrbs& orbs) {
+namespace {
+
+template <typename CuspsAt>
+[[nodiscard]] std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects_with(
+    const Chart& chart, const AspectOrbs& orbs,
+    CuspsAt&& cusps_at) {
     if (const auto valid = validate_aspect_orbs(orbs);
         !valid) {
         return std::unexpected(
@@ -4309,26 +4313,6 @@ house_cusp_phased_aspects(const Chart& chart,
         }
     }
     constexpr double kStep = 0.001;
-    const auto cusps_at =
-        [&](double delta)
-        -> std::expected<HouseCusps, std::string> {
-        const auto orientation =
-            qizheng::earth_orientation(
-                chart.request.jd_ut1 + delta,
-                chart.request.jd_tt + delta);
-        if (!orientation) {
-            return std::unexpected(
-                orientation.error());
-        }
-        const double last =
-            qizheng::local_apparent_sidereal_time_deg(
-                orientation->gast_deg,
-                chart.request.location);
-        return house_cusps(
-            chart.request.options.house_system, last,
-            orientation->true_obliquity_deg,
-            chart.request.location.latitude_deg);
-    };
     const auto before_cusps = cusps_at(-kStep);
     if (!before_cusps) {
         return std::unexpected(
@@ -4418,6 +4402,79 @@ house_cusp_phased_aspects(const Chart& chart,
         }
     }
     return result;
+}
+
+
+}  // namespace
+
+std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects(const Chart& chart,
+                          const AspectOrbs& orbs) {
+    const auto cusps_at =
+        [&](double delta)
+        -> std::expected<HouseCusps, std::string> {
+        const auto orientation =
+            qizheng::earth_orientation(
+                chart.request.jd_ut1 + delta,
+                chart.request.jd_tt + delta);
+        if (!orientation) {
+            return std::unexpected(
+                orientation.error());
+        }
+        const double last =
+            qizheng::local_apparent_sidereal_time_deg(
+                orientation->gast_deg,
+                chart.request.location);
+        return house_cusps(
+            chart.request.options.house_system, last,
+            orientation->true_obliquity_deg,
+            chart.request.location.latitude_deg);
+    };
+    return house_cusp_phased_aspects_with(
+        chart, orbs, cusps_at);
+}
+
+std::expected<HouseCuspPhasedAspectSet, std::string>
+house_cusp_phased_aspects(const EphemerisProvider& provider,
+                          const Chart& chart,
+                          const AspectOrbs& orbs) {
+    const auto cusps_at =
+        [&](double delta)
+        -> std::expected<HouseCusps, std::string> {
+        const auto orientation =
+            qizheng::earth_orientation(
+                chart.request.jd_ut1 + delta,
+                chart.request.jd_tt + delta);
+        if (!orientation) {
+            return std::unexpected(
+                orientation.error());
+        }
+        const double last =
+            qizheng::local_apparent_sidereal_time_deg(
+                orientation->gast_deg,
+                chart.request.location);
+        if (chart.request.options.house_system !=
+            HouseSystem::SunshineTreindl) {
+            return house_cusps(
+                chart.request.options.house_system, last,
+                orientation->true_obliquity_deg,
+                chart.request.location.latitude_deg);
+        }
+        const auto sun_declination =
+            sun_declination_for_chart(
+                provider, chart.request.jd_tdb + delta,
+                orientation->true_obliquity_deg);
+        if (!sun_declination) {
+            return std::unexpected(sun_declination.error());
+        }
+        return house_cusps(
+            HouseSystem::SunshineTreindl, last,
+            orientation->true_obliquity_deg,
+            chart.request.location.latitude_deg,
+            *sun_declination);
+    };
+    return house_cusp_phased_aspects_with(
+        chart, orbs, cusps_at);
 }
 
 std::expected<LotSet, std::string> hermetic_lots(const Chart& chart) {

@@ -294,6 +294,46 @@ star_position_from_record(
 
 }  // namespace
 
+/// 由太阳视黄经/黄纬与真黄赤交角求太阳视赤纬（度）。
+/// Sunshine 宫头速度需要 jd_tdb ± 0.001 天的赤纬。
+[[nodiscard]] std::expected<double, std::string>
+sun_declination_for_cusps(
+    const EphemerisProvider& provider, double jd_tdb,
+    double true_obliquity_deg) {
+    const auto sun = provider.apparent_geocentric_ecliptic(
+        Body::Sun, jd_tdb);
+    if (!sun) {
+        return std::unexpected(
+            "sun declination: " + sun.error());
+    }
+    if (!std::isfinite(sun->longitude_deg) ||
+        !std::isfinite(sun->latitude_deg)) {
+        return std::unexpected(
+            "sun declination: require finite ecliptic longitude "
+            "and latitude");
+    }
+    if (!std::isfinite(true_obliquity_deg) ||
+        !(true_obliquity_deg > 0.0 &&
+          true_obliquity_deg < 90.0)) {
+        return std::unexpected(
+            "sun declination: true obliquity must be in (0, 90) "
+            "degrees");
+    }
+    const double obliquity =
+        true_obliquity_deg * kPi / 180.0;
+    const double longitude =
+        sun->longitude_deg * kPi / 180.0;
+    const double latitude =
+        sun->latitude_deg * kPi / 180.0;
+    const double sin_declination =
+        std::sin(latitude) * std::cos(obliquity) +
+        std::cos(latitude) * std::sin(obliquity) *
+            std::sin(longitude);
+    return std::asin(
+               std::clamp(sin_declination, -1.0, 1.0)) *
+           180.0 / kPi;
+}
+
 std::expected<FixedStarPosition, std::string>
 fixed_star_position(const EphemerisProvider& provider,
                     FixedStar star, double jd_tdb,
@@ -1666,10 +1706,25 @@ fixed_star_cusp_phased_aspects(
             qizheng::local_apparent_sidereal_time_deg(
                 orientation->gast_deg,
                 chart.request.location);
+        if (chart.request.options.house_system !=
+            qizheng::western::HouseSystem::SunshineTreindl) {
+            return qizheng::western::house_cusps(
+                chart.request.options.house_system,
+                last, orientation->true_obliquity_deg,
+                chart.request.location.latitude_deg);
+        }
+        const auto sun_declination =
+            sun_declination_for_cusps(
+                provider, chart.request.jd_tdb + delta,
+                orientation->true_obliquity_deg);
+        if (!sun_declination) {
+            return std::unexpected(sun_declination.error());
+        }
         return qizheng::western::house_cusps(
-            chart.request.options.house_system,
+            qizheng::western::HouseSystem::SunshineTreindl,
             last, orientation->true_obliquity_deg,
-            chart.request.location.latitude_deg);
+            chart.request.location.latitude_deg,
+            *sun_declination);
     };
     const auto before_cusps =
         cusps_at(-kCuspSpeedStepDays);

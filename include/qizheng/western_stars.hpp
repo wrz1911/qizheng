@@ -742,7 +742,10 @@ struct FixedStarCuspPhasedAspectSet {
 /// 纬度在 `(-90, 90)`，12 个宫头黄经有限，`aspect_orbs` 合法；
 /// provider 恒星位置、地球定向、`house_cusps`（如高纬 Placidus 不可
 /// 定义）或 ayanamsa 失败时返回错误，错误带
-/// `fixed star cusp phased aspects` 上下文。宫头按调用方所选宫制重算，
+/// `fixed star cusp phased aspects` 上下文。`HouseSystem::SunshineTreindl`
+/// 时另以 provider 的太阳视黄经/黄纬在 `jd_tdb ± 0.001` 天与该时刻真黄赤
+/// 交角求太阳视赤纬并调用五参 `house_cusps`（宫头速度包含太阳视赤纬随
+/// 时间的变化）；其他宫制不增加星历调用。宫头按调用方所选宫制重算，
 /// 不读取十曜锚点、上升/中天条目（另由 `fixed_star_angle_phased_aspects`
 /// 提供）、黄纬、落宫或恒星之间相位；不修改 `Chart`、既有 API、盘种、
 /// 界面或 LAP。需要 `Qizheng::Ephemeris`；仅链接 `Qizheng::Core` 时

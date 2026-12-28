@@ -1422,6 +1422,19 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine 宫头入相/出相接入：`include/qizheng/western.hpp`
+  新增 `house_cusp_phased_aspects(provider, chart, orbs = {})` 重载，
+  `src/western.cpp` 抽取内部模板 `house_cusp_phased_aspects_with`，无 provider
+  重载保留（对 Sunshine 报错且既有宫制行为不变）；provider 重载在
+  `SunshineTreindl` 时于 `jd_tdb ± 0.001` 天以 provider 太阳视黄经/黄纬与
+  该时刻真黄赤交角求太阳视赤纬后调用五参 `house_cusps`（宫头速度含太阳
+  视赤纬随时间的变化），其他宫制不调用 provider；`fixed_star_cusp_phased_
+  aspects` 的宫头速度重算按同一路径支持 Sunshine；`western_stars.hpp` 更新
+  文档；不改 `Chart`、应用选择器、LAP、页面或既有宫制结果，组合盘参考
+  地点仍对 Sunshine 返回明确错误；桩测试（带 provider 重载成功且逐条
+  application 与独立五参宫头速度一致、无 provider 重载报错、非 Sunshine
+  委托一致、Sun 失败上下文）与真实 DE440s 固定恒星宫头相位测试验证；见
+  [ADR-0516](docs/adr/0516-western-sunshine-cusp-phased-aspects.md)；
 - 已实现西洋 Sunshine 宫制接入 `build_chart`：`src/western.cpp` 新增内部
   辅助 `sun_declination_for_chart(provider, jd_tdb, true_obliquity_deg)`，
   以 `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb)` 的太阳视
@@ -2022,7 +2035,7 @@ ctest --test-dir build-app --output-on-failure
   （Placidus、整宫制、Porphyry、Equal、Alcabitius、Campanus、
   Regiomontanus、Koch、Equal(MC)、Morinus、Topocentric、Vehlow、Meridian、
   Pullen SD、Pullen SR、Sripati、Krusinski、Savard-A、Carter Poli-Equatorial、
-  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载，build_chart 已自动求太阳视赤纬，ADR-0515）；另有高奎林 36 扇区领域 API
+  APC、Natural Gradient、Horizontal、Sunshine（Treindl）二十三种宫制（Sunshine 需五参太阳赤纬重载，build_chart 已自动求太阳视赤纬，ADR-0515；宫头入相/出相 provider 重载与固定恒星宫头相位已由 ADR-0516 支持）；另有高奎林 36 扇区领域 API
   （ADR-0287，1=上升/10=中天/19=下降/28=天底，每象限 Placidus 半弧
   九分，非 `HouseSystem`；ADR-0298 追加正区/中性区分区与盘级统计；应用
   高奎林 36 扇区视图与只读 LAP 语义状态由 ADR-0347 接入，不改变视觉）；
@@ -3683,6 +3696,19 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现西洋 Sunshine 宫头入相/出相接入：`include/qizheng/western.hpp`
+  新增 `house_cusp_phased_aspects(provider, chart, orbs = {})` 重载，
+  `src/western.cpp` 抽取内部模板 `house_cusp_phased_aspects_with`，无 provider
+  重载保留（对 Sunshine 报错且既有宫制行为不变）；provider 重载在
+  `SunshineTreindl` 时于 `jd_tdb ± 0.001` 天以 provider 太阳视黄经/黄纬与
+  该时刻真黄赤交角求太阳视赤纬后调用五参 `house_cusps`（宫头速度含太阳
+  视赤纬随时间的变化），其他宫制不调用 provider；`fixed_star_cusp_phased_
+  aspects` 的宫头速度重算按同一路径支持 Sunshine；`western_stars.hpp` 更新
+  文档；不改 `Chart`、应用选择器、LAP、页面或既有宫制结果，组合盘参考
+  地点仍对 Sunshine 返回明确错误；桩测试（带 provider 重载成功且逐条
+  application 与独立五参宫头速度一致、无 provider 重载报错、非 Sunshine
+  委托一致、Sun 失败上下文）与真实 DE440s 固定恒星宫头相位测试验证；见
+  [ADR-0516](docs/adr/0516-western-sunshine-cusp-phased-aspects.md)；
 - 已实现西洋 Sunshine 宫制接入 `build_chart`：`src/western.cpp` 新增内部
   辅助 `sun_declination_for_chart(provider, jd_tdb, true_obliquity_deg)`，
   以 `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb)` 的太阳视
@@ -6531,7 +6557,7 @@ ctest --test-dir build-app --output-on-failure
   Krusinski（ADR-0266）、Savard-A（ADR-0267）、
   Carter Poli-Equatorial（ADR-0268）、APC（ADR-0280）、
   Natural Gradient（ADR-0281）、Horizontal（ADR-0505）与
-  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬）；
+  Sunshine/Treindl（ADR-0514，需太阳视赤纬的五参重载；ADR-0515 已接入 build_chart 自动求太阳视赤纬；ADR-0516 已支持宫头入相/出相 provider 重载与固定恒星宫头相位）；
   应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制（如 Sunshine 的 Makransky 变体）
   尚未实现；恒星黄道 ayanamsa 已有独立
@@ -7138,6 +7164,14 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋 Sunshine 宫头入相/出相（2026-12-28，已实现）**：
+  ADR-0515 接入建盘后，`house_cusp_phased_aspects` 无 provider 仍对
+  Sunshine 报错、`fixed_star_cusp_phased_aspects` 仍用四参。本轮新增
+  provider 重载并抽取共享内部模板；两处仅在 Sunshine 时于 `jd_tdb ± 0.001`
+  天以 provider 太阳视位置求太阳赤纬并走五参 `house_cusps`，其他宫制不
+  增加星历调用。验证：桩测试与真实 DE440s（固定恒星宫头相位成功、首条
+  application 与独立速度一致）；三套构建、CTest、文档链接与 LAP 通过。
+  决定见 [ADR-0516](docs/adr/0516-western-sunshine-cusp-phased-aspects.md)。
 - **西洋 Sunshine 宫制接入 build_chart（2026-12-28，已实现）**：
   ADR-0514 提供五参 `house_cusps` 与 Sunshine 几何，但 `build_chart` 仍
   调用四参，ChartOptions 设 Sunshine 会报错。本轮新增内部
