@@ -3367,6 +3367,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->lunar_point_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.hermetic_lot_aspects",
+              "赫尔墨斯点相位",
+              store(views.western != nullptr &&
+                            views.western
+                                ->hermetic_lot_aspects
+                        ? views.western
+                              ->hermetic_lot_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.hermetic_lot_aspects_list",
+              "赫尔墨斯点相位列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->hermetic_lot_aspects
+                        ? views.western
+                              ->hermetic_lot_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.transit_angle_aspects",
               "流年角度相位",
               store(views.western != nullptr &&
@@ -6275,6 +6293,19 @@ int main(int argc, char** argv) {
             western_result->lunar_point_aspects =
                 std::move(*lunar_point_aspect_view);
         }
+        const auto hermetic_lot_aspect_view =
+            qizheng::app::
+                make_western_hermetic_lot_aspect_view_model(
+                    western_result->chart);
+        if (!hermetic_lot_aspect_view) {
+            std::fprintf(
+                stderr,
+                "赫尔墨斯点相位视图失败: %s\n",
+                hermetic_lot_aspect_view.error().c_str());
+        } else {
+            western_result->hermetic_lot_aspects =
+                std::move(*hermetic_lot_aspect_view);
+        }
         const auto transit_angle_aspect_view =
             qizheng::app::
                 make_western_transit_angle_aspect_view_model(
@@ -8332,6 +8363,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_point_aspects =
                     std::move(*lunar_point_aspect_view);
+            }
+            const auto hermetic_lot_aspect_view =
+                qizheng::app::
+                    make_western_hermetic_lot_aspect_view_model(
+                        next_western_result->chart);
+            if (!hermetic_lot_aspect_view) {
+                std::fprintf(
+                    stderr,
+                    "赫尔墨斯点相位视图失败: %s\n",
+                    hermetic_lot_aspect_view.error().c_str());
+            } else {
+                next_western_result->hermetic_lot_aspects =
+                    std::move(*hermetic_lot_aspect_view);
             }
             const auto transit_angle_aspect_view =
                 qizheng::app::
