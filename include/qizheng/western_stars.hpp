@@ -2247,4 +2247,62 @@ primary_directions_between_fixed_stars_regiomontanus(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个宫头的 Regiomontanus 极球法主限弧。
+///
+/// 角宫头（1 上升、4 天底、7 下降、10 中天）沿用与
+/// `primary_directions_from_fixed_stars` 相同的角点弧（恒星以真赤道 RA/δ
+/// 与斜升/斜降坐标求弧，直接/逆向非精确时互补 360°）；其余八个宫头取
+/// `HouseCusps::cusp_longitudes_deg[house-1]` 的黄经并视为黄纬 0，按
+/// Regiomontanus 极球法求弧（与 `primary_directions_to_house_cusps_regiomontanus`
+/// 相同）。恒星为 significator、宫头为 promissor，直接/逆向弧均在
+/// `[0,360)` 且不必互补（角宫头除外），1e-9° 内视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusStarCusp {
+    FixedStar star = FixedStar::Sirius;
+    std::uint8_t house = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至十二宫头的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按宫头 1..12
+/// 排列，最多 720 条（位置圈极或斜升坐标无定义的恒星/星对被跳过，不产生
+/// 条目）；`ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusStarCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusStarCusp> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至十二宫头的 Regiomontanus 极球法主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)`；`InMundo` 使用恒星视黄经与视黄纬，`InZodiaco` 只用
+/// 视黄经（黄纬视为 0）。角度弧由恒星真赤道 RA/δ 与真黄赤交角求
+/// `AD = asin(tan φ tan δ)`、`OA = RA − AD`、`OD = RA + AD`；非角宫头以
+/// 黄经点求位置圈极与斜升坐标。需要 `primary_directions` 的全部前提与
+/// 每颗恒星的 `fixed_star_position` 成功返回；非角宫头的位置圈极或自身
+/// 斜升坐标无定义时带宫头号报错；恒星的位置圈极/自身斜升坐标或 AD 无
+/// 定义时跳过该恒星，非角宫头的交叉斜升坐标无定义时跳过该宫头；结果按
+/// `star`→`house` 排列，最多 720 条。不读取速度、`Chart::aspects` 或
+/// GMST，不修改 `Chart`、既有主限 API、盘种或界面。不包含其他方向点、
+/// 其他半日弧体系、其他时间键、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0547](../../docs/adr/0547-western-regiomontanus-fixed-stars-to-house-cusps.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusStarCuspSet, std::string>
+primary_directions_from_fixed_stars_to_house_cusps_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western

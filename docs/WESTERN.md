@@ -4195,7 +4195,45 @@ chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
   主限 API；不修改 `Chart`；不包含十曜至恒星/宫头、恒星至四角点、恒星
   之间、其他方向点、其他体系、解释文本、页面或 LAP。需要
   `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
-  [ADR-0462](adr/0462-western-primary-direction-fixed-stars-to-house-cusps.md)。
+### 主限：固定恒星至十二宫头（Regiomontanus 极球法）
+
+`western::primary_directions_from_fixed_stars_to_house_cusps_regiomontanus(
+provider, chart, options, star_options)`（声明在 `western_stars.hpp`，实现
+属于 `qizheng_ephemeris`）求六十固定恒星至十二宫头的 Regiomontanus 极球法
+主限弧，复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、
+`InMundo`）与 `FixedStarPositionOptions`，最多 720 条：
+
+- 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+  star_options)`（`InMundo` 视黄经与视黄纬，`InZodiaco` 只用视黄经、黄纬
+  视为 0），按本命真黄赤交角换算 RA/δ；
+- 角宫头（1 上升、4 天底、7 下降、10 中天）沿用固定恒星至四角点公式：
+  `AD = asin(tan φ tan δ)`、`OA = RA − AD`、`OD = RA + AD`，上升
+  `OA − (RAMC + 90°)`、天底 `RA − (RAMC + 180°)`、下降
+  `OD − (RAMC + 270°)`、中天 `RA − RAMC`，归一到 `[0,360)`，直接/逆向
+  非精确时互补 360°；
+- 其余八个宫头取 `chart.houses.cusp_longitudes_deg[house-1]` 的黄经并视为
+  黄纬 0；恒星为 significator、宫头为 promissor，星体与宫头各自先求位置圈
+  带符号极高度 `P = asin(Q_z/|Q|)` 与斜升坐标
+  `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`（公式见
+  “行星至行星（Regiomontanus 极球法）”节），直接弧
+  `normalize(W_{P_star}(cusp) − W_{P_star}(star))`、逆向弧
+  `normalize(W_{P_cusp}(star) − W_{P_cusp}(cusp))`；两弧在 `[0,360)` 且
+  不必互补；1e-9° 内视为 0；
+- 恒星的位置圈极、自身斜升坐标或 AD 无定义时跳过该恒星；非角宫头的位置
+  圈极或自身斜升坐标无定义时带宫头号报错，非角宫头与恒星的交叉斜升坐标
+  无定义时跳过该宫头；`PrimaryDirectionRegiomontanusStarCusp` 保存
+  `star`/`house`/正逆弧/年数/TDB，
+  `PrimaryDirectionRegiomontanusStarCuspSet` 保存本命 TDB、`ramc_deg`、选项、
+  `frame` 与 `directions`；`directions` 按 `FixedStar` 目录顺序排列恒星、
+  每个恒星内按宫头 1..12 排列，最多 720 条；
+- 校验先调用 `primary_directions(chart, options)`，再逐颗调用
+  `fixed_star_position` 并预计算非角宫头数据，错误带
+  `Regiomontanus primary directions from fixed stars to house cusps` 上下文
+  返回；不读取速度、`Chart::aspects` 或 GMST，不修改 `Chart`、既有主限
+  API、盘种或界面；
+- 不包含其他方向点、其他半日弧体系、其他时间键、解释文本、页面或 LAP。
+  需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+  [ADR-0547](adr/0547-western-regiomontanus-fixed-stars-to-house-cusps.md)。
 
 ### 主限：固定恒星至七赫尔墨斯点
 
@@ -6651,6 +6689,14 @@ const qizheng::western::Chart marks_a =
     128.425583831°/195.102055543°、末条 Zubeneschamali→Zosma
     276.679656883°/58.152511107°；`InZodiaco` 十曜黄纬全 NaN 按 0 重算，
     `InMundo` 同图报错。
+- 主限固定恒星至十二宫头 Regiomontanus 极球法（ADR-0547）：
+  - 真实 DE440s 北京本命以角点弧（角宫头）与绝对极 + 东/西判定（非角
+    宫头）逐条独立重算 60 颗恒星至十二宫头的 Regiomontanus 位置圈极与
+    斜升坐标，核对每条正逆弧、年数与 TDB（1e-8°/1e-4 天）、表头、条数与
+    顺序；本命最多 720 条，实际 588 条（部分恒星/宫头因无定义跳过），首条
+    Acubens→第1宫 218.585434289°/141.414565711°、末条 Zubeneschamali→
+    第12宫 2.827840749°/356.975535783°；`InZodiaco` 十曜黄纬全 NaN 按 0
+    重算，`InMundo` 同图报错。
 - 主限十曜至固定恒星（ADR-0317）：
   - 真实 DE440s 以北京本命逐条独立重算每条 `body`→`star` 的直接/逆向
     弧、年数与 TDB；按本命纬度能否升落筛选恒星并核对条数 = `10 × 可
@@ -8352,7 +8398,7 @@ const qizheng::western::Chart marks_a =
 - 主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0522、ADR-0523、ADR-0525、ADR-0526、ADR-0527、ADR-0528）：十曜至中天/
   天底/上升/下降的 in-mundo 与 in-zodiaco（黄道投影）直接/逆向弧，
   以及行星至行星的 Placidus 比例半日弧（正逆交换、90 个有序对、正逆
-  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点、扩展中点、十曜至固定恒星、固定恒星至七赫尔墨斯点、固定恒星至四辅助点、固定恒星至映点/对映点、固定恒星至宫头映点/对映点、固定恒星至月球虚点、固定恒星至本命中点与固定恒星之间（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条、宫头映点/对映点 240 条、月球虚点 60 条、本命中点 1320 条、扩展中点 3420 条、固定恒星最多 600 条（跳过无定义恒星/星对）、固定恒星至七赫尔墨斯点最多 420 条（跳过无定义星对）、固定恒星至四辅助点最多 240 条（跳过无定义星对）、固定恒星至映点/对映点最多 1200 条（跳过无定义星对）、固定恒星至宫头映点/对映点最多 1440 条（跳过无定义星对）、固定恒星至月球虚点最多 360 条（跳过无定义星对）、固定恒星至本命中点最多 7920 条（跳过无定义星对）、固定恒星之间最多 3540 条（跳过无定义星对），正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531/ADR-0539/ADR-0540/ADR-0541/ADR-0542/ADR-0543/ADR-0544/ADR-0545/ADR-0546）与黄道平行/反平行族（等赤纬
+  弧 [0,180]、支持 InMundo/InZodiaco）、Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点、扩展中点、十曜至固定恒星、固定恒星至七赫尔墨斯点、固定恒星至四辅助点、固定恒星至映点/对映点、固定恒星至宫头映点/对映点、固定恒星至月球虚点、固定恒星至本命中点、固定恒星之间与固定恒星至十二宫头（带符号位置圈极与斜升坐标，星体间 90 个有序对、宫头 120 条、七点 70 条、四辅助点 40 条、映点/对映点 200 条、宫头映点/对映点 240 条、月球虚点 60 条、本命中点 1320 条、扩展中点 3420 条、固定恒星最多 600 条（跳过无定义恒星/星对）、固定恒星至七赫尔墨斯点最多 420 条（跳过无定义星对）、固定恒星至四辅助点最多 240 条（跳过无定义星对）、固定恒星至映点/对映点最多 1200 条（跳过无定义星对）、固定恒星至宫头映点/对映点最多 1440 条（跳过无定义星对）、固定恒星至月球虚点最多 360 条（跳过无定义星对）、固定恒星至本命中点最多 7920 条（跳过无定义星对）、固定恒星之间最多 3540 条（跳过无定义星对）、固定恒星至十二宫头最多 720 条（跳过无定义恒星/宫头），正逆弧 [0,360)、支持 InMundo/InZodiaco，ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531/ADR-0539/ADR-0540/ADR-0541/ADR-0542/ADR-0543/ADR-0544/ADR-0545/ADR-0546/ADR-0547）与黄道平行/反平行族（等赤纬
   黄道点，十曜两两、正逆弧、InMundo/InZodiaco）以及十曜至十二宫头
   （四角沿用角点法、八个非角宫头按比例半日弧，固定 120 条）以及
   Placidian rapt parallel（十曜有序对 90 条、正逆弧）、Placidian
@@ -8403,7 +8449,7 @@ const qizheng::western::Chart marks_a =
   应用视图与只读 LAP `state.fixed_star_lunar_point_directions`/
   `state.fixed_star_lunar_point_directions_list` 由 ADR-0479 接入（不改变
   视觉）；尚未接入盘面；
-  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点、扩展中点、十曜至固定恒星、固定恒星至七赫尔墨斯点、固定恒星至四辅助点、固定恒星至映点/对映点、固定恒星至宫头映点/对映点、固定恒星至月球虚点、固定恒星至本命中点与固定恒星之间已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531/ADR-0539/ADR-0540/ADR-0541/ADR-0542/ADR-0543/ADR-0544/ADR-0545/ADR-0546 提供）、
+  不包含恒星黄道主限的方向、其他半日弧体系（Regiomontanus 极球法星体间、十二宫头、七赫尔墨斯点、四辅助点、映点/对映点、宫头映点/对映点、月球虚点、本命中点、扩展中点、十曜至固定恒星、固定恒星至七赫尔墨斯点、固定恒星至四辅助点、固定恒星至映点/对映点、固定恒星至宫头映点/对映点、固定恒星至月球虚点、固定恒星至本命中点、固定恒星之间与固定恒星至十二宫头已由 ADR-0522/ADR-0523/ADR-0525/ADR-0526/ADR-0527/ADR-0528/ADR-0529/ADR-0530/ADR-0531/ADR-0539/ADR-0540/ADR-0541/ADR-0542/ADR-0543/ADR-0544/ADR-0545/ADR-0546/ADR-0547 提供）、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定
   恒星、66 对本命中点与 171 对扩展中点之外）；
