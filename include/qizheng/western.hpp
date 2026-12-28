@@ -7293,6 +7293,63 @@ primary_directions_to_auxiliary_points(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个四辅助点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `auxiliary_points(chart)` 的四个黄经（宿命点、反宿命点、
+/// 东升点、西降点），视为黄纬 0；星体为 significator、点为 promissor。
+/// 星体与点各自先求位置圈的带符号极高度 `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_body}(point) − W_{P_body}(body))`，逆向弧为
+/// `normalize(W_{P_point}(body) − W_{P_point}(point))`。两弧均在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusAuxiliaryPoint {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至四辅助点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按
+/// `AuxiliaryPointKind` 顺序（宿命点、反宿命点、东升点、西降点）排列，
+/// 固定 40 条；`ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusAuxiliaryPoint> directions;
+};
+
+/// 由本命盘求十曜至四辅助点的 Regiomontanus 极球法主限弧。
+///
+/// 采用与 `primary_directions_to_auxiliary_points` 相同的时间键与坐标
+/// 选项：`frame` 决定星体坐标口径（`InMundo` 用视黄纬，`InZodiaco`
+/// 黄纬视为 0），方向点始终是黄道上的点（黄纬 0）。
+///
+/// 需要 `primary_directions` 的全部前提与 `auxiliary_points` 的全部前提
+/// （GAST、真黄赤交角、地点与有限宫头；宿命点在主垂圈交点恰落天顶/天底
+/// 时报错）；四辅助点黄经须有限；十曜与四点的位置圈极及对相关星体/点
+/// 的斜升坐标须有定义，任一不满足时返回带
+/// `Regiomontanus primary directions to auxiliary points` 上下文的错误。
+/// 不读取速度、`Chart::aspects` 或 GMST；不调用星历、不修改 `Chart`、
+/// 既有主限 API、盘种或界面。不包含恒星、虚点、中点、七赫尔墨斯点、
+/// 其他阿拉伯点或方向点、其他半日弧体系、其他时间键、解释文本、页面或
+/// LAP。见
+/// [ADR-0526](../../docs/adr/0526-western-regiomontanus-auxiliary-points.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体至一个映点或对映点的主限弧。
 ///
 /// 方向点取 `antiscion_positions(chart)` 中十曜的映点与对映点黄经，视为
