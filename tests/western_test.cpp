@@ -1066,6 +1066,213 @@ int main() {
                     missing_body, custom));
         }
 
+        {
+            using qizheng::western::AspectPatternKind;
+            using qizheng::western::AspectPatternLotMember;
+            using qizheng::western::AspectPatternOptions;
+            auto pattern_chart = lot_chart;
+            pattern_chart.orientation.gast_deg = 0.0;
+            for (std::size_t index = 0; index < 10;
+                 ++index) {
+                pattern_chart.bodies[index]
+                    .ecliptic.longitude_deg = 10.0;
+            }
+            pattern_chart.bodies[0]
+                .ecliptic.longitude_deg = 0.0;
+            pattern_chart.bodies[1]
+                .ecliptic.longitude_deg = 120.0;
+            pattern_chart.bodies[2]
+                .ecliptic.longitude_deg = 240.0;
+            const auto lots =
+                qizheng::western::hermetic_lots(
+                    pattern_chart);
+            const auto set =
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart);
+            const auto plain =
+                qizheng::western::aspect_patterns(
+                    pattern_chart);
+            if (!lots || !set || !plain) {
+                std::fprintf(
+                    stderr,
+                    "aspect patterns with hermetic lots: "
+                    "%s\n",
+                    !set
+                        ? set.error().c_str()
+                        : !lots
+                              ? lots.error().c_str()
+                              : plain.error().c_str());
+                ++failures;
+            } else {
+                const auto sorted_members =
+                    [](std::vector<
+                           AspectPatternLotMember>
+                           members) {
+                        std::sort(
+                            members.begin(),
+                            members.end(),
+                            [](AspectPatternLotMember a,
+                               AspectPatternLotMember b) {
+                                return static_cast<unsigned>(a) <
+                                       static_cast<unsigned>(b);
+                            });
+                        return members;
+                    };
+                const auto has_pattern =
+                    [&](AspectPatternKind kind,
+                        std::vector<
+                            AspectPatternLotMember>
+                            members) {
+                        members =
+                            sorted_members(std::move(members));
+                        for (const auto& pattern :
+                             set->patterns) {
+                            if (pattern.kind != kind ||
+                                pattern.points.size() !=
+                                    members.size()) {
+                                continue;
+                            }
+                            if (sorted_members(
+                                    pattern.points) ==
+                                members) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+                bool ok =
+                    set->point_count == 17 &&
+                    set->day_chart == lots->day_chart;
+                ok = ok &&
+                     has_pattern(
+                         AspectPatternKind::GrandTrine,
+                         {AspectPatternLotMember::Sun,
+                          AspectPatternLotMember::Moon,
+                          AspectPatternLotMember::Mercury});
+                bool has_stellium = false;
+                for (const auto& pattern :
+                     set->patterns) {
+                    if (pattern.kind ==
+                        AspectPatternKind::Stellium) {
+                        has_stellium = true;
+                    }
+                }
+                ok = ok && has_stellium;
+                const auto lot_member =
+                    [](qizheng::Body body) {
+                        std::size_t slot = 0;
+                        while (slot <
+                                   qizheng::western::kBodyCount &&
+                               qizheng::western::kBodyOrder[slot] !=
+                                   body) {
+                            ++slot;
+                        }
+                        return static_cast<
+                            AspectPatternLotMember>(slot);
+                    };
+                std::size_t plain_non_stellium = 0;
+                for (const auto& pattern :
+                     plain->patterns) {
+                    if (pattern.kind ==
+                        AspectPatternKind::Stellium) {
+                        continue;
+                    }
+                    ++plain_non_stellium;
+                    std::vector<AspectPatternLotMember>
+                        members;
+                    for (const qizheng::Body body :
+                         pattern.bodies) {
+                        members.push_back(lot_member(body));
+                    }
+                    if (!has_pattern(pattern.kind, members)) {
+                        ok = false;
+                    }
+                }
+                std::size_t lot_non_stellium = 0;
+                for (const auto& pattern :
+                     set->patterns) {
+                    if (pattern.kind ==
+                        AspectPatternKind::Stellium) {
+                        continue;
+                    }
+                    bool all_bodies = true;
+                    for (const auto member :
+                         pattern.points) {
+                        if (static_cast<unsigned>(member) >=
+                            qizheng::western::kBodyCount) {
+                            all_bodies = false;
+                        }
+                    }
+                    if (all_bodies) {
+                        ++lot_non_stellium;
+                    }
+                }
+                ok = ok &&
+                     lot_non_stellium ==
+                         plain_non_stellium;
+                if (!ok) {
+                    std::puts(
+                        "aspect patterns with hermetic lots "
+                        "mismatch");
+                    ++failures;
+                }
+            }
+            AspectPatternOptions options;
+            options.min_stellium_bodies = 17;
+            if (!qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart, options)) {
+                std::puts(
+                    "aspect patterns with hermetic lots "
+                    "rejected min 17");
+                ++failures;
+            }
+            options.min_stellium_bodies = 16;
+            if (!qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart, options)) {
+                std::puts(
+                    "aspect patterns with hermetic lots "
+                    "rejected min 16");
+                ++failures;
+            }
+            options.min_stellium_bodies = 2;
+            failures += expect_error(
+                "aspect patterns with hermetic lots min 2",
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart, options));
+            options.min_stellium_bodies = 18;
+            failures += expect_error(
+                "aspect patterns with hermetic lots min 18",
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart, options));
+            options = {};
+            options.trine_orb_deg = -1.0;
+            failures += expect_error(
+                "aspect patterns with hermetic lots negative trine",
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        pattern_chart, options));
+            auto bad = pattern_chart;
+            bad.bodies[0].ecliptic.longitude_deg =
+                std::nan("");
+            failures += expect_error(
+                "aspect patterns with hermetic lots NaN body",
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        bad));
+            auto missing = pattern_chart;
+            missing.bodies[2].body = qizheng::Body::Earth;
+            failures += expect_error(
+                "aspect patterns with hermetic lots missing body",
+                qizheng::western::
+                    aspect_patterns_with_hermetic_lots(
+                        missing));
+        }
+
         auto missing_lot_body = lot_chart;
         missing_lot_body.bodies[2].body = qizheng::Body::Earth;
         failures += expect_error(

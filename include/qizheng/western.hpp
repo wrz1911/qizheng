@@ -1658,6 +1658,62 @@ aspect_patterns_with_house_cusps(
     const Chart& chart,
     const AspectPatternOptions& options = {});
 
+/// 含七赫尔墨斯点的相位格局成员：十曜（按 `kBodyOrder`）与七赫尔墨斯点
+/// （按 `LotKind` 顺序：福点、精神点、爱欲点、必然点、勇气点、胜利点、
+/// 复仇点），共 17 点。
+enum class AspectPatternLotMember : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    Fortune,
+    Spirit,
+    Eros,
+    Necessity,
+    Courage,
+    Victory,
+    Nemesis,
+};
+
+/// 含七赫尔墨斯点的相位格局；`points` 使用 `AspectPatternLotMember`。
+struct AspectPatternWithHermeticLots {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<AspectPatternLotMember> points;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 含七赫尔墨斯点的相位格局结果；`point_count` 固定为 17。
+struct AspectPatternWithHermeticLotsSet {
+    AspectPatternOptions options{};
+    std::size_t point_count = 0;
+    bool day_chart = false;
+    std::vector<AspectPatternWithHermeticLots> patterns;
+};
+
+/// 由本命盘十曜与七赫尔墨斯点检测西方相位格局（赫尔墨斯点参与）。
+///
+/// 点位 = 十曜（`chart.bodies[0..9]`，`kBodyOrder`）+ `hermetic_lots` 的
+/// 七个点（福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点），共
+/// 17 点；继承 `hermetic_lots` 的全部前提（七古典行星、上升/宫头、地球
+/// 定向、真黄赤交角与地点），错误带 `aspect patterns with hermetic lots`
+/// 上下文。判定沿用 `aspect_patterns` 的几何与 `AspectPatternOptions`
+/// （各相位容许度独立；`min_stellium_bodies` 对本入口允许 3..17，默认 3；
+/// 星群按 17 个点的同星座分组）；每颗成员使用 `AspectPatternLotMember`
+/// 标识；同一组点不会重复报告；仍报告所有可行子格局；`day_chart` 回显
+/// 七点计算的昼夜判定。不读取 `Chart::angles`（除 `hermetic_lots` 前提）、
+/// `Chart::aspects`、虚点、中点或恒星，不调用星历、不修改 `Chart`；不
+/// 包含其他阿拉伯点、宫头/辅助点/恒星参与或解释文本。
+[[nodiscard]] std::expected<AspectPatternWithHermeticLotsSet, std::string>
+aspect_patterns_with_hermetic_lots(
+    const Chart& chart,
+    const AspectPatternOptions& options = {});
+
 /// 西洋辅助点：宿命点、反宿命点、东升点与西降点。
 ///
 /// `Vertex`/`AntiVertex` 是主垂圈与黄道在西/东两侧的交点；`EastPoint` 是

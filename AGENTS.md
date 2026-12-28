@@ -575,6 +575,19 @@ ctest --test-dir build-app --output-on-failure
   不变；app 测试（桩 provider，12 条/摘要/字段/错误路径）与真实 LAP
   （启动 7.91 秒，`黄经偏移 24.199°`，12 条 343 字符）验证；见
   [ADR-0443](docs/adr/0443-app-spica-sidereal-view-lap-state.md)；
+- 已实现西洋相位格局七赫尔墨斯点参与：新增 `AspectPatternLotMember`
+  （十曜 + 福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，共 17
+  值）、`AspectPatternWithHermeticLots`、`AspectPatternWithHermeticLotsSet`
+  与 `aspect_patterns_with_hermetic_lots(chart, options = {})`；点位 =
+  十曜 + `hermetic_lots` 七点，继承其全部前提（七古典行星、上升/宫头、
+  地球定向、真黄赤交角与地点），`day_chart` 回显；几何/容许度沿用
+  `aspect_patterns`，星群按 17 点、`min_stellium_bodies` 3..17；用 66 个
+  10 点覆盖子集（离线验证覆盖全部 C(17,5)=6188 个 5 点子集）复用
+  `aspect_patterns` 映射去重，星群在 17 点单独计算；结果按类型/星座/
+  points 排序；不调用星历、不改 `Chart`、既有格局 API、盘种、界面或
+  LAP；桩盘（`{Sun, Moon, Mercury}` 大三角、星群、十曜双向一致、错误
+  路径）与真实 DE440s 测试；见
+  [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1811,6 +1824,19 @@ ctest --test-dir build-app --output-on-failure
   不变；app 测试（桩 provider，12 条/摘要/字段/错误路径）与真实 LAP
   （启动 7.91 秒，`黄经偏移 24.199°`，12 条 343 字符）验证；见
   [ADR-0443](docs/adr/0443-app-spica-sidereal-view-lap-state.md)；
+- 已实现西洋相位格局七赫尔墨斯点参与：新增 `AspectPatternLotMember`
+  （十曜 + 福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点，共 17
+  值）、`AspectPatternWithHermeticLots`、`AspectPatternWithHermeticLotsSet`
+  与 `aspect_patterns_with_hermetic_lots(chart, options = {})`；点位 =
+  十曜 + `hermetic_lots` 七点，继承其全部前提（七古典行星、上升/宫头、
+  地球定向、真黄赤交角与地点），`day_chart` 回显；几何/容许度沿用
+  `aspect_patterns`，星群按 17 点、`min_stellium_bodies` 3..17；用 66 个
+  10 点覆盖子集（离线验证覆盖全部 C(17,5)=6188 个 5 点子集）复用
+  `aspect_patterns` 映射去重，星群在 17 点单独计算；结果按类型/星座/
+  points 排序；不调用星历、不改 `Chart`、既有格局 API、盘种、界面或
+  LAP；桩盘（`{Sun, Moon, Mercury}` 大三角、星群、十曜双向一致、错误
+  路径）与真实 DE440s 测试；见
+  [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4717,7 +4743,8 @@ ctest --test-dir build-app --output-on-failure
   规则、其他受克定义与连锁、超出上述三种日周期范围的变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435；应用视图
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435、
+  ADR-0444；应用视图
   见 ADR-0328、ADR-0436）：十曜黄经上
   的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
   六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
@@ -4727,8 +4754,9 @@ ctest --test-dir build-app --output-on-failure
   Hard Wedge、Dominant Triangle、三种 Learning Triangle、Search Triangle、
   Irritation Rectangle、Trapeze），含上升/中天的 12 点角点参与
   （`aspect_patterns_with_angles`）、含六个月球虚点的 16 点虚点参与
-  （`aspect_patterns_with_lunar_points`）与含十二宫头的 22 点宫头参与
-  （`aspect_patterns_with_house_cusps`）；各相位容许度独立（补八分相
+  （`aspect_patterns_with_lunar_points`）、含十二宫头的 22 点宫头参与
+  （`aspect_patterns_with_house_cusps`）与含七赫尔墨斯点的 17 点参与
+  （`aspect_patterns_with_hermetic_lots`）；各相位容许度独立（补八分相
   默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
   相位表或盘面；应用相位格局视图与只读 LAP 语义状态由 ADR-0328 接入
   （`state.aspect_patterns`，不改变视觉；宫头参与格局语义视图与
@@ -5052,6 +5080,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局七赫尔墨斯点参与（2026-12-28，已实现）**：相位格局已有
+  角点/虚点/宫头参与；缺口第 19 域仍记“中点/宫头/恒星参与未实现”，本轮
+  以七赫尔墨斯点作为第 4 个额外点集新增 `AspectPatternLotMember`（十曜 +
+  七点，17 值）、`AspectPatternWithHermeticLots`/`Set` 与
+  `aspect_patterns_with_hermetic_lots(chart, options = {})`：点位 = 十曜 +
+  `hermetic_lots` 七点（继承其全部前提），几何/容许度沿用
+  `aspect_patterns`，星群按 17 点、`min_stellium_bodies` 3..17；用 66 个
+  10 点覆盖子集（离线验证覆盖全部 C(17,5)=6188 个 5 点子集）复用
+  `aspect_patterns` 映射去重，星群在 17 点单独计算；结果按类型/星座/
+  points 排序，不调用星历、不改 `Chart`/既有格局 API/盘种/界面/LAP。
+  验证：桩盘（`{Sun, Moon, Mercury}` 大三角、星群、纯十曜非星群与
+  `aspect_patterns` 双向一致、min 16/17 与 2/18、负容许度、NaN 体、缺
+  星曜）与真实 DE440s（纯十曜双向一致、`day_chart` 回显、min 17 与
+  18/NaN/缺星曜）；`qizheng.western` 与 `qizheng.chart_jpl` 通过。三套
+  构建零告警、CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)。
 - **应用 Spica 定义动态 ayanamsa 恒星黄道视图及只读 LAP 语义状态
   （2026-12-28，已实现）**：领域 `spica_ayanamsa_deg`/`spica_sidereal_chart`
   （ADR-0442）上轮加入但应用恒星黄道视图只支持 system/kind。本轮新增
