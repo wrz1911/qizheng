@@ -987,6 +987,21 @@ ctest --test-dir build-app --output-on-failure
   216.173°`，启动 8.76 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti、
   Raman 值、视图/LAP 格式、页面或盘种；见
   [ADR-0473](docs/adr/0473-western-ayanamsa-yukteshwar.md)；
+- 已实现西洋主限固定恒星至映点与对映点：在 `western_stars.hpp`（实现属于
+  `qizheng_ephemeris`）新增 `PrimaryDirectionStarAntiscion`、
+  `PrimaryDirectionStarAntiscionSet` 与
+  `primary_directions_from_fixed_stars_to_antiscia(provider, chart,
+  options, star_options)`；六十 BSC5 子集恒星取 `fixed_star_position`
+  （`InMundo` 直接使用位置真赤道 RA/δ，`InZodiaco` 只用真黄经、黄纬视为 0
+  并按本命真黄赤交角换算），方向点取 `antiscion_positions(chart)` 中十曜的
+  映点与对映点黄经（黄纬均视为 0），按 Placidus 比例半日弧求正逆弧、年数
+  与符号 TDB，按恒星→来源星→映点/对映点排列，最多 60 × 10 × 2 = 1200 条；
+  需要 `antiscion_positions` 前提；不可升落/半天弧退化的恒星跳过；只读
+  本命 TDB、GAST、交角、地点、十曜映点与恒星位置，不读速度或
+  `Chart::aspects`，不调用其他主限 API，不修改 `Chart`、既有主限 API、
+  盘种或界面；错误带 `primary directions from fixed stars to antiscia`
+  上下文；真实 DE440s 测试；见
+  [ADR-0474](docs/adr/0474-western-primary-direction-fixed-stars-to-antiscia.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2637,6 +2652,21 @@ ctest --test-dir build-app --output-on-failure
   216.173°`，启动 8.76 秒）；不改既有 Fagan/Bradley、Lahiri、Krishnamurti、
   Raman 值、视图/LAP 格式、页面或盘种；见
   [ADR-0473](docs/adr/0473-western-ayanamsa-yukteshwar.md)；
+- 已实现西洋主限固定恒星至映点与对映点：在 `western_stars.hpp`（实现属于
+  `qizheng_ephemeris`）新增 `PrimaryDirectionStarAntiscion`、
+  `PrimaryDirectionStarAntiscionSet` 与
+  `primary_directions_from_fixed_stars_to_antiscia(provider, chart,
+  options, star_options)`；六十 BSC5 子集恒星取 `fixed_star_position`
+  （`InMundo` 直接使用位置真赤道 RA/δ，`InZodiaco` 只用真黄经、黄纬视为 0
+  并按本命真黄赤交角换算），方向点取 `antiscion_positions(chart)` 中十曜的
+  映点与对映点黄经（黄纬均视为 0），按 Placidus 比例半日弧求正逆弧、年数
+  与符号 TDB，按恒星→来源星→映点/对映点排列，最多 60 × 10 × 2 = 1200 条；
+  需要 `antiscion_positions` 前提；不可升落/半天弧退化的恒星跳过；只读
+  本命 TDB、GAST、交角、地点、十曜映点与恒星位置，不读速度或
+  `Chart::aspects`，不调用其他主限 API，不修改 `Chart`、既有主限 API、
+  盘种或界面；错误带 `primary directions from fixed stars to antiscia`
+  上下文；真实 DE440s 测试；见
+  [ADR-0474](docs/adr/0474-western-primary-direction-fixed-stars-to-antiscia.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5396,7 +5426,9 @@ ctest --test-dir build-app --output-on-failure
    （`primary_directions_from_fixed_stars_to_auxiliary_points`，最多 240
   条、正逆弧，不可升落恒星跳过，需星历目标）、固定恒星至本命中点
   （`primary_directions_from_fixed_stars_to_midpoints`，最多 7920 条、
-  正逆弧，不可升落恒星跳过，需星历目标）、十曜至本命中点
+  正逆弧，不可升落恒星跳过，需星历目标）、固定恒星至十曜映点与对映点
+  （`primary_directions_from_fixed_stars_to_antiscia`，最多 1200 条、正逆弧，
+  不可升落恒星跳过，需映点前提）、十曜至本命中点
    （`primary_directions_to_midpoints`，66 对 × direct/opposite，方向点
   黄纬 0、固定 1320 条、正逆弧）与十曜至扩展中点
    （`primary_directions_to_extended_midpoints`，含七赫尔墨斯点的 19
@@ -5905,6 +5937,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋主限固定恒星至映点与对映点（2026-12-28，已实现）**：已有十曜至
+  映点与对映点（ADR-0426）与固定恒星至四辅助点/本命中点等，但固定恒星到
+  十曜映点与对映点没有 API。本轮新增 `PrimaryDirectionStarAntiscion`/`Set`
+  与 `primary_directions_from_fixed_stars_to_antiscia(provider, chart,
+  options, star_options)`；方向点取 `antiscion_positions` 十曜映点与对映点
+  黄经（黄纬 0，不含上升/中天映点；宫头映点是独立方向族），恒星取
+  `fixed_star_position`（`InMundo` 真赤道 RA/δ，`InZodiaco` 真黄经 + 0 黄纬
+  按本命真黄赤交角换算），按 Placidus 比例半日弧求正逆弧、年数与符号 TDB，
+  按恒星→来源星→映点/对映点排列，最多 1200 条，不可升落/半天弧退化恒星
+  跳过；只读本命 TDB、GAST、交角、地点、十曜映点与恒星位置，不读速度或
+  `Chart::aspects`。验证：真实 DE440s 测试独立重算 20 个映点/对映点方向点
+  并逐条核对，`InZodiaco` 重算、十曜黄纬 NaN 仍成功、零速率与非有限 TDB
+  报错；`qizheng.chart_jpl` 4.27 秒；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0474](docs/adr/0474-western-primary-direction-fixed-stars-to-antiscia.md)。
 - **西洋恒星黄道新增 Yukteshwar 体系（2026-12-28，已实现）**：ADR-0470 已
   加入 Raman，缺口清单仍列 Yukteshwar 等。公开资料（Swami Sri Yukteswar,
   The Holy Science, p. xx；Swiss Ephemeris 公开文档
@@ -10366,7 +10413,9 @@ ctest --test-dir build-app --output-on-failure
   测试覆盖，应用语义视图与只读 LAP
   `state.fixed_star_midpoint_directions`/
   `state.fixed_star_midpoint_directions_list` 由 ADR-0472 接入（`qizheng.app`
-  与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
+  与真实 LAP 验证）；固定恒星至十曜映点与对映点
+  （`PrimaryDirectionStarAntiscion`/`Set`）由 ADR-0474 提供并由真实
+  DE440s 测试覆盖；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、

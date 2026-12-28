@@ -1403,4 +1403,65 @@ primary_directions_from_fixed_stars_to_midpoints(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个映点或对映点的主限弧。
+///
+/// 方向点取 `antiscion_positions(chart)` 中十曜的映点与对映点黄经，视为
+/// 黄纬 0；`source` 为映点来源星，`kind` 区分映点与对映点。恒星取
+/// `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；按
+/// Placidus 比例半日弧：`direct_arc_deg = |MD_点 − SA_点 × MD_星 /
+/// SA_星|`、`converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；弧在
+/// `[0,180]`，`1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，
+/// 日期按 `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarAntiscion {
+    FixedStar star = FixedStar::Sirius;
+    Body source = Body::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至十曜映点与对映点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序、每个恒星内按 `source`
+/// （`kBodyOrder`）、`kind`（映点、对映点）排列，最多
+/// 60 × 10 × 2 = 1200 条；`ramc_deg` 为地方视恒星时；`frame` 回显采用的
+/// 坐标口径。
+struct PrimaryDirectionStarAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionStarAntiscion> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至十曜映点与对映点（含对点）的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。方向点取
+/// `antiscion_positions(chart)` 中十曜的 `antiscion_longitude_deg` 与
+/// `contra_antiscion_longitude_deg`（黄纬视为 0），不含上升/中天映点；
+/// 需要 `antiscion_positions` 的全部前提（十曜与上升/中天黄经有限、宫头
+/// 覆盖映点与对映点）以及恒星位置前提；`antiscion_positions`、选项、TDB、
+/// GAST、交角、地点、恒星坐标或映点半日弧非法时带
+/// `primary directions from fixed stars to antiscia` 上下文报错；在本命
+/// 纬度不能升落或半天弧/子午距退化的恒星跳过。只读取本命 TDB、GAST、
+/// 真黄赤交角、地理经纬度、十曜映点与各恒星的 `fixed_star_position`，
+/// 不读取十曜黄纬或速度（`antiscion_positions` 所需的黄经与宫头除外）、
+/// 不修改 `Chart`。只含恒星至十曜映点与对映点，不含上升/中天或宫头映点、
+/// 十曜至恒星/映点、恒星至四角点/宫头/七赫尔墨斯点/四辅助点/中点、
+/// 恒星之间、其他方向点、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarAntiscionSet, std::string>
+primary_directions_from_fixed_stars_to_antiscia(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
