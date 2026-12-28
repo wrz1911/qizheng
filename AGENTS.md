@@ -460,6 +460,16 @@ ctest --test-dir build-app --output-on-failure
   点、中点、其他阿拉伯点、其他方向点、其他体系、页面或 LAP；不调用星历、
   不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0433](docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)；
+- 已实现应用主限方向汇总加入宫头映点与对映点（第 15 族）：在
+  `make_western_primary_directions_view_model` 的“映点”之后插入调用
+  `primary_directions_to_house_cusp_antiscia(chart, options)`，压入
+  “宫头映点”行，复用 `row_value` 汇总条数与直接弧范围（固定 240 条）；
+  `rows` 固定 15 行，既有 14 族顺序/文本与四角/`state.primary_angle_directions`
+  不变；`state.primary_directions` 含第 15 族；不新增 LAP 键，不改页面、
+  盘种或视觉；app 测试核对 15 条标签与固定条数、宫头映点条数同领域、四角
+  文本与上升非有限报错；真实 LAP（启动 7.79 秒）含 `宫头映点 240 条 ·
+  直接弧 0.313°–86.562°`；见
+  [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1581,6 +1591,16 @@ ctest --test-dir build-app --output-on-failure
   点、中点、其他阿拉伯点、其他方向点、其他体系、页面或 LAP；不调用星历、
   不修改 `Chart`、既有主限 API、盘种或界面；桩与真实 DE440s 测试；见
   [ADR-0433](docs/adr/0433-western-primary-direction-house-cusp-antiscia.md)；
+- 已实现应用主限方向汇总加入宫头映点与对映点（第 15 族）：在
+  `make_western_primary_directions_view_model` 的“映点”之后插入调用
+  `primary_directions_to_house_cusp_antiscia(chart, options)`，压入
+  “宫头映点”行，复用 `row_value` 汇总条数与直接弧范围（固定 240 条）；
+  `rows` 固定 15 行，既有 14 族顺序/文本与四角/`state.primary_angle_directions`
+  不变；`state.primary_directions` 含第 15 族；不新增 LAP 键，不改页面、
+  盘种或视觉；app 测试核对 15 条标签与固定条数、宫头映点条数同领域、四角
+  文本与上升非有限报错；真实 LAP（启动 7.79 秒）含 `宫头映点 240 条 ·
+  直接弧 0.313°–86.562°`；见
+  [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4288,7 +4308,7 @@ ctest --test-dir build-app --output-on-failure
   城市库/名称、极区角点替代、地图底图或页面（通用地图投影另见
   ADR-0257；应用 ACG 地图投影视图与只读 LAP 语义状态由 ADR-0334 接入，
   不改变视觉）；
-- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433）：
+- 西洋主限已有独立领域 API（ADR-0202、ADR-0255、ADR-0264、ADR-0309、ADR-0310、ADR-0312、ADR-0313、ADR-0314、ADR-0315、ADR-0316、ADR-0317、ADR-0318、ADR-0321、ADR-0415、ADR-0426、ADR-0433、ADR-0434）：
   十曜至中天/天底/上升/下降的 in-mundo 与 in-zodiaco 直接/逆向弧；按
   RA/δ、斜升差、OA/OD 求四角点弧，默认 1°/年（Ptolemy 键）并可用
   Naibod 或自定义速率，`year_days` 默认 365.2422；固定 40 条；
@@ -4324,7 +4344,7 @@ ctest --test-dir build-app --output-on-failure
   上升/中天、速度、相位与 GMST，不调用星历、不修改 `Chart`；应用主限
   方向汇总与只读 LAP 语义状态由 ADR-0319 接入（不改变视觉；扩展中点后
   由 ADR-0327 追加、世界反平行后由 ADR-0416 追加、映点族后由 ADR-0427
-  追加，共 14 族），主限页面
+  追加、宫头映点族后由 ADR-0434 追加，共 15 族），主限页面
   未接入；不含 Regiomontanus 极球法或其他半日弧体系、其他方向点
   （其他阿拉伯点等；十曜映点与对映点已由 ADR-0426、十二宫头映点与对映点
   已由 ADR-0433 接入）；
@@ -4801,6 +4821,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用主限方向汇总加入宫头映点与对映点（第 15 族）（2026-12-28，已实现）**：
+  领域宫头映点主限（ADR-0433）上轮加入；本轮沿用应用主限汇总与只读 LAP
+  模式（ADR-0319/0327/0416/0427）把它接入：在“映点”之后插入调用
+  `primary_directions_to_house_cusp_antiscia(chart, options)`，压入
+  “宫头映点”行（`row_value` 汇总 240 条与直接弧 0.313°–86.562°）；
+  `rows` 固定 15 行，既有 14 族顺序/文本与四角/`state.primary_angle_directions`
+  不变；`state.primary_directions` 含第 15 族；app 测试（桩 provider）核对
+  15 条标签与固定条数（宫头映点 240）、宫头映点条数同领域、四角文本与上升
+  非有限报错；真实 LAP 启动 7.79 秒含 `辅助点 40 条 · 直接弧
+  0.063°–87.062° · 映点 200 条 · 直接弧 0.074°–71.646° · 宫头映点 240 条
+  · 直接弧 0.313°–86.562° · 月虚点（真交点） 60 条`。三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)。
 - **西洋主限十曜至十二宫头映点与对映点（2026-12-28，已实现）**：
   缺口第 24 域仍记“其他方向点未完成”。十二宫头映点/对映点已由
   ADR-0271（`house_cusp_antiscia`）提供，十曜映点方向点由 ADR-0426

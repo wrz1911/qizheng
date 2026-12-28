@@ -1062,19 +1062,20 @@ int main() {
             qizheng::app::
                 make_western_primary_directions_view_model(
                     provider, western_view->chart);
-        if (!primary || primary->rows.size() != 14) {
+        if (!primary || primary->rows.size() != 15) {
             std::fprintf(stderr, "primary directions view: %s\n",
                          !primary
                              ? primary.error().c_str()
                              : "row count mismatch");
             ++failures;
         } else {
-            constexpr std::array<std::string_view, 14>
+            constexpr std::array<std::string_view, 15>
                 kLabels = {
                     "角度", "星对", "黄道平行", "宫头",
                     "联合", "世界", "世界反平行", "赫尔墨斯点",
-                    "辅助点", "映点", "月虚点（真交点）", "恒星",
-                    "中点", "扩展中点",
+                    "辅助点", "映点", "宫头映点",
+                    "月虚点（真交点）", "恒星", "中点",
+                    "扩展中点",
                 };
             for (std::size_t index = 0;
                  index < kLabels.size(); ++index) {
@@ -1114,8 +1115,9 @@ int main() {
             check_count(7, 70, "lots");
             check_count(8, 40, "auxiliary");
             check_count(9, 200, "antiscia");
-            check_count(10, 60, "lunar points");
-            check_count(12, 1320, "midpoints");
+            check_count(10, 240, "house cusp antiscia");
+            check_count(11, 60, "lunar points");
+            check_count(13, 1320, "midpoints");
             const auto extended_midpoints =
                 qizheng::western::
                     primary_directions_to_extended_midpoints(
@@ -1128,7 +1130,7 @@ int main() {
                 ++failures;
             } else {
                 check_count(
-                    13, extended_midpoints->directions.size(),
+                    14, extended_midpoints->directions.size(),
                     "extended midpoints");
             }
             const auto parallels =
@@ -1171,7 +1173,7 @@ int main() {
                         6, mundane_contra->directions.size(),
                         "mundane contra parallels");
                 }
-                check_count(11, stars->directions.size(),
+                check_count(12, stars->directions.size(),
                             "fixed stars");
             }
             const auto antiscia =
@@ -1188,6 +1190,23 @@ int main() {
                 check_count(
                     9, antiscia->directions.size(),
                     "antiscia");
+            }
+            const auto house_cusp_antiscia =
+                qizheng::western::
+                    primary_directions_to_house_cusp_antiscia(
+                        western_view->chart);
+            if (!house_cusp_antiscia) {
+                std::fprintf(
+                    stderr,
+                    "primary directions house cusp antiscia: "
+                    "%s\n",
+                    house_cusp_antiscia.error().c_str());
+                ++failures;
+            } else {
+                check_count(
+                    10,
+                    house_cusp_antiscia->directions.size(),
+                    "house cusp antiscia");
             }
             const auto arrow_count =
                 std::count(primary->angle_directions.begin(),

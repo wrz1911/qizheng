@@ -1848,6 +1848,17 @@ make_western_primary_directions_view_model(
     }
     view.rows.push_back(
         WesternPrimaryDirectionRow{"映点", row_value(*antiscia)});
+    const auto house_cusp_antiscia =
+        western::primary_directions_to_house_cusp_antiscia(
+            chart, options);
+    if (!house_cusp_antiscia) {
+        return std::unexpected(
+            "primary directions to house cusp antiscia: " +
+            house_cusp_antiscia.error());
+    }
+    view.rows.push_back(
+        WesternPrimaryDirectionRow{"宫头映点",
+                                   row_value(*house_cusp_antiscia)});
     const auto lunar =
         western::primary_directions_to_lunar_points(
             provider, chart, western::NodeModel::TrueNode,
