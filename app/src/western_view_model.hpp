@@ -948,7 +948,8 @@ struct WesternMoonIlluminationViewModel {
 /// 各事件由 `western::lunar_eclipse_contacts` 求出的接触时刻，每条以事件
 /// 类型/最大食 UT1 时刻开头，后接存在的 `P1/U1/U2/U3/U4/P4` 各项完整
 /// UT1 日期时间（如 `月全食 2025-09-07 18:11:49 UT1 · P1 2025-09-07
-/// 15:29:31 UT1 · …`）；`contact_events_text` 以 ` · ` 连接。
+/// 15:29:31 UT1 · …`）；`contact_events_text` 以 ` · ` 连接。全部字段按传入的
+/// `LunarEclipseOptions` 地影模型计算（默认 `Geometric`）。
 /// `visibility_events` 仅在带地点的重载中填充：每窗口事件一条
 /// `<类型> <最大食 UT1> UT1 · 最大食高度 <1位>° · 本地可见/本地不可见`
 ///（本地可见指 P1–P4 任一时刻月球在地平线上）；`visibility_events_text`
@@ -1626,6 +1627,9 @@ struct WesternViewModel {
     std::optional<WesternMoonIlluminationViewModel> moon_illumination;
     /// 月食语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLunarEclipseViewModel> lunar_eclipse;
+    /// 月食 Danjon 地影口径的语义汇总（只读 LAP 对照）；仅本命视图由主程序
+    /// 填充，其他盘种或失败时为空。
+    std::optional<WesternLunarEclipseViewModel> lunar_eclipse_danjon;
     /// 日食语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternSolarEclipseViewModel> solar_eclipse;
     /// 星体升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2993,11 +2997,14 @@ make_western_moon_illumination_view_model(
 /// `ut1_jd_from_tdb`/`civil_from_ut1_jd` 转为 UT1 文本；同一窗口事件另经
 /// `western::lunar_eclipse_contacts` 求各自接触时刻（`contact_events`/
 /// `contact_events_text`）；`summary` 如 `当前 无月食 · 前后 180 天 2 次
-/// 月食`；需要 `qizheng_ephemeris`；失败返回带 `lunar eclipse view` 上下文
-/// 的错误；不修改领域对象、不改变界面视觉；不含日食、可见性或页面。
+/// 月食`；`options` 选择地影模型（默认 `Geometric`；`Danjon`/`Chauvenet`
+/// 影响类型、食分、接触时刻与可见性）；需要 `qizheng_ephemeris`；失败返回带
+/// `lunar eclipse view` 上下文的错误；不修改领域对象、不改变界面视觉；不含
+/// 日食或页面。
 [[nodiscard]] std::expected<WesternLunarEclipseViewModel, std::string>
 make_western_lunar_eclipse_view_model(
-    const EphemerisProvider& provider, double jd_tdb);
+    const EphemerisProvider& provider, double jd_tdb,
+    const western::LunarEclipseOptions& options = {});
 
 /// 由 provider、TDB 时刻与地点构建月食语义视图（带地点重载）。
 ///
@@ -3005,12 +3012,13 @@ make_western_lunar_eclipse_view_model(
 /// `western::lunar_eclipse_visibility(provider, event.maximum_jd_tdb,
 /// location)` 并填充 `visibility_events`/`visibility_events_text`（每条
 /// `<类型> <最大食 UT1> UT1 · 最大食高度 <1位>° · 本地可见/不可见`）；
-/// 任一事件失败时返回带 `lunar eclipse view` 上下文的错误；不修改领域
-/// 对象、不改变界面视觉。
+/// `options` 同时透传并决定全部字段的地影模型；任一事件失败时返回带
+/// `lunar eclipse view` 上下文的错误；不修改领域对象、不改变界面视觉。
 [[nodiscard]] std::expected<WesternLunarEclipseViewModel, std::string>
 make_western_lunar_eclipse_view_model(
     const EphemerisProvider& provider, double jd_tdb,
-    const GeoLocation& location);
+    const GeoLocation& location,
+    const western::LunarEclipseOptions& options = {});
 
 /// 由 provider 与 TDB 时刻构建日食语义视图。
 ///

@@ -3457,6 +3457,256 @@ int main() {
         }
     }
     {
+        using qizheng::western::LunarEclipseOptions;
+        using qizheng::western::LunarEclipseShadowModel;
+
+        const auto fixed1 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.1f", value);
+            return std::string{buffer};
+        };
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto time_text = [](double jd_tdb) {
+            const auto ut1 =
+                qizheng::ut1_jd_from_tdb(jd_tdb);
+            if (!ut1) {
+                return std::string{};
+            }
+            const auto civil =
+                qizheng::civil_from_ut1_jd(*ut1);
+            if (!civil) {
+                return std::string{};
+            }
+            return qizheng::app::format_civil_time(*civil);
+        };
+        const LunarEclipseOptions danjon{
+            LunarEclipseShadowModel::Danjon};
+        StubProvider stub;
+        stub.sun_distance_km = 149597870.7;
+        stub.moon_distance_km = 384400.0;
+        stub.moon_latitude_deg = 0.2;
+        const double jd =
+            western_view->chart.request.jd_tdb;
+        const qizheng::GeoLocation location{39.9042,
+                                            116.4074};
+        const auto geometric_events =
+            qizheng::western::find_lunar_eclipses(
+                stub, jd - 180.0, jd + 180.0);
+        const auto danjon_events =
+            qizheng::western::find_lunar_eclipses(
+                stub, jd - 180.0, jd + 180.0, danjon);
+        const auto geometric_view =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    stub, jd, location);
+        const auto danjon_view =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    stub, jd, location, danjon);
+        const auto state =
+            qizheng::western::lunar_eclipse_state(
+                stub, jd, danjon);
+        const auto geometric_state =
+            qizheng::western::lunar_eclipse_state(
+                stub, jd);
+        if (!geometric_events || !danjon_events ||
+            !geometric_view || !danjon_view || !state ||
+            !geometric_state) {
+            std::fprintf(
+                stderr, "lunar eclipse danjon view: %s\n",
+                !geometric_events
+                    ? geometric_events.error().c_str()
+                    : (!danjon_events
+                           ? danjon_events.error().c_str()
+                           : (!danjon_view
+                                  ? danjon_view.error().c_str()
+                                  : "state mismatch")));
+            ++failures;
+        } else {
+            bool valid =
+                danjon_view->kind == state->kind &&
+                near(danjon_view->umbral_magnitude,
+                     state->umbral_magnitude, 1e-12) &&
+                near(danjon_view->penumbral_magnitude,
+                     state->penumbral_magnitude,
+                     1e-12) &&
+                geometric_view->kind ==
+                    geometric_state->kind &&
+                near(geometric_view->umbral_magnitude,
+                     geometric_state->umbral_magnitude,
+                     1e-12) &&
+                danjon_events->size() ==
+                    geometric_events->size() &&
+                danjon_view->events.size() ==
+                    danjon_events->size() &&
+                danjon_view->contact_events.size() ==
+                    danjon_events->size() &&
+                danjon_view->visibility_events.size() ==
+                    danjon_events->size() &&
+                geometric_view->events.size() ==
+                    geometric_events->size();
+            if (!valid) {
+                std::puts(
+                    "lunar eclipse danjon view basics "
+                    "mismatch");
+                ++failures;
+            }
+            if (!danjon_events->empty() &&
+                !geometric_events->empty()) {
+                if (!(danjon_events->front()
+                          .umbral_magnitude >
+                      geometric_events->front()
+                          .umbral_magnitude) ||
+                    danjon_view->events.front() ==
+                        geometric_view->events.front()) {
+                    std::puts(
+                        "lunar eclipse danjon view "
+                        "not distinct from geometric");
+                    ++failures;
+                }
+            }
+            std::string expected_events;
+            std::string expected_contacts;
+            std::string expected_visibility;
+            for (std::size_t index = 0;
+                 index < danjon_events->size();
+                 ++index) {
+                const auto& event =
+                    (*danjon_events)[index];
+                const std::string name{
+                    qizheng::western::
+                        lunar_eclipse_name(event.kind)};
+                const std::string time =
+                    time_text(event.maximum_jd_tdb);
+                const std::string event_text =
+                    name + " " + time +
+                    " UT1 · 本影食分 " +
+                    fixed3(event.umbral_magnitude) +
+                    " · 半影食分 " +
+                    fixed3(event.penumbral_magnitude);
+                if (index < danjon_view->events.size() &&
+                    danjon_view->events[index] !=
+                        event_text) {
+                    valid = false;
+                }
+                const auto contacts =
+                    qizheng::western::
+                        lunar_eclipse_contacts(
+                            stub, event.maximum_jd_tdb,
+                            danjon);
+                if (!contacts) {
+                    valid = false;
+                    break;
+                }
+                std::string contact_text =
+                    name + " " + time + " UT1";
+                const auto append_contact =
+                    [&](const char* label,
+                        const std::optional<double>& contact_jd) {
+                        if (!contact_jd) {
+                            return;
+                        }
+                        contact_text += " · ";
+                        contact_text += label;
+                        contact_text += " ";
+                        contact_text +=
+                            time_text(*contact_jd);
+                        contact_text += " UT1";
+                    };
+                append_contact("P1", contacts->p1_jd_tdb);
+                append_contact("U1", contacts->u1_jd_tdb);
+                append_contact("U2", contacts->u2_jd_tdb);
+                append_contact("U3", contacts->u3_jd_tdb);
+                append_contact("U4", contacts->u4_jd_tdb);
+                append_contact("P4", contacts->p4_jd_tdb);
+                if (index <
+                        danjon_view->contact_events.size() &&
+                    danjon_view->contact_events[index] !=
+                        contact_text) {
+                    valid = false;
+                }
+                const auto visibility =
+                    qizheng::western::
+                        lunar_eclipse_visibility(
+                            stub, event.maximum_jd_tdb,
+                            location, danjon);
+                if (!visibility) {
+                    valid = false;
+                    break;
+                }
+                const std::string visibility_text =
+                    name + " " + time +
+                    " UT1 · 最大食高度 " +
+                    fixed1(
+                        visibility->maximum_altitude_deg) +
+                    "° · " +
+                    (visibility->visible_during_eclipse
+                         ? "本地可见"
+                         : "本地不可见");
+                if (index <
+                        danjon_view->visibility_events
+                            .size() &&
+                    danjon_view->visibility_events[index] !=
+                        visibility_text) {
+                    valid = false;
+                }
+                if (index != 0) {
+                    expected_events += " · ";
+                    expected_contacts += " · ";
+                    expected_visibility += " · ";
+                }
+                expected_events += event_text;
+                expected_contacts += contact_text;
+                expected_visibility += visibility_text;
+            }
+            const std::string kind_name{
+                qizheng::western::
+                    lunar_eclipse_name(state->kind)};
+            if (danjon_view->events_text !=
+                    expected_events ||
+                danjon_view->contact_events_text !=
+                    expected_contacts ||
+                danjon_view->visibility_events_text !=
+                    expected_visibility ||
+                danjon_view->summary !=
+                    "当前 " + kind_name +
+                        " · 前后 180 天 " +
+                        std::to_string(
+                            danjon_events->size()) +
+                        " 次月食") {
+                valid = false;
+            }
+            const std::array<std::string, 7>
+                expected_rows = {
+                    kind_name,
+                    fixed3(state->separation_deg) + "°",
+                    fixed3(state->umbral_radius_deg) + "°",
+                    fixed3(state->penumbral_radius_deg) + "°",
+                    fixed3(state->moon_radius_deg) + "°",
+                    fixed3(state->umbral_magnitude),
+                    fixed3(state->penumbral_magnitude),
+                };
+            for (std::size_t index = 0;
+                 index < expected_rows.size(); ++index) {
+                if (danjon_view->rows[index].value !=
+                    expected_rows[index]) {
+                    valid = false;
+                }
+            }
+            if (!valid) {
+                std::puts(
+                    "lunar eclipse danjon view mismatch");
+                ++failures;
+            }
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto& location = chart.request.location;
         const double target = chart.request.jd_tdb;

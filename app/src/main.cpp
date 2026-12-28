@@ -3337,6 +3337,40 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->lunar_eclipse
                               ->visibility_events_text
                         : std::string{}));
+    add_state("state.lunar_eclipse_danjon", "月食 Danjon",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse_danjon
+                        ? views.western->lunar_eclipse_danjon
+                              ->summary
+                        : std::string{}));
+    add_state("state.lunar_eclipse_danjon_list",
+              "月食 Danjon 状态",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse_danjon
+                        ? views.western->lunar_eclipse_danjon
+                              ->rows_text
+                        : std::string{}));
+    add_state("state.lunar_eclipse_danjon_events",
+              "月食 Danjon 事件",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse_danjon
+                        ? views.western->lunar_eclipse_danjon
+                              ->events_text
+                        : std::string{}));
+    add_state("state.lunar_eclipse_danjon_contacts",
+              "月食 Danjon 接触",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse_danjon
+                        ? views.western->lunar_eclipse_danjon
+                              ->contact_events_text
+                        : std::string{}));
+    add_state("state.lunar_eclipse_danjon_visibility",
+              "月食 Danjon 地点可见性",
+              store(views.western != nullptr &&
+                            views.western->lunar_eclipse_danjon
+                        ? views.western->lunar_eclipse_danjon
+                              ->visibility_events_text
+                        : std::string{}));
     add_state("state.solar_eclipse_local", "日食本地见食",
               store(views.western != nullptr &&
                             views.western->solar_eclipse
@@ -5575,6 +5609,23 @@ int main(int argc, char** argv) {
             western_result->lunar_eclipse =
                 std::move(*lunar_eclipse);
         }
+        const auto lunar_eclipse_danjon =
+            qizheng::app::
+                make_western_lunar_eclipse_view_model(
+                    *ephemeris,
+                    western_result->chart.request.jd_tdb,
+                    western_result->chart.request.location,
+                    qizheng::western::LunarEclipseOptions{
+                        qizheng::western::LunarEclipseShadowModel::
+                            Danjon});
+        if (!lunar_eclipse_danjon) {
+            std::fprintf(stderr,
+                         "月食 Danjon 视图失败: %s\n",
+                         lunar_eclipse_danjon.error().c_str());
+        } else {
+            western_result->lunar_eclipse_danjon =
+                std::move(*lunar_eclipse_danjon);
+        }
         const auto solar_eclipse =
             qizheng::app::
                 make_western_solar_eclipse_view_model(
@@ -7265,6 +7316,27 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->lunar_eclipse =
                     std::move(*lunar_eclipse);
+            }
+            const auto lunar_eclipse_danjon =
+                qizheng::app::
+                    make_western_lunar_eclipse_view_model(
+                        *ephemeris,
+                        next_western_result->chart
+                            .request.jd_tdb,
+                        next_western_result->chart.request
+                            .location,
+                        qizheng::western::LunarEclipseOptions{
+                            qizheng::western::
+                                LunarEclipseShadowModel::Danjon});
+            if (!lunar_eclipse_danjon) {
+                std::fprintf(stderr,
+                             "月食 Danjon 视图失败: %s\n",
+                             lunar_eclipse_danjon
+                                 .error()
+                                 .c_str());
+            } else {
+                next_western_result->lunar_eclipse_danjon =
+                    std::move(*lunar_eclipse_danjon);
             }
             const auto solar_eclipse =
                 qizheng::app::

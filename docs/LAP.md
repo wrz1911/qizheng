@@ -380,6 +380,11 @@ host 的 grant 提供：
 | `state.solar_eclipse_events` | 前后 180 天日食事件（`类型 UT1 时刻 · gamma … · 轴距 … km`，以 ` · ` 连接）；无事件或视图不可用时为空 |
 | `state.solar_eclipse_contacts` | 前后 180 天各日食事件的全局接触时刻（每条 `类型 UT1 时刻 · P1 … UT1 · U1 … · U4 … · P4 …`，仅存在接触：日偏食只有 P1/P4；以 ` · ` 连接）；无事件或视图不可用时为空 |
 | `state.lunar_eclipse_visibility` | 前后 180 天各月食事件在星盘地点的可见性（每条 `类型 UT1 时刻 · 最大食高度 …° · 本地可见/本地不可见`，以 ` · ` 连接）；无事件或视图不可用时为空 |
+| `state.lunar_eclipse_danjon` | Danjon 地影口径的月食摘要（当前状态与前后 180 天事件数，如 `当前 无月食 · 前后 180 天 2 次月食`）；不可用时为空 |
+| `state.lunar_eclipse_danjon_list` | Danjon 口径当前时刻 7 项（类型、轴距、本影/半影角半径、月球角半径、本影/半影食分，以 ` · ` 连接）；不可用时为空 |
+| `state.lunar_eclipse_danjon_events` | Danjon 口径前后 180 天月食事件（`类型 UT1 时刻 · 本影食分 … · 半影食分 …`，以 ` · ` 连接）；不可用时为空 |
+| `state.lunar_eclipse_danjon_contacts` | Danjon 口径各事件接触时刻（`类型 UT1 时刻 · P1 … UT1 · U1 … · P4 …`，以 ` · ` 连接）；不可用时为空 |
+| `state.lunar_eclipse_danjon_visibility` | Danjon 口径各事件地点可见性（`类型 UT1 时刻 · 最大食高度 …° · 本地可见/不可见`，以 ` · ` 连接）；不可用时为空 |
 | `state.solar_eclipse_local` | 前后 180 天各日食事件在星盘地点的本地见食（本地有食时每条 `类型 UT1 时刻 · 本地 类型 本地UT1时刻 · 食分 … · 遮掩率 …% · 太阳高度 …° · 本地可见/本地不可见`，本地无食时 `类型 UT1 时刻 · 本地 无日食`，以 ` · ` 连接）；无事件或视图不可用时为空 |
 | `state.rise_set` | 星体升落与中天摘要（地点、UT1 窗口、星体数与事件条数）；视图不可用时为空 |
 | `state.rise_set_list` | 星体升落与中天事件（`星体 升起/落下/上中天/下中天 UT1 时刻`，以 ` · ` 连接）；视图不可用时为空 |
@@ -1104,6 +1109,17 @@ ADR-0419）逐事件求最大食高度与食期间（P1–P4）是否在地平�
 食分 1.020 · 遮掩率 100.0% · 太阳高度 65.9° · 本地可见`，本地无食时
 `日偏食 2025-09-21 19:41:55 UT1 · 本地 无日食`。只读；视图或地点计算
 失败时为空；不改变页面、盘种或视觉。
+
+`state.lunar_eclipse_danjon` 系列为同一窗口的 Danjon 地影口径对照（领域
+ADR-0422）：主程序以 `LunarEclipseShadowModel::Danjon` 与星盘地点构建
+`WesternViewModel::lunar_eclipse_danjon`，对应摘要、7 行、事件、接触时刻
+与地点可见性；初始 `state.lunar_eclipse_danjon` 为 `当前 无月食 · 前后
+180 天 2 次月食`，`state.lunar_eclipse_danjon_events` 为 `月全食
+2025-09-07 18:11:49 UT1 · 本影食分 1.362 · 半影食分 2.344 · 月全食
+2026-03-03 11:33:43 UT1 · 本影食分 1.151 · 半影食分 2.184`，接触时刻
+2025-09-07 为 P1 15:28:27、U1 16:27:07、U2 17:30:45、U3 18:52:54、U4
+19:56:33、P4 20:55:07 UT1；只读；既有 `state.lunar_eclipse*` 几何状态
+不变；不改变页面、盘种或视觉。
 
 `state.rise_set` 对应应用星体升落与中天语义视图：以本命时刻前后各 0.5
 天（1 天窗口）对 `kBodyOrder` 十曜逐个调用

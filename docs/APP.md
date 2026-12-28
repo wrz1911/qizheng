@@ -2252,7 +2252,10 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 每次重建后填充 `WesternViewModel::moon_illumination`，只供只读 LAP
 语义状态与测试使用，不改变页面、盘种或布局；不含共享目标时刻、食相、
 月升落或页面；
-`make_western_lunar_eclipse_view_model(provider, jd_tdb)` 以
+`make_western_lunar_eclipse_view_model(provider, jd_tdb, options = {})` 与
+带地点重载 `(provider, jd_tdb, location, options = {})` 以
+`western::LunarEclipseOptions`（默认 `Geometric`）选择地影模型并透传到
+状态、窗口搜索、接触与可见性；以下字段均按该模型计算。
 `western::lunar_eclipse_state` 取星盘时刻月食状态，并以
 `western::find_lunar_eclipses` 搜索星盘时刻前后各 180 天（总 360 天）的
 月食事件，生成 `WesternLunarEclipseViewModel`：当前类型/轴距/本影与半影
@@ -2269,7 +2272,9 @@ start_jd_tdb, end_jd_tdb)` 求区间内新月/上弦/满月/下弦，经
 `lunar_eclipse_visibility` 为窗口每个事件填充 `visibility_events`/
 `visibility_events_text`（每条如 `月全食 2025-09-07 18:11:49 UT1 ·
 最大食高度 3.3° · 本地可见`，本地可见指 P1–P4 任一时刻月球在地平线上）；
-不含共享目标时刻、日食或页面；
+主程序另以 `LunarEclipseShadowModel::Danjon` 与星盘地点构建一份完整月食
+视图（`WesternViewModel::lunar_eclipse_danjon`），只供只读 LAP 对照，
+既有几何 `lunar_eclipse` 不变；不含共享目标时刻、日食或页面；
 `make_western_solar_eclipse_view_model(provider, jd_tdb)` 以
 `western::solar_eclipse_state` 取星盘时刻日食状态，并以
 `western::find_solar_eclipses` 搜索星盘时刻前后各 180 天（总 360 天）的
@@ -3191,6 +3196,19 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   一致；真实 LAP 初始 `state.lunar_eclipse_contacts` 为 2025-09-07 与
   2026-03-03 两次月全食接触文本，改时刻后为 2025-03-14/2025-09-07/
   2026-03-03 三次；
+- 同一测试以桩 provider 核对月食 Danjon 视图：分别构建几何与 Danjon 视图，
+  核对 Danjon 的 `kind`、食分、7 行、`summary`、`events`、`contact_events`、
+  `visibility_events` 与 `*_text` 同独立调用领域 Danjon 接口拼装一致，且
+  Danjon 食分大于几何、事件文本不同；真实 LAP（默认地点 0°, 0°）初始
+  `state.lunar_eclipse_danjon` 为 `当前 无月食 · 前后 180 天 2 次月食`，
+  `_list` 为 `类型 无月食 · 轴距 170.790° · 本影角半径 0.641° · 半影角
+  半径 1.180° · 月球角半径 0.245° · 本影食分 -346.857 · 半影食分
+  -345.756`，`_events` 为 `月全食 2025-09-07 18:11:49 UT1 · 本影食分
+  1.362 · 半影食分 2.344 · 月全食 2026-03-03 11:33:43 UT1 · 本影食分
+  1.151 · 半影食分 2.184`；2025-09-07 六接触为 P1 15:28:27、U1 16:27:07、
+  U2 17:30:45、U3 18:52:54、U4 19:56:33、P4 20:55:07 UT1（公开目录差
+  ≤ 7 秒）；改为 2025-09-07T18:12:58 后 `_events` 含 2025-03-14、2025-09-07、
+  2026-03-03 三次，既有几何状态不变；
 - 同一测试以桩 provider 核对日食视图：以太阳 149597870.7 km、月球
   384400 km、月黄纬 0.2° 与月黄经对齐太阳核对当前日环食、8 行、摘要、
   窗口事件与独立调用 `solar_eclipse_state`/`find_solar_eclipses` 拼装一致；

@@ -3484,7 +3484,10 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
   [ADR-0419](adr/0419-lunar-eclipse-location-visibility.md)。应用月食视图
   的带地点重载与只读 LAP 语义状态由
   [ADR-0421](adr/0421-app-eclipse-location-views-lap-state.md) 接入（不
-  改变视觉）。
+  改变视觉）；应用视图另接受 `LunarEclipseOptions`，主程序以 Danjon 口径
+  构建只读 LAP 对照视图（`state.lunar_eclipse_danjon*`，既有几何状态
+  不变），由
+  [ADR-0425](adr/0425-app-lunar-eclipse-danjon-view-lap-state.md) 接入。
 
 ### 日食本地见食（Local Circumstances）
 

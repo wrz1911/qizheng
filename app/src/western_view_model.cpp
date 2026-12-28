@@ -7346,9 +7346,11 @@ namespace {
 std::expected<WesternLunarEclipseViewModel, std::string>
 build_western_lunar_eclipse_view_model(
     const EphemerisProvider& provider, double jd_tdb,
-    const GeoLocation* location) {
+    const GeoLocation* location,
+    const western::LunarEclipseOptions& options) {
     const auto state =
-        western::lunar_eclipse_state(provider, jd_tdb);
+        western::lunar_eclipse_state(provider, jd_tdb,
+                                     options);
     if (!state) {
         return std::unexpected(
             "lunar eclipse view: " + state.error());
@@ -7357,7 +7359,7 @@ build_western_lunar_eclipse_view_model(
     const auto domain_events =
         western::find_lunar_eclipses(
             provider, jd_tdb - kHalfWindowDays,
-            jd_tdb + kHalfWindowDays);
+            jd_tdb + kHalfWindowDays, options);
     if (!domain_events) {
         return std::unexpected(
             "lunar eclipse view: " +
@@ -7435,7 +7437,8 @@ build_western_lunar_eclipse_view_model(
         view.events.push_back(std::move(text));
         const auto contacts =
             western::lunar_eclipse_contacts(
-                provider, event.maximum_jd_tdb);
+                provider, event.maximum_jd_tdb,
+                options);
         if (!contacts) {
             return std::unexpected(
                 "lunar eclipse view: " +
@@ -7530,7 +7533,7 @@ build_western_lunar_eclipse_view_model(
             const auto visibility =
                 western::lunar_eclipse_visibility(
                     provider, event.maximum_jd_tdb,
-                    *location);
+                    *location, options);
             if (!visibility) {
                 return std::unexpected(
                     "lunar eclipse view: " +
@@ -7814,17 +7817,19 @@ build_western_solar_eclipse_view_model(
 
 std::expected<WesternLunarEclipseViewModel, std::string>
 make_western_lunar_eclipse_view_model(
-    const EphemerisProvider& provider, double jd_tdb) {
+    const EphemerisProvider& provider, double jd_tdb,
+    const western::LunarEclipseOptions& options) {
     return build_western_lunar_eclipse_view_model(
-        provider, jd_tdb, nullptr);
+        provider, jd_tdb, nullptr, options);
 }
 
 std::expected<WesternLunarEclipseViewModel, std::string>
 make_western_lunar_eclipse_view_model(
     const EphemerisProvider& provider, double jd_tdb,
-    const GeoLocation& location) {
+    const GeoLocation& location,
+    const western::LunarEclipseOptions& options) {
     return build_western_lunar_eclipse_view_model(
-        provider, jd_tdb, &location);
+        provider, jd_tdb, &location, options);
 }
 
 std::expected<WesternSolarEclipseViewModel, std::string>
