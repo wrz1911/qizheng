@@ -3600,6 +3600,37 @@ chart, options, star_options)`（声明在 `western_stars.hpp`，实现属于
   需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
   [ADR-0476](adr/0476-western-primary-direction-fixed-stars-to-house-cusp-antiscia.md)。
 
+### 主限：固定恒星至六月球虚点
+
+`western::primary_directions_from_fixed_stars_to_lunar_points(provider,
+chart, node_model, options, star_options)`（声明在 `western_stars.hpp`，
+实现属于 `qizheng_ephemeris`）求六十固定恒星至六月球虚点（北/南交点、
+平/真莉莉丝、平/真近地点）的主限弧，复用 `PrimaryDirectionOptions`
+（默认 1°/年、365.2422 天/年、`InMundo`）与 `FixedStarPositionOptions`，
+最多 360 条：
+
+- 恒星取 `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+  `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；方向点取
+  `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+  node_model)` 的六个黄经（黄纬视为 0），`node_model` 显式选择真/平交点；
+- 按 Placidus 比例半日弧：`direct_arc_deg = |MD_点 − SA_点 × MD_星 /
+  SA_星|`、`converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`，弧在
+  `[0,180]`、`1e-9°` 内视为 0；年数与符号 TDB 按时间键与 `year_days` 映射；
+- 需要 `lunar_point_positions` 的全部前提（provider 在 TDB 与 TDB ± 0.5
+  天三次调用、六点黄经有限、宫头覆盖六点、`node_model` 合法）与恒星位置
+  前提；错误带 `primary directions from fixed stars to lunar points` 上下文；
+  在本命纬度不能升落或半天弧/子午距退化的恒星跳过；
+- 结果按 `FixedStar` 目录顺序、每个恒星内按 `LunarPointKind` 顺序排列，
+  最多 `60 × 6 = 360` 条；`PrimaryDirectionStarLunarPoint` 保存
+  `star`/`point`/正逆弧/年数/TDB，`PrimaryDirectionStarLunarPointSet` 保存
+  本命 TDB、`ramc_deg`、选项、`frame`、`node_model` 与 `directions`；
+- 只读取本命 TDB、GAST、真黄赤交角、地理经纬度、六月球虚点与恒星位置，不
+  读取十曜黄纬或速度，不修改 `Chart`；不含十曜至恒星/虚点、恒星至四角点/
+  宫头/七赫尔墨斯点/四辅助点/中点/十曜映点/宫头映点、恒星之间、其他方向
+  点、解释文本、页面或 LAP。需要 `Qizheng::Ephemeris`，仅链接
+  `Qizheng::Core` 时不可用。见
+  [ADR-0478](adr/0478-western-primary-direction-fixed-stars-to-lunar-points.md)。
+
 ### 主限：十曜至本命中点（含对点）
 
 `western::primary_directions_to_midpoints(chart, options)` 求十曜至
@@ -6924,7 +6955,8 @@ const qizheng::western::Chart marks_a =
   视觉）；固定恒星至十二宫头映点与对映点主限由 ADR-0476 提供（领域 API），
   应用视图与只读 LAP `state.fixed_star_house_cusp_antiscion_directions`/
   `state.fixed_star_house_cusp_antiscion_directions_list` 由 ADR-0477 接入
-  （不改变视觉）；尚未接入盘面；
+  （不改变视觉）；固定恒星至六月球虚点主限由 ADR-0478 提供（领域 API，
+  未接入应用/LAP）；尚未接入盘面；
   不包含恒星黄道主限的方向、Regiomontanus 极球法或其他半日弧体系、
   其他方向点（十二宫头、七赫尔
   墨斯点、四辅助点、映点/对映点、十二宫头映点与对映点、六月球虚点、固定

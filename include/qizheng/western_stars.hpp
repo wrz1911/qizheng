@@ -1524,4 +1524,67 @@ primary_directions_from_fixed_stars_to_house_cusp_antiscia(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个月球虚点（交点、莉莉丝、近地点）的主限弧。
+///
+/// 方向点取 `lunar_point_positions(provider, chart.request.jd_tdb,
+/// chart.houses, node_model)` 的六个黄经并视为黄纬 0；`point` 区分北交点、
+/// 南交点、平莉莉丝、真莉莉丝、平近地点与真近地点。恒星取
+/// `fixed_star_position`：`InMundo` 直接使用位置的真赤道 RA/δ，
+/// `InZodiaco` 只用真黄经、黄纬视为 0 并按本命真黄赤交角换算；按
+/// Placidus 比例半日弧：`direct_arc_deg = |MD_点 − SA_点 × MD_星 /
+/// SA_星|`、`converse_arc_deg = |MD_星 − SA_星 × MD_点 / SA_点|`；弧在
+/// `[0,180]`，`1e-9°` 内视为 0；`direct_years` 非负、`converse_years` 非正，
+/// 日期按 `PrimaryDirectionOptions` 的时间键与 `year_days` 映射。
+struct PrimaryDirectionStarLunarPoint {
+    FixedStar star = FixedStar::Sirius;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至六月球虚点的主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序、每个恒星内按 `LunarPointKind` 顺序
+/// （北交点、南交点、平莉莉丝、真莉莉丝、平近地点、真近地点）排列，最多
+/// 60 × 6 = 360 条；`ramc_deg` 为地方视恒星时；`frame` 与 `node_model` 回显
+/// 采用的坐标口径与交点取法。
+struct PrimaryDirectionStarLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionStarLunarPoint> directions;
+};
+
+/// 由星历 provider 求六十固定恒星至六月球虚点的主限弧。
+///
+/// 复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422 天/年、`InMundo`）
+/// 与 `FixedStarPositionOptions`（默认计入太阳引力偏折）。方向点取
+/// `lunar_point_positions(provider, chart.request.jd_tdb, chart.houses,
+/// node_model)` 的北/南交点、平/真莉莉丝与平/真近地点黄经（黄纬视为 0），
+/// `node_model` 显式选择真/平交点；需要 `lunar_point_positions` 的全部前提
+/// （provider 在 TDB 与 TDB ± 0.5 天三次调用、六点黄经与宫头有限并覆盖六点、
+/// `node_model` 合法）以及恒星位置前提；`lunar_point_positions`、选项、
+/// TDB、GAST、交角、地点、恒星坐标或虚点半日弧非法时带
+/// `primary directions from fixed stars to lunar points` 上下文报错；在本命
+/// 纬度不能升落或半天弧/子午距退化的恒星跳过。只读取本命 TDB、GAST、
+/// 真黄赤交角、地理经纬度、六月球虚点与各恒星的 `fixed_star_position`，
+/// 不读取十曜黄纬或速度、不修改 `Chart`。只含恒星至六月球虚点，不含十曜
+/// 至恒星/虚点、恒星至四角点/宫头/七赫尔墨斯点/四辅助点/中点/十曜映点/
+/// 宫头映点、恒星之间、其他方向点、解释文本、页面或 LAP。需要
+/// `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。
+[[nodiscard]] std::expected<PrimaryDirectionStarLunarPointSet, std::string>
+primary_directions_from_fixed_stars_to_lunar_points(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 }  // namespace qizheng::western
