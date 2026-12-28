@@ -1422,6 +1422,13 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现 APC 闭式实现与 Placidus 极圈拒绝：`src/western.cpp` 以公开
+  `apc_sector` 闭式替换 APC 的交点/半弧几何（`κ`、`δ_A`、`a`、黄道投影），
+  极区按原始轴整体翻转；Placidus 在 `|φ| ≥ 90° − ε` 显式返回错误；
+  APC 独立几何测试继续通过；开发期 APC 1008 组网格与 Swiss 2.10.03
+  一致（最大差 2.6e-11°），22 宫制高纬网格 3520 例全部一致或双方报错；
+  新增 Placidus 南极圈拒绝测试；不改公开 API、其他宫制或非极区结果；
+  见 [ADR-0521](docs/adr/0521-western-apc-closed-form-and-placidus-polar.md)；
 - 已实现西洋宫制极区收尾：`src/western.cpp` 新增内部
   `polar_house_axis_flip`/`flip_polar_house_axes`；在 `|φ| ≥ 90° − ε` 且
   原始 `AC−MC` 为负时，Campanus、Regiomontanus、Topocentric 保持 1/7
@@ -3741,6 +3748,13 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现 APC 闭式实现与 Placidus 极圈拒绝：`src/western.cpp` 以公开
+  `apc_sector` 闭式替换 APC 的交点/半弧几何（`κ`、`δ_A`、`a`、黄道投影），
+  极区按原始轴整体翻转；Placidus 在 `|φ| ≥ 90° − ε` 显式返回错误；
+  APC 独立几何测试继续通过；开发期 APC 1008 组网格与 Swiss 2.10.03
+  一致（最大差 2.6e-11°），22 宫制高纬网格 3520 例全部一致或双方报错；
+  新增 Placidus 南极圈拒绝测试；不改公开 API、其他宫制或非极区结果；
+  见 [ADR-0521](docs/adr/0521-western-apc-closed-form-and-placidus-polar.md)；
 - 已实现西洋宫制极区收尾：`src/western.cpp` 新增内部
   `polar_house_axis_flip`/`flip_polar_house_axes`；在 `|φ| ≥ 90° − ε` 且
   原始 `AC−MC` 为负时，Campanus、Regiomontanus、Topocentric 保持 1/7
@@ -7255,6 +7269,13 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **APC 闭式实现与 Placidus 极圈拒绝（2026-12-28，已实现）**：
+  APC 剩余高纬差异源于矢量交点几何与 Swiss `apc_sector` 闭式不一致；
+  本轮按公开闭式重写 APC（保留极区整体翻转），并为 Placidus 补上
+  极圈显式拒绝。验证：APC 1008 组网格与 Swiss 2.10.03 一致
+  （2.6e-11°）、22 宫制高纬网格全匹配或双方报错；三套构建、CTest、
+  文档链接与 LAP 通过。决定见
+  [ADR-0521](docs/adr/0521-western-apc-closed-form-and-placidus-polar.md)。
 - **西洋宫制极区收尾（2026-12-28，已实现）**：
   ADR-0519 修正极区上升点后，高纬网格仍显示 C/R/T 与 APC 的极区口径
   差异。本轮为 C/R/T 增加“极区且原始 AC−MC 为负时除 1/7 外全部加 180°”

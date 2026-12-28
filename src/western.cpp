@@ -177,6 +177,70 @@ struct DegreeAngles {
                raw.ascendant - raw.midheaven) >= 180.0;
 }
 
+/// APC（Ascendant Parallel Circle）公开的闭式宫头（Swiss 'Y' 口径）。
+/// `house` 为 1..12，角度参数均为弧度，返回黄经度。
+[[nodiscard]] double apc_sector_deg(
+    std::size_t house, double latitude_rad,
+    double obliquity_rad, double last_rad) noexcept {
+    constexpr double kVerySmallDeg = 1e-10;
+    const double latitude_deg =
+        latitude_rad * 180.0 / kPi;
+    double ascensional_difference = 0.0;
+    double ascendant_declination = 0.0;
+    if (std::fabs(latitude_deg) >
+        90.0 - kVerySmallDeg) {
+        ascensional_difference = 0.0;
+        ascendant_declination = 0.0;
+    } else {
+        const double tan_lat = std::tan(latitude_rad);
+        const double tan_eps = std::tan(obliquity_rad);
+        const double numerator =
+            tan_lat * tan_eps * std::cos(last_rad);
+        const double denominator =
+            1.0 + tan_lat * tan_eps * std::sin(last_rad);
+        ascensional_difference =
+            denominator != 0.0
+                ? std::atan(numerator / denominator)
+                : std::copysign(kPi / 2.0, numerator);
+        if (std::fabs(latitude_deg) < kVerySmallDeg) {
+            ascendant_declination =
+                (90.0 - kVerySmallDeg) * kPi / 180.0;
+            if (latitude_rad < 0.0) {
+                ascendant_declination = -ascendant_declination;
+            }
+        } else {
+            ascendant_declination = std::atan(
+                std::sin(ascensional_difference) / tan_lat);
+        }
+    }
+    const bool below_horizon = house < 8;
+    const double k = below_horizon
+                         ? static_cast<double>(house) - 1.0
+                         : static_cast<double>(house) - 13.0;
+    double a = ascensional_difference + last_rad + kPi / 2.0;
+    if (below_horizon) {
+        a += k * (kPi / 2.0 - ascensional_difference) / 3.0;
+    } else {
+        a += k * (kPi / 2.0 + ascensional_difference) / 3.0;
+    }
+    a = std::fmod(a, 2.0 * kPi);
+    if (a < 0.0) {
+        a += 2.0 * kPi;
+    }
+    const double tan_lat = std::tan(latitude_rad);
+    const double tan_dasc = std::tan(ascendant_declination);
+    const double numerator =
+        tan_dasc * tan_lat * std::sin(last_rad) + std::sin(a);
+    const double denominator =
+        std::cos(obliquity_rad) *
+            (tan_dasc * tan_lat * std::cos(last_rad) +
+             std::cos(a)) +
+        std::sin(obliquity_rad) * tan_lat *
+            std::sin(last_rad - a);
+    return normalize_degrees(
+        std::atan2(numerator, denominator) * 180.0 / kPi);
+}
+
 /// Swiss 对 Campanus/Regiomontanus/Topocentric 的极区收尾：
 /// 保持交点 1/7 为已校正的上升/下降，其余宫头各加 180°。
 void flip_polar_house_axes(HouseCusps& houses) noexcept {
@@ -2841,124 +2905,27 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             return std::unexpected(
                 "sunshine house cusps require solar declination");
         case HouseSystem::Apc: {
-            const DegreeAngles angles_deg =
+            const DegreeAngles raw_angles =
                 raw_degree_angles(
                     local_apparent_sidereal_time_deg,
                     true_obliquity_deg, latitude_deg);
-            const double ascendant = angles_deg.ascendant;
-            const double midheaven = angles_deg.midheaven;
             const double last_rad =
                 local_apparent_sidereal_time_deg * kPi / 180.0;
             const double eps =
                 true_obliquity_deg * kPi / 180.0;
             const double lat_rad =
                 latitude_deg * kPi / 180.0;
-            const double asc_rad = ascendant * kPi / 180.0;
-            const double dec_asc = std::asin(
-                std::clamp(
-                    std::sin(eps) * std::sin(asc_rad),
-                    -1.0, 1.0));
-            const double tan_product =
-                std::tan(lat_rad) * std::tan(dec_asc);
-            if (!(std::abs(tan_product) < 1.0)) {
-                return std::unexpected(
-                    "APC house cusps require the ascendant "
-                    "parallel to rise and set at this latitude");
+            for (std::size_t house = 1;
+                 house <= kHouseCount; ++house) {
+                result.cusp_longitudes_deg[house - 1] =
+                    apc_sector_deg(house, lat_rad, eps,
+                                   last_rad);
             }
-            const double day_semiarc =
-                std::acos(-tan_product);
-            const double night = kPi - day_semiarc;
-            const std::array<double, 3> east = {
-                -std::sin(last_rad),
-                std::cos(last_rad),
-                0.0,
-            };
-            const std::array<double, 3> zenith = {
-                std::cos(lat_rad) * std::cos(last_rad),
-                std::cos(lat_rad) * std::sin(last_rad),
-                std::sin(lat_rad),
-            };
-            const std::array<double, 3> north = {
-                zenith[1] * east[2] - zenith[2] * east[1],
-                zenith[2] * east[0] - zenith[0] * east[2],
-                zenith[0] * east[1] - zenith[1] * east[0],
-            };
-            const auto circle_cusp =
-                [&](double hour_angle)
-                -> std::expected<double, std::string> {
-                const double ra = last_rad - hour_angle;
-                const std::array<double, 3> anchor = {
-                    std::cos(dec_asc) * std::cos(ra),
-                    std::cos(dec_asc) * std::sin(ra),
-                    std::sin(dec_asc),
-                };
-                const std::array<double, 3> normal = {
-                    north[1] * anchor[2] -
-                        north[2] * anchor[1],
-                    north[2] * anchor[0] -
-                        north[0] * anchor[2],
-                    north[0] * anchor[1] -
-                        north[1] * anchor[0],
-                };
-                const double p = normal[0];
-                const double q =
-                    normal[1] * std::cos(eps) +
-                    normal[2] * std::sin(eps);
-                if (std::abs(p) + std::abs(q) <= 1e-15) {
-                    return std::unexpected(
-                        "APC house cusp circle coincides "
-                        "with the ecliptic");
-                }
-                double longitude = std::atan2(-p, q);
-                const std::array<double, 3> point = {
-                    std::cos(longitude),
-                    std::sin(longitude) * std::cos(eps),
-                    std::sin(longitude) * std::sin(eps),
-                };
-                const double dot =
-                    point[0] * anchor[0] +
-                    point[1] * anchor[1] +
-                    point[2] * anchor[2];
-                if (dot < 0.0) {
-                    longitude += kPi;
-                }
-                return normalize_degrees(
-                    longitude * 180.0 / kPi);
-            };
-            const std::array<double, 12> hour_angles = {
-                -day_semiarc,
-                -day_semiarc - night / 3.0,
-                -day_semiarc - 2.0 * night / 3.0,
-                kPi,
-                day_semiarc + 2.0 * night / 3.0,
-                day_semiarc + night / 3.0,
-                day_semiarc,
-                2.0 * day_semiarc / 3.0,
-                day_semiarc / 3.0,
-                0.0,
-                -day_semiarc / 3.0,
-                -2.0 * day_semiarc / 3.0,
-            };
-            for (std::size_t house = 0;
-                 house < kHouseCount; ++house) {
-                if (house == 0 || house == 3 ||
-                    house == 6 || house == 9) {
-                    continue;
-                }
-                const auto cusp =
-                    circle_cusp(hour_angles[house]);
-                if (!cusp) {
-                    return std::unexpected(cusp.error());
-                }
-                result.cusp_longitudes_deg[house] =
-                    *cusp;
-            }
-            result.cusp_longitudes_deg[0] = ascendant;
             result.cusp_longitudes_deg[3] =
-                normalize_degrees(midheaven + 180.0);
-            result.cusp_longitudes_deg[6] =
-                normalize_degrees(ascendant + 180.0);
-            result.cusp_longitudes_deg[9] = midheaven;
+                normalize_degrees(
+                    raw_angles.midheaven + 180.0);
+            result.cusp_longitudes_deg[9] =
+                raw_angles.midheaven;
             if (polar_house_axis_flip(
                     local_apparent_sidereal_time_deg,
                     true_obliquity_deg, latitude_deg)) {
@@ -3281,6 +3248,12 @@ house_cusps(HouseSystem system, double local_apparent_sidereal_time_deg,
             return result;
         }
         case HouseSystem::Placidus: {
+            if (std::fabs(latitude_deg) >=
+                90.0 - true_obliquity_deg) {
+                return std::unexpected(
+                    "Placidus house cusps are undefined within "
+                    "the polar circle");
+            }
             const RadianAngles radians =
                 angle_radians(local_apparent_sidereal_time_deg,
                               true_obliquity_deg, latitude_deg);

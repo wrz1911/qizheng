@@ -26512,6 +26512,11 @@ int main() {
             qizheng::local_apparent_sidereal_time_deg(
                 sample->gast_deg, qizheng::GeoLocation{70.0, 0.0}),
             sample->true_obliquity_deg, 70.0));
+    failures += expect_error(
+        "Placidus within south polar circle",
+        qizheng::western::house_cusps(
+            qizheng::western::HouseSystem::Placidus,
+            240.0, 23.4, -67.0));
     const auto koch_at_66n = qizheng::western::house_cusps(
         qizheng::western::HouseSystem::Koch, sample->gast_deg,
         sample->true_obliquity_deg, 66.0);
