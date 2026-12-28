@@ -615,6 +615,27 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   七赫尔墨斯点、入相/出相、其他时间键、页面或 LAP。见
   [ADR-0482](adr/0482-western-chart-point-aspects.md)。
 
+### 宫头参与黄经相位（House Cusp Aspects）
+
+`western::house_cusp_aspects(chart, orbs = {})` 求十曜与十二宫头 22 个
+`AspectPatternHouseMember` 锚点之间的黄经相位：
+
+- 锚点为十曜（`kBodyOrder`）与十二宫头（`chart.houses.cusp_longitudes_deg`
+  第 1..12 宫），共 22 点；对每对 `first < second`（
+  `AspectPatternHouseMember` 枚举序）以 `orbs`（默认 `AspectOrbs` 五主相位，
+  容许度逐项覆盖，次相位字段显式启用后参与）调用 `match_aspect` 取最佳
+  相位；每对至多一条，按 `first`、`second` 升序排列；每项为
+  `HouseCuspAspect`（`first`/`second`/`kind`/`exact_angle_deg`/
+  `separation_deg`/`orb_deg`），`HouseCuspAspectSet` 回显 `aspect_orbs`；
+- 不额外加入 `Chart::angles` 的上升/中天（通常与第 1/10 宫头相同，但整宫
+  制等宫制可能不同）；只按黄经最短角距匹配，不判断入相/出相；
+- 需要 `orbs` 各项有限且非负、十曜黄经与十二宫头有限；不读取
+  `Chart::aspects`、星体黄纬或速度、不调用星历、不修改 `Chart`；错误带
+  `house cusp aspects` 上下文；
+- 不含 `Chart::angles` 的上升/中天、恒星、月球虚点、中点、七赫尔墨斯点、
+  入相/出相、其他时间键、页面或 LAP。见
+  [ADR-0484](adr/0484-western-house-cusp-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -6999,7 +7020,9 @@ const qizheng::western::Chart marks_a =
 - 相位：`Chart::aspects` 只看星体黄经；`chart_point_aspects`（ADR-0482）
   已提供十曜、上升与中天 12 点的黄经相位，应用视图与只读 LAP
   `state.chart_point_aspects`/`state.chart_point_aspects_list` 由 ADR-0483
-  接入（不改变视觉）；仍不含十二宫头其余宫头参与相位；流年相位只算流年
+  接入（不改变视觉）；`house_cusp_aspects`（ADR-0484）已提供十曜与十二
+  宫头 22 点的黄经相位；仍不含恒星、月球虚点、中点、七赫尔墨斯点等参与
+  相位；流年相位只算流年
   十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   `Chart::aspects` 尚未包含入相/出相；独立 `phased_aspects`（ADR-0200）

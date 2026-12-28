@@ -1133,6 +1133,18 @@ ctest --test-dir build-app --output-on-failure
   负容许度报错）与真实 LAP（34 条、1120 字符，首条 `太阳 合相 月亮 分离
   7.779° 容许 7.779°`，启动 8.49 秒）验证；见
   [ADR-0483](docs/adr/0483-app-chart-point-aspects-view-lap-state.md)；
+- 已实现西洋宫头参与黄经相位：在 `western.hpp`/`src/western.cpp` 新增
+  `HouseCuspAspect`、`HouseCuspAspectSet` 与
+  `house_cusp_aspects(chart, orbs = {})`；十曜（`kBodyOrder`）与十二宫头
+  （`chart.houses.cusp_longitudes_deg`）共 22 个
+  `AspectPatternHouseMember` 锚点，每对 `first < second` 以 `AspectOrbs`
+  （默认五主相位，次相位字段显式启用、容许度可逐项覆盖）按
+  `match_aspect` 取最佳相位，按枚举序排序，`HouseCuspAspectSet` 回显
+  `aspect_orbs`；不额外加入 `Chart::angles` 的上升/中天；需要十曜与十二
+  宫头黄经有限与容许度合法，不读 `Chart::aspects`、星体黄纬或速度、不调用
+  星历、不改 `Chart`；不含 `Chart::angles`、恒星、月球虚点、中点、七赫尔
+  墨斯点、入相/出相、页面或 LAP；桩盘与真实 DE440s 测试；见
+  [ADR-0484](docs/adr/0484-western-house-cusp-aspects.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2929,6 +2941,18 @@ ctest --test-dir build-app --output-on-failure
   负容许度报错）与真实 LAP（34 条、1120 字符，首条 `太阳 合相 月亮 分离
   7.779° 容许 7.779°`，启动 8.49 秒）验证；见
   [ADR-0483](docs/adr/0483-app-chart-point-aspects-view-lap-state.md)；
+- 已实现西洋宫头参与黄经相位：在 `western.hpp`/`src/western.cpp` 新增
+  `HouseCuspAspect`、`HouseCuspAspectSet` 与
+  `house_cusp_aspects(chart, orbs = {})`；十曜（`kBodyOrder`）与十二宫头
+  （`chart.houses.cusp_longitudes_deg`）共 22 个
+  `AspectPatternHouseMember` 锚点，每对 `first < second` 以 `AspectOrbs`
+  （默认五主相位，次相位字段显式启用、容许度可逐项覆盖）按
+  `match_aspect` 取最佳相位，按枚举序排序，`HouseCuspAspectSet` 回显
+  `aspect_orbs`；不额外加入 `Chart::angles` 的上升/中天；需要十曜与十二
+  宫头黄经有限与容许度合法，不读 `Chart::aspects`、星体黄纬或速度、不调用
+  星历、不改 `Chart`；不含 `Chart::angles`、恒星、月球虚点、中点、七赫尔
+  墨斯点、入相/出相、页面或 LAP；桩盘与真实 DE440s 测试；见
+  [ADR-0484](docs/adr/0484-western-house-cusp-aspects.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6204,6 +6228,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋宫头参与黄经相位（2026-12-28，已实现）**：`Chart::aspects` /
+  `chart_point_aspects` 覆盖十曜与上升/中天，`house_cusp_phased_aspects`
+  只覆盖宫头之间入相/出相；缺少通用的十曜与十二宫头相位列表。本轮新增
+  `HouseCuspAspect`/`Set` 与 `house_cusp_aspects(chart, orbs = {})`：22 个
+  `AspectPatternHouseMember`（十曜 + 十二宫头）锚点每对按 `match_aspect`
+  与 `AspectOrbs` 取最佳相位（五主相位默认，次相位显式启用、逐项覆盖），
+  按枚举序排列；不额外加入 `Chart::angles`；错误带 `house cusp aspects`
+  上下文；只读黄经，不读 `Chart::aspects`、黄纬/速度，不调用星历，不改
+  `Chart`；不含 `Chart::angles`、恒星、虚点、中点、七点、入相/出相、页面
+  或 LAP。验证：桩盘（星体-宫头与宫头-宫头相位、半六合开关、NaN 角度
+  不影响、负容许度/NaN 宫头/缺星体报错）与真实 DE440s（独立重算 22 点
+  全部相位、体-体条数等于 `natal->aspects.size()`、宫头条目存在、错误
+  路径）；`qizheng.western` 2.17 秒、`qizheng.chart_jpl` 4.23 秒；三套
+  构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0484](docs/adr/0484-western-house-cusp-aspects.md)。
 - **应用角度参与黄经相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0482 已提供 `chart_point_aspects`，但应用与 LAP 没有对应视图。本轮
   新增 `WesternChartPointAspectViewModel` 与

@@ -1703,6 +1703,46 @@ enum class AspectPatternHouseMember : std::uint8_t {
     House12,
 };
 
+/// 一条含宫头的黄经相位（十曜 + 十二宫头 22 个
+/// `AspectPatternHouseMember` 锚点，与宫头参与格局共用成员枚举）。
+///
+/// `first`/`second` 按 `AspectPatternHouseMember` 枚举顺序排列且
+/// `first < second`；`kind`、精确相位角、角距与容许度来自 `AspectOrbs`
+/// （默认五个主相位，次相位字段显式启用）；只按黄经最短角距匹配最佳相位，
+/// 不判断入相/出相，不读取宫头速度、星体黄纬或 `Chart::aspects`。
+struct HouseCuspAspect {
+    AspectPatternHouseMember first =
+        AspectPatternHouseMember::Sun;
+    AspectPatternHouseMember second =
+        AspectPatternHouseMember::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 十曜与十二宫头（22 点）之间的黄经相位结果；`aspects` 按 `first`、
+/// `second` 的 `AspectPatternHouseMember` 枚举顺序排列，每对至多一条最佳
+/// 相位；`aspect_orbs` 回显本次采用的容许度。
+struct HouseCuspAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<HouseCuspAspect> aspects;
+};
+
+/// 求十曜与十二宫头之间的黄经相位。
+///
+/// 锚点为十曜（`kBodyOrder`）与十二宫头（`chart.houses.cusp_longitudes_deg`
+/// 的第 1..12 宫），共 22 点；以 `orbs`（默认五个主相位，容许度逐项覆盖，
+/// 次相位字段显式启用）按与 `Chart::aspects` 相同的 `match_aspect` 规则
+/// 匹配最佳相位；不额外加入 `Chart::angles` 的上升/中天（通常与第 1/10
+/// 宫头相同，但整宫制等宫制可能不同）。要求 `orbs` 合法、十曜黄经与十二
+/// 宫头有限。不读取 `Chart::aspects`、星体黄纬或速度、不调用星历、不修改
+/// `Chart`；错误带 `house cusp aspects` 上下文；不含 `Chart::angles` 的
+/// 上升/中天、恒星、月球虚点、中点、七赫尔墨斯点、入相/出相、页面或 LAP。
+[[nodiscard]] std::expected<HouseCuspAspectSet, std::string>
+house_cusp_aspects(const Chart& chart,
+                   const AspectOrbs& orbs = {});
+
 /// 含宫头的相位格局；`points` 使用 `AspectPatternHouseMember`。
 struct AspectPatternWithHouseCusps {
     AspectPatternKind kind = AspectPatternKind::GrandTrine;

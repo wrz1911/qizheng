@@ -44429,6 +44429,154 @@ int main() {
         }
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::AspectOrbs;
+        using qizheng::western::AspectPatternHouseMember;
+        using qizheng::western::Chart;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{90.0, 270.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const std::array<double, 10> longitudes = {
+            0.0, 60.0, 120.0, 180.0, 240.0,
+            300.0, 10.0, 20.0, 30.0, 40.0};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic
+                .longitude_deg = longitudes[index];
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        for (std::size_t index = 0;
+             index < qizheng::western::kHouseCount;
+             ++index) {
+            chart.houses.cusp_longitudes_deg[index] =
+                30.0 * static_cast<double>(index);
+        }
+        chart.angles.ascendant_deg = std::nan("");
+        chart.angles.midheaven_deg = std::nan("");
+        const auto aspects =
+            qizheng::western::house_cusp_aspects(chart);
+        if (!aspects) {
+            std::fprintf(stderr, "house cusp aspects: %s\n",
+                         aspects.error().c_str());
+            ++failures;
+        } else {
+            const auto find_aspect =
+                [&](AspectPatternHouseMember first,
+                    AspectPatternHouseMember second,
+                    AspectKind kind) {
+                    for (const auto& item : aspects->aspects) {
+                        if (item.first == first &&
+                            item.second == second &&
+                            item.kind == kind) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            if (!find_aspect(
+                    AspectPatternHouseMember::Sun,
+                    AspectPatternHouseMember::House1,
+                    AspectKind::Conjunction) ||
+                !find_aspect(
+                    AspectPatternHouseMember::Sun,
+                    AspectPatternHouseMember::House4,
+                    AspectKind::Square) ||
+                !find_aspect(
+                    AspectPatternHouseMember::House1,
+                    AspectPatternHouseMember::House4,
+                    AspectKind::Square) ||
+                !find_aspect(
+                    AspectPatternHouseMember::House1,
+                    AspectPatternHouseMember::House7,
+                    AspectKind::Opposition) ||
+                find_aspect(
+                    AspectPatternHouseMember::Sun,
+                    AspectPatternHouseMember::House12,
+                    AspectKind::SemiSextile)) {
+                std::puts(
+                    "house cusp aspect membership mismatch");
+                ++failures;
+            }
+            for (const auto& item : aspects->aspects) {
+                if (!(static_cast<unsigned>(item.first) <
+                      static_cast<unsigned>(item.second))) {
+                    std::puts(
+                        "house cusp aspect ordering mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+        }
+        auto semi_sextile = AspectOrbs{};
+        semi_sextile.semi_sextile_deg = 2.0;
+        const auto expanded =
+            qizheng::western::house_cusp_aspects(
+                chart, semi_sextile);
+        if (!expanded) {
+            std::fprintf(stderr,
+                         "house cusp aspects semi-sextile: "
+                         "%s\n",
+                         expanded.error().c_str());
+            ++failures;
+        } else {
+            bool found = false;
+            for (const auto& item : expanded->aspects) {
+                if (item.first ==
+                        AspectPatternHouseMember::Sun &&
+                    item.second ==
+                        AspectPatternHouseMember::House12 &&
+                    item.kind ==
+                        AspectKind::SemiSextile) {
+                    found = true;
+                }
+            }
+            if (!found ||
+                expanded->aspect_orbs
+                        .semi_sextile_deg != 2.0) {
+                std::puts(
+                    "house cusp aspects semi-sextile "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        auto bad_orbs = AspectOrbs{};
+        bad_orbs.trine_deg = -1.0;
+        if (qizheng::western::house_cusp_aspects(
+                chart, bad_orbs)) {
+            std::puts(
+                "house cusp aspects accepted negative orb");
+            ++failures;
+        }
+        auto bad_cusp = chart;
+        bad_cusp.houses.cusp_longitudes_deg[0] =
+            std::nan("");
+        if (qizheng::western::house_cusp_aspects(
+                bad_cusp)) {
+            std::puts(
+                "house cusp aspects accepted NaN cusp");
+            ++failures;
+        }
+        auto missing_body = chart;
+        missing_body.bodies[0].body = Body::Earth;
+        if (qizheng::western::house_cusp_aspects(
+                missing_body)) {
+            std::puts(
+                "house cusp aspects accepted missing body");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);
