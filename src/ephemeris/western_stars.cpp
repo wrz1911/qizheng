@@ -4732,6 +4732,268 @@ primary_directions_from_fixed_stars_to_hermetic_lots_regiomontanus(
     return result;
 }
 
+std::expected<
+    PrimaryDirectionRegiomontanusStarAuxiliaryPointSet, std::string>
+primary_directions_from_fixed_stars_to_auxiliary_points_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options) {
+    constexpr std::string_view kFeature =
+        "Regiomontanus primary directions from fixed stars to "
+        "auxiliary points";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + " " + detail;
+    };
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(message(angles.error()));
+    }
+    const double ramc = angles->ramc_deg;
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    const double geographic_latitude =
+        chart.request.location.latitude_deg;
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+    const auto points = auxiliary_points(chart);
+    if (!points) {
+        return std::unexpected(message(points.error()));
+    }
+
+    struct RegiomontanusAuxiliaryPoint {
+        double right_ascension_deg = 0.0;
+        double declination_deg = 0.0;
+        double pole_deg = 0.0;
+    };
+    const auto point_from_ecliptic =
+        [&](double longitude_deg, double latitude_deg)
+        -> std::optional<RegiomontanusAuxiliaryPoint> {
+        const double longitude =
+            longitude_deg * kPi / 180.0;
+        const double latitude =
+            latitude_deg * kPi / 180.0;
+        const double epsilon =
+            obliquity * kPi / 180.0;
+        const double cos_latitude = std::cos(latitude);
+        const double sin_latitude = std::sin(latitude);
+        const double x =
+            cos_latitude * std::cos(longitude);
+        const double y =
+            cos_latitude * std::sin(longitude) *
+                std::cos(epsilon) -
+            sin_latitude * std::sin(epsilon);
+        const double z =
+            cos_latitude * std::sin(longitude) *
+                std::sin(epsilon) +
+            sin_latitude * std::cos(epsilon);
+        const double right_ascension =
+            normalize_degrees(
+                std::atan2(y, x) * 180.0 / kPi);
+        const double declination =
+            std::asin(std::clamp(z, -1.0, 1.0)) *
+            180.0 / kPi;
+        if (std::abs(declination) >=
+            90.0 - 1e-12) {
+            return std::nullopt;
+        }
+        const double phi =
+            geographic_latitude * kPi / 180.0;
+        const double theta = ramc * kPi / 180.0;
+        const double alpha =
+            right_ascension * kPi / 180.0;
+        const double delta =
+            declination * kPi / 180.0;
+        const double sx = std::sin(phi) * std::cos(theta);
+        const double sy = std::sin(phi) * std::sin(theta);
+        const double sz = -std::cos(phi);
+        const double px = std::cos(delta) * std::cos(alpha);
+        const double py = std::cos(delta) * std::sin(alpha);
+        const double pz = std::sin(delta);
+        const double qx = sy * pz - sz * py;
+        const double qy = sz * px - sx * pz;
+        const double qz = sx * py - sy * px;
+        const double norm =
+            std::sqrt(qx * qx + qy * qy + qz * qz);
+        if (!std::isfinite(norm) || norm <= 1e-12) {
+            return std::nullopt;
+        }
+        const double pole =
+            std::asin(std::clamp(qz / norm, -1.0, 1.0)) *
+            180.0 / kPi;
+        if (!std::isfinite(pole)) {
+            return std::nullopt;
+        }
+        return RegiomontanusAuxiliaryPoint{
+            right_ascension, declination, pole};
+    };
+    const auto oblique_ascension =
+        [&](const RegiomontanusAuxiliaryPoint& point,
+            double pole_deg) -> std::optional<double> {
+        const double argument =
+            std::tan(pole_deg * kPi / 180.0) *
+            std::tan(point.declination_deg * kPi / 180.0);
+        if (!std::isfinite(argument) ||
+            argument < -1.0 - 1e-12 ||
+            argument > 1.0 + 1e-12) {
+            return std::nullopt;
+        }
+        const double ascensional_difference =
+            std::asin(std::clamp(argument, -1.0, 1.0)) *
+            180.0 / kPi;
+        return normalize_degrees(
+            point.right_ascension_deg -
+            ascensional_difference);
+    };
+
+    struct PointEntry {
+        AuxiliaryPointKind kind = AuxiliaryPointKind::Vertex;
+        RegiomontanusAuxiliaryPoint point{};
+        double self_w = 0.0;
+    };
+    std::array<PointEntry, 4> point_entries{};
+    for (std::size_t index = 0; index < 4; ++index) {
+        const AuxiliaryPointPosition& point =
+            points->positions[index];
+        if (!std::isfinite(point.longitude_deg)) {
+            return std::unexpected(message(
+                "requires finite longitudes for all four "
+                "auxiliary points"));
+        }
+        const auto derived = point_from_ecliptic(
+            point.longitude_deg, 0.0);
+        if (!derived) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for " +
+                std::string(auxiliary_point_name(point.kind))));
+        }
+        const auto self_w = oblique_ascension(
+            *derived, derived->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for " +
+                std::string(auxiliary_point_name(point.kind)) +
+                " under its Regiomontanus pole"));
+        }
+        point_entries[index] =
+            PointEntry{point.kind, *derived, *self_w};
+    }
+
+    struct StarEntry {
+        FixedStar star = FixedStar::Sirius;
+        RegiomontanusAuxiliaryPoint point{};
+        double self_w = 0.0;
+    };
+    std::vector<StarEntry> stars;
+    stars.reserve(kFixedStarCount);
+    for (std::size_t index = 0;
+         index < kFixedStarCount; ++index) {
+        const FixedStar star =
+            static_cast<FixedStar>(index);
+        const auto position = fixed_star_position(
+            provider, star, chart.request.jd_tdb,
+            star_options);
+        if (!position) {
+            return std::unexpected(message(
+                "for " + std::string(fixed_star_name(star)) +
+                ": " + position.error()));
+        }
+        const double longitude =
+            position->ecliptic_longitude_deg;
+        const double latitude =
+            in_zodiaco
+                ? 0.0
+                : position->ecliptic_latitude_deg;
+        if (!std::isfinite(longitude) ||
+            !std::isfinite(latitude) ||
+            latitude < -90.0 || latitude > 90.0) {
+            return std::unexpected(message(
+                "requires finite ecliptic coordinates for " +
+                std::string(fixed_star_name(star))));
+        }
+        const auto point =
+            point_from_ecliptic(longitude, latitude);
+        if (!point) {
+            continue;
+        }
+        const auto self_w = oblique_ascension(
+            *point, point->pole_deg);
+        if (!self_w) {
+            continue;
+        }
+        stars.push_back(StarEntry{star, *point, *self_w});
+    }
+
+    PrimaryDirectionRegiomontanusStarAuxiliaryPointSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kFixedStarCount * 4);
+    for (const StarEntry& star_entry : stars) {
+        for (const PointEntry& point_entry : point_entries) {
+            const auto w_point_under_star = oblique_ascension(
+                point_entry.point,
+                star_entry.point.pole_deg);
+            if (!w_point_under_star) {
+                continue;
+            }
+            const auto w_star_under_point = oblique_ascension(
+                star_entry.point, point_entry.point.pole_deg);
+            if (!w_star_under_point) {
+                continue;
+            }
+            double direct_arc = normalize_degrees(
+                *w_point_under_star - star_entry.self_w);
+            if (direct_arc < 1e-9 ||
+                direct_arc > 360.0 - 1e-9) {
+                direct_arc = 0.0;
+            }
+            double converse_arc = normalize_degrees(
+                *w_star_under_point - point_entry.self_w);
+            if (converse_arc < 1e-9 ||
+                converse_arc > 360.0 - 1e-9) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(message(
+                    "produces a non-finite direction or date"));
+            }
+            result.directions.push_back(
+                PrimaryDirectionRegiomontanusStarAuxiliaryPoint{
+                    star_entry.star,
+                    point_entry.kind,
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
 std::expected<PrimaryDirectionStarAuxiliaryPointSet, std::string>
 primary_directions_from_fixed_stars_to_auxiliary_points(
     const EphemerisProvider& provider,

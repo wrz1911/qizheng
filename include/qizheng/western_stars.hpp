@@ -1567,6 +1567,66 @@ primary_directions_from_fixed_stars_to_hermetic_lots_regiomontanus(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 一颗固定恒星至一个辅助点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `auxiliary_points(chart)` 的四个黄经（宿命点、反宿命点、
+/// 东升点、西降点）并视为黄纬 0；恒星为 significator、辅助点为
+/// promissor。恒星与点各自先求位置圈的带符号极高度
+/// `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_star}(point) − W_{P_star}(star))`，逆向弧为
+/// `normalize(W_{P_point}(star) − W_{P_point}(point))`。两弧均在
+/// `[0,360)`，不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、
+/// `converse_years` 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusStarAuxiliaryPoint {
+    FixedStar star = FixedStar::Sirius;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 固定恒星至四辅助点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `FixedStar` 目录顺序排列恒星、每个恒星内按
+/// `AuxiliaryPointKind` 顺序（宿命点、反宿命点、东升点、西降点）排列，
+/// 最多 240 条（位置圈极或斜升坐标无定义的恒星/星对被跳过，不产生条目）；
+/// `ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusStarAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusStarAuxiliaryPoint>
+        directions;
+};
+
+/// 由星历 provider 求六十固定恒星至四辅助点的 Regiomontanus 极球法主限弧。
+///
+/// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
+/// star_options)`；`InMundo` 使用恒星视黄经与视黄纬，`InZodiaco` 只用
+/// 视黄经（黄纬视为 0）；方向点取 `auxiliary_points(chart)` 的四个黄经并
+/// 视为黄纬 0。需要 `primary_directions` 的全部前提与 `auxiliary_points`
+/// 的全部前提；辅助点的位置圈极或自身斜升坐标无定义时带点名报错；
+/// 恒星的位置圈极或自身斜升坐标无定义时跳过，恒星与辅助点的交叉斜升
+/// 坐标无定义时跳过该星对；结果按 `star`（`FixedStar` 目录顺序）→`point`
+/// （`AuxiliaryPointKind` 顺序）排列，最多 240 条。不读取速度、
+/// `Chart::aspects` 或 GMST，不修改 `Chart`、既有主限 API、盘种或界面。
+/// 不包含其他方向点、其他半日弧体系、其他时间键、解释文本、页面或 LAP。
+/// 需要 `Qizheng::Ephemeris`，仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0541](../../docs/adr/0541-western-regiomontanus-fixed-stars-to-auxiliary-points.md)。
+[[nodiscard]] std::expected<
+    PrimaryDirectionRegiomontanusStarAuxiliaryPointSet, std::string>
+primary_directions_from_fixed_stars_to_auxiliary_points_regiomontanus(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 /// 一颗固定恒星至一个辅助点（宿命点/反宿命点/东升点/西降点）的主限弧。
 ///
 /// `point` 为 `AuxiliaryPointKind` 之一；方向点取 `auxiliary_points(chart)`
