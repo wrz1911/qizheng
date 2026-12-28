@@ -730,6 +730,42 @@ midpoint_anchor_name(MidpointAnchor anchor) noexcept;
 [[nodiscard]] std::string_view
 chart_point_name(ChartPoint point) noexcept;
 
+/// 一条含上升/中天的黄经相位（十曜、上升与中天 12 个 `ChartPoint` 锚点）。
+///
+/// `first`/`second` 按 `ChartPoint`（`MidpointAnchor`）枚举顺序排列且
+/// `first < second`；`kind`、精确相位角、角距与容许度来自 `AspectOrbs`
+/// （默认五个主相位，可选次相位字段显式启用）；只按黄经最短角距匹配最佳
+/// 相位，不判断入相/出相，不读取星体黄纬或速度。
+struct ChartPointAspect {
+    ChartPoint first = ChartPoint::Sun;
+    ChartPoint second = ChartPoint::Moon;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 十曜、上升与中天之间的黄经相位结果；`aspects` 按 `first`、`second`
+/// 的 `ChartPoint` 枚举顺序排列，每个锚点对至多一条最佳相位；`aspect_orbs`
+/// 回显本次采用的容许度。
+struct ChartPointAspectSet {
+    AspectOrbs aspect_orbs{};
+    std::vector<ChartPointAspect> aspects;
+};
+
+/// 求十曜、上升与中天之间的黄经相位。
+///
+/// 锚点为十曜（`kBodyOrder`）、上升与中天（共 12 个 `ChartPoint`），以
+/// `orbs`（默认五个主相位，容许度可逐项覆盖，可选次相位字段显式启用）
+/// 用与 `Chart::aspects` 相同的 `match_aspect` 规则匹配最佳相位；要求
+/// `orbs` 各项有限且非负、十曜黄经及上升/中天黄经有限。不调用星历、
+/// 不读取 `Chart::aspects`、星体黄纬或速度、不修改 `Chart`；不含十二宫头
+/// 其余宫头、恒星、月球虚点、中点、七赫尔墨斯点、入相/出相、其他时间键、
+/// 页面或 LAP；错误带 `chart point aspects` 上下文。
+[[nodiscard]] std::expected<ChartPointAspectSet, std::string>
+chart_point_aspects(const Chart& chart,
+                    const AspectOrbs& orbs = {});
+
 /// 含七赫尔墨斯点的扩展中点锚点。前 12 项与 `MidpointAnchor` 同序，
 /// 随后是福点、精神点、爱欲点、必然点、勇气点、胜利点与复仇点。
 enum class ExtendedMidpointAnchor : std::uint8_t {

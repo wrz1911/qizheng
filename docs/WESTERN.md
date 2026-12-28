@@ -595,6 +595,26 @@ TDB 反演。`ChartOptions` 默认采用 Placidus 宫制（与 Java 版默认一
   其他时间键、盘面或 LAP。见
   [ADR-0453](adr/0453-western-house-cusp-phased-aspects.md)。
 
+### 角度参与黄经相位（Chart Point Aspects）
+
+`western::chart_point_aspects(chart, orbs = {})` 求十曜、上升与中天 12 个
+`ChartPoint` 之间的黄经相位：
+
+- 对每对 `first < second`（`ChartPoint` 枚举序：十曜、上升、中天）以
+  `orbs`（默认 `AspectOrbs` 五主相位，容许度逐项覆盖，次相位字段显式启用
+  后参与）调用 `match_aspect` 取最佳相位；每对至多一条，按 `first`、
+  `second` 升序排列；每项为 `ChartPointAspect`（`first`/`second`/`kind`/
+  `exact_angle_deg`/`separation_deg`/`orb_deg`），`ChartPointAspectSet`
+  回显 `aspect_orbs`；
+- 锚点为十曜（`kBodyOrder`）黄经、上升 `chart.angles.ascendant_deg` 与中天
+  `chart.angles.midheaven_deg`；只按黄经最短角距匹配，不判断入相/出相；
+- 需要 `orbs` 各项有限且非负、十曜黄经及上升/中天黄经有限；不读取
+  `Chart::aspects`、星体黄纬或速度、不调用星历、不修改 `Chart`；错误带
+  `chart point aspects` 上下文；
+- 不含十二宫头（上升/中天之外的其余宫头）、恒星、月球虚点、中点、
+  七赫尔墨斯点、入相/出相、其他时间键、页面或 LAP。见
+  [ADR-0482](adr/0482-western-chart-point-aspects.md)。
+
 ### 重置盘（relocation chart）
 
 `western::build_relocation_chart(provider, natal, new_location)` 由已建本命
@@ -6976,7 +6996,9 @@ const qizheng::western::Chart marks_a =
   盘面或 LAP；凯龙与小行星等仍未实现；
 - 天体视位置的 Topocentric 视差、观测者高程、IERS EOP/DUT1，以及本地
   时区/夏令时、真太阳时与城市库；
-- 相位只看星体黄经，不含上升/中天/宫头；流年相位只算流年十曜→本命
+- 相位：`Chart::aspects` 只看星体黄经；`chart_point_aspects`（ADR-0482）
+  已提供十曜、上升与中天 12 点的黄经相位；仍不含十二宫头其余宫头参与
+  相位；流年相位只算流年十曜→本命
   十曜，不含流年星体之间的相位或流年星体对本命上升/中天/宫头的相位；
   `Chart::aspects` 尚未包含入相/出相；独立 `phased_aspects`（ADR-0200）
   已提供星体 moiety/sum 容许度与入相/出相，但尚未接入 `Chart`/盘面；

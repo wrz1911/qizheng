@@ -44277,6 +44277,158 @@ int main() {
 
     }
 
+    {
+        using qizheng::Body;
+        using qizheng::western::AspectKind;
+        using qizheng::western::AspectOrbs;
+        using qizheng::western::Chart;
+        using qizheng::western::ChartPoint;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        Chart chart{
+            request,
+            qizheng::EarthOrientation{0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{90.0, 270.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const std::array<double, 10> longitudes = {
+            0.0, 60.0, 120.0, 180.0, 240.0,
+            300.0, 10.0, 20.0, 30.0, 40.0};
+        for (std::size_t index = 0;
+             index < qizheng::western::kBodyCount;
+             ++index) {
+            chart.bodies[index].body =
+                qizheng::western::kBodyOrder[index];
+            chart.bodies[index].ecliptic
+                .longitude_deg = longitudes[index];
+            chart.bodies[index].ecliptic
+                .latitude_deg = 0.0;
+        }
+        const auto aspects =
+            qizheng::western::chart_point_aspects(chart);
+        if (!aspects) {
+            std::fprintf(stderr,
+                         "chart point aspects: %s\n",
+                         aspects.error().c_str());
+            ++failures;
+        } else {
+            const auto find_aspect =
+                [&](ChartPoint first,
+                    ChartPoint second,
+                    AspectKind kind) {
+                    for (const auto& item :
+                         aspects->aspects) {
+                        if (item.first == first &&
+                            item.second == second &&
+                            item.kind == kind) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+            if (!find_aspect(ChartPoint::Sun,
+                             ChartPoint::Ascendant,
+                             AspectKind::Square) ||
+                !find_aspect(ChartPoint::Sun,
+                             ChartPoint::Midheaven,
+                             AspectKind::Square) ||
+                !find_aspect(ChartPoint::Ascendant,
+                             ChartPoint::Midheaven,
+                             AspectKind::Opposition) ||
+                find_aspect(ChartPoint::Moon,
+                            ChartPoint::Ascendant,
+                            AspectKind::SemiSextile)) {
+                std::puts(
+                    "chart point aspects angle "
+                    "involvement mismatch");
+                ++failures;
+            }
+            for (const auto& item : aspects->aspects) {
+                if (!(static_cast<unsigned>(item.first) <
+                      static_cast<unsigned>(item.second))) {
+                    std::puts(
+                        "chart point aspects ordering "
+                        "mismatch");
+                    ++failures;
+                    break;
+                }
+            }
+            bool has_angle = false;
+            for (const auto& item : aspects->aspects) {
+                if (item.first ==
+                        ChartPoint::Ascendant ||
+                    item.second ==
+                        ChartPoint::Ascendant ||
+                    item.first ==
+                        ChartPoint::Midheaven ||
+                    item.second ==
+                        ChartPoint::Midheaven) {
+                    has_angle = true;
+                }
+            }
+            if (!has_angle) {
+                std::puts(
+                    "chart point aspects missing angles");
+                ++failures;
+            }
+        }
+        auto semi_sextile = AspectOrbs{};
+        semi_sextile.semi_sextile_deg = 2.0;
+        const auto expanded =
+            qizheng::western::chart_point_aspects(
+                chart, semi_sextile);
+        if (!expanded) {
+            std::fprintf(stderr,
+                         "chart point aspects semi-sextile: "
+                         "%s\n",
+                         expanded.error().c_str());
+            ++failures;
+        } else {
+            bool found = false;
+            for (const auto& item : expanded->aspects) {
+                if (item.first == ChartPoint::Moon &&
+                    item.second ==
+                        ChartPoint::Ascendant &&
+                    item.kind ==
+                        AspectKind::SemiSextile) {
+                    found = true;
+                }
+            }
+            if (!found ||
+                expanded->aspect_orbs
+                        .semi_sextile_deg != 2.0) {
+                std::puts(
+                    "chart point aspects semi-sextile "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        auto bad_orbs = AspectOrbs{};
+        bad_orbs.square_deg = -1.0;
+        if (qizheng::western::chart_point_aspects(
+                chart, bad_orbs)) {
+            std::puts(
+                "chart point aspects accepted negative orb");
+            ++failures;
+        }
+        auto bad_ascendant = chart;
+        bad_ascendant.angles.ascendant_deg = std::nan("");
+        if (qizheng::western::chart_point_aspects(
+                bad_ascendant)) {
+            std::puts(
+                "chart point aspects accepted NaN ascendant");
+            ++failures;
+        }
+        auto missing_body = chart;
+        missing_body.bodies[0].body = Body::Earth;
+        if (qizheng::western::chart_point_aspects(
+                missing_body)) {
+            std::puts(
+                "chart point aspects accepted missing body");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

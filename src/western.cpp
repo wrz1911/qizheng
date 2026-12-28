@@ -10234,6 +10234,48 @@ constexpr std::array<SpecialDegreeMasks, 12>
 
 }  // namespace
 
+std::expected<ChartPointAspectSet, std::string>
+chart_point_aspects(const Chart& chart,
+                    const AspectOrbs& orbs) {
+    constexpr std::string_view kFeature =
+        "chart point aspects";
+    if (const auto valid = validate_aspect_orbs(orbs);
+        !valid) {
+        return std::unexpected(
+            std::string(kFeature) + ": " + valid.error());
+    }
+    const auto longitudes =
+        collect_point_longitudes(chart, kFeature);
+    if (!longitudes) {
+        return std::unexpected(longitudes.error());
+    }
+    ChartPointAspectSet result;
+    result.aspect_orbs = orbs;
+    result.aspects.reserve(
+        kChartPointCount * (kChartPointCount - 1) / 2);
+    for (std::size_t first = 0;
+         first < kChartPointCount; ++first) {
+        for (std::size_t second = first + 1;
+             second < kChartPointCount; ++second) {
+            const auto match = match_aspect(
+                (*longitudes)[first],
+                (*longitudes)[second], orbs);
+            if (!match) {
+                continue;
+            }
+            result.aspects.push_back(ChartPointAspect{
+                static_cast<ChartPoint>(first),
+                static_cast<ChartPoint>(second),
+                match->kind,
+                match->exact_angle_deg,
+                match->separation_deg,
+                match->orb_deg,
+            });
+        }
+    }
+    return result;
+}
+
 std::expected<MidpointToMidpointAspectSet, std::string>
 midpoint_to_midpoint_aspects(
     const Chart& chart,

@@ -1110,6 +1110,17 @@ ctest --test-dir build-app --output-on-failure
   Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar 值、视图/LAP
   格式、页面或盘种；见
   [ADR-0481](docs/adr/0481-western-ayanamsa-usha-shashi.md)；
+- 已实现西洋角度参与黄经相位：在 `western.hpp`/`src/western.cpp` 新增
+  `ChartPointAspect`、`ChartPointAspectSet` 与
+  `chart_point_aspects(chart, orbs = {})`；对十曜（`kBodyOrder`）、上升与
+  中天 12 个 `ChartPoint` 每对 `first < second` 以 `AspectOrbs`（默认五主
+  相位，次相位字段显式启用、容许度可逐项覆盖）按 `match_aspect` 取最佳
+  相位，按 `first`/`second` 排序，`ChartPointAspectSet` 回显
+  `aspect_orbs`；需要十曜、上升/中天黄经有限与容许度合法；不读
+  `Chart::aspects`、星体黄纬或速度、不调用星历、不修改 `Chart`；不含
+  十二宫头其余宫头、恒星、月球虚点、中点、赫尔墨斯点、入相/出相、页面
+  或 LAP；桩盘与真实 DE440s 测试；见
+  [ADR-0482](docs/adr/0482-western-chart-point-aspects.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2883,6 +2894,17 @@ ctest --test-dir build-app --output-on-failure
   Fagan/Bradley、Lahiri、Krishnamurti、Raman、Yukteshwar 值、视图/LAP
   格式、页面或盘种；见
   [ADR-0481](docs/adr/0481-western-ayanamsa-usha-shashi.md)；
+- 已实现西洋角度参与黄经相位：在 `western.hpp`/`src/western.cpp` 新增
+  `ChartPointAspect`、`ChartPointAspectSet` 与
+  `chart_point_aspects(chart, orbs = {})`；对十曜（`kBodyOrder`）、上升与
+  中天 12 个 `ChartPoint` 每对 `first < second` 以 `AspectOrbs`（默认五主
+  相位，次相位字段显式启用、容许度可逐项覆盖）按 `match_aspect` 取最佳
+  相位，按 `first`/`second` 排序，`ChartPointAspectSet` 回显
+  `aspect_orbs`；需要十曜、上升/中天黄经有限与容许度合法；不读
+  `Chart::aspects`、星体黄纬或速度、不调用星历、不修改 `Chart`；不含
+  十二宫头其余宫头、恒星、月球虚点、中点、赫尔墨斯点、入相/出相、页面
+  或 LAP；桩盘与真实 DE440s 测试；见
+  [ADR-0482](docs/adr/0482-western-chart-point-aspects.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6158,6 +6180,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋角度参与黄经相位（2026-12-28，已实现）**：`Chart::aspects` 与
+  `phased_aspects` 只处理十曜，相位格局已有含上升/中天的参与但缺少通用
+  的 12 点相位列表。本轮新增 `ChartPointAspect`/`Set` 与
+  `chart_point_aspects(chart, orbs = {})`：十曜、上升、中天 12 个
+  `ChartPoint` 每对按 `match_aspect` 与 `AspectOrbs` 取最佳相位（默认五主
+  相位，次相位字段显式启用，逐项覆盖），按 `first`/`second` 排序；错误带
+  `chart point aspects` 上下文；只读黄经，不读 `Chart::aspects`、黄纬/
+  速度，不调用星历，不改 `Chart`；不含其余宫头、恒星、虚点、中点、七点、
+  入相/出相、页面或 LAP。验证：桩盘（太阳-上升/中天刑、上升-中天冲、
+  半六合开关、负容许度/NaN 上升/缺星体报错）与真实 DE440s（独立重算 12
+  锚点全部相位、体-体条数等于 `natal->aspects.size()`、角度条目存在、
+  错误路径）；`qizheng.western` 2.17 秒、`qizheng.chart_jpl` 4.24 秒；
+  三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0482](docs/adr/0482-western-chart-point-aspects.md)。
 - **西洋恒星黄道新增 Usha/Shashi 体系（2026-12-28，已实现）**：ADR-0473 已
   加入 Yukteshwar，缺口清单仍列其他 ayanamsa。公开资料（Swiss Ephemeris
   Hipparchan tradition / Usha-Shashi 条目与 Usha & Shashi, Hindu

@@ -39646,6 +39646,191 @@ int main() {
                     ++failures;
                 }
             }
+            {
+                const auto point_aspects =
+                    qizheng::western::chart_point_aspects(
+                        *natal,
+                        natal->request.options.aspect_orbs);
+                if (!point_aspects) {
+                    std::fprintf(stderr,
+                                 "chart point aspects: %s\n",
+                                 point_aspects.error().c_str());
+                    ++failures;
+                } else {
+                    std::array<double, qizheng::western::kChartPointCount>
+                        longitudes{};
+                    for (std::size_t index = 0;
+                         index < qizheng::western::kBodyCount;
+                         ++index) {
+                        longitudes[index] =
+                            natal->bodies[index]
+                                .ecliptic.longitude_deg;
+                    }
+                    longitudes[qizheng::western::kBodyCount] =
+                        natal->angles.ascendant_deg;
+                    longitudes[qizheng::western::kBodyCount + 1] =
+                        natal->angles.midheaven_deg;
+                    struct Candidate {
+                        qizheng::western::AspectKind kind;
+                        double exact = 0.0;
+                        std::optional<double> orb;
+                    };
+                    const auto orbs =
+                        natal->request.options.aspect_orbs;
+                    const std::array<Candidate, 11> candidates{{
+                        {qizheng::western::AspectKind::Conjunction,
+                         0.0, orbs.conjunction_deg},
+                        {qizheng::western::AspectKind::Sextile,
+                         60.0, orbs.sextile_deg},
+                        {qizheng::western::AspectKind::Square,
+                         90.0, orbs.square_deg},
+                        {qizheng::western::AspectKind::Trine,
+                         120.0, orbs.trine_deg},
+                        {qizheng::western::AspectKind::Opposition,
+                         180.0, orbs.opposition_deg},
+                        {qizheng::western::AspectKind::SemiSextile,
+                         30.0, orbs.semi_sextile_deg},
+                        {qizheng::western::AspectKind::SemiSquare,
+                         45.0, orbs.semi_square_deg},
+                        {qizheng::western::AspectKind::Quintile,
+                         72.0, orbs.quintile_deg},
+                        {qizheng::western::AspectKind::Sesquiquadrate,
+                         135.0, orbs.sesquiquadrate_deg},
+                        {qizheng::western::AspectKind::Biquintile,
+                         144.0, orbs.biquintile_deg},
+                        {qizheng::western::AspectKind::Quincunx,
+                         150.0, orbs.quincunx_deg},
+                    }};
+                    std::size_t expected_index = 0;
+                    bool ok = true;
+                    for (std::size_t first = 0;
+                         first < qizheng::western::kChartPointCount &&
+                         ok;
+                         ++first) {
+                        for (std::size_t second = first + 1;
+                             second <
+                                 qizheng::western::kChartPointCount &&
+                             ok;
+                             ++second) {
+                            const double separation =
+                                std::abs(std::remainder(
+                                    longitudes[first] -
+                                        longitudes[second],
+                                    360.0));
+                            bool have = false;
+                            Candidate best{};
+                            double best_orb = 0.0;
+                            for (const auto& candidate :
+                                 candidates) {
+                                if (!candidate.orb) {
+                                    continue;
+                                }
+                                const double orb =
+                                    std::abs(separation -
+                                             candidate.exact);
+                                if (orb <= *candidate.orb &&
+                                    (!have || orb < best_orb)) {
+                                    have = true;
+                                    best = candidate;
+                                    best_orb = orb;
+                                }
+                            }
+                            if (!have) {
+                                continue;
+                            }
+                            if (expected_index >=
+                                point_aspects->aspects.size()) {
+                                ok = false;
+                                break;
+                            }
+                            const auto& entry =
+                                point_aspects
+                                    ->aspects[expected_index++];
+                            if (entry.first !=
+                                    static_cast<
+                                        qizheng::western::ChartPoint>(
+                                        first) ||
+                                entry.second !=
+                                    static_cast<
+                                        qizheng::western::ChartPoint>(
+                                        second) ||
+                                entry.kind != best.kind ||
+                                !near(entry.exact_angle_deg,
+                                      best.exact, 1e-12) ||
+                                !near(entry.separation_deg,
+                                      separation, 1e-9) ||
+                                !near(entry.orb_deg,
+                                      std::abs(separation -
+                                               best.exact),
+                                      1e-9)) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (!ok ||
+                        expected_index !=
+                            point_aspects->aspects.size() ||
+                        point_aspects->aspects.empty()) {
+                        std::puts(
+                            "chart point aspects independent "
+                            "mismatch");
+                        ++failures;
+                    }
+                    std::size_t body_count = 0;
+                    std::size_t angle_count = 0;
+                    for (const auto& item :
+                         point_aspects->aspects) {
+                        const bool first_body =
+                            static_cast<unsigned>(item.first) <
+                            qizheng::western::kBodyCount;
+                        const bool second_body =
+                            static_cast<unsigned>(item.second) <
+                            qizheng::western::kBodyCount;
+                        if (first_body && second_body) {
+                            ++body_count;
+                        } else if (item.first ==
+                                       qizheng::western::
+                                           ChartPoint::Ascendant ||
+                                   item.second ==
+                                       qizheng::western::
+                                           ChartPoint::Ascendant ||
+                                   item.first ==
+                                       qizheng::western::
+                                           ChartPoint::Midheaven ||
+                                   item.second ==
+                                       qizheng::western::
+                                           ChartPoint::Midheaven) {
+                            ++angle_count;
+                        }
+                    }
+                    if (body_count != natal->aspects.size() ||
+                        angle_count == 0) {
+                        std::puts(
+                            "chart point aspects body/angle "
+                            "count mismatch");
+                        ++failures;
+                    }
+                }
+                auto bad_orbs =
+                    natal->request.options.aspect_orbs;
+                bad_orbs.trine_deg = -1.0;
+                if (qizheng::western::chart_point_aspects(
+                        *natal, bad_orbs)) {
+                    std::puts(
+                        "chart point aspects accepted negative orb");
+                    ++failures;
+                }
+                auto bad_angles = *natal;
+                bad_angles.angles.midheaven_deg = std::nan("");
+                if (qizheng::western::chart_point_aspects(
+                        bad_angles)) {
+                    std::puts(
+                        "chart point aspects accepted NaN midheaven");
+                    ++failures;
+                }
+            }
+
         }
     }
 
