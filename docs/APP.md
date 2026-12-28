@@ -1935,6 +1935,19 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 `WesternViewModel::auxiliary_points`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含真莉莉丝、近地点、其他小行星、相位或
 页面；
+`make_western_hermetic_lot_view_model` 调用 `hermetic_lots(chart)`，按
+领域顺序生成福点、精神点、爱欲点、必然点、勇气点、胜利点、复仇点的中文
+名、星座/度数与落宫文本；`summary` 如 `夜盘 · 7 个赫尔墨斯点`，`positions`
+如 `福点 狮子 20°18′ 12宫`；主程序在本命视图初始构建与每次重建后写入
+`WesternViewModel::hermetic_lots`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含其他阿拉伯点、相位或页面；
+`make_western_custom_lot_view_model` 以调用方公式调用
+`custom_lot(chart, formula)`，生成昼夜、黄经三位小数、星座/度数与落宫
+摘要（如 `夜盘 · 自定义阿拉伯点 140.300° 狮子 20°18′ 12宫`）与 `text`
+（如 `狮子 20°18′ 12宫`）；主程序在本命视图初始构建与每次重建后以福点
+公式 `{上升, 月亮, 太阳}`、`sect_flip=true` 调用并写入
+`WesternViewModel::custom_lot`，只供只读 LAP 语义状态与测试使用，不改变
+页面、盘种或布局；不含界面公式编辑、其他公式或页面；
 `make_western_reception_view_model` 以默认 `ReceptionOptions{}`（不要求
 成相）调用 `receptions(chart, options)`，生成七古典行星间的有向接纳
 文本（如 `太阳 接纳 金星 十度`）与互惠接纳对文本（如 `太阳 ↔ 金星`）；
@@ -2989,6 +3002,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `summary`（地方视恒星时/真黄赤交角/纬度）、4 条点文本与 `points_text`；
   地点纬度 90° 返回错误；真实 LAP 读取 `state.auxiliary_points` 与
   `state.auxiliary_points_list`（4 条，首条 `宿命点 白羊 0°00′ 7宫`）；
+- 同一测试核对七赫尔墨斯点与自定义阿拉伯点视图：以本命盘调
+  `hermetic_lots` 独立拼装 7 条文本，核对 `summary`（昼夜 · 7 个赫尔墨斯
+  点）、`positions`/`positions_text` 与 `day_chart`；福点公式与自定义
+  `{上升, 金星, 土星}` 公式核对 `custom_lot` 的 `day_chart`、`text` 与
+  `summary`；NaN 宫头时两个视图函数报错；真实 LAP 读取
+  `state.hermetic_lots`、`state.hermetic_lots_list`（7 条，127 字符）与
+  `state.custom_lot`（夜盘 · 自定义阿拉伯点 140.300° 狮子 20°18′ 12宫）；
 - 同一测试以本命盘独立调用 `receptions` 核对古典行星接纳视图：
   `day_chart`、每条有向接纳文本（接收者、被接收者、尊贵类别）、互惠
   接纳对文本、`summary`（昼夜/条数）与两个连接字段；负 `opposition_deg`

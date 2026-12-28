@@ -507,6 +507,21 @@ ctest --test-dir build-app --output-on-failure
   无翻转、Lot 操作数与错误路径）与真实 DE440s（七点一致、自定义公式、
   Lot 操作数）测试；见
   [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)；
+- 已实现应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态：
+  新增 `WesternHermeticLotViewModel`（`day_chart`/`summary`/`positions`/
+  `positions_text`）、`WesternCustomLotViewModel`（`day_chart`/`summary`/
+  `text`）、`make_western_hermetic_lot_view_model(chart)` 与
+  `make_western_custom_lot_view_model(chart, formula)`；七赫尔墨斯点按领域
+  顺序生成中文名、星座/度数与落宫文本（摘要 `昼盘/夜盘 · 7 个赫尔墨斯点`）；
+  自定义点以调用方公式生成昼夜、黄经三位小数、星座/度数与落宫摘要，主程序
+  固定福点公式 `{上升, 月亮, 太阳}`、`sect_flip=true`；`WesternViewModel`
+  追加可选 `hermetic_lots` 与 `custom_lot`；主程序本命视图初始与每次重建后
+  构建（失败打印 `赫尔墨斯点视图失败`、`自定义阿拉伯点视图失败` 并留空）；
+  LAP 新增只读 `state.hermetic_lots`、`state.hermetic_lots_list` 与
+  `state.custom_lot`；不改变页面、盘种、布局、绘制或截图；app 测试（7 条
+  文本、福点与自定义 `{上升, 金星, 土星}` 公式、NaN 宫头错误）与真实 LAP
+  （7 条 127 字符、启动 7.91 秒）验证；见
+  [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1675,6 +1690,21 @@ ctest --test-dir build-app --output-on-failure
   无翻转、Lot 操作数与错误路径）与真实 DE440s（七点一致、自定义公式、
   Lot 操作数）测试；见
   [ADR-0437](docs/adr/0437-western-custom-lot-formula.md)；
+- 已实现应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态：
+  新增 `WesternHermeticLotViewModel`（`day_chart`/`summary`/`positions`/
+  `positions_text`）、`WesternCustomLotViewModel`（`day_chart`/`summary`/
+  `text`）、`make_western_hermetic_lot_view_model(chart)` 与
+  `make_western_custom_lot_view_model(chart, formula)`；七赫尔墨斯点按领域
+  顺序生成中文名、星座/度数与落宫文本（摘要 `昼盘/夜盘 · 7 个赫尔墨斯点`）；
+  自定义点以调用方公式生成昼夜、黄经三位小数、星座/度数与落宫摘要，主程序
+  固定福点公式 `{上升, 月亮, 太阳}`、`sect_flip=true`；`WesternViewModel`
+  追加可选 `hermetic_lots` 与 `custom_lot`；主程序本命视图初始与每次重建后
+  构建（失败打印 `赫尔墨斯点视图失败`、`自定义阿拉伯点视图失败` 并留空）；
+  LAP 新增只读 `state.hermetic_lots`、`state.hermetic_lots_list` 与
+  `state.custom_lot`；不改变页面、盘种、布局、绘制或截图；app 测试（7 条
+  文本、福点与自定义 `{上升, 金星, 土星}` 公式、NaN 宫头错误）与真实 LAP
+  （7 条 127 字符、启动 7.91 秒）验证；见
+  [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4435,9 +4465,10 @@ ctest --test-dir build-app --output-on-failure
 - 西洋阿拉伯点已有独立领域 API：七赫尔墨斯点由 ADR-0159 提供（福点、
   精神点、爱欲点、必然点、勇气点、胜利点、复仇点，返回黄经/星座/落宫），
   自定义 Lot 公式由 ADR-0437 提供（三项公式 + 可选昼夜翻转，操作数为
-  `ChartPoint` 或七赫尔墨斯点，可表达其他传统变体）；均不进入 `Chart`、
-  相位、现有宫位表、盘种视图、LAP 或界面；固定其他传统变体表与 177 项
-  阿拉伯点全表未提供；
+  `ChartPoint` 或七赫尔墨斯点，可表达其他传统变体）；不进入 `Chart`、
+  相位或现有宫位表/盘种视图；应用七赫尔墨斯点与自定义阿拉伯点语义视图
+  及只读 LAP 状态由 ADR-0438 接入（不改变视觉；自定义点为固定福点公式），
+  页面未接入；固定其他传统变体表与 177 项阿拉伯点全表未提供；
 - 西洋独立中点表已新增独立 API（ADR-0160）：十曜、上升、中天共 66 对，
   返回较短弧中点与对点、星座/落宫；应用中点表视图与只读 LAP 语义状态
   已由 ADR-0390 接入（不改变视觉）；尚未接入 `Chart`、相位或盘面；
@@ -4904,6 +4935,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
+  （2026-12-28，已实现）**：领域七赫尔墨斯点（ADR-0159）与自定义 Lot 公式
+  （ADR-0437）此前未进入应用语义视图/LAP。本轮新增
+  `WesternHermeticLotViewModel`、`WesternCustomLotViewModel`、
+  `make_western_hermetic_lot_view_model(chart)` 与
+  `make_western_custom_lot_view_model(chart, formula)`：七点生成中文名、
+  星座/度数与落宫文本与 `昼盘/夜盘 · 7 个赫尔墨斯点` 摘要；自定义点以
+  调用方公式生成昼夜、黄经三位小数、星座/度数与落宫摘要（主程序固定福点
+  公式 `{上升, 月亮, 太阳}`、`sect_flip=true`）；`WesternViewModel` 追加
+  可选 `hermetic_lots`/`custom_lot`，主程序初始与每次重建后构建（失败
+  打印并留空）；LAP 新增只读 `state.hermetic_lots`、
+  `state.hermetic_lots_list` 与 `state.custom_lot`，既有状态不变。验证：
+  app 测试（7 条文本与汇总、福点与自定义 `{上升, 金星, 土星}` 公式、
+  NaN 宫头错误，`qizheng.app` 8.43 秒）；真实 LAP 启动 7.91 秒，
+  `state.hermetic_lots` 为 `夜盘 · 7 个赫尔墨斯点`，
+  `state.hermetic_lots_list` 为 7 条 127 字符，`state.custom_lot` 为
+  `夜盘 · 自定义阿拉伯点 140.300° 狮子 20°18′ 12宫`。三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)。
 - **西洋自定义阿拉伯点（Lot）公式（2026-12-28，已实现）**：
   缺口第 17 域仍记“无其他传统变体、177 项全表或完整系统列表”。本轮新增
   `LotOperandKind`、`LotOperand`、`CustomLotFormula`、`CustomLotResult` 与

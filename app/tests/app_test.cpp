@@ -1468,6 +1468,165 @@ int main() {
         }
     }
     {
+        using qizheng::western::ChartPoint;
+        using qizheng::western::CustomLotFormula;
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto sign_text = [](double longitude_deg) {
+            const auto position =
+                qizheng::western::zodiac_position(
+                    longitude_deg);
+            if (!position) {
+                return std::string{};
+            }
+            int total_minutes =
+                static_cast<int>(std::floor(
+                    position->degree_in_sign * 60.0 +
+                    1e-9));
+            total_minutes =
+                std::clamp(total_minutes, 0, 1799);
+            std::string text{
+                qizheng::western::zodiac_sign_name(
+                    position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            if (total_minutes % 60 < 10) {
+                text += '0';
+            }
+            text += std::to_string(total_minutes % 60);
+            text += "′";
+            return text;
+        };
+        const auto domain =
+            qizheng::western::hermetic_lots(chart);
+        const auto view =
+            qizheng::app::
+                make_western_hermetic_lot_view_model(
+                    chart);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr, "hermetic lot view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            bool ok =
+                view->day_chart == domain->day_chart &&
+                view->positions.size() == 7 &&
+                view->summary ==
+                    std::string{domain->day_chart
+                                    ? "昼盘"
+                                    : "夜盘"} +
+                        " · 7 个赫尔墨斯点";
+            std::string expected_text;
+            for (std::size_t index = 0;
+                 index < domain->positions.size();
+                 ++index) {
+                const auto& row =
+                    domain->positions[index];
+                std::string text{
+                    qizheng::western::lot_name(row.kind)};
+                text += ' ';
+                text += sign_text(row.longitude_deg);
+                text += ' ';
+                text += std::to_string(
+                    static_cast<unsigned>(row.house));
+                text += "宫";
+                if (index != 0) {
+                    expected_text += " · ";
+                }
+                expected_text += text;
+                if (index >= view->positions.size() ||
+                    view->positions[index] != text) {
+                    ok = false;
+                }
+            }
+            if (view->positions_text != expected_text) {
+                ok = false;
+            }
+            if (!ok) {
+                std::puts("hermetic lot view mismatch");
+                ++failures;
+            }
+        }
+        CustomLotFormula fortune;
+        fortune.first.point = ChartPoint::Ascendant;
+        fortune.second.point = ChartPoint::Moon;
+        fortune.third.point = ChartPoint::Sun;
+        const auto custom_domain =
+            qizheng::western::custom_lot(
+                chart, fortune);
+        const auto custom_view =
+            qizheng::app::
+                make_western_custom_lot_view_model(
+                    chart, fortune);
+        if (!custom_domain || !custom_view) {
+            std::fprintf(
+                stderr, "custom lot view: %s\n",
+                custom_view ? "domain mismatch"
+                            : custom_view.error().c_str());
+            ++failures;
+        } else {
+            const std::string text =
+                sign_text(custom_domain->longitude_deg) +
+                ' ' +
+                std::to_string(
+                    static_cast<unsigned>(
+                        custom_domain->house)) +
+                "宫";
+            const std::string summary =
+                std::string{custom_domain->day_chart
+                                ? "昼盘"
+                                : "夜盘"} +
+                " · 自定义阿拉伯点 " +
+                fixed3(custom_domain->longitude_deg) +
+                "° " + text;
+            if (custom_view->day_chart !=
+                    custom_domain->day_chart ||
+                custom_view->text != text ||
+                custom_view->summary != summary) {
+                std::puts("custom lot view mismatch");
+                ++failures;
+            }
+        }
+        CustomLotFormula custom;
+        custom.first.point = ChartPoint::Ascendant;
+        custom.second.point = ChartPoint::Venus;
+        custom.third.point = ChartPoint::Saturn;
+        const auto custom_domain2 =
+            qizheng::western::custom_lot(
+                chart, custom);
+        const auto custom_view2 =
+            qizheng::app::
+                make_western_custom_lot_view_model(
+                    chart, custom);
+        if (!custom_domain2 || !custom_view2 ||
+            custom_view2->summary.find(
+                fixed3(custom_domain2->longitude_deg) +
+                "°") == std::string::npos) {
+            std::puts(
+                "custom lot view custom formula mismatch");
+            ++failures;
+        }
+        auto bad = chart;
+        bad.houses.cusp_longitudes_deg[2] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_hermetic_lot_view_model(bad) ||
+            qizheng::app::
+                make_western_custom_lot_view_model(
+                    bad, fortune)) {
+            std::puts("lot view accepted NaN cusp");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto domain =
             qizheng::western::astrocartography(chart);

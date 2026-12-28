@@ -2215,6 +2215,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->auxiliary_points
                               ->points_text
                         : std::string{}));
+    add_state("state.hermetic_lots", "赫尔墨斯点",
+              store(views.western != nullptr &&
+                            views.western->hermetic_lots
+                        ? views.western->hermetic_lots
+                              ->summary
+                        : std::string{}));
+    add_state("state.hermetic_lots_list", "赫尔墨斯点列表",
+              store(views.western != nullptr &&
+                            views.western->hermetic_lots
+                        ? views.western->hermetic_lots
+                              ->positions_text
+                        : std::string{}));
+    add_state("state.custom_lot", "自定义阿拉伯点",
+              store(views.western != nullptr &&
+                            views.western->custom_lot
+                        ? views.western->custom_lot->summary
+                        : std::string{}));
     add_state("state.receptions", "古典行星接纳",
               store(views.western != nullptr &&
                             views.western->receptions
@@ -4656,6 +4673,37 @@ int main(int argc, char** argv) {
             western_result->auxiliary_points =
                 std::move(*auxiliary_points);
         }
+        const auto hermetic_lots =
+            qizheng::app::
+                make_western_hermetic_lot_view_model(
+                    western_result->chart);
+        if (!hermetic_lots) {
+            std::fprintf(
+                stderr, "赫尔墨斯点视图失败: %s\n",
+                hermetic_lots.error().c_str());
+        } else {
+            western_result->hermetic_lots =
+                std::move(*hermetic_lots);
+        }
+        qizheng::western::CustomLotFormula fortune_formula;
+        fortune_formula.first.point =
+            qizheng::western::ChartPoint::Ascendant;
+        fortune_formula.second.point =
+            qizheng::western::ChartPoint::Moon;
+        fortune_formula.third.point =
+            qizheng::western::ChartPoint::Sun;
+        const auto custom_lot =
+            qizheng::app::
+                make_western_custom_lot_view_model(
+                    western_result->chart, fortune_formula);
+        if (!custom_lot) {
+            std::fprintf(
+                stderr, "自定义阿拉伯点视图失败: %s\n",
+                custom_lot.error().c_str());
+        } else {
+            western_result->custom_lot =
+                std::move(*custom_lot);
+        }
         const auto receptions =
             qizheng::app::make_western_reception_view_model(
                 western_result->chart);
@@ -6300,6 +6348,39 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->auxiliary_points =
                     std::move(*auxiliary_points);
+            }
+            const auto hermetic_lots =
+                qizheng::app::
+                    make_western_hermetic_lot_view_model(
+                        next_western_result->chart);
+            if (!hermetic_lots) {
+                std::fprintf(
+                    stderr, "赫尔墨斯点视图失败: %s\n",
+                    hermetic_lots.error().c_str());
+            } else {
+                next_western_result->hermetic_lots =
+                    std::move(*hermetic_lots);
+            }
+            qizheng::western::CustomLotFormula fortune_formula;
+            fortune_formula.first.point =
+                qizheng::western::ChartPoint::Ascendant;
+            fortune_formula.second.point =
+                qizheng::western::ChartPoint::Moon;
+            fortune_formula.third.point =
+                qizheng::western::ChartPoint::Sun;
+            const auto custom_lot =
+                qizheng::app::
+                    make_western_custom_lot_view_model(
+                        next_western_result->chart,
+                        fortune_formula);
+            if (!custom_lot) {
+                std::fprintf(
+                    stderr,
+                    "自定义阿拉伯点视图失败: %s\n",
+                    custom_lot.error().c_str());
+            } else {
+                next_western_result->custom_lot =
+                    std::move(*custom_lot);
             }
             const auto receptions =
                 qizheng::app::

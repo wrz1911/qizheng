@@ -5330,6 +5330,66 @@ make_western_auxiliary_point_view_model(
     return view;
 }
 
+std::expected<WesternHermeticLotViewModel, std::string>
+make_western_hermetic_lot_view_model(
+    const western::Chart& chart) {
+    const auto set = western::hermetic_lots(chart);
+    if (!set) {
+        return std::unexpected(
+            "hermetic lots view: " + set.error());
+    }
+    WesternHermeticLotViewModel view;
+    view.day_chart = set->day_chart;
+    view.positions.reserve(set->positions.size());
+    for (const auto& position : set->positions) {
+        std::string text{
+            western::lot_name(position.kind)};
+        text += ' ';
+        text += sign_degree_text(position.longitude_deg);
+        text += ' ';
+        text += std::to_string(
+            static_cast<unsigned>(position.house));
+        text += "宫";
+        view.positions.push_back(std::move(text));
+    }
+    view.summary =
+        std::string{set->day_chart ? "昼盘" : "夜盘"} +
+        " · 7 个赫尔墨斯点";
+    for (std::size_t index = 0;
+         index < view.positions.size(); ++index) {
+        if (index != 0) {
+            view.positions_text += " · ";
+        }
+        view.positions_text += view.positions[index];
+    }
+    return view;
+}
+
+std::expected<WesternCustomLotViewModel, std::string>
+make_western_custom_lot_view_model(
+    const western::Chart& chart,
+    const western::CustomLotFormula& formula) {
+    const auto result =
+        western::custom_lot(chart, formula);
+    if (!result) {
+        return std::unexpected(
+            "custom lot view: " + result.error());
+    }
+    WesternCustomLotViewModel view;
+    view.day_chart = result->day_chart;
+    view.text =
+        sign_degree_text(result->longitude_deg) + ' ' +
+        std::to_string(
+            static_cast<unsigned>(result->house)) +
+        "宫";
+    view.summary =
+        std::string{result->day_chart ? "昼盘" : "夜盘"} +
+        " · 自定义阿拉伯点 " +
+        fixed(result->longitude_deg, 3) + "° " +
+        view.text;
+    return view;
+}
+
 std::expected<WesternReceptionViewModel, std::string>
 make_western_reception_view_model(
     const western::Chart& chart,

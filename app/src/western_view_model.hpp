@@ -367,6 +367,31 @@ struct WesternAuxiliaryPointViewModel {
     std::string points_text;
 };
 
+/// 应用七赫尔墨斯点语义视图。
+///
+/// `day_chart` 沿用领域 `LotSet::day_chart`；`summary` 形如
+/// `夜盘 · 7 个赫尔墨斯点`；`positions` 按 `LotKind` 顺序（福点、精神点、
+/// 爱欲点、必然点、勇气点、胜利点、复仇点）保存每条
+/// `福点 天秤 10°00′ 10宫`（点名、星座/度数与落宫）；`positions_text`
+/// 以 ` · ` 连接。
+struct WesternHermeticLotViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> positions;
+    std::string positions_text;
+};
+
+/// 应用自定义阿拉伯点（Lot）公式语义视图。
+///
+/// `day_chart` 沿用领域 `CustomLotResult::day_chart`；`summary` 形如
+/// `昼盘 · 自定义阿拉伯点 190.000° 天秤 10°00′ 10宫`（昼夜、黄经三位
+/// 小数、星座/度数与落宫）；`text` 为 `天秤 10°00′ 10宫`。
+struct WesternCustomLotViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::string text;
+};
+
 /// 应用古典行星接纳语义视图。
 ///
 /// `day_chart` 沿用领域 `ReceptionSet::day_chart`；`summary` 含昼夜、
@@ -1575,6 +1600,12 @@ struct WesternViewModel {
     /// 交点与平/真莉莉丝语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternLunarPointViewModel> lunar_points;
     /// 辅助点语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    /// 七赫尔墨斯点语义汇总；仅本命视图由主程序填充，其他盘种或失败时
+    /// 为空。
+    std::optional<WesternHermeticLotViewModel> hermetic_lots;
+    /// 自定义阿拉伯点（应用固定福点公式）语义汇总；仅本命视图由主程序
+    /// 填充，其他盘种或失败时为空。
+    std::optional<WesternCustomLotViewModel> custom_lot;
     std::optional<WesternAuxiliaryPointViewModel> auxiliary_points;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
@@ -2239,6 +2270,26 @@ make_western_lunar_point_view_model(
 [[nodiscard]] std::expected<WesternAuxiliaryPointViewModel, std::string>
 make_western_auxiliary_point_view_model(
     const western::Chart& chart);
+
+/// 由已建本命盘构建七赫尔墨斯点语义视图。
+///
+/// 调用 `hermetic_lots(chart)`，按领域顺序生成七个点文本（点名、星座/
+/// 度数与落宫）与 `昼盘/夜盘 · 7 个赫尔墨斯点` 摘要；失败返回带
+/// `hermetic lots view` 上下文的错误。不依赖星历 provider、不修改
+/// `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternHermeticLotViewModel, std::string>
+make_western_hermetic_lot_view_model(
+    const western::Chart& chart);
+
+/// 由已建本命盘与自定义阿拉伯点公式构建单点语义视图。
+///
+/// 以调用方公式调用 `custom_lot(chart, formula)`，生成昼夜、黄经、星座/
+/// 度数与落宫摘要；失败返回带 `custom lot view` 上下文的错误。不依赖
+/// 星历 provider、不修改 `Chart`、不改变界面视觉或既有视图字段。
+[[nodiscard]] std::expected<WesternCustomLotViewModel, std::string>
+make_western_custom_lot_view_model(
+    const western::Chart& chart,
+    const western::CustomLotFormula& formula);
 
 /// 由已建本命盘构建古典行星接纳语义视图。
 ///
