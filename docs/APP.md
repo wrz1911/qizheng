@@ -1978,6 +1978,20 @@ Placidus 比例半日弧正逆弧与年数；`summary` 如 `60 颗固定恒星 �
 `固定恒星映点主限视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
 不改变页面、盘种或布局；需要映点前提；不含十曜至恒星/映点、恒星至四角点/
 宫头/七赫尔墨斯点/四辅助点/中点、恒星之间或其他方向点、页面；
+`make_western_fixed_star_house_cusp_antiscion_directions_view_model` 以默认
+`PrimaryDirectionOptions`（1°/年、365.2422 天/年、`InMundo`）与默认
+`FixedStarPositionOptions` 调用
+`primary_directions_from_fixed_stars_to_house_cusp_antiscia(provider, chart,
+options, star_options)`，对 60 颗 BSC5 子集恒星到十二宫头映点与对映点（方向
+点取 `house_cusp_antiscia` 的映点/对映点，黄纬视为 0）求 Placidus 比例半日弧
+正逆弧与年数；`summary` 如 `60 颗固定恒星 · 24 宫头映点 · 1440 条主限方向`，
+`entries` 如 `Achernar→第1宫 映点 直接 5.069° 5.069 年 逆向 5.069° 5.069
+年`（宫头序号与映点/对映点名称），`entries_text` 以 ` · ` 连接；主程序在本命
+视图初始构建与每次重建后写入
+`WesternViewModel::fixed_star_house_cusp_antiscion_directions`（失败打印
+`固定恒星宫头映点主限视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
+不改变页面、盘种或布局；需要宫头映点前提；不含十曜至恒星/宫头映点、恒星至
+四角点/宫头/七赫尔墨斯点/四辅助点/中点/十曜映点、恒星之间或其他方向点、页面；
 `make_western_fixed_star_rise_set_view_model` 对 60 颗 BSC5 子集恒星
 逐个调用 `fixed_star_rise_set_events(provider, star, start_jd_tdb,
 end_jd_tdb, location, options)`（默认 `RiseSetOptions{}`：恒星阈值
@@ -3254,6 +3268,17 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   1200 条主限方向`）与 `state.fixed_star_antiscion_directions_list`（1200 条
   67273 字符，首条 `Achernar→太阳 映点 直接 27.483° 27.483 年 逆向
   27.483° 27.483 年`）；
+- 同一测试以桩 provider 核对固定恒星至十二宫头映点与对映点主限视图：独立
+  调用 `primary_directions_from_fixed_stars_to_house_cusp_antiscia(provider,
+  chart)`，按恒星英文名、宫头序号、映点/对映点名称与三位小数拼装每条
+  `Achernar→第1宫 映点 直接 … 年 逆向 … 年`、`entries_text` 与 `60 颗固定
+  恒星 · 24 宫头映点 · N 条主限方向` 摘要并核对 `entries`/`entries_text`/
+  `summary`；零速率选项返回错误；真实 LAP 读取
+  `state.fixed_star_house_cusp_antiscion_directions`（`60 颗固定恒星 · 24
+  宫头映点 · 1440 条主限方向`）与
+  `state.fixed_star_house_cusp_antiscion_directions_list`（1440 条 82189
+  字符，首条 `Achernar→第1宫 映点 直接 5.069° 5.069 年 逆向 5.069° 5.069
+  年`）；
 - 同一测试以桩 provider 核对固定恒星每日升落与中天视图：60 颗恒星、
   本命前后各 0.5 天的 1 天窗口独立调用 `fixed_star_rise_set_events`，
   核对 `summary`、逐条事件文本与 `events_text`；`start == end` 返回

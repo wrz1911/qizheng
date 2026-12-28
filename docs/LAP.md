@@ -294,6 +294,8 @@ host 的 grant 提供：
 | `state.fixed_star_midpoint_directions_list` | 固定恒星至本命中点主限（`恒星英文名→中点对 直接 …° … 年 逆向 …° … 年`，对点条目标记 ` 对点`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_antiscion_directions` | 固定恒星至映点与对映点主限摘要（`60 颗固定恒星 · 20 映点 · N 条主限方向`）；视图不可用时为空 |
 | `state.fixed_star_antiscion_directions_list` | 固定恒星至映点与对映点主限（`恒星英文名→来源星名 映点|对映点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_house_cusp_antiscion_directions` | 固定恒星至十二宫头映点与对映点主限摘要（`60 颗固定恒星 · 24 宫头映点 · N 条主限方向`）；视图不可用时为空 |
+| `state.fixed_star_house_cusp_antiscion_directions_list` | 固定恒星至十二宫头映点与对映点主限（`恒星英文名→第N宫 映点|对映点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_contacts` | 固定恒星合相接触摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条合相接触`）；视图不可用时为空 |
 | `state.fixed_star_contacts_list` | 固定恒星合相接触（`恒星英文名 合相 锚点中文名 角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_angle_phased_aspects` | 固定恒星与上升/中天入相/出相摘要（`60 颗固定恒星 · 2 角点 · N 条入相出相相位`）；视图不可用时为空 |
@@ -817,6 +819,17 @@ star_options)`，对 60 颗 BSC5 子集恒星到十曜映点与对映点（方�
 Placidus 比例半日弧正逆弧与年数；格式如 `60 颗固定恒星 · 20 映点 · 1200 条
 主限方向`；`state.fixed_star_antiscion_directions_list` 为 1200 条 67273
 字符（首条 `Achernar→太阳 映点 直接 27.483° 27.483 年 逆向 27.483° 27.483
+年`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
+
+`state.fixed_star_house_cusp_antiscion_directions` 对应应用固定恒星至十二
+宫头映点与对映点主限语义视图：以默认 `PrimaryDirectionOptions`（1°/年、
+365.2422 天/年、`InMundo`）与默认 `FixedStarPositionOptions` 调用
+`primary_directions_from_fixed_stars_to_house_cusp_antiscia(provider, chart,
+options, star_options)`，对 60 颗 BSC5 子集恒星到十二宫头映点与对映点（方向
+点取 `house_cusp_antiscia` 的映点/对映点，黄纬视为 0）求 Placidus 比例半日
+弧正逆弧与年数；格式如 `60 颗固定恒星 · 24 宫头映点 · 1440 条主限方向`；
+`state.fixed_star_house_cusp_antiscion_directions_list` 为 1440 条 82189
+字符（首条 `Achernar→第1宫 映点 直接 5.069° 5.069 年 逆向 5.069° 5.069
 年`）。只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_contacts` 对应应用固定恒星合相接触语义视图：以默认

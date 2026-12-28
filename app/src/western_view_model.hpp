@@ -431,6 +431,20 @@ struct WesternFixedStarAntiscionDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用固定恒星至十二宫头映点与对映点主限语义视图。
+///
+/// `summary` 为 `60 颗固定恒星 · 24 宫头映点 · N 条主限方向`；`entries` 按
+/// 领域 `primary_directions_from_fixed_stars_to_house_cusp_antiscia` 顺序
+/// （恒星枚举序、宫头 1..12、映点/对映点）保存每条
+/// `Achernar→第1宫 映点 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （恒星英文名、宫头序号、映点/对映点名称、正逆弧与按时间键换算的年数
+/// 三位小数；逆向年数取非负）；`entries_text` 以 ` · ` 连接。
+struct WesternFixedStarHouseCuspAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用高奎林 36 扇区语义视图。
 ///
 /// `summary` 含正区/中性区计数，如 `高奎林 36 扇区 · 正区 5 · 中性区 5`；
@@ -1830,6 +1844,9 @@ struct WesternViewModel {
     /// 固定恒星至十曜映点与对映点主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarAntiscionDirectionsViewModel>
         fixed_star_antiscion_directions;
+    /// 固定恒星至十二宫头映点与对映点主限语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
+    std::optional<WesternFixedStarHouseCuspAntiscionDirectionsViewModel>
+        fixed_star_house_cusp_antiscion_directions;
     /// 固定恒星每日升落与中天语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarRiseSetViewModel> fixed_star_rise_set;
     /// 固定恒星偕日合语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2486,6 +2503,26 @@ make_western_fixed_star_midpoint_directions_view_model(
 [[nodiscard]] std::expected<WesternFixedStarAntiscionDirectionsViewModel,
                             std::string>
 make_western_fixed_star_antiscion_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+/// 由星历 provider 与本命盘构建固定恒星至十二宫头映点与对映点主限语义视图。
+///
+/// 调用 `primary_directions_from_fixed_stars_to_house_cusp_antiscia(provider,
+/// chart, options, star_options)`（默认 1°/年、365.2422 天/年、`InMundo` 与
+/// 计入太阳引力偏折），对 60 颗 BSC5 子集恒星到十二宫头映点与对映点（方向点
+/// 取 `house_cusp_antiscia` 的映点/对映点，黄纬视为 0）给出 Placidus 比例
+/// 半日弧正逆弧与年数；生成 `summary` 与逐条文本（恒星英文名、宫头序号、
+/// 映点/对映点名称、正逆弧与年数三位小数，逆向年数非负）；`entries_text`
+/// 以 ` · ` 连接。计算失败时返回带
+/// `fixed star house cusp antiscion direction view` 上下文的错误；需要宫头
+/// 映点前提；不修改 `Chart`、不改变界面视觉或既有视图字段；不含十曜至
+/// 恒星/宫头映点、恒星的其余方向点、解释文本或页面。
+[[nodiscard]] std::expected<WesternFixedStarHouseCuspAntiscionDirectionsViewModel,
+                            std::string>
+make_western_fixed_star_house_cusp_antiscion_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},
