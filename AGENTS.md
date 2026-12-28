@@ -1472,6 +1472,22 @@ ctest --test-dir build-app --output-on-failure
   偏移 24.943° · 12 锚点`，启动 8.00 秒）验证；True Revati/True Pushya
   需补 ζ Psc/δ Cnc 星表；见
   [ADR-0507](docs/adr/0507-western-named-true-ayanamsas.md)；
+- 已实现西洋恒星黄道命名动态 ayanamsa（真 Revati 与真 Pushya）：
+  `include/qizheng/western_stars.hpp` 新增
+  `true_revati_ayanamsa_deg(provider, jd_tdb)`（ζ Psc 视黄经恒为
+  359°50′＝双鱼 29°50′，即 `normalize(ζ Psc 视黄经 − 359°50′)`）与
+  `true_pushya_ayanamsa_deg(provider, jd_tdb)`（δ Cnc 视黄经恒为 106°＝
+  巨蟹 16°，PVRN Rao，即 `normalize(δ Cnc 视黄经 − 106°)`）；
+  `fixed_star_position` 的视位置核心提取为内部 `star_position_from_record`，
+  原行为与错误文本不变；ζ Psc 与 δ Cnc 使用内部 BSC5 记录（HR 361：
+  01h13m43.9s +07°34′31″、pm +0.144/−0.056；HR 3461：08h44m41.1s
+  +18°09′15″、pm −0.018/−0.228），不进入公开的 60 颗固定恒星目录
+  （既有固定恒星视图/LAP 计数与示例不变）；错误分别带 `true revati
+  ayanamsa`/`true pushya ayanamsa` 上下文；不改 `AyanamsaSystem`、`Chart`，
+  `--star-defined-ayanamsa` 不能表达这两个体系、未接入 LAP；真实 DE440s
+  测试（J2000 约 20.044°/22.722°、±0.05°；J2000→J2100 约 1.3972°、
+  ±0.02°；本命范围与 NaN 路径）验证；见
+  [ADR-0508](docs/adr/0508-western-true-revati-pushya-ayanamsas.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3607,6 +3623,22 @@ ctest --test-dir build-app --output-on-failure
   偏移 24.943° · 12 锚点`，启动 8.00 秒）验证；True Revati/True Pushya
   需补 ζ Psc/δ Cnc 星表；见
   [ADR-0507](docs/adr/0507-western-named-true-ayanamsas.md)；
+- 已实现西洋恒星黄道命名动态 ayanamsa（真 Revati 与真 Pushya）：
+  `include/qizheng/western_stars.hpp` 新增
+  `true_revati_ayanamsa_deg(provider, jd_tdb)`（ζ Psc 视黄经恒为
+  359°50′＝双鱼 29°50′，即 `normalize(ζ Psc 视黄经 − 359°50′)`）与
+  `true_pushya_ayanamsa_deg(provider, jd_tdb)`（δ Cnc 视黄经恒为 106°＝
+  巨蟹 16°，PVRN Rao，即 `normalize(δ Cnc 视黄经 − 106°)`）；
+  `fixed_star_position` 的视位置核心提取为内部 `star_position_from_record`，
+  原行为与错误文本不变；ζ Psc 与 δ Cnc 使用内部 BSC5 记录（HR 361：
+  01h13m43.9s +07°34′31″、pm +0.144/−0.056；HR 3461：08h44m41.1s
+  +18°09′15″、pm −0.018/−0.228），不进入公开的 60 颗固定恒星目录
+  （既有固定恒星视图/LAP 计数与示例不变）；错误分别带 `true revati
+  ayanamsa`/`true pushya ayanamsa` 上下文；不改 `AyanamsaSystem`、`Chart`，
+  `--star-defined-ayanamsa` 不能表达这两个体系、未接入 LAP；真实 DE440s
+  测试（J2000 约 20.044°/22.722°、±0.05°；J2000→J2100 约 1.3972°、
+  ±0.02°；本命范围与 NaN 路径）验证；见
+  [ADR-0508](docs/adr/0508-western-true-revati-pushya-ayanamsas.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6882,6 +6914,15 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道命名动态 ayanamsa（真 Revati 与真 Pushya）（2026-12-28，已实现）**：
+  Swiss 公开文档定义 True Revati（ζ Psc 恰在双鱼 29°50′）与 True Pushya
+  （δ Cnc 恰在巨蟹 16°，PVRN Rao）。本库公开 60 颗目录不含这两颗星；直接
+  加入会牵动全部固定恒星视图/LAP 计数，故本轮以内部 BSC5 记录（HR 361/
+  HR 3461）实现两个命名动态入口，并把 `fixed_star_position` 的视位置核心
+  提取为共享内部函数。验证：真实 DE440s J2000 约 20.044°/22.722°、
+  百年变化约 1.3972°、本命范围与 NaN 路径；三套构建、CTest、文档链接与
+  LAP 通过。决定见
+  [ADR-0508](docs/adr/0508-western-true-revati-pushya-ayanamsas.md)。
 - **西洋恒星黄道命名动态 ayanamsa（真 Citra 与真 Mula）（2026-12-28，已实现）**：
   ADR-0448 已提供任意固定恒星的动态 ayanamsa，Swiss Ephemeris 公开文档
   另列 “True Citra（Spica 恰在天秤 0°）”与 “True Mula（Chandra Hari，

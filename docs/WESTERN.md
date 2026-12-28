@@ -569,9 +569,18 @@ true_mula_ayanamsa_deg(provider, jd_tdb)`（K. Chandra Hari）取 Shaula
 `star_sidereal_chart(provider, FixedStar::Spica, 180.0, chart)` /
 `star_sidereal_chart(provider, FixedStar::Shaula, 240.0, chart)`，应用沿用
 `--star-defined-ayanamsa Spica:180` / `Shaula:240` 与既有只读 LAP 状态。
-True Revati（ζ Psc 在双鱼 29°50′）与 True Pushya（δ Cnc 在巨蟹 16°）需先
-补 ζ Psc 与 δ Cnc 星表项，尚未实现。见
-[ADR-0507](adr/0507-western-named-true-ayanamsas.md)。
+`qizheng::western::true_revati_ayanamsa_deg(provider, jd_tdb)`（ζ Psc
+视黄经恒为 359°50′＝双鱼 29°50′）与
+`qizheng::western::true_pushya_ayanamsa_deg(provider, jd_tdb)`（δ Cnc
+视黄经恒为 106°＝巨蟹 16°；PVRN Rao）为另两个命名动态入口：ζ Psc 与
+δ Cnc 使用本库内部 BSC5 记录（HR 361：01h13m43.9s +07°34′31″、
+pm +0.144/−0.056 角秒/年；HR 3461：08h44m41.1s +18°09′15″、
+pm −0.018/−0.228 角秒/年），不进入公开的 60 颗固定恒星目录，故固定恒星
+视图/LAP 计数不变；错误分别带 `true revati ayanamsa` /
+`true pushya ayanamsa` 上下文；不修改 `AyanamsaSystem` 与 `Chart`，
+`--star-defined-ayanamsa` 不能表达这两个体系（按公开目录解析），未接入
+LAP。见 [ADR-0507](adr/0507-western-named-true-ayanamsas.md) 与
+[ADR-0508](adr/0508-western-true-revati-pushya-ayanamsas.md)。
 
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
@@ -5504,6 +5513,9 @@ const qizheng::western::Chart marks_a =
     `normalize(Shaula 视黄经 − 240°)`、与 `star_ayanamsa_deg(...Shaula,
     240°)` 与 `star_sidereal_chart` 的 ayanamsa 一致、Shaula 恒星黄经为
     240°、速度与 TDB ±0.5 天中心差分一致；错误覆盖 NaN TDB。
+  - 命名动态 ayanamsa（ADR-0508，真实 DE440s）：True Revati 与 True
+    Pushya 在 J2000 约为 20.044°/22.722°（±0.05°）、J2000→J2100 变化约
+    1.3972°（±0.02°）；本命日期值在预期范围；NaN TDB 返回错误。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -7101,8 +7113,9 @@ const qizheng::western::Chart marks_a =
   星历层提供（任意 `FixedStar` + 指定黄经）；尚未接入盘种选择器、应用
   界面或 LAP；
   其他 ayanamsa 体系仍未实现（动态星位口径的 True Citra 与 True Mula
-  已由 ADR-0507 提供；True Revati/True Pushya 需补 ζ Psc/δ Cnc 星表，
-  Galactic Center/Equator 等需银心/银极数据）；
+  已由 ADR-0507 提供；True Revati 与 True Pushya 已由 ADR-0508 提供，
+  使用内部 BSC5 记录而不扩充公开 60 颗目录；公开恒星目录扩充与
+  Galactic Center/Equator 等（需银心/银极数据）未做）；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；
 - 福点不进入相位、宫位或速度表；太阳弧方向层与组合盘两张源盘各自的

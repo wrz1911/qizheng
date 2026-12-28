@@ -188,6 +188,29 @@ true_citra_ayanamsa_deg(const EphemerisProvider& provider,
 true_mula_ayanamsa_deg(const EphemerisProvider& provider,
                        double jd_tdb);
 
+/// 真 Revati（True Revati）动态 ayanamsa：ζ Psc 视黄经恒为 359°50′
+/// （双鱼 29°50′）。
+///
+/// 即 `normalize(ζ Psc 视黄经 − 359°50′)`；ζ Psc 使用本库内部 BSC5 记录
+/// （HR 361：01h13m43.9s +07°34′31″，自行 +0.144/−0.056 角秒/年），不
+/// 加入公开的 60 颗固定恒星目录；视黄经由自行、太阳引力偏折、周年光行差、
+/// 岁差与章动给出。要求 `jd_tdb` 有限且星位成功；错误带
+/// `true revati ayanamsa` 上下文；不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+true_revati_ayanamsa_deg(const EphemerisProvider& provider,
+                         double jd_tdb);
+
+/// 真 Pushya（True Pushya，PVRN Rao）动态 ayanamsa：δ Cnc 视黄经恒为
+/// 106°（巨蟹 16°）。
+///
+/// 即 `normalize(δ Cnc 视黄经 − 106°)`；δ Cnc 使用本库内部 BSC5 记录
+/// （HR 3461：08h44m41.1s +18°09′15″，自行 −0.018/−0.228 角秒/年），不
+/// 加入公开的 60 颗固定恒星目录。要求 `jd_tdb` 有限且星位成功；错误带
+/// `true pushya ayanamsa` 上下文；不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+true_pushya_ayanamsa_deg(const EphemerisProvider& provider,
+                         double jd_tdb);
+
 /// 由 Spica 定义 ayanamsa 得到的恒星黄道盘。
 ///
 /// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头

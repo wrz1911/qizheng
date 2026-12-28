@@ -7703,6 +7703,85 @@ int main() {
                     }
                 }
                 {
+                    const auto revati =
+                        qizheng::western::
+                            true_revati_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto pushya =
+                        qizheng::western::
+                            true_pushya_ayanamsa_deg(
+                                *ephemeris, 2451545.0);
+                    const auto revati_2100 =
+                        qizheng::western::
+                            true_revati_ayanamsa_deg(
+                                *ephemeris,
+                                2451545.0 + 36525.0);
+                    const auto pushya_2100 =
+                        qizheng::western::
+                            true_pushya_ayanamsa_deg(
+                                *ephemeris,
+                                2451545.0 + 36525.0);
+                    const auto revati_natal =
+                        qizheng::western::
+                            true_revati_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb);
+                    const auto pushya_natal =
+                        qizheng::western::
+                            true_pushya_ayanamsa_deg(
+                                *ephemeris,
+                                natal->request.jd_tdb);
+                    if (!revati || !pushya ||
+                        !revati_2100 || !pushya_2100 ||
+                        !revati_natal || !pushya_natal) {
+                        std::puts(
+                            "western named true revati/pushya "
+                            "ayanamsa missing");
+                        ++failures;
+                    } else {
+                        const double revati_delta =
+                            std::remainder(
+                                *revati_2100 - *revati,
+                                360.0);
+                        const double pushya_delta =
+                            std::remainder(
+                                *pushya_2100 - *pushya,
+                                360.0);
+                        const bool ok =
+                            near(*revati, 20.0442, 0.05) &&
+                            near(*pushya, 22.7220, 0.05) &&
+                            near(revati_delta, 1.3972, 0.02) &&
+                            near(pushya_delta, 1.3972, 0.02) &&
+                            *revati_natal > 20.0 &&
+                            *revati_natal < 21.5 &&
+                            *pushya_natal > 22.5 &&
+                            *pushya_natal < 24.0;
+                        if (!ok) {
+                            std::puts(
+                                "western named true "
+                                "revati/pushya ayanamsa "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::
+                            true_revati_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western true revati ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                    if (qizheng::western::
+                            true_pushya_ayanamsa_deg(
+                                *ephemeris, std::nan(""))) {
+                        std::puts(
+                            "western true pushya ayanamsa "
+                            "accepted NaN jd");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::western::FixedStar;
                     const auto spica_ayan =
                         qizheng::western::spica_ayanamsa_deg(

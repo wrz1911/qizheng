@@ -181,27 +181,45 @@ fixed_star_designation(FixedStar star) noexcept {
                : std::string_view{};
 }
 
-std::expected<FixedStarPosition, std::string>
-fixed_star_position(const EphemerisProvider& provider,
-                    FixedStar star, double jd_tdb,
-                    const FixedStarPositionOptions& options) {
-    const std::size_t index =
-        static_cast<std::size_t>(star);
-    if (index >= kFixedStarTable.size()) {
-        return std::unexpected(
-            "fixed star position: invalid star");
-    }
+namespace {
+
+/// 动态星位 ayanamsa 专用星记录（BSC5 J2000 坐标与自行；RA 自行为
+/// μ_α cos δ，角秒/年）。
+struct DynamicStarRecord {
+    double ra_j2000_deg = 0.0;
+    double dec_j2000_deg = 0.0;
+    double pm_ra_arcsec_per_year = 0.0;
+    double pm_dec_arcsec_per_year = 0.0;
+};
+
+/// ζ Psc（Revati，HR 361：01h13m43.9s +07°34′31″，pm +0.144/−0.056）
+/// 与 δ Cnc（Asellus Australis，HR 3461：08h44m41.1s +18°09′15″，
+/// pm −0.018/−0.228）的 BSC5 记录；仅供命名动态 ayanamsa 使用，不加入
+/// 公开的 60 颗固定恒星目录，故既有固定恒星视图与 LAP 计数不变。
+constexpr DynamicStarRecord kRevatiDynamicStar{
+    18.432916666666667, 7.575277777777778, 0.144, -0.056};
+constexpr DynamicStarRecord kPushyaDynamicStar{
+    131.17125, 18.154166666666667, -0.018, -0.228};
+
+/// 单颗恒星的日期视位置（赤道与黄道坐标，度）。
+struct RecordedStarPosition {
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+    double ecliptic_longitude_deg = 0.0;
+    double ecliptic_latitude_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<RecordedStarPosition, std::string>
+star_position_from_record(
+    const EphemerisProvider& provider,
+    const DynamicStarRecord& entry, double jd_tdb,
+    const FixedStarPositionOptions& options) {
     if (!std::isfinite(jd_tdb)) {
         return std::unexpected(
-            "fixed star position: jd_tdb must be "
-            "finite");
+            "jd_tdb must be finite");
     }
-    const FixedStarDefinition& entry =
-        kFixedStarTable[index];
-    const double ra =
-        entry.ra_j2000_deg * kPi / 180.0;
-    const double dec =
-        entry.dec_j2000_deg * kPi / 180.0;
+    const double ra = entry.ra_j2000_deg * kPi / 180.0;
+    const double dec = entry.dec_j2000_deg * kPi / 180.0;
     const double cos_ra = std::cos(ra);
     const double sin_ra = std::sin(ra);
     const double cos_dec = std::cos(dec);
@@ -216,11 +234,9 @@ fixed_star_position(const EphemerisProvider& provider,
     const double years =
         (jd_tdb - kJ2000) / kDaysPerYear;
     const double pm_ra =
-        entry.pm_ra_arcsec_per_year *
-        kArcsecToRad;
+        entry.pm_ra_arcsec_per_year * kArcsecToRad;
     const double pm_dec =
-        entry.pm_dec_arcsec_per_year *
-        kArcsecToRad;
+        entry.pm_dec_arcsec_per_year * kArcsecToRad;
     const Vec3 icrs = normalize(Vec3{
         position0.x + east.x * pm_ra * years +
             north.x * pm_dec * years,
@@ -234,14 +250,11 @@ fixed_star_position(const EphemerisProvider& provider,
             provider, icrs, jd_tdb,
             options.solar_deflection);
     if (!place) {
-        return std::unexpected(
-            "fixed star position: " +
-            place.error());
+        return std::unexpected(place.error());
     }
     const Vec3& eq = place->equatorial;
     const Vec3& ecl = place->ecliptic;
-    FixedStarPosition result;
-    result.star = star;
+    RecordedStarPosition result;
     result.right_ascension_deg =
         normalize_degrees(
             std::atan2(eq.y, eq.x) * 180.0 / kPi);
@@ -250,11 +263,47 @@ fixed_star_position(const EphemerisProvider& provider,
         180.0 / kPi;
     result.ecliptic_longitude_deg =
         normalize_degrees(
-            std::atan2(ecl.y, ecl.x) * 180.0 /
-            kPi);
+            std::atan2(ecl.y, ecl.x) * 180.0 / kPi);
     result.ecliptic_latitude_deg =
         std::asin(std::clamp(ecl.z, -1.0, 1.0)) *
         180.0 / kPi;
+    return result;
+}
+
+}  // namespace
+
+std::expected<FixedStarPosition, std::string>
+fixed_star_position(const EphemerisProvider& provider,
+                    FixedStar star, double jd_tdb,
+                    const FixedStarPositionOptions& options) {
+    const std::size_t index =
+        static_cast<std::size_t>(star);
+    if (index >= kFixedStarTable.size()) {
+        return std::unexpected(
+            "fixed star position: invalid star");
+    }
+    const FixedStarDefinition& definition =
+        kFixedStarTable[index];
+    const DynamicStarRecord record{
+        definition.ra_j2000_deg,
+        definition.dec_j2000_deg,
+        definition.pm_ra_arcsec_per_year,
+        definition.pm_dec_arcsec_per_year};
+    const auto core = star_position_from_record(
+        provider, record, jd_tdb, options);
+    if (!core) {
+        return std::unexpected(
+            "fixed star position: " + core.error());
+    }
+    FixedStarPosition result;
+    result.star = star;
+    result.right_ascension_deg =
+        core->right_ascension_deg;
+    result.declination_deg = core->declination_deg;
+    result.ecliptic_longitude_deg =
+        core->ecliptic_longitude_deg;
+    result.ecliptic_latitude_deg =
+        core->ecliptic_latitude_deg;
     return result;
 }
 
@@ -322,6 +371,53 @@ true_mula_ayanamsa_deg(const EphemerisProvider& provider,
     }
     return normalize_degrees(
         position->ecliptic_longitude_deg - 240.0);
+}
+
+std::expected<double, std::string>
+true_revati_ayanamsa_deg(const EphemerisProvider& provider,
+                         double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "true revati ayanamsa: jd_tdb must be finite");
+    }
+    const auto position = star_position_from_record(
+        provider, kRevatiDynamicStar, jd_tdb,
+        FixedStarPositionOptions{});
+    if (!position) {
+        return std::unexpected(
+            "true revati ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "true revati ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg -
+        (359.0 + 50.0 / 60.0));
+}
+
+std::expected<double, std::string>
+true_pushya_ayanamsa_deg(const EphemerisProvider& provider,
+                         double jd_tdb) {
+    if (!std::isfinite(jd_tdb)) {
+        return std::unexpected(
+            "true pushya ayanamsa: jd_tdb must be finite");
+    }
+    const auto position = star_position_from_record(
+        provider, kPushyaDynamicStar, jd_tdb,
+        FixedStarPositionOptions{});
+    if (!position) {
+        return std::unexpected(
+            "true pushya ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "true pushya ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg - 106.0);
 }
 
 std::expected<SpicaSiderealChart, std::string>
