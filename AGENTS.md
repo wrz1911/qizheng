@@ -588,6 +588,16 @@ ctest --test-dir build-app --output-on-failure
   LAP；桩盘（`{Sun, Moon, Mercury}` 大三角、星群、十曜双向一致、错误
   路径）与真实 DE440s 测试；见
   [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)；
+- 已实现应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态：
+  新增 `make_western_hermetic_lot_aspect_pattern_view_model(chart,
+  options = {})`（调用 `aspect_patterns_with_hermetic_lots`，十曜 + 七点
+  17 点，七点成员显示 `lot_name` 名称）；`WesternViewModel` 追加可选
+  `hermetic_lot_aspect_patterns`；主程序本命视图初始与每次重建后构建
+  （失败打印 `赫尔墨斯点参与相位格局视图失败` 并留空）；LAP 新增只读
+  `state.hermetic_lot_aspect_patterns`；既有十曜/宫头参与视图与状态、
+  页面、盘种、布局、绘制或截图不变；app 测试（17 点桩盘大三角/星群/
+  摘要、NaN 宫头/体）与真实 LAP（51 条、922 字符、启动 7.91 秒）验证；
+  见 [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1837,6 +1847,16 @@ ctest --test-dir build-app --output-on-failure
   LAP；桩盘（`{Sun, Moon, Mercury}` 大三角、星群、十曜双向一致、错误
   路径）与真实 DE440s 测试；见
   [ADR-0444](docs/adr/0444-western-aspect-patterns-with-hermetic-lots.md)；
+- 已实现应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态：
+  新增 `make_western_hermetic_lot_aspect_pattern_view_model(chart,
+  options = {})`（调用 `aspect_patterns_with_hermetic_lots`，十曜 + 七点
+  17 点，七点成员显示 `lot_name` 名称）；`WesternViewModel` 追加可选
+  `hermetic_lot_aspect_patterns`；主程序本命视图初始与每次重建后构建
+  （失败打印 `赫尔墨斯点参与相位格局视图失败` 并留空）；LAP 新增只读
+  `state.hermetic_lot_aspect_patterns`；既有十曜/宫头参与视图与状态、
+  页面、盘种、布局、绘制或截图不变；app 测试（17 点桩盘大三角/星群/
+  摘要、NaN 宫头/体）与真实 LAP（51 条、922 字符、启动 7.91 秒）验证；
+  见 [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4744,8 +4764,8 @@ ctest --test-dir build-app --output-on-failure
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
   ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435、
-  ADR-0444；应用视图
-  见 ADR-0328、ADR-0436）：十曜黄经上
+  ADR-0444、ADR-0445；应用视图
+  见 ADR-0328、ADR-0436、ADR-0445）：十曜黄经上
   的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
   六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
   `quintile_orb_deg` 默认空不检测）、五分相三角与七分相三角（可选，
@@ -4760,7 +4780,9 @@ ctest --test-dir build-app --output-on-failure
   默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
   相位表或盘面；应用相位格局视图与只读 LAP 语义状态由 ADR-0328 接入
   （`state.aspect_patterns`，不改变视觉；宫头参与格局语义视图与
-  `state.house_cusp_aspect_patterns` 由 ADR-0436 接入），页面未接入；不包含
+  `state.house_cusp_aspect_patterns` 由 ADR-0436 接入；七赫尔墨斯点参与
+  格局语义视图与 `state.hermetic_lot_aspect_patterns` 由 ADR-0445 接入），
+  页面未接入；不包含
   Group、
   其余次相位/谐波格局、中点/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
@@ -5080,6 +5102,24 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态
+  （2026-12-28，已实现）**：领域 `aspect_patterns_with_hermetic_lots`
+  （ADR-0444）上轮加入，但应用只接入十曜与宫头参与格局。本轮新增
+  `make_western_hermetic_lot_aspect_pattern_view_model(chart,
+  options = {})`：调用 `aspect_patterns_with_hermetic_lots`，按领域顺序
+  生成 17 点格局文本（七点成员用 `lot_name` 名称），`summary` 为
+  `N 条相位格局：…` 或 `无相位格局`；`WesternViewModel` 追加可选
+  `hermetic_lot_aspect_patterns`，主程序本命视图初始与每次重建后构建
+  （失败打印 `赫尔墨斯点参与相位格局视图失败` 并留空）；LAP 新增只读
+  `state.hermetic_lot_aspect_patterns`，既有十曜/宫头参与视图与状态/
+  页面/盘种/布局/绘制/截图不变。验证：app 测试 17 点桩盘核对
+  `大三角 太阳、月亮、水星`、白羊 8 成员星群与狮子 `月亮、爱欲点、
+  胜利点` 星群、摘要与 NaN 宫头/体错误（`qizheng.app` 8.41 秒）；真实
+  LAP 启动 7.91 秒，`state.hermetic_lot_aspect_patterns` 为
+  `51 条相位格局`（922 字符，含 `大三角 太阳、木星、土星`、
+  `星群（射手） 月亮、火星、必然点、勇气点`）。三套构建零告警、CTest
+  19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)。
 - **西洋相位格局七赫尔墨斯点参与（2026-12-28，已实现）**：相位格局已有
   角点/虚点/宫头参与；缺口第 19 域仍记“中点/宫头/恒星参与未实现”，本轮
   以七赫尔墨斯点作为第 4 个额外点集新增 `AspectPatternLotMember`（十曜 +

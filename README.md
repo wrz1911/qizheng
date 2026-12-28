@@ -102,7 +102,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > 主限（十曜至四角点，in-mundo 与 in-zodiaco；黄道平行/反平行；十曜至十二宫头；Placidian rapt parallel；Placidian mundane parallel；Placidian mundane contra-parallel；十曜至七赫尔墨斯点；十曜至四辅助点；十曜至映点与对映点；十曜至十二宫头映点与对映点；十曜至六月球虚点；十曜至六十固定恒星；十曜至本命中点；十曜至扩展中点（含七赫尔墨斯点 171 对））领域 API（未接入盘面；应用主限方向汇总与 LAP 语义状态见 ADR-0319/ADR-0327/ADR-0416/ADR-0427/ADR-0434）、
 > 主限行星至行星（Placidus 比例半日弧）领域 API（未接入盘面）、
 > 相位格局（含摇篮、大六合、六合链等变体，及可选大五分相、五分相三角、七分相三角、可选 Huber 格局族、含上升/中天的 12 点角点参与、含虚点的 16 点参与、含十二宫头的 22 点参与、含七赫尔墨斯点的 17 点参与）领域 API（未接入盘面）、
-> 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉；宫头参与格局语义视图与 LAP 见 ADR-0436）、
+> 应用相位格局视图模型与只读 LAP 语义状态（不改变视觉；宫头参与格局语义视图与 LAP 见 ADR-0436；七赫尔墨斯点参与格局语义视图与 LAP 见 ADR-0445）、
 > 太阳出没与行星时领域 API（位于星历目标，未接入盘面；应用太阳出没与 24 行星时视图及只读 LAP 语义状态见 ADR-0336）、
 > 月相时刻领域 API（未接入盘面；应用视图与只读 LAP 语义状态见 ADR-0337）、
 > 月相照明领域 API（ADR-0409：相位角、照亮比例与日月距离；应用视图与只读 LAP 语义状态见 ADR-0410）、
@@ -227,6 +227,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 应用主限方向汇总与 LAP 语义状态：新增 `WesternPrimaryDirectionsViewModel` 与 `make_western_primary_directions_view_model`，汇总十五个主限方向族（角度/星对/黄道平行/宫头/联合/世界/世界反平行/赫尔墨斯点/辅助点/映点/宫头映点/月虚点（真交点）/恒星/中点/扩展中点）的条数与直接弧范围，并保存四角方向 40 条逐条文本；`WesternViewModel` 增加可选 `primary_directions`，主程序在本命视图初始与每次重建时填充；LAP 新增只读 `state.primary_directions` 与 `state.primary_angle_directions`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 13 条族、条数/范围、四角文本与错误路径；扩展中点一族后由 [ADR-0327](docs/adr/0327-app-primary-direction-summary-extended-midpoints.md) 追加、世界反平行一族后由 [ADR-0416](docs/adr/0416-app-primary-direction-summary-mundane-contra-parallels.md) 追加；见 [ADR-0319](docs/adr/0319-app-primary-direction-summary-lap-state.md)；
 - [x] 应用相位格局视图模型与 LAP 语义状态：新增 `WesternAspectPatternViewModel` 与 `make_western_aspect_pattern_view_model(chart, options)`，以默认 `AspectPatternOptions` 调用 `aspect_patterns` 按领域顺序生成每条格局文本（`格局名 [（星座）] 成员…`）与汇总 `N 条相位格局：…`（无格局时 `无相位格局`）；`WesternViewModel` 追加可选 `aspect_patterns`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.aspect_patterns`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖默认/Huber 选项、36° 间隔样例与非有限黄经错误；真实 LAP 读取 26 条格局；见 [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)；
 - [x] 应用宫头参与相位格局语义视图及只读 LAP 语义状态：新增 `make_western_house_cusp_aspect_pattern_view_model(chart, options = {})`（调用 `aspect_patterns_with_house_cusps`，十曜 + 十二宫头 22 点，宫头成员显示为 `第N宫头`）；`WesternViewModel` 追加可选 `house_cusp_aspect_patterns`；主程序在本命视图初始与每次重建后构建，失败打印并留空；LAP 新增只读 `state.house_cusp_aspect_patterns` （摘要 `N 条相位格局：…`，无格局时 `无相位格局`）；既有 `aspect_patterns`/`state.aspect_patterns` 不变；不改变页面、盘种、布局、绘制或截图；app 测试（大三角/星群文本、NaN 宫头）与真实 LAP（557 条）验证；见 [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)；
+- [x] 应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态：新增 `make_western_hermetic_lot_aspect_pattern_view_model(chart, options = {})`（调用 `aspect_patterns_with_hermetic_lots`，十曜 + 七点 17 点，七点成员显示 `lot_name` 名称）；`WesternViewModel` 追加可选 `hermetic_lot_aspect_patterns`，主程序本命视图初始与每次重建后构建（失败打印 `赫尔墨斯点参与相位格局视图失败` 并留空）；LAP 新增只读 `state.hermetic_lot_aspect_patterns`；既有十曜/宫头参与视图与状态、页面、盘种、布局、绘制和截图不变；app 测试（17 点桩盘大三角/星群/摘要、NaN 宫头/体）与真实 LAP（51 条、922 字符、启动 7.91 秒）验证；见 [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
 - [x] 应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态：新增 `WesternHermeticLotViewModel`、`WesternCustomLotViewModel`、`make_western_hermetic_lot_view_model(chart)` 与 `make_western_custom_lot_view_model(chart, formula)`；`hermetic_lots` 按领域顺序生成 7 个点的中文名、星座/度数与落宫文本（摘要 `昼盘/夜盘 · 7 个赫尔墨斯点`）；`custom_lot` 按调用方公式生成昼夜、黄经、星座/度数与落宫摘要（应用主程序固定福点公式 `{上升, 月亮, 太阳}`、`sect_flip=true`）；`WesternViewModel` 追加可选 `hermetic_lots`/`custom_lot`，主程序本命视图初始与每次重建后填充；LAP 新增只读 `state.hermetic_lots`/`state.hermetic_lots_list`/`state.custom_lot`；不改变页面、盘种、布局、绘制或截图；app 测试（7 条文本、福点与自定义公式、NaN 宫头错误）与真实 LAP（7 条 127 字符、启动 7.91 秒）验证；见 [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)；
 - [x] 应用 ACG 视图与 LAP 语义状态：新增 `WesternAcgViewModel`、`WesternAcgProximityViewModel` 与 `make_western_acg_view_model(chart, places, options)`，以默认 `AstrocartographyOptions` 调用 `astrocartography` 与 `astrocartography_proximities`，生成 40 条线文本（中天/天底 `太阳 中天 经度 …`、上升/下降 `太阳 上升 纬度 … 至 …（经度 …→…）`）与本命地点最近线文本；`WesternViewModel` 追加可选 `acg`，主程序在本命视图初始与每次重建后以本命地点填充；LAP 新增只读 `state.acg_lines` 与 `state.acg_proximities`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 40 条线、地点最近线、空地点与非有限黄经错误；真实 LAP 读取 40 条线与地点最近线；见 [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)；
 - [x] 应用固定恒星视位置视图与 LAP 语义状态：新增 `WesternFixedStarViewModel` 与 `make_western_fixed_star_view_model(provider, chart, options)`，以默认 `FixedStarPositionOptions`（太阳引力偏折开启）对 60 颗 BSC5 子集恒星调用 `fixed_star_position`，生成英文常用名与日期真黄道/真赤道视位置文本（`Achernar 黄经 345.683° 黄纬 -59.384° 赤经 24.681° 赤纬 -57.107°`）与汇总 `60 颗固定恒星：…`；`WesternViewModel` 追加可选 `fixed_stars`，主程序在本命视图初始与每次重建后填充；LAP 新增只读 `state.fixed_stars`；不改变页面、盘种、布局、绘制或截图；app 测试覆盖 60 颗逐条/汇总与非有限时刻错误；真实 LAP 读取 60 颗；见 [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)；
@@ -885,6 +886,9 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `AspectPatternLotMember` 标识的 `AspectPatternWithHermeticLotsSet`；
   继承 `hermetic_lots` 前提，不写入 `Chart`，见
   [docs/WESTERN.md](docs/WESTERN.md)；
+  应用视图 `WesternViewModel::hermetic_lot_aspect_patterns` 与只读 LAP
+  `state.hermetic_lot_aspect_patterns` 见
+  [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)；
 - `qizheng/planetary_hours.hpp`（`qizheng_ephemeris` 目标）：
   `qizheng::western::solar_day_times(provider, target_jd_tdb, location, options)`
   求目标太阳日的日出、日落、下一次日出与太阳上中天；
@@ -1544,6 +1548,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)：应用主限方向汇总加入宫头映点与对映点（第 15 族）
 - [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)：应用相位格局视图与只读 LAP 语义状态
 - [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)：应用宫头参与相位格局语义视图及只读 LAP 语义状态
+- [ADR-0445](docs/adr/0445-app-hermetic-lot-aspect-pattern-view-lap-state.md)：应用七赫尔墨斯点参与相位格局语义视图及只读 LAP 语义状态
 - [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)：应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
 - [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)：应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态
 - [ADR-0440](docs/adr/0440-app-wuxing-relations-view-lap-state.md)：应用七政五行生克与命宫恩用仇难语义视图及只读 LAP 语义状态

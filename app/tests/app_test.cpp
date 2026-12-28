@@ -1470,6 +1470,83 @@ int main() {
         }
     }
     {
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const qizheng::western::Chart chart{
+            request,
+            qizheng::EarthOrientation{
+                0.0, 0.0, 23.4392911},
+            qizheng::western::Angles{100.0, 10.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        std::array<double, 10> body_lons = {
+            0.0, 120.0, 240.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        auto lot_chart = chart;
+        for (std::size_t i = 0; i < 10; ++i) {
+            lot_chart.bodies[i].body =
+                qizheng::western::kBodyOrder[i];
+            lot_chart.bodies[i].ecliptic.longitude_deg =
+                body_lons[i];
+        }
+        for (std::size_t i = 0; i < 12; ++i) {
+            lot_chart.houses.cusp_longitudes_deg[i] =
+                std::fmod(100.0 + 30.0 * i, 360.0);
+        }
+        const auto view =
+            qizheng::app::
+                make_western_hermetic_lot_aspect_pattern_view_model(
+                    lot_chart);
+        const auto has =
+            [&](const std::string& text) {
+                return view &&
+                       std::find(view->patterns.begin(),
+                                 view->patterns.end(),
+                                 text) !=
+                           view->patterns.end();
+            };
+        if (!view ||
+            !has("大三角 太阳、月亮、水星") ||
+            !has("星群（白羊） 太阳、金星、火星、木星、"
+                 "土星、天王星、海王星、冥王星") ||
+            !has("星群（狮子） 月亮、爱欲点、胜利点") ||
+            view->summary.find("条相位格局：") ==
+                std::string::npos ||
+            view->summary.find(
+                "大三角 太阳、月亮、水星") ==
+                std::string::npos) {
+            std::fprintf(
+                stderr,
+                "hermetic lot aspect pattern view: %s\n",
+                view ? view->summary.c_str()
+                     : view.error().c_str());
+            ++failures;
+        }
+        auto bad = lot_chart;
+        bad.houses.cusp_longitudes_deg[2] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_hermetic_lot_aspect_pattern_view_model(
+                    bad)) {
+            std::puts(
+                "hermetic lot aspect pattern view accepted "
+                "NaN cusp");
+            ++failures;
+        }
+        auto bad_body = lot_chart;
+        bad_body.bodies[0].ecliptic.longitude_deg =
+            std::nan("");
+        if (qizheng::app::
+                make_western_hermetic_lot_aspect_pattern_view_model(
+                    bad_body)) {
+            std::puts(
+                "hermetic lot aspect pattern view accepted "
+                "NaN body");
+            ++failures;
+        }
+    }
+    {
         using qizheng::western::ChartPoint;
         using qizheng::western::CustomLotFormula;
         const auto& chart = western_view->chart;

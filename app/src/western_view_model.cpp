@@ -3816,6 +3816,81 @@ make_western_house_cusp_aspect_pattern_view_model(
     return view;
 }
 
+std::expected<WesternAspectPatternViewModel, std::string>
+make_western_hermetic_lot_aspect_pattern_view_model(
+    const western::Chart& chart,
+    const western::AspectPatternOptions& options) {
+    const auto result =
+        western::aspect_patterns_with_hermetic_lots(
+            chart, options);
+    if (!result) {
+        return std::unexpected(
+            "hermetic lot aspect pattern view: " +
+            result.error());
+    }
+    const auto body_text =
+        [](qizheng::Body body) -> std::string {
+            const auto found = std::find(
+                western::kBodyOrder.begin(),
+                western::kBodyOrder.end(), body);
+            if (found == western::kBodyOrder.end()) {
+                return {};
+            }
+            return std::string{
+                kBodyNames[static_cast<std::size_t>(
+                    found - western::kBodyOrder.begin())]};
+        };
+    const auto member_text =
+        [&](western::AspectPatternLotMember member)
+        -> std::string {
+            const auto index =
+                static_cast<std::size_t>(member);
+            if (index < western::kBodyCount) {
+                return body_text(
+                    western::kBodyOrder[index]);
+            }
+            return std::string{
+                western::lot_name(
+                    static_cast<western::LotKind>(
+                        index - western::kBodyCount))};
+        };
+    WesternAspectPatternViewModel view;
+    view.patterns.reserve(result->patterns.size());
+    for (const auto& pattern : result->patterns) {
+        std::string text{
+            western::aspect_pattern_name(pattern.kind)};
+        if (pattern.sign) {
+            text += "（";
+            text += western::zodiac_sign_name(*pattern.sign);
+            text += "）";
+        }
+        text += " ";
+        for (std::size_t index = 0;
+             index < pattern.points.size(); ++index) {
+            if (index != 0) {
+                text += "、";
+            }
+            text += member_text(pattern.points[index]);
+        }
+        view.patterns.push_back(std::move(text));
+    }
+    if (view.patterns.empty()) {
+        view.summary = "无相位格局";
+    } else {
+        view.summary =
+            std::to_string(view.patterns.size()) +
+            " 条相位格局：";
+        for (std::size_t index = 0;
+             index < view.patterns.size(); ++index) {
+            if (index != 0) {
+                view.summary += " · ";
+            }
+            view.summary += view.patterns[index];
+        }
+    }
+    return view;
+}
+
 std::expected<WesternAcgViewModel, std::string>
 make_western_acg_view_model(
     const western::Chart& chart,
