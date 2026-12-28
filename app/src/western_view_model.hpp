@@ -246,6 +246,25 @@ struct WesternRegiomontanusMidpointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Regiomontanus 极球法十曜至扩展中点主限语义视图。
+///
+/// `summary` 为
+/// `十曜 · 171 对扩展中点 · 3420 条 Regiomontanus 极球法主限弧`；
+/// `entries` 按领域
+/// `primary_directions_to_extended_midpoints_regiomontanus` 顺序（星体
+/// 枚举序、`chart_midpoints_extended` 的 171 对中点顺序、每对先 direct 后
+/// opposite）保存每条
+/// `太阳→太阳/月亮 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （对点条目在 ` 直接` 前加 ` 对点`；星体与扩展中点锚点名、正逆弧与按
+/// 时间键换算的年数三位小数；逆向年数取非负）；`entries_text` 以 ` · `
+/// 连接。不调用星历、不修改 `Chart`；不含其他方向点或其他体系、页面或
+/// LAP 写入。
+struct WesternRegiomontanusExtendedMidpointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2067,6 +2086,10 @@ struct WesternViewModel {
     /// 程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusMidpointDirectionsViewModel>
         regiomontanus_midpoint_directions;
+    /// Regiomontanus 极球法十曜至扩展中点主限语义汇总；仅本命视图由主
+    /// 程序填充，其他盘种或失败时为空。
+    std::optional<WesternRegiomontanusExtendedMidpointDirectionsViewModel>
+        regiomontanus_extended_midpoint_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2583,6 +2606,25 @@ make_western_regiomontanus_auxiliary_point_directions_view_model(
 [[nodiscard]] std::expected<
     WesternRegiomontanusMidpointDirectionsViewModel, std::string>
 make_western_regiomontanus_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由本命盘构建 Regiomontanus 极球法十曜至扩展中点主限语义视图。
+///
+/// 以 `options` 调用
+/// `primary_directions_to_extended_midpoints_regiomontanus(chart, options)`，
+/// 按领域顺序生成 3420 条
+/// `太阳→太阳/月亮 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`
+/// （对点条目为 `太阳→太阳/月亮 对点 直接 …`；星体与扩展中点锚点名、正逆
+/// 弧与年数三位小数；逆向年数取非负），`summary` 为
+/// `十曜 · 171 对扩展中点 · 3420 条 Regiomontanus 极球法主限弧`，
+/// `entries_text` 以 ` · ` 连接；失败返回带
+/// `Regiomontanus extended midpoint direction view` 上下文的错误。不调用
+/// 星历、不修改 `Chart`、不改变界面视觉或既有视图字段；不含其他方向点
+/// 或其他体系、页面或 LAP 写入。
+[[nodiscard]] std::expected<
+    WesternRegiomontanusExtendedMidpointDirectionsViewModel, std::string>
+make_western_regiomontanus_extended_midpoint_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 
