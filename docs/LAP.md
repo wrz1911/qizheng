@@ -280,6 +280,8 @@ host 的 grant 提供：
 | `state.house_cusp_phased_aspects_list` | 宫头之间入相/出相（`第N宫头 相位中文名 第M宫头 入相/出相/无 分离 …° 偏差 …°`，按宫头对升序，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects_list` | 固定恒星与十曜入相/出相（`恒星英文名 相位中文名 星体中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.fixed_star_angle_directions` | 固定恒星至四角点主限摘要（`60 颗固定恒星 · 4 角点 · N 条主限方向`）；视图不可用时为空 |
+| `state.fixed_star_angle_directions_list` | 固定恒星至四角点主限（`恒星英文名→目标名称 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_contacts` | 固定恒星合相接触摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条合相接触`）；视图不可用时为空 |
 | `state.fixed_star_contacts_list` | 固定恒星合相接触（`恒星英文名 合相 锚点中文名 角距 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_angle_phased_aspects` | 固定恒星与上升/中天入相/出相摘要（`60 颗固定恒星 · 2 角点 · N 条入相出相相位`）；视图不可用时为空 |
@@ -729,6 +731,16 @@ Huber 族；本命视图缺失或计算失败时为空；只读，不改变页�
 `state.fixed_star_phased_aspects_list` 为 188 条（首条 `Achernar 拱相
 金星 出相 分离 118.054° 容许 1.946°`）。只读；本命视图缺失或计算失败
 时为空；不改变页面、盘种或视觉。
+
+`state.fixed_star_angle_directions` 对应应用固定恒星至四角点主限语义
+视图：以默认 `PrimaryDirectionOptions`（1°/年、365.2422 天/年、
+`InMundo`）与默认 `FixedStarPositionOptions` 调用
+`primary_directions_from_fixed_stars(provider, chart, options,
+star_options)`，对 60 颗 BSC5 子集恒星到中天/天底/上升/下降求弧与年数；
+格式如 `60 颗固定恒星 · 4 角点 · 240 条主限方向`；
+`state.fixed_star_angle_directions_list` 为 240 条 13409 字符（首条
+`Achernar→中天 直接 324.431° 324.431 年 逆向 35.569° 35.569 年`）。只读；
+本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_contacts` 对应应用固定恒星合相接触语义视图：以默认
 `FixedStarContactOptions`（`orb_deg=1.0`）调用

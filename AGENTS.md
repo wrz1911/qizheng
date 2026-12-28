@@ -770,6 +770,22 @@ ctest --test-dir build-app --output-on-failure
   恒星、恒星之间、恒星至其他方向点、其他体系、解释或页面/LAP；真实
   DE440s 测试；见
   [ADR-0458](docs/adr/0458-western-primary-direction-from-fixed-stars.md)；
+- 已实现应用固定恒星至四角点主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarAngleDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_angle_directions_view_model(provider, chart,
+  options = {}, star_options = {})`，调用
+  `primary_directions_from_fixed_stars` 生成 `Achernar→中天 直接
+  324.431° 324.431 年 逆向 35.569° 35.569 年`、摘要 `60 颗固定恒星 ·
+  4 角点 · N 条主限方向` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_angle_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星四角主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_angle_directions` 与
+  `state.fixed_star_angle_directions_list`；不改既有固定恒星/主限视图
+  与状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）
+  与真实 LAP（240 条 13409 字符，首条 `Achernar→中天 直接 324.431°
+  324.431 年 逆向 35.569° 35.569 年`，启动 7.78 秒）验证；见
+  [ADR-0459](docs/adr/0459-app-fixed-star-angle-primary-directions-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2203,6 +2219,22 @@ ctest --test-dir build-app --output-on-failure
   恒星、恒星之间、恒星至其他方向点、其他体系、解释或页面/LAP；真实
   DE440s 测试；见
   [ADR-0458](docs/adr/0458-western-primary-direction-from-fixed-stars.md)；
+- 已实现应用固定恒星至四角点主限语义视图及只读 LAP 状态：新增
+  `WesternFixedStarAngleDirectionsViewModel`（`summary`/`entries`/
+  `entries_text`）与
+  `make_western_fixed_star_angle_directions_view_model(provider, chart,
+  options = {}, star_options = {})`，调用
+  `primary_directions_from_fixed_stars` 生成 `Achernar→中天 直接
+  324.431° 324.431 年 逆向 35.569° 35.569 年`、摘要 `60 颗固定恒星 ·
+  4 角点 · N 条主限方向` 与 `entries_text`；`WesternViewModel` 追加可选
+  `fixed_star_angle_directions`，主程序本命视图初始与每次重建后构建
+  （失败打印 `固定恒星四角主限视图失败` 并留空）；LAP 新增只读
+  `state.fixed_star_angle_directions` 与
+  `state.fixed_star_angle_directions_list`；不改既有固定恒星/主限视图
+  与状态、页面或盘种；app 测试（桩 provider 独立拼装一致、零速率报错）
+  与真实 LAP（240 条 13409 字符，首条 `Achernar→中天 直接 324.431°
+  324.431 年 逆向 35.569° 35.569 年`，启动 7.78 秒）验证；见
+  [ADR-0459](docs/adr/0459-app-fixed-star-angle-primary-directions-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5461,6 +5493,20 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用固定恒星至四角点主限语义视图及只读 LAP 状态（2026-12-28，
+  已实现）**：ADR-0458 已在 `qizheng_ephemeris` 提供
+  `primary_directions_from_fixed_stars`，但应用与 LAP 没有对应视图。
+  本轮新增 `WesternFixedStarAngleDirectionsViewModel` 与
+  `make_western_fixed_star_angle_directions_view_model`，按领域顺序生成
+  `Achernar→中天 直接 324.431° 324.431 年 逆向 35.569° 35.569 年` 与
+  `60 颗固定恒星 · 4 角点 · 240 条主限方向`，`WesternViewModel` 追加可选
+  `fixed_star_angle_directions`，主程序初始/重建构建，LAP 新增只读
+  `state.fixed_star_angle_directions`/`state.fixed_star_angle_directions_list`。
+  验证：app 测试（桩 provider 与领域独立拼装一致、零速率报错，
+  `qizheng.app` 8.29 秒）；真实 LAP 启动 7.78 秒，摘要 240 条、列表 13409
+  字符、首条与预期一致；不改既有状态/页面。三套构建零告警、CTest
+  19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0459](docs/adr/0459-app-fixed-star-angle-primary-directions-view-lap-state.md)。
 - **西洋主限固定恒星至四角点（2026-12-28，已实现）**：已有主限覆盖
   十曜至固定恒星（ADR-0317，Placidus 比例半日弧）与十曜至四角点
   （ADR-0202），但固定恒星自身到四角点没有 API。本轮新增
@@ -9691,7 +9737,9 @@ ctest --test-dir build-app --output-on-failure
   四角方向年数与符号 TDB 日期视图及只读 LAP `state.primary_angle_years`
   由 ADR-0457 接入（app 测试与真实 LAP 验证）；固定恒星至四角点
   （`PrimaryDirectionFromStar`/`Set`）由 ADR-0458 提供并由真实 DE440s
-  测试覆盖；极轴或极圈外不能升落的星体返回
+  测试覆盖，应用语义视图与只读 LAP
+  `state.fixed_star_angle_directions`/`state.fixed_star_angle_directions_list`
+  由 ADR-0459 接入（`qizheng.app` 与真实 LAP 验证）；极轴或极圈外不能升落的星体返回
   错误。不读取宫头、角度、速度、相位或 GMST，不调用星历、不修改
   `Chart`；原本未实现行星至行星主限（后由 ADR-0264 的 Placidus 比例
   半日弧提供）、黄道投影（后由 ADR-0255 提供）、平行/反平行、极球法、
