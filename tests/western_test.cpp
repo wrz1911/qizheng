@@ -4662,8 +4662,188 @@ int main() {
                 *night_ab_node_l3, kNightRulers);
         }
 
+        {
+            qizheng::western::FirdariaOptions deep;
+            deep.max_level = 5;
+            const auto deep5 =
+                qizheng::western::firdaria_periods(
+                    day_chart, deep);
+            if (!deep5 || deep5->max_level != 5 ||
+                deep5->majors.empty() ||
+                deep5->majors[0].subperiods.empty()) {
+                std::fprintf(stderr,
+                             "firdaria L5 periods: %s\n",
+                             !deep5 ? deep5.error().c_str()
+                                    : "fields mismatch");
+                ++failures;
+            } else {
+                const auto& l2 =
+                    deep5->majors[0].subperiods[0];
+                bool structure = l2.children.size() == 7;
+                if (structure) {
+                    const auto& l3 = l2.children[0];
+                    structure =
+                        l3.children.size() == 7;
+                    if (structure) {
+                        const auto& l4 = l3.children[0];
+                        structure =
+                            l4.children.size() == 7 &&
+                            l4.children[0].children.empty();
+                    }
+                }
+                if (!structure) {
+                    std::puts(
+                        "firdaria L5 structure mismatch");
+                    ++failures;
+                }
+                const double target =
+                    day_chart.request.jd_tdb + 365.2422;
+                const auto moment =
+                    qizheng::western::firdaria_at(
+                        day_chart, target, deep);
+                bool ok =
+                    moment && moment->subperiod &&
+                    moment->subsubperiod &&
+                    moment->subsubsubperiod &&
+                    moment->deeper_subperiods.size() == 1;
+                if (ok) {
+                    const auto& fifth =
+                        moment->deeper_subperiods[0];
+                    ok = target >= fifth.start_jd_tdb &&
+                         target < fifth.end_jd_tdb &&
+                         fifth.children.empty();
+                    bool found = false;
+                    for (const auto& child :
+                         moment->subsubsubperiod->children) {
+                        if (child.ruler == fifth.ruler &&
+                            near_abs(child.start_jd_tdb,
+                                     fifth.start_jd_tdb,
+                                     1e-9)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    ok = ok && found;
+                }
+                if (!ok) {
+                    std::puts(
+                        "firdaria L5 moment mismatch");
+                    ++failures;
+                }
+            }
+
+            qizheng::western::FirdariaOptions deep6 = deep;
+            deep6.max_level = 6;
+            const auto deep6_set =
+                qizheng::western::firdaria_periods(
+                    day_chart, deep6);
+            if (!deep6_set ||
+                deep6_set->max_level != 6) {
+                std::fprintf(stderr,
+                             "firdaria L6 periods: %s\n",
+                             !deep6_set
+                                 ? deep6_set.error().c_str()
+                                 : "fields mismatch");
+                ++failures;
+            } else {
+                const auto& l5 =
+                    deep6_set->majors[0]
+                        .subperiods[0]
+                        .children[0]
+                        .children[0]
+                        .children[0];
+                if (l5.children.size() != 7 ||
+                    !l5.children[0].children.empty()) {
+                    std::puts(
+                        "firdaria L6 structure mismatch");
+                    ++failures;
+                }
+                const double target =
+                    day_chart.request.jd_tdb + 365.2422;
+                const auto moment6 =
+                    qizheng::western::firdaria_at(
+                        day_chart, target, deep6);
+                bool ok =
+                    moment6 &&
+                    moment6->deeper_subperiods.size() == 2;
+                if (ok) {
+                    const auto& fifth =
+                        moment6->deeper_subperiods[0];
+                    const auto& sixth =
+                        moment6->deeper_subperiods[1];
+                    ok = fifth.children.size() == 7 &&
+                         sixth.children.empty() &&
+                         target >= sixth.start_jd_tdb &&
+                         target < sixth.end_jd_tdb;
+                    bool found = false;
+                    for (const auto& child :
+                         fifth.children) {
+                        if (child.ruler == sixth.ruler &&
+                            near_abs(child.start_jd_tdb,
+                                     sixth.start_jd_tdb,
+                                     1e-9)) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    ok = ok && found;
+                }
+                if (!ok) {
+                    std::puts(
+                        "firdaria L6 moment mismatch");
+                    ++failures;
+                }
+            }
+
+            qizheng::western::FirdariaOptions ab_deep;
+            ab_deep.subperiod_method =
+                qizheng::western::FirdariaSubperiodMethod::
+                    AbProportional;
+            ab_deep.max_level = 5;
+            const auto ab_deep_set =
+                qizheng::western::firdaria_periods(
+                    day_chart, ab_deep);
+            bool ab_ok =
+                ab_deep_set &&
+                ab_deep_set->max_level == 5 &&
+                !ab_deep_set->majors.empty() &&
+                ab_deep_set->majors[0]
+                        .subperiods.size() == 9;
+            if (ab_ok) {
+                const auto& l2 =
+                    ab_deep_set->majors[0]
+                        .subperiods[0];
+                ab_ok =
+                    l2.children.size() == 9 &&
+                    l2.children[0].children.size() == 9 &&
+                    l2.children[0].children[0]
+                            .children.size() == 9 &&
+                    l2.children[0].children[0]
+                        .children[0].children.empty();
+            }
+            if (!ab_ok) {
+                std::puts(
+                    "firdaria AB L5 structure mismatch");
+                ++failures;
+            }
+            const auto ab_moment =
+                qizheng::western::firdaria_at(
+                    day_chart,
+                    day_chart.request.jd_tdb +
+                        365.2422,
+                    ab_deep);
+            if (!ab_moment ||
+                ab_moment->deeper_subperiods.size() != 1 ||
+                !ab_moment->deeper_subperiods[0]
+                     .children.empty()) {
+                std::puts(
+                    "firdaria AB L5 moment mismatch");
+                ++failures;
+            }
+        }
+
         qizheng::western::FirdariaOptions bad_level;
-        bad_level.max_level = 5;
+        bad_level.max_level = 7;
         failures += expect_error(
             "firdaria invalid max_level",
             qizheng::western::firdaria_periods(

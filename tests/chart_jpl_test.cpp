@@ -12583,6 +12583,142 @@ int main() {
                                 "western firdaria repeated cycle mismatch");
                             ++failures;
                         }
+                        {
+                            qizheng::western::FirdariaOptions deep;
+                            deep.max_level = 5;
+                            const auto deep5 =
+                                qizheng::western::firdaria_periods(
+                                    *natal, deep);
+                            if (!deep5 ||
+                                deep5->max_level != 5 ||
+                                deep5->majors.empty() ||
+                                deep5->majors.front()
+                                    .subperiods.empty()) {
+                                std::puts(
+                                    "western firdaria L5 periods mismatch");
+                                ++failures;
+                            } else {
+                                const auto& l2 =
+                                    deep5->majors.front()
+                                        .subperiods.front();
+                                bool structure =
+                                    l2.children.size() == 7;
+                                if (structure) {
+                                    const auto& l3 =
+                                        l2.children.front();
+                                    structure =
+                                        l3.children.size() == 7;
+                                    if (structure) {
+                                        const auto& l4 =
+                                            l3.children.front();
+                                        structure =
+                                            l4.children.size() == 7 &&
+                                            l4.children.front()
+                                                .children.empty();
+                                    }
+                                }
+                                if (!structure) {
+                                    std::puts(
+                                        "western firdaria L5 structure mismatch");
+                                    ++failures;
+                                }
+                                const double target =
+                                    natal->request.jd_tdb +
+                                    365.2422;
+                                const auto moment =
+                                    qizheng::western::firdaria_at(
+                                        *natal, target, deep);
+                                bool ok =
+                                    moment && moment->subperiod &&
+                                    moment->subsubperiod &&
+                                    moment->subsubsubperiod &&
+                                    moment->deeper_subperiods.size() == 1;
+                                if (ok) {
+                                    const auto& fifth =
+                                        moment->deeper_subperiods.front();
+                                    ok = target >= fifth.start_jd_tdb &&
+                                         target < fifth.end_jd_tdb &&
+                                         fifth.children.empty();
+                                    bool found = false;
+                                    for (const auto& child :
+                                         moment->subsubsubperiod->children) {
+                                        if (child.ruler == fifth.ruler &&
+                                            near(child.start_jd_tdb,
+                                                 fifth.start_jd_tdb,
+                                                 1e-9)) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                    ok = ok && found;
+                                }
+                                if (!ok) {
+                                    std::puts(
+                                        "western firdaria L5 moment mismatch");
+                                    ++failures;
+                                }
+                            }
+                            qizheng::western::FirdariaOptions deep6 = deep;
+                            deep6.max_level = 6;
+                            const auto deep6_set =
+                                qizheng::western::firdaria_periods(
+                                    *natal, deep6);
+                            if (!deep6_set ||
+                                deep6_set->max_level != 6) {
+                                std::puts(
+                                    "western firdaria L6 periods mismatch");
+                                ++failures;
+                            } else {
+                                const auto& l5 =
+                                    deep6_set->majors.front()
+                                        .subperiods.front()
+                                        .children.front()
+                                        .children.front()
+                                        .children.front();
+                                if (l5.children.size() != 7 ||
+                                    !l5.children.front().children.empty()) {
+                                    std::puts(
+                                        "western firdaria L6 structure mismatch");
+                                    ++failures;
+                                }
+                                const double target =
+                                    natal->request.jd_tdb +
+                                    365.2422;
+                                const auto moment6 =
+                                    qizheng::western::firdaria_at(
+                                        *natal, target, deep6);
+                                bool ok =
+                                    moment6 &&
+                                    moment6->deeper_subperiods.size() == 2;
+                                if (ok) {
+                                    const auto& fifth =
+                                        moment6->deeper_subperiods[0];
+                                    const auto& sixth =
+                                        moment6->deeper_subperiods[1];
+                                    ok = fifth.children.size() == 7 &&
+                                         sixth.children.empty() &&
+                                         target >= sixth.start_jd_tdb &&
+                                         target < sixth.end_jd_tdb;
+                                    bool found = false;
+                                    for (const auto& child :
+                                         fifth.children) {
+                                        if (child.ruler == sixth.ruler &&
+                                            near(child.start_jd_tdb,
+                                                 sixth.start_jd_tdb,
+                                                 1e-9)) {
+                                            found = true;
+                                            break;
+                                        }
+                                    }
+                                    ok = ok && found;
+                                }
+                                if (!ok) {
+                                    std::puts(
+                                        "western firdaria L6 moment mismatch");
+                                    ++failures;
+                                }
+                            }
+                        }
                         const auto firdaria_years =
                             [](qizheng::western::FirdariaRuler
                                    ruler) -> double {

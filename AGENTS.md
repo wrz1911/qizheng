@@ -399,6 +399,16 @@ ctest --test-dir build-app --output-on-failure
   与上升非有限报错；真实 LAP 含 `映点 200 条 · 直接弧 0.074°–71.646°`；
   见
   [ADR-0427](docs/adr/0427-app-primary-direction-summary-antiscia.md)；
+- 已实现西洋法达第五、六层细分：`FirdariaOptions::max_level` 接受 1..6
+  （默认仍 2；`firdaria max_level must be in 1..6`），`FirdariaMoment`
+  末尾追加 `deeper_subperiods`；`max_level=5/6` 时每个 L4/L5 按父层同一
+  规则递归生成第五、六层 `children`（`Equal` 七等分 / `AbProportional`
+  九位比例，首末对齐父周期）；`firdaria_at` 第 3..max_level 层逐层匹配，
+  第三、四层仍写 `subsubperiod`/`subsubsubperiod`，第五、六层依次压入
+  `deeper_subperiods`；1..4 既有结果不变，`max_level=7` 报错；不改
+  `Chart`、星历、盘种、界面或 LAP；桩盘（Equal/AB 五、六层结构与路径）
+  与真实 DE440s 测试；app 测试中法达视图的旧 `max_level=5` 非法断言改为 7；见
+  [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1459,6 +1469,16 @@ ctest --test-dir build-app --output-on-failure
   1/2/3 的既有结果不变；不调用星历、不修改 `Chart`、盘种、界面或 LAP；
   桩与真实 DE440s 测试；见
   [ADR-0320](docs/adr/0320-western-firdaria-fourth-level.md)；
+- 已实现西洋法达第五、六层细分：`FirdariaOptions::max_level` 接受 1..6
+  （默认仍 2；`firdaria max_level must be in 1..6`），`FirdariaMoment`
+  末尾追加 `deeper_subperiods`；`max_level=5/6` 时每个 L4/L5 按父层同一
+  规则递归生成第五、六层 `children`（`Equal` 七等分 / `AbProportional`
+  九位比例，首末对齐父周期）；`firdaria_at` 第 3..max_level 层逐层匹配，
+  第三、四层仍写 `subsubperiod`/`subsubsubperiod`，第五、六层依次压入
+  `deeper_subperiods`；1..4 既有结果不变，`max_level=7` 报错；不改
+  `Chart`、星历、盘种、界面或 LAP；桩盘（Equal/AB 五、六层结构与路径）
+  与真实 DE440s 测试；app 测试中法达视图的旧 `max_level=5` 非法断言改为 7；见
+  [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4269,14 +4289,15 @@ ctest --test-dir build-app --output-on-failure
   搜索；90°盘与中点树另见 ADR-0199，扩展 90°盘与中点树另见
   ADR-0247，45°/22.5°折叠盘另见 ADR-0210；
 - 西洋法达已有独立领域 API（ADR-0161、ADR-0212、ADR-0251、ADR-0258、
-  ADR-0260、ADR-0320；应用视图见 ADR-0322）：七曜主周期、七等分子周期、
+  ADR-0260、ADR-0320、ADR-0428；应用视图见 ADR-0322）：七曜主周期、七等分子周期、
   昼/夜序、节点位置、
   是否含节点与 1/2 轮重复、显式 AB 比例子周期、默认关闭的节点主周期
   细分（经典七等分法从火星起循环；AB 比例法下按九位参与者 75 年加权），
-  以及 `max_level` 1..4 的第三层与第四层细分（Equal 七等分 / AB 九位
-  比例，按同一规则逐层递归）；应用法达视图模型与只读 LAP 语义状态由
+  以及 `max_level` 1..6 的第三至第六层细分（Equal 七等分 / AB 九位
+  比例，按同一规则逐层递归；`firdaria_at` 的 `deeper_subperiods` 返回
+  第五、六层）；应用法达视图模型与只读 LAP 语义状态由
   ADR-0322 接入（`state.firdaria`/`state.firdaria_periods`，不改变
-  视觉），页面未接入；仍无第五层及以上细分；
+  视觉），页面未接入；仍无第七层及以上细分；
 - 西洋小限已有独立领域 API（ADR-0162、ADR-0168、ADR-0205、ADR-0209、
   ADR-0278、ADR-0282、ADR-0302、ADR-0308；应用视图见 ADR-0323）：
   年度/月度/每月份十二或十三等分日度、
@@ -4673,6 +4694,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋法达第五、六层细分（2026-12-28，已实现）**：
+  缺口第 11 域仍记“第五层及以上未实现”。法达 `children` 递归已按
+  `max_level` 泛化，第四层由 ADR-0320 提供，本轮把上限扩到 1..6：
+  `FirdariaOptions::max_level` 1..6（默认 2），第 5、6 层按父层同一规则
+  递归（Equal 7 等分 / AbProportional 9 位比例，首末对齐父周期）；
+  `FirdariaMoment` 末尾追加 `deeper_subperiods`，`firdaria_at` 改为
+  沿 `children` 从第 3 层逐层下钻至 `max_level`，第 5、6 层匹配子周期
+  依次压入，既有 `subperiod`/`subsubperiod`/`subsubsubperiod` 不变；
+  `max_level=7` 报 `firdaria max_level must be in 1..6`。验证：桩盘
+  Equal 五层（L2..L5 各 7 项、L5 children 空）与六层（L6 非空、L6
+  children 空、`deeper_subperiods.size()==2`）、AB 五层每层 9 项与路径、
+  第七层报错；真实 DE440s 重复五、六层结构与路径核对；app 测试中法达
+  视图旧 `max_level=5` 非法断言改为 7。三套构建零告警、CTest 19/19、
+  20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0428](docs/adr/0428-western-firdaria-deeper-levels.md)。
 - **应用主限方向汇总加入映点与对映点（第 14 族）（2026-12-28，已实现）**：
   领域映点/对映点主限（ADR-0426）上轮加入；本轮沿用应用主限汇总与只读
   LAP 语义状态模式（ADR-0319/ADR-0327/ADR-0416）把它接入汇总：在“辅助点”

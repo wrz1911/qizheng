@@ -8606,7 +8606,7 @@ int main() {
                 ++failures;
             }
             qizheng::western::FirdariaOptions bad_options;
-            bad_options.max_level = 5;
+            bad_options.max_level = 7;
             if (qizheng::app::
                     make_western_firdaria_view_model(
                         chart, natal_jd, bad_options)) {

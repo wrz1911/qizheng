@@ -1651,10 +1651,12 @@ struct FirdariaOptions {
     bool include_node_subperiods = false;
     /// 细分层级：1 只返回主周期；2 返回主周期与 `subperiods`（默认，
     /// 与既有行为一致）；3 再为每个 L2 生成第三层 `children`；4 再为每个
-    /// L3 生成第四层 `children`。每一层沿用父层的方法：`Equal` 从父周期
-    /// 主星起沿迦勒底顺序分成七个等长段；`AbProportional` 从父周期主星起
-    /// 沿本命九位主序列循环、以各参与者法达年数/75 的比例分成九段；
-    /// 末段终点对齐父周期终点。只接受 1..4。
+    /// L3 生成第四层 `children`；5、6 继续按同一规则递归生成第五、六层
+    /// `children`。每一层沿用父层的方法：`Equal` 从父周期主星起沿迦勒底
+    /// 顺序分成七个等长段；`AbProportional` 从父周期主星起沿本命九位主
+    /// 序列循环、以各参与者法达年数/75 的比例分成九段；末段终点对齐父
+    /// 周期终点。只接受 1..6；层数越高子周期数按 7/9 倍指数增长，调用方
+    /// 自行控制上限。
     std::uint8_t max_level = 2;
 };
 
@@ -1698,7 +1700,7 @@ struct FirdariaSet {
     bool include_node_subperiods = false;
     std::uint8_t cycle_count = 1;
     std::vector<FirdariaMajorPeriod> majors;
-    /// 本次使用的细分层级（1..4），回显选项。
+    /// 本次使用的细分层级（1..6），回显选项。
     std::uint8_t max_level = 2;
 };
 
@@ -1706,12 +1708,15 @@ struct FirdariaSet {
 /// `include_node_subperiods=true` 时（经典法或 AB 法）可有子周期。
 /// `max_level` 为 3 时 `subsubperiod` 给出第三层子周期（若存在）；
 /// `max_level` 为 4 时 `subsubsubperiod` 给出第四层子周期（若存在）。
+/// `max_level` 为 5 时 `deeper_subperiods[0]` 为第五层匹配子周期，为 6
+/// 时 `deeper_subperiods[1]` 为第六层匹配子周期；未达到对应层级时为空。
 struct FirdariaMoment {
     double age_years = 0.0;
     FirdariaMajorPeriod major{};
     std::optional<FirdariaSubperiod> subperiod;
     std::optional<FirdariaSubperiod> subsubperiod;
     std::optional<FirdariaSubperiod> subsubsubperiod;
+    std::vector<FirdariaSubperiod> deeper_subperiods;
 };
 
 /// 由本命盘求法达周期表（主周期与行星子周期）。
@@ -1734,7 +1739,8 @@ struct FirdariaMoment {
 /// 年数）。
 /// `options.max_level` 为 1 时只返回主周期、不生成 L2；为 2（默认）时
 /// 生成 L2 子周期；为 3 时再为每个 L2 生成第三层 `children`；为 4 时
-/// 再为每个 L3 生成第四层 `children`。每一层沿用父层方法：`Equal` 从
+/// 再为每个 L3 生成第四层 `children`；为 5、6 时继续按同一规则递归生成
+/// 第五、六层 `children`。每一层沿用父层方法：`Equal` 从
 /// 父周期主星起沿迦勒底顺序分成七个等长段；`AbProportional` 从父周期
 /// 主星起沿本命九位主序列循环、以各参与者法达年数/75 的比例分成九段；
 /// 各层起止年龄与 TDB 连续拼接，末段终点复用父周期终点，节点主周期
@@ -1751,8 +1757,9 @@ firdaria_periods(const Chart& chart,
 /// 区间按左闭右开处理；目标早于本命或晚于本次周期表末尾时返回错误。
 /// 节点主周期默认没有子周期；`max_level` 为 3 时同时返回第三层
 /// `subsubperiod`（若目标落在 L3 内）；`max_level` 为 4 时同时返回第四层
-/// `subsubsubperiod`（若目标落在 L4 内）。其余输入、昼夜与选项规则同
-/// `firdaria_periods`。
+/// `subsubsubperiod`（若目标落在 L4 内）；`max_level` 为 5、6 时
+/// `deeper_subperiods` 依次给出第五、六层匹配子周期（若目标落在对应
+/// 层级内）。其余输入、昼夜与选项规则同 `firdaria_periods`。
 [[nodiscard]] std::expected<FirdariaMoment, std::string>
 firdaria_at(const Chart& chart, double target_jd_tdb,
             const FirdariaOptions& options = {});
