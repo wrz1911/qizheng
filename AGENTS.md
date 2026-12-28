@@ -702,6 +702,18 @@ ctest --test-dir build-app --output-on-failure
   orb 关系、自定义或负 orbs、NaN 宫头/UT1、非法纬度/宫制、Lahiri 与锚点
   一致）与真实 DE440s 测试；见
   [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)；
+- 已实现应用宫头之间入相/出相语义视图及只读 LAP 语义状态：新增
+  `make_western_house_cusp_phased_aspect_view_model(chart, orbs = {})`
+  （复用 `WesternPhasedAspectViewModel`），以 `house_cusp_phased_aspects`
+  生成 `第N宫头 相位名 第M宫头 入相/出相 分离 X° 偏差 Y°` 文本与
+  `12 宫头 · 相位容许度 · N 条入相出相相位` 摘要；`WesternViewModel`
+  追加可选 `house_cusp_phased_aspects`；主程序本命视图初始与每次重建后
+  构建（失败打印 `宫头之间入相出相视图失败` 并留空）；LAP 新增只读
+  `state.house_cusp_phased_aspects` 与
+  `state.house_cusp_phased_aspects_list`；不改既有星体/恒星入相出相视图
+  与状态、页面、盘种、布局、绘制或截图；app 测试（逐条/摘要/NaN 宫头/
+  自定义 orbs）与真实 LAP（42 条、1668 字符、启动 7.96 秒）验证；见
+  [ADR-0454](docs/adr/0454-app-house-cusp-phased-aspect-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2065,6 +2077,18 @@ ctest --test-dir build-app --output-on-failure
   orb 关系、自定义或负 orbs、NaN 宫头/UT1、非法纬度/宫制、Lahiri 与锚点
   一致）与真实 DE440s 测试；见
   [ADR-0453](docs/adr/0453-western-house-cusp-phased-aspects.md)；
+- 已实现应用宫头之间入相/出相语义视图及只读 LAP 语义状态：新增
+  `make_western_house_cusp_phased_aspect_view_model(chart, orbs = {})`
+  （复用 `WesternPhasedAspectViewModel`），以 `house_cusp_phased_aspects`
+  生成 `第N宫头 相位名 第M宫头 入相/出相 分离 X° 偏差 Y°` 文本与
+  `12 宫头 · 相位容许度 · N 条入相出相相位` 摘要；`WesternViewModel`
+  追加可选 `house_cusp_phased_aspects`；主程序本命视图初始与每次重建后
+  构建（失败打印 `宫头之间入相出相视图失败` 并留空）；LAP 新增只读
+  `state.house_cusp_phased_aspects` 与
+  `state.house_cusp_phased_aspects_list`；不改既有星体/恒星入相出相视图
+  与状态、页面、盘种、布局、绘制或截图；app 测试（逐条/摘要/NaN 宫头/
+  自定义 orbs）与真实 LAP（42 条、1668 字符、启动 7.96 秒）验证；见
+  [ADR-0454](docs/adr/0454-app-house-cusp-phased-aspect-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -5237,7 +5261,7 @@ ctest --test-dir build-app --output-on-failure
   由 ADR-0404 接入（不改变视觉）；
   偕日升/偕日没未接入应用，恒星环未
   接入；
-  宫头之间入相/出相由 ADR-0453 提供（领域 API，未接入盘面/应用/LAP）；
+  宫头之间入相/出相由 ADR-0453 提供（领域 API）；应用视图与只读 LAP 状态由 ADR-0454 接入（不改变视觉）；
   不包含更多恒星、视差、透视加速或解释文本；
 - 西洋龙首盘与泛音盘已有独立领域 API（ADR-0194）：龙首盘按真/平北交点
   整体平移十曜、上升/中天与十二宫头并保留相位/落宫，泛音盘变换十曜/
@@ -5319,6 +5343,25 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用宫头之间入相/出相语义视图及只读 LAP 语义状态（2026-12-28，
+  已实现）**：领域 `house_cusp_phased_aspects`（ADR-0453）上轮加入，但
+  应用只显示星体/恒星入相出相。本轮新增
+  `make_western_house_cusp_phased_aspect_view_model(chart, orbs = {})`：
+  复用 `WesternPhasedAspectViewModel`，按 `first < second` 宫头对生成
+  `第N宫头 相位名 第M宫头 入相/出相 分离 X° 偏差 Y°` 与
+  `12 宫头 · 相位容许度 · N 条入相出相相位` 摘要；`WesternViewModel`
+  追加可选 `house_cusp_phased_aspects`，主程序本命视图初始与每次重建后
+  构建（失败打印 `宫头之间入相出相视图失败` 并留空）；LAP 新增只读
+  `state.house_cusp_phased_aspects` 与
+  `state.house_cusp_phased_aspects_list`，既有星体/恒星入相出相视图/状态/
+  页面/盘种/布局/绘制/截图不变。验证：app 测试以测试本命盘独立调用领域
+  核对逐条 `aspects`、`aspects_text` 与摘要，NaN 宫头与自定义
+  `conjunction_deg=30` 覆盖（`qizheng.app` 8.42 秒）；真实 LAP 启动
+  7.96 秒，`state.house_cusp_phased_aspects` 为 `12 宫头 · 相位容许度 ·
+  42 条入相出相相位`（26 字符），列表 42 条 1668 字符（首条 `第1宫头
+  六合 第3宫头 入相 分离 64.362° 偏差 4.362°`）。三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0454](docs/adr/0454-app-house-cusp-phased-aspect-view-lap-state.md)。
 - **西洋十二宫头之间入相/出相相位（2026-12-28，已实现）**：已有十曜之间
   `phased_aspects`（ADR-0200）与恒星—宫头入相/出相（ADR-0292），但宫头
   彼此之间没有入相/出相 API（AGENTS 恒星条目亦记未实现）。本轮新增

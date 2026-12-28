@@ -4648,6 +4648,52 @@ make_western_phased_aspect_view_model(
     return view;
 }
 
+std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_house_cusp_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs) {
+    const auto set =
+        western::house_cusp_phased_aspects(chart, orbs);
+    if (!set) {
+        return std::unexpected(
+            "house cusp phased aspect view: " +
+            set.error());
+    }
+    WesternPhasedAspectViewModel view;
+    view.aspects.reserve(set->aspects.size());
+    for (const auto& aspect : set->aspects) {
+        std::string text{"第"};
+        text += std::to_string(
+            static_cast<unsigned>(aspect.first));
+        text += "宫头 ";
+        text += western::aspect_name(aspect.kind);
+        text += " 第";
+        text += std::to_string(
+            static_cast<unsigned>(aspect.second));
+        text += "宫头 ";
+        text += western::aspect_application_name(
+            aspect.application);
+        text += " 分离 " +
+                fixed(aspect.separation_deg, 3) +
+                "°";
+        text += " 偏差 " +
+                fixed(aspect.orb_deg, 3) + "°";
+        view.aspects.push_back(std::move(text));
+    }
+    view.summary =
+        "12 宫头 · 相位容许度 · " +
+        std::to_string(view.aspects.size()) +
+        " 条入相出相相位";
+    for (std::size_t index = 0;
+         index < view.aspects.size(); ++index) {
+        if (index != 0) {
+            view.aspects_text += " · ";
+        }
+        view.aspects_text += view.aspects[index];
+    }
+    return view;
+}
+
 std::expected<WesternFixedStarPhasedAspectViewModel, std::string>
 make_western_fixed_star_phased_aspect_view_model(
     const EphemerisProvider& provider,

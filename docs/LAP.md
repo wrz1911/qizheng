@@ -274,6 +274,8 @@ host 的 grant 提供：
 | `state.fixed_star_pair_latitude_aspects_list` | 固定恒星之间黄纬平行/反平行（`恒星英文名 平行/反平行 恒星英文名 黄纬 …°/…° 偏差 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.phased_aspects` | 星体容许度与入相/出相摘要（`十曜 · 星体容许度 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.phased_aspects_list` | 星体容许度与入相/出相（`第一星体中文名 相位中文名 第二星体中文名 入相/出相/无 分离 …° 偏差 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.house_cusp_phased_aspects` | 十二宫头之间入相/出相摘要（`12 宫头 · 相位容许度 · N 条入相出相相位`）；视图不可用时为空 |
+| `state.house_cusp_phased_aspects_list` | 宫头之间入相/出相（`第N宫头 相位中文名 第M宫头 入相/出相/无 分离 …° 偏差 …°`，按宫头对升序，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects` | 固定恒星与十曜入相/出相摘要（`60 颗固定恒星 · 10 星体 · N 条入相出相相位`）；视图不可用时为空 |
 | `state.fixed_star_phased_aspects_list` | 固定恒星与十曜入相/出相（`恒星英文名 相位中文名 星体中文名 入相/出相/无 分离 …° 容许 …°`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.fixed_star_contacts` | 固定恒星合相接触摘要（`60 颗固定恒星 · 12 锚点 · 容许 …° · N 条合相接触`）；视图不可用时为空 |
@@ -695,6 +697,13 @@ Huber 族；本命视图缺失或计算失败时为空；只读，不改变页�
 `state.phased_aspects_list` 首条 `太阳 合相 月亮 出相 分离 7.779° 偏差
 7.779° 容许 13.500°`（第一星体中文名、相位中文名、第二星体中文名、入相/
 出相/无、实际角距、偏差与容许度上限）。只读；本命视图缺失或计算失败
+时为空；不改变页面、盘种或视觉。
+`state.house_cusp_phased_aspects` 对应应用宫头之间入相/出相语义视图：以
+默认 `AspectOrbs` 调用 `house_cusp_phased_aspects`，按 `first < second`
+宫头对生成 `第N宫头 相位名 第M宫头 入相/出相 分离 X.XXX° 偏差 Y.YYY°`；
+格式如 `12 宫头 · 相位容许度 · 42 条入相出相相位`；
+`state.house_cusp_phased_aspects_list` 为 42 条（首条 `第1宫头 六合
+第3宫头 入相 分离 64.362° 偏差 4.362°`）。只读；本命视图缺失或计算失败
 时为空；不改变页面、盘种或视觉。
 
 `state.fixed_star_phased_aspects` 对应应用固定恒星与十曜入相/出相语义

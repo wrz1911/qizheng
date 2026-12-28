@@ -13504,6 +13504,101 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer,
+                          "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto domain =
+            qizheng::western::
+                house_cusp_phased_aspects(chart);
+        const auto view =
+            qizheng::app::
+                make_western_house_cusp_phased_aspect_view_model(
+                    chart);
+        if (!domain || !view) {
+            std::fprintf(
+                stderr,
+                "house cusp phased aspect view: %s\n",
+                view ? "domain mismatch"
+                     : view.error().c_str());
+            ++failures;
+        } else {
+            bool ok =
+                view->aspects.size() ==
+                    domain->aspects.size() &&
+                view->summary ==
+                    "12 宫头 · 相位容许度 · " +
+                        std::to_string(
+                            domain->aspects.size()) +
+                        " 条入相出相相位";
+            std::string expected;
+            for (std::size_t index = 0;
+                 index < domain->aspects.size();
+                 ++index) {
+                const auto& row =
+                    domain->aspects[index];
+                std::string text{"第"};
+                text += std::to_string(
+                    static_cast<unsigned>(row.first));
+                text += "宫头 ";
+                text += qizheng::western::aspect_name(
+                    row.kind);
+                text += " 第";
+                text += std::to_string(
+                    static_cast<unsigned>(row.second));
+                text += "宫头 ";
+                text += qizheng::western::
+                    aspect_application_name(
+                        row.application);
+                text += " 分离 " +
+                        fixed3(row.separation_deg) +
+                        "°";
+                text += " 偏差 " +
+                        fixed3(row.orb_deg) + "°";
+                if (index >= view->aspects.size() ||
+                    view->aspects[index] != text) {
+                    ok = false;
+                }
+                if (index != 0) {
+                    expected += " · ";
+                }
+                expected += text;
+            }
+            if (view->aspects_text != expected) {
+                ok = false;
+            }
+            if (!ok) {
+                std::puts(
+                    "house cusp phased aspect view mismatch");
+                ++failures;
+            }
+        }
+        auto bad = chart;
+        bad.houses.cusp_longitudes_deg[2] =
+            std::nan("");
+        if (qizheng::app::
+                make_western_house_cusp_phased_aspect_view_model(
+                    bad)) {
+            std::puts(
+                "house cusp phased aspect view accepted "
+                "NaN cusp");
+            ++failures;
+        }
+        qizheng::western::AspectOrbs orbs;
+        orbs.conjunction_deg = 30.0;
+        if (!qizheng::app::
+                make_western_house_cusp_phased_aspect_view_model(
+                    chart, orbs)) {
+            std::puts(
+                "house cusp phased aspect view rejected "
+                "custom orbs");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const double jd_tdb = chart.request.jd_tdb;
         const auto fixed3 = [](double value) {
             char buffer[32];

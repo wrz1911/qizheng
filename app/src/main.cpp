@@ -3207,6 +3207,24 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->phased_aspects
                               ->aspects_text
                         : std::string{}));
+    add_state("state.house_cusp_phased_aspects",
+              "宫头之间入相出相",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_phased_aspects
+                        ? views.western
+                              ->house_cusp_phased_aspects
+                              ->summary
+                        : std::string{}));
+    add_state("state.house_cusp_phased_aspects_list",
+              "宫头之间入相出相列表",
+              store(views.western != nullptr &&
+                            views.western
+                                ->house_cusp_phased_aspects
+                        ? views.western
+                              ->house_cusp_phased_aspects
+                              ->aspects_text
+                        : std::string{}));
     add_state("state.solar_time", "太阳时摘要",
               store(views.western != nullptr &&
                             views.western->solar_time
@@ -5717,6 +5735,19 @@ int main(int argc, char** argv) {
             western_result->phased_aspects =
                 std::move(*phased_aspects);
         }
+        const auto house_cusp_phased_view =
+            qizheng::app::
+                make_western_house_cusp_phased_aspect_view_model(
+                    western_result->chart);
+        if (!house_cusp_phased_view) {
+            std::fprintf(
+                stderr,
+                "宫头之间入相出相视图失败: %s\n",
+                house_cusp_phased_view.error().c_str());
+        } else {
+            western_result->house_cusp_phased_aspects =
+                std::move(*house_cusp_phased_view);
+        }
         auto solar_time =
             qizheng::app::make_western_solar_time_view_model(
                 western_result->chart);
@@ -7524,6 +7555,20 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->phased_aspects =
                     std::move(*phased_aspects);
+            }
+            const auto house_cusp_phased_view =
+                qizheng::app::
+                    make_western_house_cusp_phased_aspect_view_model(
+                        next_western_result->chart);
+            if (!house_cusp_phased_view) {
+                std::fprintf(
+                    stderr,
+                    "宫头之间入相出相视图失败: %s\n",
+                    house_cusp_phased_view.error().c_str());
+            } else {
+                next_western_result
+                    ->house_cusp_phased_aspects =
+                    std::move(*house_cusp_phased_view);
             }
             auto solar_time =
                 qizheng::app::make_western_solar_time_view_model(

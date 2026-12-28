@@ -1821,6 +1821,14 @@ jd_tdb, options)` 与 `make_western_fixed_star_pair_latitude_aspect_view_model`
 `WesternViewModel::phased_aspects`，只供只读 LAP 语义状态与测试使用，
 不改变页面、盘种或布局；不含次相位星体容许度、按相位分层容许度、
 orb 等级或页面；
+`make_western_house_cusp_phased_aspect_view_model(chart, orbs = {})` 以
+`orbs`（默认 `AspectOrbs` 五主相位）调用 `house_cusp_phased_aspects`，按
+`first < second` 宫头对生成每条 `第N宫头 相位名 第M宫头 入相/出相 分离
+X.XXX° 偏差 Y.YYY°`；`summary` 为 `12 宫头 · 相位容许度 · N 条入相出相
+相位`，`aspects_text` 以 ` · ` 连接；主程序在本命视图初始与每次重建后
+写入 `WesternViewModel::house_cusp_phased_aspects`（失败打印
+`宫头之间入相出相视图失败` 并留空），只供只读 LAP 语义状态与测试使用；
+不调用星历、不改变页面、盘种或布局；既有星体/恒星入相出相视图不变；
 `make_western_fixed_star_phased_aspect_view_model` 以默认
 `FixedStarPhasedAspectOptions`（默认 `AspectOrbs` 五项主相位容许度）
 调用 `fixed_star_phased_aspects(provider, chart, options)`，对 60 颗
@@ -3020,6 +3028,15 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   7.779° 偏差 7.779° 容许 13.500°`），通过时间面板把星盘时刻改为
   2025-12-01 12:00:00 后列表更新（首条 `太阳 拱相 月亮 出相 分离
   131.137° 偏差 11.137° 容许 13.500°`）；
+- 同一测试核对宫头之间入相/出相视图：以测试本命盘独立调用
+  `house_cusp_phased_aspects(chart)`，按 `first < second` 宫头对拼装每条
+  `第N宫头 相位名 第M宫头 入相/出相 分离 X.XXX° 偏差 Y.YYY°` 与摘要
+  `12 宫头 · 相位容许度 · N 条入相出相相位`，核对 `aspects`/`aspects_text`/
+  `summary`；NaN 宫头返回错误；自定义 `conjunction_deg=30` 可调用；真实
+  LAP 读取 `state.house_cusp_phased_aspects`（`12 宫头 · 相位容许度 ·
+  42 条入相出相相位`）与 `state.house_cusp_phased_aspects_list`（42 条，
+  1668 字符，首条 `第1宫头 六合 第3宫头 入相 分离 64.362° 偏差
+  4.362°`）；
 - 同一测试以桩 provider 核对固定恒星与十曜入相/出相视图：独立调用
   `fixed_star_phased_aspects` 核对 `summary`、逐条文本与 `aspects_text`；
   `conjunction_deg = -1.0` 的非法选项返回错误；真实 LAP 读取

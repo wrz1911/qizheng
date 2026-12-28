@@ -1684,6 +1684,10 @@ struct WesternViewModel {
         fixed_star_pair_latitude_aspects;
     /// 星体容许度与入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPhasedAspectViewModel> phased_aspects;
+    /// 宫头之间（十二宫头两两）入相/出相相位语义汇总；仅本命视图由主程序
+    /// 填充，其他盘种或失败时为空。
+    std::optional<WesternPhasedAspectViewModel>
+        house_cusp_phased_aspects;
     /// 真太阳时/平太阳时/均时差语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternSolarTimeViewModel> solar_time;
     /// 固定恒星与十曜入相/出相语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -2112,6 +2116,20 @@ make_western_fixed_star_pair_latitude_aspect_view_model(
 make_western_phased_aspect_view_model(
     const western::Chart& chart,
     const western::PhasedAspectOptions& options = {});
+
+/// 由已建本命盘构建十二宫头之间入相/出相相位语义视图。
+///
+/// 以 `orbs`（默认 `AspectOrbs` 五主相位，容许度逐项覆盖）调用
+/// `house_cusp_phased_aspects`，按领域顺序（`first < second` 宫头对）生成
+/// 每条 `第N宫头 相位名 第M宫头 入相/出相 分离 X.XXX° 偏差 Y.YYY°` 文本；
+/// `summary` 为 `12 宫头 · 相位容许度 · N 条入相出相相位`；`aspects_text`
+/// 以 ` · ` 连接；失败返回带 `house cusp phased aspect view` 上下文的
+/// 错误。不调用星历、不修改 `Chart`、不改变既有星体/恒星入相出相视图；
+/// 复用 `WesternPhasedAspectViewModel` 结构。
+[[nodiscard]] std::expected<WesternPhasedAspectViewModel, std::string>
+make_western_house_cusp_phased_aspect_view_model(
+    const western::Chart& chart,
+    const western::AspectOrbs& orbs = {});
 
 /// 由本命盘构建真太阳时、平太阳时与均时差语义视图。
 ///
