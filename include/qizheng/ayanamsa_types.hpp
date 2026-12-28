@@ -6,7 +6,7 @@ namespace qizheng {
 
 /// 恒星黄道（sidereal zodiac）使用的 ayanamsa 体系。
 ///
-/// 九个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
+/// 十个体系都以公开定义的参考历元与 ayanamsa 值作为锚点，再用 IAU 2006
 /// （P03）总进动黄经从锚点传播到目标日期：
 /// - `FaganBradley`：B1950.0 的 SVP 335°57′28″.64（等价 ayanamsa
 ///   24°02′31″.36），取字面 1950 年定义；
@@ -37,6 +37,12 @@ namespace qizheng {
 /// - `Sassanian`：JD 1927135.8747793 TT（约公元 564 年 3 月 18 日）的零
 ///   ayanamsa 锚点（0°；Swiss Ephemeris 公开 ayanamsa 表的 `Sassanian`
 ///   行），按 P03 传播。
+/// - `BabylonianBritton`：1 Jan 1 BCE（儒略历，天文年 0；JD 1721057.5 TT）
+///   的公开锚点 −3.2°（John P. Britton, "Studies in Babylonian lunar theory:
+///   part III. The introduction of the uniform zodiac", Arch. Hist. Exact Sci.
+///   (2010) 64:617–663, p.630；Swiss Ephemeris 公开 ayanamsa 表的
+///   `Babylonian/Britton` 行），按 P03 传播；负值按本库约定归一化到
+///   `[0, 360)`（锚点 Mean 为 356°48′）。
 enum class AyanamsaSystem : std::uint8_t {
     FaganBradley,
     Lahiri,
@@ -47,6 +53,7 @@ enum class AyanamsaSystem : std::uint8_t {
     DeLuce,
     Hipparchos,
     Sassanian,
+    BabylonianBritton,
 };
 
 /// ayanamsa 所对应的春分点：平春分点（不含章动）或真春分点。

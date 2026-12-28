@@ -62,6 +62,13 @@ constexpr double kHipparchosDeg = -9.33333;
 /// 行。按 P03 传播。
 constexpr double kSassanianZeroEpoch = 1927135.8747793;
 
+/// Babylonian/Britton 的公开锚点：1 Jan 1 BCE（儒略历，天文年 0；
+/// JD 1721057.5 TT）的 ayanamsa −3.2°（John P. Britton 2010 论文；
+/// Swiss Ephemeris 公开 ayanamsa 表的 `Babylonian/Britton` 行），按 P03
+/// 传播；负值经归一化到 `[0, 360)`。
+constexpr double kBabylonianBrittonEpoch = 1721057.5;
+constexpr double kBabylonianBrittonDeg = -3.2;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -117,6 +124,10 @@ struct Anchor {
             return true;
         case AyanamsaSystem::Sassanian:
             anchor = Anchor{kSassanianZeroEpoch, 0.0};
+            return true;
+        case AyanamsaSystem::BabylonianBritton:
+            anchor = Anchor{kBabylonianBrittonEpoch,
+                            kBabylonianBrittonDeg};
             return true;
     }
     return false;
@@ -190,6 +201,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Hipparchos";
         case AyanamsaSystem::Sassanian:
             return "Sassanian";
+        case AyanamsaSystem::BabylonianBritton:
+            return "Babylonian/Britton";
     }
     return {};
 }

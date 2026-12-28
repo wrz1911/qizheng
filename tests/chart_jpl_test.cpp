@@ -3406,6 +3406,55 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto britton_anchor =
+                        qizheng::ayanamsa_deg(
+                            1721057.5,
+                            AyanamsaSystem::BabylonianBritton,
+                            AyanamsaKind::Mean);
+                    const auto britton_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::BabylonianBritton,
+                            AyanamsaKind::Mean);
+                    const auto britton_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::BabylonianBritton,
+                            AyanamsaKind::Mean);
+                    const auto britton_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto britton_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!britton_anchor || !britton_value ||
+                        !britton_2000 || !britton_lahiri ||
+                        !britton_lahiri_2000 ||
+                        !near(*britton_anchor, 360.0 - 3.2,
+                              1e-9) ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::BabylonianBritton) !=
+                            "Babylonian/Britton" ||
+                        !(*britton_2000 > 20.0) ||
+                        !(*britton_2000 < 30.0) ||
+                        !near(std::remainder(
+                                  *britton_value -
+                                      *britton_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *britton_2000 -
+                                      *britton_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Babylonian/Britton "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

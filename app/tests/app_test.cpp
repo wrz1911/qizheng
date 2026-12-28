@@ -16601,6 +16601,32 @@ int main() {
                 "sidereal chart Sassanian/Mean mismatch");
             ++failures;
         }
+        const auto britton =
+            qizheng::western::sidereal_chart(
+                chart,
+                qizheng::AyanamsaSystem::BabylonianBritton,
+                qizheng::AyanamsaKind::Mean);
+        const auto britton_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::BabylonianBritton,
+                    qizheng::AyanamsaKind::Mean);
+        if (!britton || !britton_view ||
+            britton_view->system !=
+                qizheng::AyanamsaSystem::BabylonianBritton ||
+            britton_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            britton_view->summary.find(
+                "恒星黄道 · Babylonian/Britton · 平 · 黄经偏移 ") !=
+                0 ||
+            britton_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Babylonian/Britton/Mean "
+                "mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,
