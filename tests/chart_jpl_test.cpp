@@ -17843,6 +17843,193 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::AspectPatternHouseMember;
+                    using qizheng::western::AspectPatternKind;
+                    using qizheng::western::AspectPatternOptions;
+                    const auto plain =
+                        qizheng::western::aspect_patterns(*natal);
+                    const auto with_houses =
+                        qizheng::western::
+                            aspect_patterns_with_house_cusps(*natal);
+                    if (!plain || !with_houses) {
+                        std::fprintf(
+                            stderr,
+                            "western house cusp aspect patterns: %s\n",
+                            !plain
+                                ? plain.error().c_str()
+                                : with_houses.error().c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            with_houses->point_count == 22;
+                        const auto member_of =
+                            [](qizheng::Body body, bool& valid) {
+                                for (std::size_t index = 0;
+                                     index <
+                                     qizheng::western::kBodyCount;
+                                     ++index) {
+                                    if (qizheng::western::
+                                            kBodyOrder[index] ==
+                                        body) {
+                                        valid = true;
+                                        return static_cast<
+                                            AspectPatternHouseMember>(
+                                            index);
+                                    }
+                                }
+                                valid = false;
+                                return AspectPatternHouseMember::Sun;
+                            };
+                        const auto less =
+                            [](AspectPatternHouseMember left,
+                               AspectPatternHouseMember right) {
+                                return static_cast<unsigned>(left) <
+                                       static_cast<unsigned>(right);
+                            };
+                        const auto has_members =
+                            [&](AspectPatternKind kind,
+                                std::vector<
+                                    AspectPatternHouseMember>
+                                    members) {
+                                std::sort(members.begin(),
+                                          members.end(), less);
+                                for (const auto& pattern :
+                                     with_houses->patterns) {
+                                    if (pattern.kind != kind ||
+                                        pattern.points.size() !=
+                                            members.size()) {
+                                        continue;
+                                    }
+                                    auto points = pattern.points;
+                                    std::sort(points.begin(),
+                                              points.end(), less);
+                                    if (points == members) {
+                                        return true;
+                                    }
+                                }
+                                return false;
+                            };
+                        std::size_t plain_non_stellium = 0;
+                        for (const auto& pattern :
+                             plain->patterns) {
+                            if (pattern.kind ==
+                                AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            ++plain_non_stellium;
+                            std::vector<
+                                AspectPatternHouseMember>
+                                members;
+                            bool valid = true;
+                            for (const qizheng::Body body :
+                                 pattern.bodies) {
+                                bool body_valid = false;
+                                const auto member =
+                                    member_of(body, body_valid);
+                                if (!body_valid) {
+                                    valid = false;
+                                }
+                                members.push_back(member);
+                            }
+                            if (!valid ||
+                                !has_members(pattern.kind,
+                                             members)) {
+                                ok = false;
+                            }
+                        }
+                        std::size_t body_only = 0;
+                        for (const auto& pattern :
+                             with_houses->patterns) {
+                            for (const auto member :
+                                 pattern.points) {
+                                if (static_cast<unsigned>(
+                                        member) >= 22) {
+                                    ok = false;
+                                }
+                            }
+                            if (pattern.kind ==
+                                AspectPatternKind::Stellium) {
+                                continue;
+                            }
+                            bool all_bodies = true;
+                            for (const auto member :
+                                 pattern.points) {
+                                if (static_cast<unsigned>(
+                                        member) >= 10) {
+                                    all_bodies = false;
+                                }
+                            }
+                            if (all_bodies) {
+                                ++body_only;
+                            }
+                        }
+                        // 去重检查：同类同样、成员集合相同者至多一个。
+                        for (std::size_t i = 0;
+                             i < with_houses->patterns.size();
+                             ++i) {
+                            for (std::size_t j = 0; j < i; ++j) {
+                                const auto& left =
+                                    with_houses->patterns[i];
+                                const auto& right =
+                                    with_houses->patterns[j];
+                                if (left.kind != right.kind ||
+                                    left.sign != right.sign ||
+                                    left.points.size() !=
+                                        right.points.size()) {
+                                    continue;
+                                }
+                                auto a = left.points;
+                                auto b = right.points;
+                                std::sort(a.begin(), a.end(),
+                                          less);
+                                std::sort(b.begin(), b.end(),
+                                          less);
+                                if (a == b) {
+                                    ok = false;
+                                }
+                            }
+                        }
+                        if (!ok ||
+                            body_only != plain_non_stellium) {
+                            std::puts(
+                                "western house cusp aspect "
+                                "patterns mismatch");
+                            ++failures;
+                        }
+                        AspectPatternOptions big_stellium;
+                        big_stellium.min_stellium_bodies = 22;
+                        if (!qizheng::western::
+                                aspect_patterns_with_house_cusps(
+                                    *natal, big_stellium)) {
+                            std::puts(
+                                "western house cusp aspect "
+                                "patterns min 22 rejected");
+                            ++failures;
+                        }
+                        AspectPatternOptions too_big;
+                        too_big.min_stellium_bodies = 23;
+                        if (qizheng::western::
+                                aspect_patterns_with_house_cusps(
+                                    *natal, too_big)) {
+                            std::puts(
+                                "western house cusp aspect "
+                                "patterns min 23 accepted");
+                            ++failures;
+                        }
+                        auto bad_cusp = *natal;
+                        bad_cusp.houses.cusp_longitudes_deg[0] =
+                            std::nan("");
+                        if (qizheng::western::
+                                aspect_patterns_with_house_cusps(
+                                    bad_cusp)) {
+                            std::puts(
+                                "western house cusp aspect "
+                                "patterns accepted NaN cusp");
+                            ++failures;
+                        }
+                    }
+                }
+                {
                     const auto patterns =
                         qizheng::western::aspect_patterns(
                             *natal);

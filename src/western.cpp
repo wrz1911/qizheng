@@ -13199,6 +13199,256 @@ aspect_patterns_with_lunar_points(
     return result;
 }
 
+namespace {
+
+[[nodiscard]] AspectPatternWithHouseCusps
+with_house_members(const AspectPattern& pattern,
+                   const std::array<std::size_t, kBodyCount>& selected) {
+    AspectPatternWithHouseCusps mapped;
+    mapped.kind = pattern.kind;
+    mapped.sign = pattern.sign;
+    mapped.points.reserve(pattern.bodies.size());
+    for (const Body body : pattern.bodies) {
+        std::size_t slot = 0;
+        while (slot < kBodyCount && kBodyOrder[slot] != body) {
+            ++slot;
+        }
+        if (slot < kBodyCount) {
+            mapped.points.push_back(
+                static_cast<AspectPatternHouseMember>(selected[slot]));
+        }
+    }
+    return mapped;
+}
+
+void append_house_member_pattern(
+    std::vector<AspectPatternWithHouseCusps>& collected,
+    AspectPatternWithHouseCusps pattern) {
+    const auto less_member = [](AspectPatternHouseMember left,
+                                AspectPatternHouseMember right) {
+        return static_cast<unsigned>(left) <
+               static_cast<unsigned>(right);
+    };
+    for (const auto& existing : collected) {
+        if (existing.kind != pattern.kind ||
+            existing.sign != pattern.sign ||
+            existing.points.size() != pattern.points.size()) {
+            continue;
+        }
+        auto left = existing.points;
+        auto right = pattern.points;
+        std::sort(left.begin(), left.end(), less_member);
+        std::sort(right.begin(), right.end(), less_member);
+        if (left == right) {
+            return;
+        }
+    }
+    collected.push_back(std::move(pattern));
+}
+
+}  // namespace
+
+std::expected<AspectPatternWithHouseCuspsSet, std::string>
+aspect_patterns_with_house_cusps(
+    const Chart& chart,
+    const AspectPatternOptions& options) {
+    const auto valid_orb = [](double orb) {
+        return std::isfinite(orb) && orb >= 0.0;
+    };
+    if (!valid_orb(options.sextile_orb_deg) ||
+        !valid_orb(options.square_orb_deg) ||
+        !valid_orb(options.trine_orb_deg) ||
+        !valid_orb(options.opposition_orb_deg) ||
+        !valid_orb(options.quincunx_orb_deg) ||
+        !valid_orb(options.sesquiquadrate_orb_deg) ||
+        (options.quintile_orb_deg &&
+         !valid_orb(*options.quintile_orb_deg)) ||
+        (options.biquintile_orb_deg &&
+         !valid_orb(*options.biquintile_orb_deg)) ||
+        (options.septile_orb_deg &&
+         !valid_orb(*options.septile_orb_deg)) ||
+        !valid_orb(options.semisextile_orb_deg) ||
+        !valid_orb(options.semisquare_orb_deg)) {
+        return std::unexpected(
+            "aspect patterns with house cusps: orbs must be "
+            "finite and non-negative");
+    }
+    constexpr std::size_t kPointCount = kBodyCount + kHouseCount;
+    if (options.min_stellium_bodies < 3 ||
+        options.min_stellium_bodies > kPointCount) {
+        return std::unexpected(
+            "aspect patterns with house cusps: "
+            "min_stellium_bodies must be between 3 and 22");
+    }
+    std::array<double, kPointCount> longitudes{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const double longitude =
+            chart.bodies[index].ecliptic.longitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with house cusps require "
+                "finite body longitudes");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+    for (std::size_t index = 0; index < kHouseCount; ++index) {
+        const double longitude =
+            chart.houses.cusp_longitudes_deg[index];
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                "aspect patterns with house cusps require "
+                "finite house cusps");
+        }
+        const double normalized = normalize_degrees(longitude);
+        longitudes[kBodyCount + index] =
+            normalized >= 360.0 ? 0.0 : normalized;
+    }
+
+    AspectPatternWithHouseCuspsSet result;
+    result.options = options;
+    result.point_count = kPointCount;
+    std::vector<AspectPatternWithHouseCusps> collected;
+    AspectPatternOptions subset_options = options;
+    subset_options.min_stellium_bodies = 10;
+    // 22 点中除星群外的格局至多 5 个成员。以下 307 个 10 点子集覆盖全部
+    // C(22,5)=26334 个 5 点子集（由构建时验证覆盖），因此每个非星群格局
+    // 必被某个子集检出；随后映射成员并去重。
+    static constexpr std::array<std::uint32_t, 307> kTenPointCover = {
+        0x28ffu, 0x3acfu, 0x5bdcu, 0xe769u, 0x117b6u, 0x187eau,
+        0x18fd1u, 0x192beu, 0x1ad27u, 0x1d59cu, 0x1f1c3u, 0x28a77u,
+        0x2935eu, 0x2f50du, 0x2fab0u, 0x3193bu, 0x32be4u, 0x36276u,
+        0x3c596u, 0x3e839u, 0x45f43u, 0x465dau, 0x469d6u, 0x4b3b1u,
+        0x4c373u, 0x4dc65u, 0x5253eu, 0x55715u, 0x578d8u, 0x5cc1bu,
+        0x6427du, 0x64bc6u, 0x659c9u, 0x6662bu, 0x67a13u, 0x698d6u,
+        0x6a4e6u, 0x6b4a5u, 0x701f9u, 0x715a3u, 0x71a6cu, 0x74a9au,
+        0x76d22u, 0x7bd10u, 0x7f241u, 0x8271fu, 0x8376au, 0x871e6u,
+        0x8b5b8u, 0x9163bu, 0x97e60u, 0x9a353u, 0x9caa9u, 0x9d079u,
+        0xa3ec1u, 0xa538du, 0xa54bau, 0xa6ae4u, 0xa6c17u, 0xa8d9au,
+        0xad11bu, 0xb0ccdu, 0xb0fa4u, 0xb287au, 0xb2ea8u, 0xb50e9u,
+        0xb5552u, 0xba18du, 0xc0c6fu, 0xc3d4cu, 0xc730eu, 0xc7e90u,
+        0xc8e56u, 0xce05du, 0xd3174u, 0xd4cf0u, 0xd4f28u, 0xd61a3u,
+        0xd9a89u, 0xdb44au, 0xdb684u, 0xe8734u, 0xeab05u, 0xeb02bu,
+        0xec683u, 0xf0761u, 0xf2296u, 0xf81b8u, 0xf8c31u, 0xfc02eu,
+        0x105f29u, 0x10749du, 0x10a94fu, 0x10bc95u, 0x10cfa2u, 0x10e9d1u,
+        0x10ef84u, 0x111cb3u, 0x112e5cu, 0x113476u, 0x114b0fu, 0x1162ecu,
+        0x119745u, 0x11d836u, 0x1212f9u, 0x121d74u, 0x1225aeu, 0x122736u,
+        0x124765u, 0x125ed0u, 0x12cd32u, 0x12e1d2u, 0x12e44bu, 0x1394cau,
+        0x13a28du, 0x13b621u, 0x1484edu, 0x14953cu, 0x1499e8u, 0x14b652u,
+        0x14f82au, 0x151ac3u, 0x15381du, 0x15544eu, 0x155926u, 0x1564b2u,
+        0x15e1a8u, 0x160ea3u, 0x162b38u, 0x172196u, 0x178307u, 0x178865u,
+        0x17d608u, 0x1833e1u, 0x18a674u, 0x18aa66u, 0x18c237u, 0x18de12u,
+        0x18fb04u, 0x1941d5u, 0x194569u, 0x19a89au, 0x19f444u, 0x1a1157u,
+        0x1a61b8u, 0x1a874cu, 0x1aadc0u, 0x1ad262u, 0x1b0b19u, 0x1b0e86u,
+        0x1b3390u, 0x1b50a5u, 0x1b7803u, 0x1bc350u, 0x1c09b5u, 0x1c13acu,
+        0x1c2789u, 0x1c2791u, 0x1c43f0u, 0x1c4659u, 0x1c4a8eu, 0x1c92d8u,
+        0x1d101fu, 0x1d8d42u, 0x1e0b4au, 0x1e1c38u, 0x1e80e3u, 0x1ee214u,
+        0x1f2503u, 0x1f6c04u, 0x2015f3u, 0x202e75u, 0x203778u, 0x20792du,
+        0x208f1du, 0x20a2fau, 0x20fe48u, 0x212e8bu, 0x215f82u, 0x2170eau,
+        0x21c2c7u, 0x21f854u, 0x2208fbu, 0x22b171u, 0x230753u, 0x233316u,
+        0x233c0eu, 0x237491u, 0x23991au, 0x23cca4u, 0x23e942u, 0x2416cdu,
+        0x242557u, 0x245267u, 0x246ea4u, 0x2487acu, 0x24b887u, 0x251e38u,
+        0x253235u, 0x2547c1u, 0x2596d0u, 0x259a62u, 0x25a549u, 0x25b09au,
+        0x25c0b5u, 0x262cc3u, 0x265436u, 0x266568u, 0x268e2au, 0x26c3c4u,
+        0x26d90cu, 0x270167u, 0x27249cu, 0x28349bu, 0x28466eu, 0x284d87u,
+        0x285c3cu, 0x2898aeu, 0x289d62u, 0x28a78au, 0x28e4b1u, 0x2919d4u,
+        0x29624du, 0x29e116u, 0x2a02bdu, 0x2a32cau, 0x2a3925u, 0x2a4963u,
+        0x2aad21u, 0x2ac1e8u, 0x2b6708u, 0x2b885cu, 0x2b9407u, 0x2bb8c0u,
+        0x2c2b32u, 0x2c58c6u, 0x2c5a51u, 0x2c819bu, 0x2c91e4u, 0x2d014fu,
+        0x2d1e14u, 0x2d2989u, 0x2d4958u, 0x2dea08u, 0x2e2ad0u, 0x2e6245u,
+        0x2ecc88u, 0x2ed092u, 0x2f42c2u, 0x2f5320u, 0x2fa260u, 0x30497au,
+        0x306393u, 0x30932bu, 0x30c49eu, 0x30e21eu, 0x30f134u, 0x311ca9u,
+        0x318a2du, 0x31a5c4u, 0x31c730u, 0x31ca85u, 0x32156cu, 0x321f06u,
+        0x324e98u, 0x329991u, 0x32e243u, 0x33223au, 0x332da0u, 0x33411du,
+        0x343d82u, 0x3482f4u, 0x34f502u, 0x3508d6u, 0x353348u, 0x356861u,
+        0x35b850u, 0x363039u, 0x36408fu, 0x364954u, 0x3652a2u, 0x3670c4u,
+        0x368459u, 0x378a11u, 0x381cd2u, 0x382e0bu, 0x384b64u, 0x38c4d4u,
+        0x38cc49u, 0x38d0a6u, 0x395341u, 0x398833u, 0x39912cu, 0x3a20cdu,
+        0x3a9215u, 0x3aa82cu, 0x3b2470u, 0x3b5182u, 0x3c11aau, 0x3c2427u,
+        0x3c7818u, 0x3cd501u, 0x3ce141u, 0x3d06a2u, 0x3d0c4cu, 0x3e1512u,
+        0x3e1644u,
+    };
+    for (const std::uint32_t mask : kTenPointCover) {
+        std::array<std::size_t, kBodyCount> selected{};
+        std::size_t count = 0;
+        for (std::size_t index = 0; index < kPointCount; ++index) {
+            if ((mask & (std::uint32_t{1} << index)) != 0) {
+                selected[count++] = index;
+            }
+        }
+        Chart synthetic{
+            ChartRequest{0.0, 0.0, 0.0,
+                         GeoLocation{0.0, 0.0}},
+            EarthOrientation{}, Angles{}, HouseCusps{},
+            {}, {}};
+        for (std::size_t slot = 0; slot < kBodyCount; ++slot) {
+            synthetic.bodies[slot].body = kBodyOrder[slot];
+            synthetic.bodies[slot].ecliptic.longitude_deg =
+                longitudes[selected[slot]];
+        }
+        const auto found =
+            aspect_patterns(synthetic, subset_options);
+        if (!found) {
+            return std::unexpected(
+                "aspect patterns with house cusps: " +
+                found.error());
+        }
+        for (const auto& pattern : found->patterns) {
+            if (pattern.kind == AspectPatternKind::Stellium) {
+                continue;
+            }
+            append_house_member_pattern(
+                collected,
+                with_house_members(pattern, selected));
+        }
+    }
+    std::array<std::vector<std::size_t>, 12> sign_groups{};
+    for (std::size_t index = 0; index < kPointCount; ++index) {
+        const std::size_t sign =
+            static_cast<std::size_t>(longitudes[index] / 30.0);
+        if (sign < sign_groups.size()) {
+            sign_groups[sign].push_back(index);
+        }
+    }
+    for (std::size_t sign = 0; sign < sign_groups.size(); ++sign) {
+        auto& group = sign_groups[sign];
+        if (group.size() < options.min_stellium_bodies) {
+            continue;
+        }
+        std::sort(group.begin(), group.end());
+        AspectPatternWithHouseCusps pattern;
+        pattern.kind = AspectPatternKind::Stellium;
+        pattern.sign = static_cast<ZodiacSign>(sign);
+        for (const std::size_t index : group) {
+            pattern.points.push_back(
+                static_cast<AspectPatternHouseMember>(index));
+        }
+        append_house_member_pattern(collected, std::move(pattern));
+    }
+    std::sort(
+        collected.begin(), collected.end(),
+        [](const AspectPatternWithHouseCusps& left,
+           const AspectPatternWithHouseCusps& right) {
+            if (left.kind != right.kind) {
+                return left.kind < right.kind;
+            }
+            if (left.sign != right.sign) {
+                return left.sign < right.sign;
+            }
+            return std::lexicographical_compare(
+                left.points.begin(), left.points.end(),
+                right.points.begin(), right.points.end(),
+                [](AspectPatternHouseMember a,
+                   AspectPatternHouseMember b) {
+                    return static_cast<unsigned>(a) <
+                           static_cast<unsigned>(b);
+                });
+        });
+    result.patterns = std::move(collected);
+    return result;
+}
+
 std::expected<AuxiliaryPointSet, std::string>
 auxiliary_points(const Chart& chart) {
     const double gast = chart.orientation.gast_deg;

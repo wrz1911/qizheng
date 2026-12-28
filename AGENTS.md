@@ -470,6 +470,18 @@ ctest --test-dir build-app --output-on-failure
   文本与上升非有限报错；真实 LAP（启动 7.79 秒）含 `宫头映点 240 条 ·
   直接弧 0.313°–86.562°`；见
   [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)；
+- 已实现西洋相位格局十二宫头参与：新增 `AspectPatternHouseMember`
+  （十曜 + 十二宫头，共 22 值）、`AspectPatternWithHouseCusps`、
+  `AspectPatternWithHouseCuspsSet` 与
+  `aspect_patterns_with_house_cusps(chart, options)`；点位 = 十曜 +
+  `chart.houses.cusp_longitudes_deg[0..11]`，不读取 `Chart::angles`；
+  几何/容许度沿用 `aspect_patterns`，星群按 22 点、`min_stellium_bodies`
+  3..22；用 307 个 10 点覆盖子集复用 `aspect_patterns` 映射去重，星群
+  在 22 点单独计算；结果按类型/星座/points 排序；不调用星历、不改
+  `Chart`、既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Moon, House1}`
+  大三角与星群、错误路径）与真实 DE440s（纯十曜非星群双向一致、无重复、
+  最小 22/23、NaN 宫头）测试；见
+  [ADR-0435](docs/adr/0435-western-aspect-patterns-with-house-cusps.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1601,6 +1613,18 @@ ctest --test-dir build-app --output-on-failure
   文本与上升非有限报错；真实 LAP（启动 7.79 秒）含 `宫头映点 240 条 ·
   直接弧 0.313°–86.562°`；见
   [ADR-0434](docs/adr/0434-app-primary-direction-summary-house-cusp-antiscia.md)；
+- 已实现西洋相位格局十二宫头参与：新增 `AspectPatternHouseMember`
+  （十曜 + 十二宫头，共 22 值）、`AspectPatternWithHouseCusps`、
+  `AspectPatternWithHouseCuspsSet` 与
+  `aspect_patterns_with_house_cusps(chart, options)`；点位 = 十曜 +
+  `chart.houses.cusp_longitudes_deg[0..11]`，不读取 `Chart::angles`；
+  几何/容许度沿用 `aspect_patterns`，星群按 22 点、`min_stellium_bodies`
+  3..22；用 307 个 10 点覆盖子集复用 `aspect_patterns` 映射去重，星群
+  在 22 点单独计算；结果按类型/星座/points 排序；不调用星历、不改
+  `Chart`、既有格局 API、盘种、界面或 LAP；桩盘（`{Sun, Moon, House1}`
+  大三角与星群、错误路径）与真实 DE440s（纯十曜非星群双向一致、无重复、
+  最小 22/23、NaN 宫头）测试；见
+  [ADR-0435](docs/adr/0435-western-aspect-patterns-with-house-cusps.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4495,7 +4519,7 @@ ctest --test-dir build-app --output-on-failure
   规则、其他受克定义与连锁、超出上述三种日周期范围的变体、民用历月/
   太阳年换算、其他小年表或解释文本；
 - 西洋相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、
-  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307；应用视图
+  ADR-0186、ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435；应用视图
   见 ADR-0328）：十曜黄经上
   的大三角、T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、
   六合链、小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选，
@@ -4504,12 +4528,13 @@ ctest --test-dir build-app --output-on-failure
   （可选，`include_huber_patterns` 默认 false；Eye、Irritation Triangle、
   Hard Wedge、Dominant Triangle、三种 Learning Triangle、Search Triangle、
   Irritation Rectangle、Trapeze），含上升/中天的 12 点角点参与
-  （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
-  （`aspect_patterns_with_lunar_points`）；各相位容许度独立（补八分相
+  （`aspect_patterns_with_angles`）、含六个月球虚点的 16 点虚点参与
+  （`aspect_patterns_with_lunar_points`）与含十二宫头的 22 点宫头参与
+  （`aspect_patterns_with_house_cusps`）；各相位容许度独立（补八分相
   默认 2°；半六合/半刑默认 2° 仅在 Huber 开启时使用）；尚未接入 `Chart`、
   相位表或盘面；应用相位格局视图与只读 LAP 语义状态由 ADR-0328 接入
   （`state.aspect_patterns`，不改变视觉），页面未接入；不包含 Group、
-  其余次相位/谐波格局、中点/宫头/恒星参与或解释文本；
+  其余次相位/谐波格局、中点/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172，位于
   `qizheng_ephemeris`）：太阳日出/日落/下一次日出/上中天与 24 行星时
   （含日主与当前时）；尚未接入盘面；应用太阳出没与 24 行星时视图与
@@ -4821,6 +4846,22 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋相位格局十二宫头参与（2026-12-28，已实现）**：
+  缺口第 19 域仍记“宫头参与未实现”。相位格局已有十曜、角点参与
+  （ADR-0293）与月球虚点参与（ADR-0297）；本轮新增
+  `AspectPatternHouseMember`（十曜 + 十二宫头）、
+  `AspectPatternWithHouseCusps`/`Set` 与
+  `aspect_patterns_with_house_cusps(chart, options)`：点位 = 十曜 +
+  `chart.houses.cusp_longitudes_deg[0..11]`，不读取 `Chart::angles`；
+  `min_stellium_bodies` 3..22，几何/容许度沿用 `aspect_patterns`；用
+  307 个 10 点覆盖子集（离线验证覆盖全部 C(22,5)）复用
+  `aspect_patterns` 后映射去重，星群在 22 点单独计算；结果按类型/星座/
+  points 排序。验证：桩盘 `{Sun, Moon, House1}` 大三角与白羊星群、
+  `point_count=22`、最小 2/23、负容许度、NaN 宫头/星体错误；真实 DE440s
+  纯十曜非星群与 `aspect_patterns` 双向一致、无重复、成员合法、
+  `min_stellium_bodies=22` 可接受与 23/NaN 宫头报错。三套构建零告警、
+  CTest 19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0435](docs/adr/0435-western-aspect-patterns-with-house-cusps.md)。
 - **应用主限方向汇总加入宫头映点与对映点（第 15 族）（2026-12-28，已实现）**：
   领域宫头映点主限（ADR-0433）上轮加入；本轮沿用应用主限汇总与只读 LAP
   模式（ADR-0319/0327/0416/0427）把它接入：在“映点”之后插入调用

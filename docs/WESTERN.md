@@ -981,6 +981,28 @@ options)` 把六个月球虚点加入十曜，做 16 点（十曜 + 六虚点，
   上下文；见
   [ADR-0297](adr/0297-western-aspect-patterns-with-lunar-points.md)。
 
+`western::aspect_patterns_with_house_cusps(chart, options)` 把十二宫头加入
+十曜，做 22 点（十曜 + 第 1..12 宫头，`AspectPatternHouseMember` 标识）
+的“宫头参与”格局：
+
+- 点位 = 十曜（`chart.bodies[0..9]`）+ `chart.houses.cusp_longitudes_deg[0..11]`
+  （第 1..12 宫，顺序同 `HouseCusps`）；成员用 `AspectPatternHouseMember`
+  （前十项 = `kBodyOrder`，后十二项 = 第 1..12 宫）；通常第 1/10 宫头分别
+  是上升/中天，但本入口不读取 `Chart::angles`，与
+  `aspect_patterns_with_angles` 的角点来源独立、结果不要求一致；
+- 几何、`AspectPatternOptions` 与 `aspect_patterns` 相同（可选大五分相/
+  五分相三角/七分相三角与 Huber 族规则同类）；`min_stellium_bodies` 允许
+  3..22（默认 3），星群在全部 22 点上按归一化黄经每 30° 分组；
+- 实现用 307 个 10 点子集的覆盖设计（全部 C(22,5)=26334 个 5 点子集均被
+  覆盖，非星群格局至多 5 个成员）复用 `aspect_patterns` 后映射成员并去重，
+  星群在 22 点上单独计算；结果按类型枚举序、星群按星座、其余按 `points`
+  字典序；
+- 需要十曜与十二宫头黄经有限、容许度有限且非负、`min_stellium_bodies`
+  3..22；不读取 `Chart::aspects`、角点、虚点、阿拉伯点、中点或恒星，不
+  调用星历、不修改 `Chart`；不包含宫头与上升/中天的额外关系、其他点集
+  或解释文本；错误带 `aspect patterns with house cusps` 上下文；见
+  [ADR-0435](adr/0435-western-aspect-patterns-with-house-cusps.md)。
+
 ### 月球交点、莉莉丝与近地点（虚点）
 
 `western::lunar_point_positions(provider, jd_tdb, houses, node_model)`
@@ -5054,6 +5076,11 @@ const qizheng::western::Chart marks_a =
     暴力枚举对照一致；错误路径（负容许度、最小 2/17、非法 `node_model`、
     非有限十曜黄经、provider 失败、非有限宫头）；真实 DE440s 核对
     真/平交点回显与十曜非星群一致性。
+  - 宫头参与（ADR-0435）：桩盘 22 点盘检出 `{Sun, Moon, House1}` 大三角
+    与白羊 `{Sun, Moon, House1}` 星群、`point_count=22`，最小星群 2/23、
+    负容许度、NaN 宫头与 NaN 星体报错；真实 DE440s 核对纯十曜非星群
+    格局与 `aspect_patterns` 双向一致、无重复、成员合法、`min_stellium_bodies`
+    22 可接受与 23/NaN 宫头报错。
 - 太阳出没与行星时（ADR-0172，位于 `chart_jpl_test` 以链接星历目标）：
   - 线性太阳桩 provider 核对日出/日落时太阳高度等于阈值、穿越方向、
     日出 < 上中天 < 日落 < 下一次日出、上中天时角归零、自定义高度
@@ -6139,19 +6166,20 @@ const qizheng::western::Chart marks_a =
   `hermetic_lots` 的输入；尚未进入 `Chart`、相位表、盘面或 LAP；
   不包含 360°/其他模数、对点独立相位或中点间相位；
 - 相位格局已有独立领域 API（ADR-0171、ADR-0182、ADR-0184、ADR-0186、
-  ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307）：十曜黄经上的大三角、
+  ADR-0288、ADR-0293、ADR-0297、ADR-0303、ADR-0307、ADR-0435）：十曜黄经上的大三角、
   T 三角、大十字、Yod、风筝、神秘矩形、同星座星群、摇篮、大六合、六合链、
   小三角、楔形、回旋镖 Yod、雷神之锤、大五分相（可选）、五分相三角与
   七分相三角（均可选）、Huber 格局族（`include_huber_patterns` 默认
   false；Eye、Irritation Triangle、Hard Wedge、Dominant Triangle、
   三种 Learning Triangle、Search Triangle、Irritation Rectangle、
-  Trapeze），以及含上升/中天的 12 点角点参与
-  （`aspect_patterns_with_angles`）与含六个月球虚点的 16 点虚点参与
-  （`aspect_patterns_with_lunar_points`），各相位容许度独立（补八分相
+  Trapeze）、含上升/中天的 12 点角点参与
+  （`aspect_patterns_with_angles`）、含六个月球虚点的 16 点虚点参与
+  （`aspect_patterns_with_lunar_points`）与含十二宫头的 22 点宫头参与
+  （`aspect_patterns_with_house_cusps`），各相位容许度独立（补八分相
   默认 2°；`quintile_orb_deg`、`biquintile_orb_deg`、`septile_orb_deg`
   默认空不检测对应格局；`semisextile_orb_deg`、`semisquare_orb_deg`
   默认 2° 仅在 Huber 开启时使用）；尚未进入 `Chart`、相位表、盘面或 LAP；
-  不包含 Group、其余次相位/谐波格局、中点/宫头/恒星参与或解释文本；
+  不包含 Group、其余次相位/谐波格局、中点/恒星参与或解释文本；
 - 太阳出没与行星时已有独立领域 API（ADR-0172）：太阳日出/日落/下一次
   日出/上中天与 24 行星时（含日主与当前时），位于 `qizheng_ephemeris`；
   尚未进入盘面或 LAP；月升落与其他星体升落/中天见 ADR-0174；不包含

@@ -1546,6 +1546,67 @@ aspect_patterns_with_lunar_points(
     NodeModel node_model,
     const AspectPatternOptions& options = {});
 
+/// 含宫头的相位格局成员：十曜（按 `kBodyOrder`）与十二宫头（按第 1..12 宫
+/// 顺序），共 22 点。
+enum class AspectPatternHouseMember : std::uint8_t {
+    Sun,
+    Moon,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Uranus,
+    Neptune,
+    Pluto,
+    House1,
+    House2,
+    House3,
+    House4,
+    House5,
+    House6,
+    House7,
+    House8,
+    House9,
+    House10,
+    House11,
+    House12,
+};
+
+/// 含宫头的相位格局；`points` 使用 `AspectPatternHouseMember`。
+struct AspectPatternWithHouseCusps {
+    AspectPatternKind kind = AspectPatternKind::GrandTrine;
+    std::vector<AspectPatternHouseMember> points;
+    std::optional<ZodiacSign> sign;
+};
+
+/// 含宫头的相位格局结果；`point_count` 固定为 22。
+struct AspectPatternWithHouseCuspsSet {
+    AspectPatternOptions options{};
+    std::size_t point_count = 0;
+    std::vector<AspectPatternWithHouseCusps> patterns;
+};
+
+/// 由本命盘十曜与十二宫头检测西方相位格局（宫头参与）。
+///
+/// 点位 = 十曜（`chart.bodies[0..9]`，`kBodyOrder`）+ 十二宫头
+/// （`chart.houses.cusp_longitudes_deg[0..11]`，第 1..12 宫），共 22 点；
+/// 不读取 `Chart::angles`、`Chart::aspects`、虚点、阿拉伯点、中点或恒星。
+/// 判定沿用 `aspect_patterns` 的几何与 `AspectPatternOptions`（各相位
+/// 容许度独立；`min_stellium_bodies` 对本入口允许 3..22，默认 3；星群按
+/// 22 个点的同星座分组）；每颗成员使用 `AspectPatternHouseMember` 标识；
+/// 同一组点不会重复报告；仍报告所有可行子格局。宫头取调用方给定宫头表，
+/// 通常第 1 宫头为上升、第 10 宫头为中天；本入口不额外加入 `Chart::angles`，
+/// 因此与 `aspect_patterns_with_angles` 的角点来源不同，结果不要求一致。
+///
+/// 任一十曜或十二宫头黄经非有限、`min_stellium_bodies` 不在 3..22、或任一
+/// 容许度非有限/为负时返回错误；不调用星历、不修改 `Chart`；不包含宫头
+/// 与上升/中天的额外关系、其他点集或解释文本。
+[[nodiscard]] std::expected<AspectPatternWithHouseCuspsSet, std::string>
+aspect_patterns_with_house_cusps(
+    const Chart& chart,
+    const AspectPatternOptions& options = {});
+
 /// 西洋辅助点：宿命点、反宿命点、东升点与西降点。
 ///
 /// `Vertex`/`AntiVertex` 是主垂圈与黄道在西/东两侧的交点；`EastPoint` 是

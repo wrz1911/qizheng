@@ -17940,6 +17940,141 @@ int main() {
 
     {
         using qizheng::Body;
+        using qizheng::western::AspectPatternHouseMember;
+        using qizheng::western::AspectPatternKind;
+        using qizheng::western::AspectPatternOptions;
+        const qizheng::western::ChartRequest request{
+            2451545.0, 2451545.0, 2451545.0,
+            qizheng::GeoLocation{0.0, 0.0}};
+        const auto make_chart =
+            [&](const std::array<double, 10>& body_lons,
+                const std::array<double, 12>& cusp_lons) {
+                qizheng::western::Chart chart{
+                    request, qizheng::EarthOrientation{},
+                    qizheng::western::Angles{},
+                    qizheng::western::HouseCusps{}, {}, {}};
+                for (std::size_t i = 0; i < 10; ++i) {
+                    chart.bodies[i].body =
+                        qizheng::western::kBodyOrder[i];
+                    chart.bodies[i].ecliptic.longitude_deg =
+                        body_lons[i];
+                }
+                for (std::size_t i = 0; i < 12; ++i) {
+                    chart.houses.cusp_longitudes_deg[i] =
+                        cusp_lons[i];
+                }
+                return chart;
+            };
+        const auto has_points =
+            [](const auto& set, AspectPatternKind kind,
+               const std::vector<AspectPatternHouseMember>&
+                   points) {
+                if (!set) {
+                    return false;
+                }
+                for (const auto& pattern : set->patterns) {
+                    if (pattern.kind == kind &&
+                        pattern.points == points) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+        std::array<double, 10> body_lons = {
+            0.0, 120.0, 10.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        std::array<double, 12> cusp_lons = {
+            240.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+            10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+        };
+        AspectPatternOptions options;
+        options.min_stellium_bodies = 22;
+        const auto chart = make_chart(body_lons, cusp_lons);
+        const auto result =
+            qizheng::western::
+                aspect_patterns_with_house_cusps(
+                    chart, options);
+        if (!result || result->point_count != 22 ||
+            !has_points(
+                result, AspectPatternKind::GrandTrine,
+                {AspectPatternHouseMember::Sun,
+                 AspectPatternHouseMember::Moon,
+                 AspectPatternHouseMember::House1})) {
+            std::fprintf(
+                stderr,
+                "aspect patterns with house cusps: %s\n",
+                !result ? result.error().c_str()
+                        : "grand trine mismatch");
+            ++failures;
+        }
+        // 星群包含宫头：白羊有太阳 0°、月亮 5°、第一宫头 10°。
+        std::array<double, 10> stellium_bodies = {
+            0.0, 5.0, 40.0, 70.0, 100.0,
+            130.0, 160.0, 190.0, 220.0, 250.0,
+        };
+        std::array<double, 12> stellium_cusps = {
+            10.0, 30.0, 60.0, 90.0, 120.0, 150.0,
+            180.0, 210.0, 240.0, 270.0, 300.0, 330.0,
+        };
+        const auto stellium_chart =
+            make_chart(stellium_bodies, stellium_cusps);
+        const auto stellium =
+            qizheng::western::
+                aspect_patterns_with_house_cusps(
+                    stellium_chart);
+        if (!stellium ||
+            !has_points(
+                stellium, AspectPatternKind::Stellium,
+                {AspectPatternHouseMember::Sun,
+                 AspectPatternHouseMember::Moon,
+                 AspectPatternHouseMember::House1})) {
+            std::fprintf(
+                stderr,
+                "aspect patterns with house cusps stellium: %s\n",
+                !stellium ? stellium.error().c_str()
+                          : "members mismatch");
+            ++failures;
+        }
+        AspectPatternOptions small_stellium = options;
+        small_stellium.min_stellium_bodies = 2;
+        failures += expect_error(
+            "house cusps aspect patterns small stellium",
+            qizheng::western::
+                aspect_patterns_with_house_cusps(
+                    chart, small_stellium));
+        AspectPatternOptions large_stellium = options;
+        large_stellium.min_stellium_bodies = 23;
+        failures += expect_error(
+            "house cusps aspect patterns large stellium",
+            qizheng::western::
+                aspect_patterns_with_house_cusps(
+                    chart, large_stellium));
+        AspectPatternOptions bad_orb;
+        bad_orb.trine_orb_deg = -0.1;
+        failures += expect_error(
+            "house cusps aspect patterns negative orb",
+            qizheng::western::
+                aspect_patterns_with_house_cusps(
+                    chart, bad_orb));
+        auto bad_cusp = chart;
+        bad_cusp.houses.cusp_longitudes_deg[4] =
+            std::nan("");
+        failures += expect_error(
+            "house cusps aspect patterns non-finite cusp",
+            qizheng::western::
+                aspect_patterns_with_house_cusps(bad_cusp));
+        auto bad_body = chart;
+        bad_body.bodies[2].ecliptic.longitude_deg =
+            std::nan("");
+        failures += expect_error(
+            "house cusps aspect patterns non-finite body",
+            qizheng::western::
+                aspect_patterns_with_house_cusps(bad_body));
+    }
+
+    {
+        using qizheng::Body;
         using qizheng::western::AspectPatternKind;
         using qizheng::western::AspectPatternOptions;
         using qizheng::western::ChartPoint;
