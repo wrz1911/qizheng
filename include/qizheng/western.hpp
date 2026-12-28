@@ -7184,6 +7184,61 @@ primary_directions_to_hermetic_lots(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// 一颗星体至一个七赫尔墨斯点的 Regiomontanus 极球法主限弧。
+///
+/// 方向点取 `hermetic_lots(chart)` 的七个黄经，视为黄纬 0；星体为
+/// significator、点为 promissor。星体与点各自先求位置圈的带符号极高度
+/// `P = asin(Q_z/|Q|)`，再以
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_body}(lot) − W_{P_body}(body))`，逆向弧为
+/// `normalize(W_{P_lot}(body) − W_{P_lot}(lot))`。两弧均在 `[0,360)`，
+/// 不必互补；1e-9° 内的弧视为 0；`direct_years` 非负、`converse_years`
+/// 非正（精确时均为 0），日期按同一时间键映射。
+struct PrimaryDirectionRegiomontanusLot {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// 十曜至七赫尔墨斯点的 Regiomontanus 极球法主限结果。
+///
+/// `directions` 按 `kBodyOrder` 排列星体、每个星体内按 `LotKind` 顺序
+/// （福、精神、爱欲、必然、勇气、胜利、复仇）排列，固定 70 条；
+/// `ramc_deg` 为地方视恒星时；`frame` 回显采用的坐标口径。
+struct PrimaryDirectionRegiomontanusLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionRegiomontanusLot> directions;
+};
+
+/// 由本命盘求十曜至七赫尔墨斯点的 Regiomontanus 极球法主限弧。
+///
+/// 采用与 `primary_directions_to_hermetic_lots` 相同的时间键与坐标选项：
+/// `frame` 决定星体坐标口径（`InMundo` 用视黄纬，`InZodiaco` 黄纬视为 0），
+/// 方向点始终是黄道上的点（黄纬 0）。
+///
+/// 需要 `primary_directions` 的全部前提与 `hermetic_lots` 的全部前提
+/// （七古典行星、上升点、宫头、地球定向、地点）；七点黄经须有限；十曜
+/// 与七点的位置圈极及对相关星体/点的斜升坐标须有定义，任一不满足时
+/// 返回带 `Regiomontanus primary directions to hermetic lots` 上下文的
+/// 错误。不读取速度、`Chart::aspects` 或 GMST；不调用星历、不修改
+/// `Chart`、既有主限 API、盘种或界面。不包含恒星、虚点、中点或其他
+/// 阿拉伯点作为方向点、其他半日弧体系、其他时间键、解释文本、页面或
+/// LAP。见
+/// [ADR-0525](../../docs/adr/0525-western-regiomontanus-hermetic-lots.md)。
+[[nodiscard]] std::expected<PrimaryDirectionRegiomontanusLotSet, std::string>
+primary_directions_to_hermetic_lots_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 一颗星体至一个辅助点（宿命点、反宿命点、东升点、西降点）的主限弧。
 ///
 /// 方向点取 `auxiliary_points(chart)` 的四个黄经，视为黄纬 0；星体与

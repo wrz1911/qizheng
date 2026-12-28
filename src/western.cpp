@@ -23346,6 +23346,198 @@ primary_directions_to_hermetic_lots(
     return result;
 }
 
+std::expected<PrimaryDirectionRegiomontanusLotSet, std::string>
+primary_directions_to_hermetic_lots_regiomontanus(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    constexpr std::string_view kFeature =
+        "Regiomontanus primary directions to hermetic lots";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + " " + detail;
+    };
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return std::unexpected(message(angles.error()));
+    }
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(message(lots.error()));
+    }
+    const double ramc = angles->ramc_deg;
+    const double obliquity =
+        chart.orientation.true_obliquity_deg;
+    const double geographic_latitude =
+        chart.request.location.latitude_deg;
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    std::array<RegiomontanusPoint, kBodyCount> bodies{};
+    std::array<double, kBodyCount> body_self_w{};
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position =
+            find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(message(
+                "requires all ten body positions"));
+        }
+        const double longitude =
+            position->ecliptic.longitude_deg;
+        const double latitude =
+            position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude) ||
+            (!in_zodiaco && !std::isfinite(latitude))) {
+            return std::unexpected(message(
+                "requires finite ecliptic coordinates for all ten "
+                "bodies"));
+        }
+        const auto point = regiomontanus_point_deg(
+            longitude, in_zodiaco ? 0.0 : latitude,
+            obliquity, geographic_latitude, ramc);
+        if (!point) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for " +
+                std::string(qizheng::body_name(body))));
+        }
+        bodies[index] = *point;
+        const auto self_w = regiomontanus_w_deg(
+            point->right_ascension_deg,
+            point->declination_deg, point->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for " +
+                std::string(qizheng::body_name(body)) +
+                " under the Regiomontanus pole of " +
+                std::string(qizheng::body_name(body))));
+        }
+        body_self_w[index] = *self_w;
+    }
+
+    std::array<RegiomontanusPoint, 7> lot_points{};
+    std::array<double, 7> lot_self_w{};
+    for (std::size_t index = 0; index < 7; ++index) {
+        const LotPosition& lot = lots->positions[index];
+        if (!std::isfinite(lot.longitude_deg)) {
+            return std::unexpected(message(
+                "requires finite ecliptic longitude for lot " +
+                std::string(lot_name(lot.kind))));
+        }
+        const auto point = regiomontanus_point_deg(
+            lot.longitude_deg, 0.0, obliquity,
+            geographic_latitude, ramc);
+        if (!point) {
+            return std::unexpected(message(
+                "cannot define a Regiomontanus position circle for "
+                "lot " +
+                std::string(lot_name(lot.kind))));
+        }
+        lot_points[index] = *point;
+        const auto self_w = regiomontanus_w_deg(
+            point->right_ascension_deg,
+            point->declination_deg, point->pole_deg);
+        if (!self_w) {
+            return std::unexpected(message(
+                "cannot compute an oblique ascension for lot " +
+                std::string(lot_name(lot.kind)) +
+                " under the Regiomontanus pole of lot " +
+                std::string(lot_name(lot.kind))));
+        }
+        lot_self_w[index] = *self_w;
+    }
+
+    PrimaryDirectionRegiomontanusLotSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = ramc;
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(kBodyCount * 7);
+    for (std::size_t body_index = 0;
+         body_index < kBodyCount; ++body_index) {
+        const Body body = kBodyOrder[body_index];
+        for (std::size_t lot_index = 0;
+             lot_index < 7; ++lot_index) {
+            const auto w_lot_under_body =
+                regiomontanus_w_deg(
+                    lot_points[lot_index]
+                        .right_ascension_deg,
+                    lot_points[lot_index].declination_deg,
+                    bodies[body_index].pole_deg);
+            if (!w_lot_under_body) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for lot " +
+                    std::string(lot_name(
+                        lots->positions[lot_index].kind)) +
+                    " under the Regiomontanus pole of " +
+                    std::string(qizheng::body_name(body))));
+            }
+            const auto w_body_under_lot =
+                regiomontanus_w_deg(
+                    bodies[body_index].right_ascension_deg,
+                    bodies[body_index].declination_deg,
+                    lot_points[lot_index].pole_deg);
+            if (!w_body_under_lot) {
+                return std::unexpected(message(
+                    "cannot compute an oblique ascension for " +
+                    std::string(qizheng::body_name(body)) +
+                    " under the Regiomontanus pole of lot " +
+                    std::string(lot_name(
+                        lots->positions[lot_index].kind))));
+            }
+            double direct_arc = normalize_degrees(
+                *w_lot_under_body -
+                body_self_w[body_index]);
+            if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                direct_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                direct_arc = 0.0;
+            }
+            double converse_arc = normalize_degrees(
+                *w_body_under_lot -
+                lot_self_w[lot_index]);
+            if (converse_arc < kPrimaryDirectionArcEpsilon ||
+                converse_arc >
+                    360.0 - kPrimaryDirectionArcEpsilon) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc /
+                          options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(message(
+                    "produces a non-finite direction or date"));
+            }
+            result.directions.push_back(
+                PrimaryDirectionRegiomontanusLot{
+                    body,
+                    lots->positions[lot_index].kind,
+                    direct_arc,
+                    converse_arc,
+                    direct_years,
+                    converse_years,
+                    direct_jd,
+                    converse_jd,
+                });
+        }
+    }
+    return result;
+}
+
 std::expected<PrimaryDirectionAuxiliaryPointSet, std::string>
 primary_directions_to_auxiliary_points(
     const Chart& chart,

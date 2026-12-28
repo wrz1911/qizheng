@@ -39251,6 +39251,586 @@ int main() {
             qizheng::western::
                 primary_directions_to_hermetic_lots(
                     chart, bad_lot_options));
+        {
+            struct RegioLotPoint {
+                double ra = 0.0;
+                double dec = 0.0;
+                double ha = 0.0;
+                bool eastern = false;
+                double pole = 0.0;
+            };
+            const auto make_regio_lot_point =
+                [&](double longitude, double latitude,
+                    double phi) {
+                    const double longitude_rad =
+                        longitude *
+                        std::numbers::pi / 180.0;
+                    const double latitude_rad =
+                        latitude *
+                        std::numbers::pi / 180.0;
+                    const double obliquity_rad =
+                        kObliquity *
+                        std::numbers::pi / 180.0;
+                    const double cos_latitude =
+                        std::cos(latitude_rad);
+                    const double sin_latitude =
+                        std::sin(latitude_rad);
+                    const double x =
+                        cos_latitude *
+                        std::cos(longitude_rad);
+                    const double y =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::cos(obliquity_rad) -
+                        sin_latitude *
+                            std::sin(obliquity_rad);
+                    const double z =
+                        cos_latitude *
+                            std::sin(longitude_rad) *
+                            std::sin(obliquity_rad) +
+                        sin_latitude *
+                            std::cos(obliquity_rad);
+                    const double ra = normalize_degrees(
+                        std::atan2(y, x) *
+                        180.0 / std::numbers::pi);
+                    const double dec =
+                        std::asin(std::clamp(
+                            z, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    double ha =
+                        normalize_degrees(0.0 - ra);
+                    if (ha > 180.0) {
+                        ha -= 360.0;
+                    }
+                    const bool eastern = ha < 0.0;
+                    const double ha_rad =
+                        ha * std::numbers::pi / 180.0;
+                    const double dec_rad =
+                        dec * std::numbers::pi / 180.0;
+                    const double phi_rad =
+                        phi * std::numbers::pi / 180.0;
+                    const double transverse =
+                        std::cos(dec_rad) *
+                        std::sin(ha_rad);
+                    const double meridional =
+                        std::cos(phi_rad) *
+                            std::cos(dec_rad) *
+                            std::cos(ha_rad) +
+                        std::sin(phi_rad) *
+                            std::sin(dec_rad);
+                    const double norm = std::hypot(
+                        transverse, meridional);
+                    const double pole =
+                        std::asin(std::clamp(
+                            std::sin(phi_rad) *
+                                (std::abs(transverse) /
+                                 norm),
+                            -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    return RegioLotPoint{
+                        ra, dec, ha, eastern, pole};
+                };
+            const auto regio_lot_w =
+                [&](const RegioLotPoint& point,
+                    const RegioLotPoint& significator) {
+                    const double argument =
+                        std::tan(
+                            point.dec *
+                            std::numbers::pi / 180.0) *
+                        std::tan(
+                            significator.pole *
+                            std::numbers::pi / 180.0);
+                    const double ad =
+                        std::asin(std::clamp(
+                            argument, -1.0, 1.0)) *
+                        180.0 / std::numbers::pi;
+                    return significator.eastern
+                               ? normalize_degrees(
+                                     point.ra - ad)
+                               : normalize_degrees(
+                                     point.ra + ad);
+                };
+            const auto check_regio_lots =
+                [&](const qizheng::western::Chart&
+                        check_chart,
+                    const qizheng::western::LotSet&
+                        check_lots,
+                    bool zodiac,
+                    const char* message) {
+                    PrimaryDirectionOptions options;
+                    if (zodiac) {
+                        options.frame =
+                            PrimaryDirectionFrame::InZodiaco;
+                    }
+                    const auto result =
+                        qizheng::western::
+                            primary_directions_to_hermetic_lots_regiomontanus(
+                                check_chart, options);
+                    if (!result ||
+                        result->directions.size() != 70) {
+                        check(false, message);
+                        return;
+                    }
+                    check(
+                        near_abs(result->natal_jd_tdb,
+                                 2451545.0, 1e-12) &&
+                            near_abs(result->ramc_deg,
+                                     0.0, 1e-9) &&
+                            near_abs(
+                                result->arc_deg_per_year,
+                                1.0, 1e-12) &&
+                            near_abs(result->year_days,
+                                     365.2422, 1e-12) &&
+                            result->frame ==
+                                (zodiac
+                                     ? PrimaryDirectionFrame::
+                                           InZodiaco
+                                     : PrimaryDirectionFrame::
+                                           InMundo),
+                        message);
+                    const double phi =
+                        check_chart.request.location
+                            .latitude_deg;
+                    std::array<
+                        RegioLotPoint,
+                        qizheng::western::kBodyCount>
+                        bodies{};
+                    for (std::size_t index = 0;
+                         index <
+                         qizheng::western::kBodyCount;
+                         ++index) {
+                        bodies[index] =
+                            make_regio_lot_point(
+                                kLongitudes[index],
+                                zodiac
+                                    ? 0.0
+                                    : kLatitudes[index],
+                                phi);
+                    }
+                    std::array<RegioLotPoint, 7> lot_points{};
+                    for (std::size_t index = 0;
+                         index < 7; ++index) {
+                        lot_points[index] =
+                            make_regio_lot_point(
+                                check_lots.positions[index]
+                                    .longitude_deg,
+                                0.0, phi);
+                    }
+                    for (std::size_t body_index = 0;
+                         body_index <
+                         qizheng::western::kBodyCount;
+                         ++body_index) {
+                        for (std::size_t lot_index = 0;
+                             lot_index < 7;
+                             ++lot_index) {
+                            const auto& entry =
+                                result->directions
+                                    [body_index * 7 +
+                                     lot_index];
+                            check(
+                                entry.body ==
+                                        kOrder[body_index] &&
+                                    entry.lot ==
+                                        check_lots.positions
+                                            [lot_index]
+                                            .kind,
+                                message);
+                            const double direct =
+                                normalize_degrees(
+                                    regio_lot_w(
+                                        lot_points
+                                            [lot_index],
+                                        bodies[body_index]) -
+                                    regio_lot_w(
+                                        bodies[body_index],
+                                        bodies[body_index]));
+                            const double converse =
+                                normalize_degrees(
+                                    regio_lot_w(
+                                        bodies[body_index],
+                                        lot_points
+                                            [lot_index]) -
+                                    regio_lot_w(
+                                        lot_points
+                                            [lot_index],
+                                        lot_points
+                                            [lot_index]));
+                            check(
+                                entry.direct_arc_deg >=
+                                        0.0 &&
+                                    entry.direct_arc_deg <
+                                        360.0 &&
+                                    entry.converse_arc_deg >=
+                                        0.0 &&
+                                    entry.converse_arc_deg <
+                                        360.0 &&
+                                    near_abs(
+                                        entry.direct_arc_deg,
+                                        direct, 1e-6) &&
+                                    near_abs(
+                                        entry.converse_arc_deg,
+                                        converse, 1e-6),
+                                message);
+                            check(
+                                near_abs(
+                                    entry.direct_years,
+                                    entry.direct_arc_deg,
+                                    1e-9) &&
+                                    near_abs(
+                                        entry.converse_years,
+                                        -entry
+                                             .converse_arc_deg,
+                                        1e-9) &&
+                                    near_abs(
+                                        entry.direct_jd_tdb,
+                                        2451545.0 +
+                                            entry
+                                                    .direct_years *
+                                                365.2422,
+                                        1e-6) &&
+                                    near_abs(
+                                        entry.converse_jd_tdb,
+                                        2451545.0 +
+                                            entry
+                                                    .converse_years *
+                                                365.2422,
+                                        1e-6),
+                                message);
+                        }
+                    }
+                };
+            auto regio_lot_chart = chart;
+            regio_lot_chart.request.location
+                .latitude_deg = 40.0;
+            const auto north_lots =
+                qizheng::western::hermetic_lots(
+                    regio_lot_chart);
+            if (!north_lots) {
+                std::fprintf(
+                    stderr,
+                    "Regiomontanus lot chart: %s\n",
+                    north_lots.error().c_str());
+                ++failures;
+            } else {
+                check_regio_lots(
+                    regio_lot_chart, *north_lots, false,
+                    "Regiomontanus lot north mismatch");
+                const auto regio_north =
+                    qizheng::western::
+                        primary_directions_to_hermetic_lots_regiomontanus(
+                            regio_lot_chart,
+                            PrimaryDirectionOptions{});
+                const auto find_entry =
+                    [](const auto& set,
+                       Body body, LotKind lot)
+                    -> const qizheng::western::
+                        PrimaryDirectionRegiomontanusLot* {
+                    for (const auto& direction :
+                         set.directions) {
+                        if (direction.body == body &&
+                            direction.lot == lot) {
+                            return &direction;
+                        }
+                    }
+                    return nullptr;
+                };
+                if (!regio_north) {
+                    ++failures;
+                } else {
+                    const auto* sun_fortune =
+                        find_entry(*regio_north, Body::Sun,
+                                   LotKind::Fortune);
+                    const auto* sun_nemesis =
+                        find_entry(*regio_north, Body::Sun,
+                                   LotKind::Nemesis);
+                    const auto* moon_spirit =
+                        find_entry(*regio_north, Body::Moon,
+                                   LotKind::Spirit);
+                    const auto* mercury_eros =
+                        find_entry(*regio_north,
+                                   Body::Mercury,
+                                   LotKind::Eros);
+                    const auto* mars_necessity =
+                        find_entry(*regio_north, Body::Mars,
+                                   LotKind::Necessity);
+                    const auto* jupiter_victory =
+                        find_entry(*regio_north,
+                                   Body::Jupiter,
+                                   LotKind::Victory);
+                    const auto* saturn_courage =
+                        find_entry(*regio_north,
+                                   Body::Saturn,
+                                   LotKind::Courage);
+                    const auto* pluto_fortune =
+                        find_entry(*regio_north,
+                                   Body::Pluto,
+                                   LotKind::Fortune);
+                    check(
+                        sun_fortune &&
+                            near_abs(
+                                sun_fortune->direct_arc_deg,
+                                189.18951368551225,
+                                1e-6) &&
+                            near_abs(
+                                sun_fortune
+                                    ->converse_arc_deg,
+                                171.31324564938845,
+                                1e-6) &&
+                            sun_nemesis &&
+                            near_abs(
+                                sun_nemesis
+                                    ->direct_arc_deg,
+                                237.8187408337157,
+                                1e-6) &&
+                            near_abs(
+                                sun_nemesis
+                                    ->converse_arc_deg,
+                                134.80081277536755,
+                                1e-6) &&
+                            moon_spirit &&
+                            near_abs(
+                                moon_spirit
+                                    ->direct_arc_deg,
+                                296.05084700715713,
+                                1e-6) &&
+                            near_abs(
+                                moon_spirit
+                                    ->converse_arc_deg,
+                                78.16356152043645,
+                                1e-6) &&
+                            mercury_eros &&
+                            near_abs(
+                                mercury_eros
+                                    ->direct_arc_deg,
+                                100.0242267689454,
+                                1e-6) &&
+                            near_abs(
+                                mercury_eros
+                                    ->converse_arc_deg,
+                                273.97566439112757,
+                                1e-6) &&
+                            mars_necessity &&
+                            near_abs(
+                                mars_necessity
+                                    ->direct_arc_deg,
+                                265.2693955741345,
+                                1e-6) &&
+                            near_abs(
+                                mars_necessity
+                                    ->converse_arc_deg,
+                                137.31016087471897,
+                                1e-6) &&
+                            jupiter_victory &&
+                            near_abs(
+                                jupiter_victory
+                                    ->direct_arc_deg,
+                                97.32403610649047,
+                                1e-6) &&
+                            near_abs(
+                                jupiter_victory
+                                    ->converse_arc_deg,
+                                261.94417539397125,
+                                1e-6) &&
+                            saturn_courage &&
+                            near_abs(
+                                saturn_courage
+                                    ->direct_arc_deg,
+                                233.80282148349576,
+                                1e-6) &&
+                            near_abs(
+                                saturn_courage
+                                    ->converse_arc_deg,
+                                180.19782913885416,
+                                1e-6) &&
+                            pluto_fortune &&
+                            near_abs(
+                                pluto_fortune
+                                    ->direct_arc_deg,
+                                131.17329849318767,
+                                1e-6) &&
+                            near_abs(
+                                pluto_fortune
+                                    ->converse_arc_deg,
+                                253.52748069508723,
+                                1e-6),
+                        "Regiomontanus lot north anchor mismatch");
+                }
+            }
+            auto regio_south_chart = regio_lot_chart;
+            regio_south_chart.request.location
+                .latitude_deg = -35.0;
+            const auto south_lots =
+                qizheng::western::hermetic_lots(
+                    regio_south_chart);
+            if (!south_lots) {
+                ++failures;
+            } else {
+                check_regio_lots(
+                    regio_south_chart, *south_lots,
+                    false,
+                    "Regiomontanus lot south mismatch");
+                const auto regio_south =
+                    qizheng::western::
+                        primary_directions_to_hermetic_lots_regiomontanus(
+                            regio_south_chart,
+                            PrimaryDirectionOptions{});
+                if (regio_south) {
+                    const auto find_entry =
+                        [](const auto& set,
+                           Body body, LotKind lot)
+                        -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusLot* {
+                        for (const auto& direction :
+                             set.directions) {
+                            if (direction.body == body &&
+                                direction.lot == lot) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    };
+                    const auto* sun_fortune =
+                        find_entry(*regio_south, Body::Sun,
+                                   LotKind::Fortune);
+                    const auto* pluto_fortune =
+                        find_entry(*regio_south,
+                                   Body::Pluto,
+                                   LotKind::Fortune);
+                    check(
+                        sun_fortune &&
+                            near_abs(
+                                sun_fortune->direct_arc_deg,
+                                189.18951368551225,
+                                1e-6) &&
+                            near_abs(
+                                sun_fortune
+                                    ->converse_arc_deg,
+                                170.34458539138498,
+                                1e-6) &&
+                            pluto_fortune &&
+                            near_abs(
+                                pluto_fortune
+                                    ->direct_arc_deg,
+                                90.07168506206723,
+                                1e-6) &&
+                            near_abs(
+                                pluto_fortune
+                                    ->converse_arc_deg,
+                                246.59971963829236,
+                                1e-6),
+                        "Regiomontanus lot south anchor mismatch");
+                } else {
+                    ++failures;
+                }
+            }
+            auto regio_zodiac_chart = regio_lot_chart;
+            for (auto& position :
+                 regio_zodiac_chart.bodies) {
+                if (position.body != Body::Sun) {
+                    position.ecliptic.latitude_deg =
+                        std::nan("");
+                }
+            }
+            const auto zodiac_lots =
+                qizheng::western::hermetic_lots(
+                    regio_zodiac_chart);
+            if (!zodiac_lots) {
+                ++failures;
+            } else {
+                check_regio_lots(
+                    regio_zodiac_chart, *zodiac_lots,
+                    true,
+                    "Regiomontanus lot zodiac mismatch");
+                const auto regio_zodiac =
+                    qizheng::western::
+                        primary_directions_to_hermetic_lots_regiomontanus(
+                            regio_zodiac_chart,
+                            [] {
+                                PrimaryDirectionOptions options;
+                                options.frame =
+                                    PrimaryDirectionFrame::
+                                        InZodiaco;
+                                return options;
+                            }());
+                if (regio_zodiac) {
+                    const auto* jupiter_victory =
+                        [&]() -> const qizheng::western::
+                            PrimaryDirectionRegiomontanusLot* {
+                        for (const auto& direction :
+                             regio_zodiac->directions) {
+                            if (direction.body ==
+                                    Body::Jupiter &&
+                                direction.lot ==
+                                    LotKind::Victory) {
+                                return &direction;
+                            }
+                        }
+                        return nullptr;
+                    }();
+                    check(
+                        jupiter_victory &&
+                            near_abs(
+                                jupiter_victory
+                                    ->direct_arc_deg,
+                                93.46868924141663,
+                                1e-6) &&
+                            near_abs(
+                                jupiter_victory
+                                    ->converse_arc_deg,
+                                267.5373509515394,
+                                1e-6),
+                        "Regiomontanus lot zodiac anchor mismatch");
+                } else {
+                    ++failures;
+                }
+            }
+            failures += expect_error(
+                "Regiomontanus lot non-finite latitude",
+                qizheng::western::
+                    primary_directions_to_hermetic_lots_regiomontanus(
+                        regio_zodiac_chart,
+                        PrimaryDirectionOptions{}));
+            auto regio_bad_ascendant =
+                regio_lot_chart;
+            regio_bad_ascendant.angles
+                .ascendant_deg = std::nan("");
+            failures += expect_error(
+                "Regiomontanus lot non-finite ascendant",
+                qizheng::western::
+                    primary_directions_to_hermetic_lots_regiomontanus(
+                        regio_bad_ascendant,
+                        PrimaryDirectionOptions{}));
+            auto regio_missing_body =
+                regio_lot_chart;
+            regio_missing_body.bodies[2].body =
+                Body::Sun;
+            failures += expect_error(
+                "Regiomontanus lot missing body",
+                qizheng::western::
+                    primary_directions_to_hermetic_lots_regiomontanus(
+                        regio_missing_body,
+                        PrimaryDirectionOptions{}));
+            PrimaryDirectionOptions
+                bad_regio_lot_options;
+            bad_regio_lot_options.arc_deg_per_year = 0.0;
+            const auto bad_regio_lot_result =
+                qizheng::western::
+                    primary_directions_to_hermetic_lots_regiomontanus(
+                        regio_lot_chart,
+                        bad_regio_lot_options);
+            failures += expect_error(
+                "Regiomontanus lot zero rate",
+                bad_regio_lot_result);
+            if (bad_regio_lot_result &&
+                bad_regio_lot_result.error().find(
+                    "Regiomontanus primary directions to "
+                    "hermetic lots") ==
+                    std::string::npos) {
+                std::puts(
+                    "Regiomontanus lot error context missing");
+                ++failures;
+            }
+        }
     }
 
     {
