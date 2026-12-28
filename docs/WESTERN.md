@@ -442,6 +442,19 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 `AyanamsaSystem`、核心 `ayanamsa` 函数、应用或 LAP；见
 [ADR-0442](adr/0442-western-spica-defined-ayanamsa.md)。
 
+`qizheng::western::star_ayanamsa_deg(provider, star, sidereal_longitude_deg,
+jd_tdb)` 把星位定义推广到任意固定恒星：`normalize(star 视黄经 − 指定恒星
+黄经)`，使该星在目标时刻的恒星黄经恒为指定值；`star` 须在 `FixedStar`
+目录内。`qizheng::western::star_sidereal_chart(provider, star,
+sidereal_longitude_deg, chart)` 返回 `StarDefinedSiderealChart`（`chart`、
+`star`、`sidereal_longitude_deg`、`ayanamsa_deg`、
+`ayanamsa_speed_deg_per_day`），按 `sidereal_chart` 相同规则换算整盘，并
+回显定义；输入须未标记恒星黄道；结果 `request.options.sidereal` 保持关闭；
+仅 `qizheng_ephemeris` 目标可用；不修改 Spica 特例、`AyanamsaSystem`、
+`SiderealOptions`、应用或 LAP。`star = Spica`、`sidereal_longitude_deg =
+180` 与既有 Spica 定义等价。见
+[ADR-0448](adr/0448-western-star-defined-ayanamsa.md)。
+
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
 `system`/`kind`、`ayanamsa_deg` 与 ayanamsa 在 TT ±0.5 天的中心差分
@@ -4793,6 +4806,11 @@ const qizheng::western::Chart marks_a =
     天中心差分速度、十曜黄经/星座/速度/逆行/黄纬/落宫、上升/中天、宫头、
     相位与 `request.options.sidereal.enabled=false`；错误路径覆盖已标记
     恒星输入、NaN 体黄经与 NaN TDB。
+  - 通用恒星定义动态 ayanamsa（ADR-0448，真实 DE440s）：以 Spica + 180°
+    核对 `star_ayanamsa_deg`/`spica_ayanamsa_deg` 与两套整盘一致；
+    以 Regulus + 150° 核对自星黄经 150°、整盘十曜/上升/中天/宫头换算与
+    定义回显；错误路径覆盖非法恒星、NaN 指定黄经、NaN TDB、NaN 体黄经与
+    已标记恒星输入。
 - 同一测试还使用桩 provider 的十曜固定视位置与速度：
   - 核对十曜顺序、经度、速度、逆行、星座/度数与宫位；
   - 用 2025-08-01、北京 Placidus 盘核对上/中天与宫头，并覆盖全部五类
@@ -6236,7 +6254,9 @@ const qizheng::western::Chart marks_a =
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，
   启用后输出恒星盘并记录请求标记）；Spica 定义动态 ayanamsa 由 ADR-0442
   在星历层提供（`spica_ayanamsa_deg`/`spica_sidereal_chart`，不写入
-  `ChartOptions::sidereal`）；尚未接入盘种选择器、应用界面或 LAP；
+  `ChartOptions::sidereal`）；通用恒星定义动态 ayanamsa 由 ADR-0448 在
+  星历层提供（任意 `FixedStar` + 指定黄经）；尚未接入盘种选择器、应用
+  界面或 LAP；
   其他 ayanamsa 体系仍未实现；
 - 应用输入面板的宫制选择器仍只有 Placidus/整宫制；领域已支持的新增
   宫制尚未接入界面或 LAP；

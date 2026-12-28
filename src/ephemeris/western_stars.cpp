@@ -365,6 +365,124 @@ spica_sidereal_chart(const EphemerisProvider& provider,
     return result;
 }
 
+std::expected<double, std::string>
+star_ayanamsa_deg(const EphemerisProvider& provider,
+                  FixedStar star,
+                  double sidereal_longitude_deg,
+                  double jd_tdb) {
+    if (!std::isfinite(jd_tdb) ||
+        !std::isfinite(sidereal_longitude_deg)) {
+        return std::unexpected(
+            "star ayanamsa: jd_tdb and sidereal longitude "
+            "must be finite");
+    }
+    const auto position =
+        fixed_star_position(provider, star, jd_tdb);
+    if (!position) {
+        return std::unexpected(
+            "star ayanamsa: " + position.error());
+    }
+    if (!std::isfinite(
+            position->ecliptic_longitude_deg)) {
+        return std::unexpected(
+            "star ayanamsa: longitude must be finite");
+    }
+    return normalize_degrees(
+        position->ecliptic_longitude_deg -
+        sidereal_longitude_deg);
+}
+
+std::expected<StarDefinedSiderealChart, std::string>
+star_sidereal_chart(const EphemerisProvider& provider,
+                    FixedStar star,
+                    double sidereal_longitude_deg,
+                    const Chart& chart) {
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(
+            "star sidereal chart: jd_tdb must be finite");
+    }
+    if (chart.request.options.sidereal.enabled) {
+        return std::unexpected(
+            "star sidereal chart: input Chart is already "
+            "marked sidereal");
+    }
+    const auto offset = star_ayanamsa_deg(
+        provider, star, sidereal_longitude_deg,
+        chart.request.jd_tdb);
+    if (!offset) {
+        return std::unexpected(
+            "star sidereal chart: " + offset.error());
+    }
+    const auto before = star_ayanamsa_deg(
+        provider, star, sidereal_longitude_deg,
+        chart.request.jd_tdb - 0.5);
+    if (!before) {
+        return std::unexpected(
+            "star sidereal chart: " + before.error());
+    }
+    const auto after = star_ayanamsa_deg(
+        provider, star, sidereal_longitude_deg,
+        chart.request.jd_tdb + 0.5);
+    if (!after) {
+        return std::unexpected(
+            "star sidereal chart: " + after.error());
+    }
+    const double ayanamsa_speed =
+        std::remainder(*after - *before, 360.0);
+    StarDefinedSiderealChart result{
+        chart, star, sidereal_longitude_deg,
+        *offset, ayanamsa_speed};
+    for (auto& body : result.chart.bodies) {
+        if (!std::isfinite(
+                body.ecliptic.longitude_deg)) {
+            return std::unexpected(
+                "star sidereal chart: body longitude "
+                "must be finite");
+        }
+        if (!std::isfinite(
+                body.longitude_speed_deg_per_day)) {
+            return std::unexpected(
+                "star sidereal chart: body speed must "
+                "be finite");
+        }
+        body.ecliptic.longitude_deg = normalize_degrees(
+            body.ecliptic.longitude_deg - *offset);
+        const auto zodiac =
+            zodiac_position(body.ecliptic.longitude_deg);
+        if (!zodiac) {
+            return std::unexpected(
+                "star sidereal chart: " +
+                zodiac.error());
+        }
+        body.zodiac = *zodiac;
+        body.longitude_speed_deg_per_day -=
+            ayanamsa_speed;
+        body.retrograde =
+            body.longitude_speed_deg_per_day < 0.0;
+    }
+    if (!std::isfinite(
+            result.chart.angles.ascendant_deg) ||
+        !std::isfinite(
+            result.chart.angles.midheaven_deg)) {
+        return std::unexpected(
+            "star sidereal chart: angles must be finite");
+    }
+    result.chart.angles.ascendant_deg = normalize_degrees(
+        result.chart.angles.ascendant_deg - *offset);
+    result.chart.angles.midheaven_deg = normalize_degrees(
+        result.chart.angles.midheaven_deg - *offset);
+    for (double& cusp :
+         result.chart.houses.cusp_longitudes_deg) {
+        if (!std::isfinite(cusp)) {
+            return std::unexpected(
+                "star sidereal chart: house cusps must "
+                "be finite");
+        }
+        cusp = normalize_degrees(cusp - *offset);
+    }
+    return result;
+}
+
 std::expected<FixedStarContactSet, std::string>
 fixed_star_contacts(
     const EphemerisProvider& provider,

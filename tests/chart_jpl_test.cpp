@@ -6844,6 +6844,241 @@ int main() {
                     }
                 }
                 {
+                    using qizheng::western::FixedStar;
+                    const auto spica_ayan =
+                        qizheng::western::spica_ayanamsa_deg(
+                            *ephemeris,
+                            natal->request.jd_tdb);
+                    const auto generic_ayan =
+                        qizheng::western::
+                            star_ayanamsa_deg(
+                                *ephemeris, FixedStar::Spica,
+                                180.0,
+                                natal->request.jd_tdb);
+                    const auto spica_chart =
+                        qizheng::western::
+                            spica_sidereal_chart(
+                                *ephemeris, *natal);
+                    const auto generic_chart =
+                        qizheng::western::
+                            star_sidereal_chart(
+                                *ephemeris, FixedStar::Spica,
+                                180.0, *natal);
+                    const auto spica_position =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, FixedStar::Spica,
+                            natal->request.jd_tdb);
+                    if (!spica_ayan || !generic_ayan ||
+                        !spica_chart || !generic_chart ||
+                        !spica_position) {
+                        std::fprintf(
+                            stderr,
+                            "western star defined ayanamsa: %s\n",
+                            !generic_ayan
+                                ? generic_ayan.error().c_str()
+                                : !generic_chart
+                                      ? generic_chart.error()
+                                            .c_str()
+                                      : !spica_chart
+                                            ? spica_chart.error()
+                                                  .c_str()
+                                            : spica_ayan.error()
+                                                  .c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            near(*spica_ayan, *generic_ayan,
+                                 1e-12) &&
+                            generic_chart->star ==
+                                FixedStar::Spica &&
+                            generic_chart
+                                    ->sidereal_longitude_deg ==
+                                180.0 &&
+                            near(
+                                generic_chart->ayanamsa_deg,
+                                *generic_ayan, 1e-12) &&
+                            near(
+                                generic_chart
+                                    ->ayanamsa_speed_deg_per_day,
+                                spica_chart
+                                    ->ayanamsa_speed_deg_per_day,
+                                1e-12) &&
+                            generic_chart->chart
+                                    .request.options.sidereal
+                                    .enabled == false &&
+                            near(
+                                normalize_degrees(
+                                    spica_position
+                                            ->ecliptic_longitude_deg -
+                                        generic_chart
+                                            ->ayanamsa_deg),
+                                180.0, 1e-12);
+                        for (std::size_t index = 0;
+                             index <
+                                 qizheng::western::kBodyCount &&
+                             ok;
+                             ++index) {
+                            ok = near(
+                                generic_chart->chart
+                                    .bodies[index]
+                                    .ecliptic.longitude_deg,
+                                spica_chart->chart
+                                    .bodies[index]
+                                    .ecliptic.longitude_deg,
+                                1e-12) &&
+                                 near(
+                                     generic_chart->chart
+                                         .bodies[index]
+                                         .longitude_speed_deg_per_day,
+                                     spica_chart->chart
+                                         .bodies[index]
+                                         .longitude_speed_deg_per_day,
+                                     1e-12);
+                        }
+                        if (!ok) {
+                            std::puts(
+                                "western star defined ayanamsa "
+                                "equivalence mismatch");
+                            ++failures;
+                        }
+                    }
+                    const auto regulus =
+                        qizheng::western::fixed_star_position(
+                            *ephemeris, FixedStar::Regulus,
+                            natal->request.jd_tdb);
+                    const auto regulus_ayan =
+                        qizheng::western::
+                            star_ayanamsa_deg(
+                                *ephemeris, FixedStar::Regulus,
+                                150.0,
+                                natal->request.jd_tdb);
+                    const auto regulus_chart =
+                        qizheng::western::
+                            star_sidereal_chart(
+                                *ephemeris, FixedStar::Regulus,
+                                150.0, *natal);
+                    if (!regulus || !regulus_ayan ||
+                        !regulus_chart) {
+                        std::fprintf(
+                            stderr,
+                            "western regulus defined ayanamsa: %s\n",
+                            !regulus_ayan
+                                ? regulus_ayan.error().c_str()
+                                : !regulus_chart
+                                      ? regulus_chart.error()
+                                            .c_str()
+                                      : regulus.error().c_str());
+                        ++failures;
+                    } else {
+                        bool ok =
+                            near(
+                                *regulus_ayan,
+                                normalize_degrees(
+                                    regulus
+                                            ->ecliptic_longitude_deg -
+                                        150.0),
+                                1e-12) &&
+                            near(
+                                normalize_degrees(
+                                    regulus
+                                            ->ecliptic_longitude_deg -
+                                        regulus_chart
+                                            ->ayanamsa_deg),
+                                150.0, 1e-12) &&
+                            regulus_chart->star ==
+                                FixedStar::Regulus &&
+                            regulus_chart
+                                    ->sidereal_longitude_deg ==
+                                150.0 &&
+                            regulus_chart->chart
+                                    .request.options.sidereal
+                                    .enabled == false &&
+                            near(
+                                regulus_chart->chart
+                                    .bodies[0]
+                                    .ecliptic.longitude_deg,
+                                normalize_degrees(
+                                    natal->bodies[0]
+                                            .ecliptic
+                                            .longitude_deg -
+                                        regulus_chart
+                                            ->ayanamsa_deg),
+                                1e-12) &&
+                            near(
+                                regulus_chart->chart.angles
+                                    .ascendant_deg,
+                                normalize_degrees(
+                                    natal->angles
+                                            .ascendant_deg -
+                                        regulus_chart
+                                            ->ayanamsa_deg),
+                                1e-12) &&
+                            near(
+                                regulus_chart->chart.houses
+                                    .cusp_longitudes_deg[0],
+                                normalize_degrees(
+                                    natal->houses
+                                            .cusp_longitudes_deg[0] -
+                                        regulus_chart
+                                            ->ayanamsa_deg),
+                                1e-12);
+                        if (!ok) {
+                            std::puts(
+                                "western regulus defined ayanamsa "
+                                "mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::star_ayanamsa_deg(
+                            *ephemeris,
+                            static_cast<FixedStar>(999), 150.0,
+                            natal->request.jd_tdb)) {
+                        std::puts(
+                            "western star defined ayanamsa accepted "
+                            "invalid star");
+                        ++failures;
+                    }
+                    if (qizheng::western::star_ayanamsa_deg(
+                            *ephemeris, FixedStar::Spica,
+                            std::nan(""),
+                            natal->request.jd_tdb)) {
+                        std::puts(
+                            "western star defined ayanamsa accepted "
+                            "NaN sidereal longitude");
+                        ++failures;
+                    }
+                    if (qizheng::western::star_ayanamsa_deg(
+                            *ephemeris, FixedStar::Spica, 180.0,
+                            std::nan(""))) {
+                        std::puts(
+                            "western star defined ayanamsa accepted "
+                            "NaN jd");
+                        ++failures;
+                    }
+                    auto bad_body = *natal;
+                    bad_body.bodies[0].ecliptic.longitude_deg =
+                        std::nan("");
+                    if (qizheng::western::star_sidereal_chart(
+                            *ephemeris, FixedStar::Spica, 180.0,
+                            bad_body)) {
+                        std::puts(
+                            "western star defined sidereal chart "
+                            "accepted NaN body");
+                        ++failures;
+                    }
+                    auto marked = *natal;
+                    marked.request.options.sidereal.enabled =
+                        true;
+                    if (qizheng::western::star_sidereal_chart(
+                            *ephemeris, FixedStar::Spica, 180.0,
+                            marked)) {
+                        std::puts(
+                            "western star defined sidereal chart "
+                            "accepted sidereal input");
+                        ++failures;
+                    }
+                }
+                {
                     using qizheng::AyanamsaKind;
                     using qizheng::AyanamsaSystem;
                     constexpr double kLahiriJ2000Deg =

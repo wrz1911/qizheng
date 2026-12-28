@@ -182,6 +182,51 @@ struct SpicaSiderealChart {
     double ayanamsa_speed_deg_per_day = 0.0;
 };
 
+/// 以任意固定恒星定义动态 ayanamsa：`normalize(star 视黄经 −
+/// sidereal_longitude_deg)`。
+///
+/// `star` 须在固定恒星目录（`FixedStar`）内；`jd_tdb` 与
+/// `sidereal_longitude_deg` 须有限；视黄经由 `fixed_star_position` 给出
+/// （自行、太阳引力偏折、周年光行差、岁差与章动）。例如
+/// `star_ayanamsa_deg(provider, FixedStar::Spica, 180.0, jd_tdb)` 等价于
+/// `spica_ayanamsa_deg(provider, jd_tdb)`。错误带 `star ayanamsa` 上下文；
+/// 不调用 `ChartOptions::sidereal`、不修改 `Chart`。
+[[nodiscard]] std::expected<double, std::string>
+star_ayanamsa_deg(const EphemerisProvider& provider,
+                  FixedStar star,
+                  double sidereal_longitude_deg,
+                  double jd_tdb);
+
+/// 由任意恒星定义 ayanamsa 得到的恒星黄道盘。
+///
+/// `chart` 的星体视黄经、星座/度数、视黄经速度、上升/中天与十二宫宫头
+/// 均已按 `normalize(longitude − ayanamsa)` 换算；`star` 与
+/// `sidereal_longitude_deg` 回显所用定义，`ayanamsa_deg` 为
+/// `chart.request.jd_tdb` 处的值，`ayanamsa_speed_deg_per_day` 为其 ±0.5 天
+/// 中心差分速率；`Chart` 其他字段与 `aspects` 不变，
+/// `chart.request.options.sidereal` 保持关闭（不以 `SiderealOptions` 记录）。
+/// 输入 `Chart` 若已标记恒星黄道则返回错误；错误带
+/// `star sidereal chart` 上下文。
+struct StarDefinedSiderealChart {
+    Chart chart;
+    FixedStar star = FixedStar::Spica;
+    double sidereal_longitude_deg = 0.0;
+    double ayanamsa_deg = 0.0;
+    double ayanamsa_speed_deg_per_day = 0.0;
+};
+
+/// 将热带 `Chart` 转换为任意恒星定义的恒星黄道盘。
+///
+/// 在 `chart.request.jd_tdb` 以 `star_ayanamsa_deg` 求 ayanamsa，并按与
+/// `sidereal_chart` 相同规则换算十曜、上升/中天与十二宫宫头；需要十曜
+/// 黄经与速度、上升/中天及十二宫宫头有限，输入未标记恒星黄道。不修改
+/// 传入 `Chart`；需要 `Qizheng::Ephemeris`。
+[[nodiscard]] std::expected<StarDefinedSiderealChart, std::string>
+star_sidereal_chart(const EphemerisProvider& provider,
+                    FixedStar star,
+                    double sidereal_longitude_deg,
+                    const Chart& chart);
+
 /// 将热带 `Chart` 转换为 Spica 定义的恒星黄道盘。
 ///
 /// 在 `chart.request.jd_tdb` 调用 `spica_ayanamsa_deg`，并按
