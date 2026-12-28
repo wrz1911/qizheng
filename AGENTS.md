@@ -1157,6 +1157,18 @@ ctest --test-dir build-app --output-on-failure
   负容许度报错）与真实 LAP（119 条、4198 字符，首条 `太阳 合相 月亮 分离
   7.779° 容许 7.779°`，启动 8.49 秒）验证；见
   [ADR-0485](docs/adr/0485-app-house-cusp-aspects-view-lap-state.md)；
+- 已实现西洋恒星黄道 De Luce 体系：`AyanamsaSystem` 追加 `DeLuce`，
+  `src/ayanamsa.cpp` 以 1 Jan 1 BCE（儒略历，天文年 0；JD 1721057.5 TT）的
+  零 ayanamsa 锚点（0°；Robert DeLuce《Constellational Astrology》1963
+  p.5，Swiss Ephemeris 公开文档说明其 2.09 版按该历元零值 + 标准岁差
+  校正）按既有 IAU 2006/P03 总进动传播（`True` 仍加 IAU 2000B 黄经
+  章动），名称返回 `De Luce`；应用 `--ayanamsa-system` 接受 `de-luce`
+  （及 `deluce`、`De Luce`、`DeLuce`），默认仍 Fagan/Bradley；新增领域
+  锚点/名称/与 Lahiri 差恒定及大于 Lahiri 测试、应用 DeLuce+Mean 视图
+  测试与真实 LAP（`恒星黄道 · De Luce · 平 · 黄经偏移 28.177° · 12 锚点`，
+  首条 `太阳 本命 238.922° 恒星 210.745°`，启动 8.34 秒）；不改既有体系
+  值、视图/LAP 格式、页面或盘种；见
+  [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -2977,6 +2989,18 @@ ctest --test-dir build-app --output-on-failure
   负容许度报错）与真实 LAP（119 条、4198 字符，首条 `太阳 合相 月亮 分离
   7.779° 容许 7.779°`，启动 8.49 秒）验证；见
   [ADR-0485](docs/adr/0485-app-house-cusp-aspects-view-lap-state.md)；
+- 已实现西洋恒星黄道 De Luce 体系：`AyanamsaSystem` 追加 `DeLuce`，
+  `src/ayanamsa.cpp` 以 1 Jan 1 BCE（儒略历，天文年 0；JD 1721057.5 TT）的
+  零 ayanamsa 锚点（0°；Robert DeLuce《Constellational Astrology》1963
+  p.5，Swiss Ephemeris 公开文档说明其 2.09 版按该历元零值 + 标准岁差
+  校正）按既有 IAU 2006/P03 总进动传播（`True` 仍加 IAU 2000B 黄经
+  章动），名称返回 `De Luce`；应用 `--ayanamsa-system` 接受 `de-luce`
+  （及 `deluce`、`De Luce`、`DeLuce`），默认仍 Fagan/Bradley；新增领域
+  锚点/名称/与 Lahiri 差恒定及大于 Lahiri 测试、应用 DeLuce+Mean 视图
+  测试与真实 LAP（`恒星黄道 · De Luce · 平 · 黄经偏移 28.177° · 12 锚点`，
+  首条 `太阳 本命 238.922° 恒星 210.745°`，启动 8.34 秒）；不改既有体系
+  值、视图/LAP 格式、页面或盘种；见
+  [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6252,6 +6276,19 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋恒星黄道新增 De Luce 体系（2026-12-28，已实现）**：ADR-0481 已加入
+  Usha/Shashi，缺口清单仍列其他 ayanamsa。公开资料（Robert DeLuce,
+  Constellational Astrology, 1963 p.5；Swiss Ephemeris 公开文档 De Luce
+  条目）给出 1 Jan 1 BCE（儒略历，天文年 0）零 ayanamsa 历元，Swiss
+  Ephemeris 2.09 版校正为从 JD 1721057.5 零值用标准岁差计算，并指出
+  理论与 de facto 用法存在差别。本轮按本库“公开锚点 + P03”模型实现：
+  JD 1721057.5 TT 锚点 0°，P03 传播，True 加 IAU 2000B；应用接受
+  `de-luce`/`deluce`。验证：领域锚点 Mean 精确、名称、大于 Lahiri、与
+  Lahiri 之差恒定；应用 DeLuce+Mean 视图；真实 LAP `恒星黄道 · De Luce ·
+  平 · 黄经偏移 28.177° · 12 锚点`（首条 `太阳 本命 238.922° 恒星
+  210.745°`，启动 8.34 秒）；三套构建、CTest、文档链接与 LAP 通过。
+  决定见
+  [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)。
 - **应用宫头参与黄经相位语义视图及只读 LAP 状态（2026-12-28，已实现）**：
   ADR-0484 已提供 `house_cusp_aspects`，但应用与 LAP 没有对应视图。本轮
   新增 `WesternHouseCuspAspectViewModel` 与
@@ -6455,7 +6492,7 @@ ctest --test-dir build-app --output-on-failure
   本命 TDB、GAST、交角、地点、中点与恒星位置，不读速度或
   `Chart::aspects`。验证：真实 DE440s 测试独立重算 132 个中点极点并逐条
   核对，`InZodiaco` 重算、十曜黄纬 NaN 仍成功、零速率与非有限 TDB 报错；
-  `qizheng.chart_jpl` 4.25 秒；三套构建、CTest、文档链接与 LAP 通过。
+  `qizheng.chart_jpl` 4.23 秒；三套构建、CTest、文档链接与 LAP 通过。
   决定见
   [ADR-0471](docs/adr/0471-western-primary-direction-fixed-stars-to-midpoints.md)。
 - **西洋恒星黄道新增 Raman 体系（2026-12-28，已实现）**：ADR-0467 已加入
@@ -6495,7 +6532,7 @@ ctest --test-dir build-app --output-on-failure
   `Chart::aspects`。验证：真实 DE440s 用 `auxiliary_points` 与
   `fixed_star_position` 独立重算并逐条核对正逆弧/年数/日期/顺序与跳过、
   InZodiaco、十曜黄纬 NaN 仍成功、零速率/非有限 TDB 报错；
-  `qizheng.chart_jpl` 4.25 秒。三套构建零告警、CTest 19/19、20/20、20/20、
+  `qizheng.chart_jpl` 4.23 秒。三套构建零告警、CTest 19/19、20/20、20/20、
   文档链接与 LAP 通过。决定见
   [ADR-0468](docs/adr/0468-western-primary-direction-fixed-stars-to-auxiliary-points.md)。
 - **西洋恒星黄道新增 Krishnamurti（KP）体系（2026-12-28，已实现）**：

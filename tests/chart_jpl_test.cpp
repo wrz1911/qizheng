@@ -3257,6 +3257,54 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto deluce_anchor =
+                        qizheng::ayanamsa_deg(
+                            1721057.5,
+                            AyanamsaSystem::DeLuce,
+                            AyanamsaKind::Mean);
+                    const auto deluce_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::DeLuce,
+                            AyanamsaKind::Mean);
+                    const auto deluce_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto deluce_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::DeLuce,
+                            AyanamsaKind::Mean);
+                    const auto deluce_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!deluce_anchor || !deluce_value ||
+                        !deluce_lahiri || !deluce_2000 ||
+                        !deluce_lahiri_2000 ||
+                        !near(*deluce_anchor, 0.0, 1e-12) ||
+                        !(*deluce_value > *deluce_lahiri) ||
+                        *deluce_value >= 30.0 ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::DeLuce) !=
+                            "De Luce" ||
+                        !near(std::remainder(
+                                  *deluce_value -
+                                      *deluce_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *deluce_2000 -
+                                      *deluce_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa De Luce "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

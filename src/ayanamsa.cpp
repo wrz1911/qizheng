@@ -46,6 +46,11 @@ constexpr double kYukteshwarDeg =
 constexpr double kUshaShashiJ1900Deg =
     18.0 + 39.0 / 60.0 + 39.46 / 3600.0;
 
+/// DeLuce 的零 ayanamsa 锚点：1 Jan 1 BCE（儒略历，天文年 0）0h，
+/// JD 1721057.5 TT，锚点值 0°；Robert DeLuce《Constellational
+/// Astrology》1963 p.5；Swiss Ephemeris 2.09 后按该历元零值 + 标准岁差。
+constexpr double kDeLuceZeroEpoch = 1721057.5;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -92,6 +97,9 @@ struct Anchor {
             return true;
         case AyanamsaSystem::UshaShashi:
             anchor = Anchor{kJ1900, kUshaShashiJ1900Deg};
+            return true;
+        case AyanamsaSystem::DeLuce:
+            anchor = Anchor{kDeLuceZeroEpoch, 0.0};
             return true;
     }
     return false;
@@ -159,6 +167,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "Yukteshwar";
         case AyanamsaSystem::UshaShashi:
             return "Usha/Shashi";
+        case AyanamsaSystem::DeLuce:
+            return "De Luce";
     }
     return {};
 }

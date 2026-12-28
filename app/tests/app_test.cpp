@@ -15489,6 +15489,26 @@ int main() {
                 "sidereal chart Usha/Shashi/Mean mismatch");
             ++failures;
         }
+        const auto deluce =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::DeLuce,
+                qizheng::AyanamsaKind::Mean);
+        const auto deluce_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart, qizheng::AyanamsaSystem::DeLuce,
+                    qizheng::AyanamsaKind::Mean);
+        if (!deluce || !deluce_view ||
+            deluce_view->system !=
+                qizheng::AyanamsaSystem::DeLuce ||
+            deluce_view->kind != qizheng::AyanamsaKind::Mean ||
+            deluce_view->summary.find(
+                "恒星黄道 · De Luce · 平 · 黄经偏移 ") != 0 ||
+            deluce_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts("sidereal chart De Luce/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,
