@@ -57,6 +57,11 @@ constexpr double kDeLuceZeroEpoch = 1721057.5;
 constexpr double kHipparchosEpoch = 1674484.0;
 constexpr double kHipparchosDeg = -9.33333;
 
+/// Sassanian 的零 ayanamsa 锚点：JD 1927135.8747793 TT（约公元 564 年
+/// 3 月 18 日）的 0°；Swiss Ephemeris 公开 ayanamsa 表的 `Sassanian`
+/// 行。按 P03 传播。
+constexpr double kSassanianZeroEpoch = 1927135.8747793;
+
 [[nodiscard]] double normalize_degrees(double degrees) noexcept {
     double normalized = std::fmod(degrees, 360.0);
     if (normalized < 0.0) {
@@ -109,6 +114,9 @@ struct Anchor {
             return true;
         case AyanamsaSystem::Hipparchos:
             anchor = Anchor{kHipparchosEpoch, kHipparchosDeg};
+            return true;
+        case AyanamsaSystem::Sassanian:
+            anchor = Anchor{kSassanianZeroEpoch, 0.0};
             return true;
     }
     return false;
@@ -180,6 +188,8 @@ std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
             return "De Luce";
         case AyanamsaSystem::Hipparchos:
             return "Hipparchos";
+        case AyanamsaSystem::Sassanian:
+            return "Sassanian";
     }
     return {};
 }

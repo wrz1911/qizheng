@@ -3356,6 +3356,56 @@ int main() {
                             "mismatch");
                         ++failures;
                     }
+                    const auto sassanian_anchor =
+                        qizheng::ayanamsa_deg(
+                            1927135.8747793,
+                            AyanamsaSystem::Sassanian,
+                            AyanamsaKind::Mean);
+                    const auto sassanian_value =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Sassanian,
+                            AyanamsaKind::Mean);
+                    const auto sassanian_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Sassanian,
+                            AyanamsaKind::Mean);
+                    const auto sassanian_lahiri =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto sassanian_lahiri_2000 =
+                        qizheng::ayanamsa_deg(
+                            2451545.0,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    if (!sassanian_anchor ||
+                        !sassanian_value ||
+                        !sassanian_2000 ||
+                        !sassanian_lahiri ||
+                        !sassanian_lahiri_2000 ||
+                        !near(*sassanian_anchor, 0.0, 1e-12) ||
+                        qizheng::ayanamsa_system_name(
+                            AyanamsaSystem::Sassanian) !=
+                            "Sassanian" ||
+                        !(*sassanian_2000 > 15.0) ||
+                        !(*sassanian_2000 < 25.0) ||
+                        !near(std::remainder(
+                                  *sassanian_value -
+                                      *sassanian_lahiri,
+                                  360.0),
+                              std::remainder(
+                                  *sassanian_2000 -
+                                      *sassanian_lahiri_2000,
+                                  360.0),
+                              1e-10)) {
+                        std::puts(
+                            "western ayanamsa Sassanian "
+                            "mismatch");
+                        ++failures;
+                    }
                 }
                 {
                     using qizheng::western::SolarProximityKind;

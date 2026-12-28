@@ -407,9 +407,9 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
 差值：
 
 - `AyanamsaSystem`：`FaganBradley`、`Lahiri`、`Krishnamurti`、`Raman`、
-  `Yukteshwar`、`UshaShashi`、`DeLuce` 与 `Hipparchos`；
+  `Yukteshwar`、`UshaShashi`、`DeLuce`、`Hipparchos` 与 `Sassanian`；
   `ayanamsa_system_name` 返回“Fagan/Bradley”“Lahiri”“Krishnamurti”
-  “Raman”“Yukteshwar”“Usha/Shashi”“De Luce”“Hipparchos”；
+  “Raman”“Yukteshwar”“Usha/Shashi”“De Luce”“Hipparchos”“Sassanian”；
 - `AyanamsaKind`：`Mean` 为平春分点、`True` 为真春分点（加 IAU 2000B
   黄经章动 Δψ）；`ayanamsa_kind_name` 返回“平”“真”；
 - Fagan/Bradley 取 B1950.0 的 SVP `335°57′28″.64`（等价 ayanamsa
@@ -429,7 +429,10 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   2.09 版按该历元零值 + 标准岁差校正），按 P03 传播；Hipparchos 取
   JD 1674484.0 TT 的公开锚点 `−9°20′`（−9.33333°；Swiss Ephemeris 公开
   ayanamsa 表的 `Hipparchos` 行），按 P03 传播，负值经归一化后锚点 Mean
-  为 `350°40′00″`；八者都用 IAU 2006/P03 总进动黄经从锚点传播；
+  为 `350°40′00″`；Sassanian 取 JD 1927135.8747793 TT（约公元 564 年
+  3 月 18 日）的零 ayanamsa 锚点（0°；Swiss Ephemeris 公开 ayanamsa 表的
+  `Sassanian` 行），按 P03 传播；九者都用 IAU 2006/P03 总进动黄经从锚点
+  传播；
 - `sidereal_longitude_deg(tropical, jd_tt, system, kind)` 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
@@ -5282,7 +5285,9 @@ const qizheng::western::Chart marks_a =
     名称、小于 Lahiri 与 Yukteshwar 及同样检查；DeLuce 的 JD 1721057.5
     零锚点（Mean）、名称、大于 Lahiri 及同样检查；Hipparchos 的
     JD 1674484.0 负锚点（Mean 归一化为 `360° − 9.33333°`）、名称、J2000
-    在 15°..25° 之间并与 Lahiri 之差在两日期恒定；
+    在 15°..25° 之间并与 Lahiri 之差在两日期恒定；Sassanian 的
+    JD 1927135.8747793 零锚点（Mean）、名称、J2000 在 15°..25° 之间并与
+    Lahiri 之差在两日期恒定；
   - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
     `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
     到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
@@ -6839,9 +6844,9 @@ const qizheng::western::Chart marks_a =
   应用三限盘种、页面与更多时间键变体；
 - 更多少见宫制；
 - 恒星黄道/ayanamsa 已有独立领域 API（ADR-0216、ADR-0467、ADR-0470、
-  ADR-0473、ADR-0481、ADR-0486、ADR-0489：Fagan/Bradley、Lahiri、
-  Krishnamurti、Raman、Yukteshwar、Usha/Shashi、De Luce 与 Hipparchos 的
-  平/真 ayanamsa、双向黄经换算），并已提供
+  ADR-0473、ADR-0481、ADR-0486、ADR-0489、ADR-0494：Fagan/Bradley、
+  Lahiri、Krishnamurti、Raman、Yukteshwar、Usha/Shashi、De Luce、
+  Hipparchos 与 Sassanian 的平/真 ayanamsa、双向黄经换算），并已提供
   `sidereal_chart` 将热带 `Chart` 转为恒星盘（ADR-0231：十曜黄经、
   星座、速度、上升/中天与宫头；相位/落宫保留），并已通过
   `ChartOptions::sidereal` 接入 `build_chart`（ADR-0232：默认热带，

@@ -16075,6 +16075,30 @@ int main() {
                 "sidereal chart Hipparchos/Mean mismatch");
             ++failures;
         }
+        const auto sassanian =
+            qizheng::western::sidereal_chart(
+                chart, qizheng::AyanamsaSystem::Sassanian,
+                qizheng::AyanamsaKind::Mean);
+        const auto sassanian_view =
+            qizheng::app::
+                make_western_sidereal_chart_view_model(
+                    chart,
+                    qizheng::AyanamsaSystem::Sassanian,
+                    qizheng::AyanamsaKind::Mean);
+        if (!sassanian || !sassanian_view ||
+            sassanian_view->system !=
+                qizheng::AyanamsaSystem::Sassanian ||
+            sassanian_view->kind !=
+                qizheng::AyanamsaKind::Mean ||
+            sassanian_view->summary.find(
+                "恒星黄道 · Sassanian · 平 · 黄经偏移 ") !=
+                0 ||
+            sassanian_view->entries_text.find("太阳 本命 ") ==
+                std::string::npos) {
+            std::puts(
+                "sidereal chart Sassanian/Mean mismatch");
+            ++failures;
+        }
         if (qizheng::app::
                 make_western_sidereal_chart_view_model(
                     chart,
