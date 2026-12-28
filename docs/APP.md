@@ -1751,6 +1751,18 @@ NodeModel::TrueNode, options)`（应用显式选择真交点），按领域顺�
 （失败打印 `Regiomontanus 月球虚点主限视图失败` 并留空），只供只读
 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他方向点或
 其他体系、页面；
+`make_western_regiomontanus_antiscion_directions_view_model` 以
+`options` 调用
+`primary_directions_to_antiscia_regiomontanus(chart, options)`，按领域
+顺序生成 200 条 `太阳→太阳 映点 直接 …° … 年 逆向 …° … 年`（完整中文
+星体名与来源星名、映点/对映点名称、三位小数；逆向年数取非负），
+`summary` 为 `十曜 · 20 映点 · 200 条 Regiomontanus 极球法主限弧`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后按
+`--primary-direction-time-key` 构建并写入
+`WesternViewModel::regiomontanus_antiscion_directions`（失败打印
+`Regiomontanus 映点与对映点主限视图失败` 并留空），只供只读 LAP 语义
+状态与测试使用，不改变页面、盘种或布局；不含其他方向点或其他体系、
+页面；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3292,6 +3304,15 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   字符，首条 `太阳→北交点 直接 109.741° 109.741 年 逆向 250.259°
   250.259 年`，末条 `冥王星→真近地点 直接 112.064° 112.064 年 逆向
   247.936° 247.936 年`）；
+- 同一测试核对 Regiomontanus 映点与对映点主限视图：调用
+  `primary_directions_to_antiscia_regiomontanus(chart)`，按完整中文星体名
+  与来源星名、映点/对映点名称与三位小数拼装每条 `太阳→太阳 映点` 文本、
+  `entries_text` 与摘要并核对；零速率选项返回错误；真实 LAP 读取
+  `state.regiomontanus_antiscion_directions`/`_list`（`十曜 · 20 映点 ·
+  200 条 Regiomontanus 极球法主限弧`，200 条 10969 字符，首条
+  `太阳→太阳 映点 直接 66.603° 66.603 年 逆向 293.397° 293.397 年`，
+  末条 `冥王星→冥王星 对映点 直接 111.182° 111.182 年 逆向 248.818°
+  248.818 年`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

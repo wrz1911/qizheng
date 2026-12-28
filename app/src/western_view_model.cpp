@@ -2166,6 +2166,51 @@ make_western_regiomontanus_lunar_point_directions_view_model(
     return view;
 }
 
+std::expected<
+    WesternRegiomontanusAntiscionDirectionsViewModel, std::string>
+make_western_regiomontanus_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set =
+        western::primary_directions_to_antiscia_regiomontanus(
+            chart, options);
+    if (!set) {
+        return std::unexpected(
+            "Regiomontanus antiscion direction view: " +
+            set.error());
+    }
+    WesternRegiomontanusAntiscionDirectionsViewModel view;
+    view.entries.reserve(set->directions.size());
+    for (const auto& direction : set->directions) {
+        std::string text{
+            body_display_name(direction.body)};
+        text += "→";
+        text += body_display_name(direction.source);
+        text += ' ';
+        text += western::antiscion_kind_name(direction.kind);
+        text += " 直接 " +
+                fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " +
+                fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) +
+                " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        "十曜 · 20 映点 · " +
+        std::to_string(view.entries.size()) +
+        " 条 Regiomontanus 极球法主限弧";
+    for (std::size_t index = 0;
+         index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,
