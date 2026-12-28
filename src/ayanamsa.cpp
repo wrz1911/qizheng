@@ -80,6 +80,34 @@ struct Anchor {
     return dpsi * 180.0 / kPi;
 }
 
+/// 以任意锚点（参考 TT、平 ayanamsa 度）计算目标 ayanamsa；
+/// 传播与章动模型与系统重载相同。
+[[nodiscard]] std::expected<double, std::string>
+from_anchor(double jd_tt, double anchor_jd_tt,
+            double anchor_degrees, AyanamsaKind kind) {
+    if (!std::isfinite(jd_tt)) {
+        return std::unexpected("ayanamsa jd_tt must be finite");
+    }
+    if (!std::isfinite(anchor_jd_tt)) {
+        return std::unexpected(
+            "ayanamsa anchor jd_tt must be finite");
+    }
+    if (!std::isfinite(anchor_degrees)) {
+        return std::unexpected(
+            "ayanamsa anchor ayanamsa_deg must be finite");
+    }
+    if (!valid_kind(kind)) {
+        return std::unexpected("ayanamsa kind is invalid");
+    }
+    double value =
+        anchor_degrees + general_precession_deg(jd_tt) -
+        general_precession_deg(anchor_jd_tt);
+    if (kind == AyanamsaKind::True) {
+        value += nutation_longitude_deg(jd_tt);
+    }
+    return normalize_degrees(value);
+}
+
 }  // namespace
 
 std::string_view ayanamsa_system_name(AyanamsaSystem system) noexcept {
@@ -113,16 +141,15 @@ ayanamsa_deg(double jd_tt, AyanamsaSystem system,
     if (!anchor_for(system, anchor)) {
         return std::unexpected("ayanamsa system is invalid");
     }
-    if (!valid_kind(kind)) {
-        return std::unexpected("ayanamsa kind is invalid");
-    }
-    double value =
-        anchor.degrees + general_precession_deg(jd_tt) -
-        general_precession_deg(anchor.jd_tt);
-    if (kind == AyanamsaKind::True) {
-        value += nutation_longitude_deg(jd_tt);
-    }
-    return normalize_degrees(value);
+    return from_anchor(jd_tt, anchor.jd_tt, anchor.degrees,
+                       kind);
+}
+
+std::expected<double, std::string>
+ayanamsa_deg(double jd_tt, const AyanamsaAnchor& anchor,
+             AyanamsaKind kind) {
+    return from_anchor(jd_tt, anchor.jd_tt,
+                       anchor.ayanamsa_deg, kind);
 }
 
 std::expected<double, std::string>
@@ -150,6 +177,40 @@ tropical_longitude_deg(double sidereal_longitude_deg, double jd_tt,
             "longitude");
     }
     const auto offset = ayanamsa_deg(jd_tt, system, kind);
+    if (!offset) {
+        return std::unexpected("tropical longitude: " +
+                               offset.error());
+    }
+    return normalize_degrees(sidereal_longitude_deg + *offset);
+}
+
+std::expected<double, std::string>
+sidereal_longitude_deg(double tropical_longitude_deg, double jd_tt,
+                       const AyanamsaAnchor& anchor,
+                       AyanamsaKind kind) {
+    if (!std::isfinite(tropical_longitude_deg)) {
+        return std::unexpected(
+            "sidereal longitude requires a finite tropical "
+            "longitude");
+    }
+    const auto offset = ayanamsa_deg(jd_tt, anchor, kind);
+    if (!offset) {
+        return std::unexpected("sidereal longitude: " +
+                               offset.error());
+    }
+    return normalize_degrees(tropical_longitude_deg - *offset);
+}
+
+std::expected<double, std::string>
+tropical_longitude_deg(double sidereal_longitude_deg, double jd_tt,
+                       const AyanamsaAnchor& anchor,
+                       AyanamsaKind kind) {
+    if (!std::isfinite(sidereal_longitude_deg)) {
+        return std::unexpected(
+            "tropical longitude requires a finite sidereal "
+            "longitude");
+    }
+    const auto offset = ayanamsa_deg(jd_tt, anchor, kind);
     if (!offset) {
         return std::unexpected("tropical longitude: " +
                                offset.error());

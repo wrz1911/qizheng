@@ -36699,6 +36699,124 @@ int main() {
                   "true sidereal longitude mismatch");
         }
 
+        const qizheng::AyanamsaAnchor lahiri_anchor{
+            kJ2000, kLahiriJ2000Deg};
+        const qizheng::AyanamsaAnchor fagan_anchor{
+            kJdB1950, kFaganBradleyB1950Deg};
+        const auto custom_lahiri =
+            qizheng::ayanamsa_deg(kJ2000, lahiri_anchor,
+                                  AyanamsaKind::Mean);
+        check(custom_lahiri &&
+                  near_abs(*custom_lahiri, kLahiriJ2000Deg,
+                           1e-12),
+              "custom Lahiri anchor mismatch");
+        const auto custom_fagan_2000 =
+            qizheng::ayanamsa_deg(kJ2000, fagan_anchor,
+                                  AyanamsaKind::Mean);
+        if (custom_fagan_2000 && fagan_2000) {
+            check(near_abs(*custom_fagan_2000, *fagan_2000,
+                           1e-12),
+                  "custom Fagan anchor mismatch");
+        }
+        const auto custom_lahiri_true =
+            qizheng::ayanamsa_deg(kNutationJd, lahiri_anchor,
+                                  AyanamsaKind::True);
+        if (custom_lahiri_true && true_value) {
+            check(near_abs(*custom_lahiri_true, *true_value,
+                           1e-12),
+                  "custom true anchor mismatch");
+        }
+        const auto custom_lahiri_2100 =
+            qizheng::ayanamsa_deg(kJ2000 + 36525.0,
+                                  lahiri_anchor,
+                                  AyanamsaKind::Mean);
+        const auto system_lahiri_2100 =
+            qizheng::ayanamsa_deg(kJ2000 + 36525.0,
+                                  AyanamsaSystem::Lahiri,
+                                  AyanamsaKind::Mean);
+        if (custom_lahiri_2100 && system_lahiri_2100) {
+            check(near_abs(*custom_lahiri_2100,
+                           *system_lahiri_2100, 1e-12),
+                  "custom anchor precession mismatch");
+        }
+        const qizheng::AyanamsaAnchor arbitrary_anchor{
+            kJ2000, 12.5};
+        const auto arbitrary =
+            qizheng::ayanamsa_deg(kJ2000 + 36525.0,
+                                  arbitrary_anchor,
+                                  AyanamsaKind::Mean);
+        if (arbitrary && system_lahiri_2100) {
+            check(near_abs(
+                      *arbitrary,
+                      12.5 + (*system_lahiri_2100 -
+                              kLahiriJ2000Deg),
+                      1e-12),
+                  "custom arbitrary anchor mismatch");
+        }
+        const auto custom_sidereal =
+            qizheng::sidereal_longitude_deg(
+                100.0, kJ2000, lahiri_anchor,
+                AyanamsaKind::Mean);
+        const auto custom_tropical =
+            qizheng::tropical_longitude_deg(
+                100.0, kJ2000, lahiri_anchor,
+                AyanamsaKind::Mean);
+        if (custom_sidereal && custom_tropical) {
+            check(near_angle(
+                      *custom_sidereal,
+                      normalize_degrees(
+                          100.0 - kLahiriJ2000Deg),
+                      1e-12) &&
+                      near_angle(*custom_tropical,
+                                 normalize_degrees(
+                                     100.0 +
+                                         kLahiriJ2000Deg),
+                                 1e-12),
+                  "custom longitude conversion mismatch");
+            const auto round_trip =
+                qizheng::tropical_longitude_deg(
+                    *custom_sidereal, kJ2000,
+                    lahiri_anchor, AyanamsaKind::Mean);
+            check(round_trip &&
+                      near_angle(*round_trip, 100.0,
+                                 1e-12),
+                  "custom longitude round-trip mismatch");
+        }
+        failures += expect_error(
+            "custom ayanamsa non-finite anchor TT",
+            qizheng::ayanamsa_deg(
+                kJ2000,
+                qizheng::AyanamsaAnchor{
+                    std::nan(""), kLahiriJ2000Deg},
+                AyanamsaKind::Mean));
+        failures += expect_error(
+            "custom ayanamsa non-finite anchor degrees",
+            qizheng::ayanamsa_deg(
+                kJ2000,
+                qizheng::AyanamsaAnchor{
+                    kJ2000, std::nan("")},
+                AyanamsaKind::Mean));
+        failures += expect_error(
+            "custom ayanamsa invalid kind",
+            qizheng::ayanamsa_deg(
+                kJ2000, lahiri_anchor,
+                static_cast<AyanamsaKind>(2)));
+        failures += expect_error(
+            "custom ayanamsa non-finite TT",
+            qizheng::ayanamsa_deg(
+                std::nan(""), lahiri_anchor,
+                AyanamsaKind::Mean));
+        failures += expect_error(
+            "custom sidereal longitude non-finite input",
+            qizheng::sidereal_longitude_deg(
+                std::nan(""), kJ2000, lahiri_anchor,
+                AyanamsaKind::Mean));
+        failures += expect_error(
+            "custom tropical longitude non-finite TT",
+            qizheng::tropical_longitude_deg(
+                100.0, std::nan(""), lahiri_anchor,
+                AyanamsaKind::Mean));
+
         check(qizheng::ayanamsa_system_name(
                   AyanamsaSystem::FaganBradley) ==
                       "Fagan/Bradley" &&

@@ -417,9 +417,17 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   `tropical_longitude_deg(sidereal, jd_tt, system, kind)` 做双向换算，
   结果归一到 `[0, 360)`；`kind` 必须与输入黄经的春分点一致；
 - 要求 TT 儒略日与黄经有限、体系与种类为已定义枚举值；不调用星历、
-  不依赖 UT1/ΔT；不包含其他 ayanamsa 体系、动态星位 ayanamsa、用户
-  自定义锚点或恒星宫头算法。见
-  [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md)。
+  不依赖 UT1/ΔT。用户自定义锚点由 ADR-0430 的
+  `AyanamsaAnchor{jd_tt, ayanamsa_deg}` 与三个锚点重载提供：
+  `ayanamsa_deg(jd_tt, anchor, kind)`、`sidereal_longitude_deg(...,
+  anchor, kind)`、`tropical_longitude_deg(..., anchor, kind)`；锚点值视为
+  参考时刻的平 ayanamsa，按
+  `normalize(anchor.ayanamsa_deg + P03(jd_tt) − P03(anchor.jd_tt) +
+  (True 时 Δψ(jd_tt)))` 传播，`True` 只在目标日期加章动；要求锚点两项
+  有限、`kind` 已定义，错误带 `ayanamsa` 上下文。仍不包含其他 ayanamsa
+  体系、动态星位 ayanamsa 或恒星宫头算法。见
+  [ADR-0216](adr/0216-ayanamsa-sidereal-zodiac.md) 与
+  [ADR-0430](adr/0430-ayanamsa-custom-anchor.md)。
 
 `qizheng::western::sidereal_chart(chart, system, kind)` 将热带 `Chart`
 转换为恒星黄道盘，结果 `SiderealChart` 保存转换后的 `chart`、实际
@@ -437,8 +445,8 @@ Campanus、Regiomontanus、Koch、Topocentric 在参考用例中覆盖 65°N 与
   以避免重复转换；传入的 `Chart` 不被修改；
 - 需要 `jd_tt`、十曜黄经/速度、上升/中天与十二宫宫头有限，`system`/
   `kind` 已定义；不调用星历、不重新对 provider 做中心差分；不包含
-  其他 ayanamsa 体系或界面/LAP 开关。见
-  [ADR-0231](adr/0231-western-sidereal-chart.md)。
+  其他 ayanamsa 体系、自定义锚点（锚点重载见 ADR-0430）或界面/LAP
+  开关。见 [ADR-0231](adr/0231-western-sidereal-chart.md)。
 
 `ChartOptions::sidereal`（`SiderealOptions`）显式开启恒星黄道输出：
 `enabled=false` 默认热带，`system`/`kind` 选择体系与平/真。
@@ -4063,6 +4071,11 @@ const double sidereal_sun =
         chart.bodies[0].ecliptic.longitude_deg, jd_tt,
         qizheng::AyanamsaSystem::Lahiri,
         qizheng::AyanamsaKind::True);
+// 用户自定义锚点：J2000 的平 ayanamsa 取 12.5°，按 P03 传播到目标日期。
+const qizheng::AyanamsaAnchor anchor{2451545.0, 12.5};
+const double custom_ayanamsa =
+    *qizheng::ayanamsa_deg(jd_tt, anchor,
+                           qizheng::AyanamsaKind::Mean);
 // 单独的黄经换算；把整张 Chart 转为恒星黄道见下方。
 const auto sidereal =
     *qizheng::western::sidereal_chart(
@@ -4582,6 +4595,11 @@ const qizheng::western::Chart marks_a =
     B1950 字面锚定与 J2000 公共值、P03 世纪进动、真值与
     `earth_orientation` 章动的一致性、双向换算与跨 0°/360° 回绕，以及
     非法 TT/黄经/枚举错误路径；
+  - 自定义 ayanamsa 锚点（ADR-0430）：以 Lahiri/Fagan 锚点值构造
+    `AyanamsaAnchor` 后与系统 Mean/True 值逐位一致、任意锚点 J2000 12.5°
+    到 J2100 等于 `12.5 + (Lahiri J2100 − Lahiri J2000)`、双向换算与
+    回绕/往返、NaN 锚点 TT/值、非法 kind、NaN TT/黄经错误；真实 DE440s
+    以两套锚点在本命 TT 与系统重载差 ≤ 1e-12。
   - 真实 DE440s 核对本命 TT 的真/平 ayanamsa 与 GAST−GMST 推出的章动
     一致，并对本命太阳视黄经做热带↔恒星换算往返。
   - 恒星黄道化 `Chart`（ADR-0231）：桩盘核对 Lahiri/Mean 的十曜黄经、

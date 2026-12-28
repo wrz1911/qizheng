@@ -6469,6 +6469,61 @@ int main() {
                 {
                     using qizheng::AyanamsaKind;
                     using qizheng::AyanamsaSystem;
+                    constexpr double kLahiriJ2000Deg =
+                        23.0 + 51.0 / 60.0 +
+                        25.53 / 3600.0;
+                    const qizheng::AyanamsaAnchor anchor{
+                        2451545.0, kLahiriJ2000Deg};
+                    const auto custom_mean =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt, anchor,
+                            AyanamsaKind::Mean);
+                    const auto system_mean =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::Mean);
+                    const auto custom_true =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt, anchor,
+                            AyanamsaKind::True);
+                    const auto system_true =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::Lahiri,
+                            AyanamsaKind::True);
+                    const qizheng::AyanamsaAnchor fagan_anchor{
+                        2433282.42345905,
+                        24.0 + 2.0 / 60.0 +
+                            31.36 / 3600.0};
+                    const auto custom_fagan =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            fagan_anchor,
+                            AyanamsaKind::Mean);
+                    const auto system_fagan =
+                        qizheng::ayanamsa_deg(
+                            natal->request.jd_tt,
+                            AyanamsaSystem::FaganBradley,
+                            AyanamsaKind::Mean);
+                    if (!custom_mean || !system_mean ||
+                        !custom_true || !system_true ||
+                        !custom_fagan || !system_fagan ||
+                        !near(*custom_mean, *system_mean,
+                               1e-12) ||
+                        !near(*custom_true, *system_true,
+                               1e-12) ||
+                        !near(*custom_fagan, *system_fagan,
+                               1e-12)) {
+                        std::puts(
+                            "western ayanamsa custom anchor "
+                            "mismatch");
+                        ++failures;
+                    }
+                }
+                {
+                    using qizheng::AyanamsaKind;
+                    using qizheng::AyanamsaSystem;
                     qizheng::western::ChartRequest
                         sidereal_request = natal->request;
                     sidereal_request.options.sidereal

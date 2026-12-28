@@ -27,6 +27,18 @@ ayanamsa_kind_name(AyanamsaKind kind) noexcept;
 ayanamsa_deg(double jd_tt, AyanamsaSystem system,
              AyanamsaKind kind);
 
+/// 由用户自定义锚点求 ayanamsa。
+///
+/// 公式为 `normalize(anchor.ayanamsa_deg + P03(jd_tt) −
+/// P03(anchor.jd_tt) + (kind == True ? Δψ(jd_tt) : 0))`，其中 P03 为
+/// IAU 2006 总进动黄经、Δψ 为 IAU 2000B 黄经章动；与系统重载使用同一
+/// 传播与章动模型。要求 `jd_tt`、`anchor.jd_tt`、`anchor.ayanamsa_deg`
+/// 有限且 `kind` 已定义；不调用星历、不依赖 UT1/ΔT。错误带 `ayanamsa`
+/// 上下文。
+[[nodiscard]] std::expected<double, std::string>
+ayanamsa_deg(double jd_tt, const AyanamsaAnchor& anchor,
+             AyanamsaKind kind);
+
 /// 由热带黄经求恒星黄经：`sidereal = normalize(tropical - ayanamsa)`。
 ///
 /// `kind` 必须与输入的春分点一致：真位置用 `True`，平位置用 `Mean`。
@@ -40,6 +52,24 @@ sidereal_longitude_deg(double tropical_longitude_deg, double jd_tt,
 [[nodiscard]] std::expected<double, std::string>
 tropical_longitude_deg(double sidereal_longitude_deg, double jd_tt,
                        AyanamsaSystem system, AyanamsaKind kind);
+
+/// 由用户自定义锚点求恒星黄经：`normalize(tropical - ayanamsa)`。
+///
+/// 黄经须有限；锚点与 `kind` 规则同 `ayanamsa_deg(jd_tt, anchor, kind)`；
+/// 错误带 `sidereal longitude` 上下文。
+[[nodiscard]] std::expected<double, std::string>
+sidereal_longitude_deg(double tropical_longitude_deg, double jd_tt,
+                       const AyanamsaAnchor& anchor,
+                       AyanamsaKind kind);
+
+/// 由用户自定义锚点求热带黄经：`normalize(sidereal + ayanamsa)`。
+///
+/// 黄经须有限；锚点与 `kind` 规则同上；错误带 `tropical longitude`
+/// 上下文。
+[[nodiscard]] std::expected<double, std::string>
+tropical_longitude_deg(double sidereal_longitude_deg, double jd_tt,
+                       const AyanamsaAnchor& anchor,
+                       AyanamsaKind kind);
 
 }  // namespace qizheng
 

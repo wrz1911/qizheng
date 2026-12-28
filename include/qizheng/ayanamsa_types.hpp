@@ -26,4 +26,15 @@ enum class AyanamsaKind : std::uint8_t {
     True,
 };
 
+/// 用户自定义 ayanamsa 锚点：参考 TT 儒略日与平 ayanamsa 值（度）。
+///
+/// `ayanamsa_deg` 视为参考时刻的平 ayanamsa（不含章动），由 IAU 2006
+/// （P03）总进动黄经从锚点传播到目标日期；`AyanamsaKind::True` 时再在
+/// 目标日期加 IAU 2000B 黄经章动。两项都须有限；`ayanamsa_deg` 不限制
+/// 到 [0,360)，结果按 [0,360) 归一。
+struct AyanamsaAnchor {
+    double jd_tt = 2451545.0;
+    double ayanamsa_deg = 0.0;
+};
+
 }  // namespace qizheng

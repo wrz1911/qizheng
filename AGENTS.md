@@ -419,6 +419,14 @@ ctest --test-dir build-app --output-on-failure
   且两个字段回填、非法 7 报错；真实 LAP 启动 7.80 秒含 `… 第五层
   月亮 0.000–0.004 岁 · 第六层 月亮 0.000–0.001 岁`；见
   [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)；
+- 已实现恒星黄道用户自定义 ayanamsa 锚点：新增 `AyanamsaAnchor`
+  （参考 TT 与平 ayanamsa）以及 `ayanamsa_deg`/`sidereal_longitude_deg`/
+  `tropical_longitude_deg` 的锚点重载；按 `normalize(anchor +
+  P03(jd_tt) − P03(anchor.jd_tt) + (True 时 Δψ(jd_tt)))` 传播，`True`
+  只在目标日期加章动；锚点两项须有限、kind 已定义；不改既有系统重载、
+  `Chart`、`ChartOptions`、星历、盘种、界面或 LAP；桩盘（Lahiri/Fagan
+  锚点与系统一致、任意锚点、双向换算/回绕、错误路径）与真实 DE440s
+  测试；见 [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1499,6 +1507,14 @@ ctest --test-dir build-app --output-on-failure
   且两个字段回填、非法 7 报错；真实 LAP 启动 7.80 秒含 `… 第五层
   月亮 0.000–0.004 岁 · 第六层 月亮 0.000–0.001 岁`；见
   [ADR-0429](docs/adr/0429-app-firdaria-deep-levels-lap-state.md)；
+- 已实现恒星黄道用户自定义 ayanamsa 锚点：新增 `AyanamsaAnchor`
+  （参考 TT 与平 ayanamsa）以及 `ayanamsa_deg`/`sidereal_longitude_deg`/
+  `tropical_longitude_deg` 的锚点重载；按 `normalize(anchor +
+  P03(jd_tt) − P03(anchor.jd_tt) + (True 时 Δψ(jd_tt)))` 传播，`True`
+  只在目标日期加章动；锚点两项须有限、kind 已定义；不改既有系统重载、
+  `Chart`、`ChartOptions`、星历、盘种、界面或 LAP；桩盘（Lahiri/Fagan
+  锚点与系统一致、任意锚点、双向换算/回绕、错误路径）与真实 DE440s
+  测试；见 [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4171,7 +4187,7 @@ ctest --test-dir build-app --output-on-failure
   Krusinski（ADR-0266）、Savard-A（ADR-0267）与
   Carter Poli-Equatorial（ADR-0268）；应用输入面板的宫制选择器仍只有
   Placidus/整宫制；更多少见宫制尚未实现；恒星黄道 ayanamsa 已有独立
-  领域 API（ADR-0216），并已由 ADR-0231 的 `sidereal_chart` 将热带
+  领域 API（ADR-0216、ADR-0430 用户自定义锚点），并已由 ADR-0231 的 `sidereal_chart` 将热带
   `Chart` 转为恒星盘（十曜、星座、速度、上升/中天与宫头；相位/落宫
   保留），并以 ADR-0232 的 `ChartOptions::sidereal` 接入 `build_chart`
   （默认热带）；尚未接入盘种选择器、应用界面或 LAP；
@@ -4715,6 +4731,18 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **恒星黄道用户自定义 ayanamsa 锚点（2026-12-28，已实现）**：
+  缺口第 25 域仍记“用户自定义锚点未实现”。P03 总进动黄经与 IAU 2000B
+  章动已由 ADR-0216 引入，本轮新增 `AyanamsaAnchor` 与
+  `ayanamsa_deg`/`sidereal_longitude_deg`/`tropical_longitude_deg` 的锚点
+  重载：`normalize(anchor + P03(jd_tt) − P03(anchor.jd_tt) + (True 时
+  Δψ(jd_tt)))`，锚点值视为平 ayanamsa；不改系统重载、`Chart`、
+  `ChartOptions` 或 `sidereal_chart`。验证：桩盘以 Lahiri/Fagan 锚点
+  核对 Mean/True 与系统逐位一致、任意 12.5° 锚点 J2100 与 Lahiri 进动差
+  一致、双向换算/回绕/往返与错误路径；真实 DE440s 以两套锚点在本命 TT
+  与系统差 ≤ 1e-12。三套构建零告警、CTest 19/19、20/20、20/20、文档
+  链接与 LAP 通过。决定见
+  [ADR-0430](docs/adr/0430-ayanamsa-custom-anchor.md)。
 - **应用法达视图与只读 LAP 接入第五、六层（2026-12-28，已实现）**：
   领域第五、六层细分由 ADR-0428 提供后，应用法达视图只回填到第四层，
   主程序默认 `max_level=2`，LAP `state.firdaria` 只到子周期。本轮在
