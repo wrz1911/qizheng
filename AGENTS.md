@@ -522,6 +522,17 @@ ctest --test-dir build-app --output-on-failure
   文本、福点与自定义 `{上升, 金星, 土星}` 公式、NaN 宫头错误）与真实 LAP
   （7 条 127 字符、启动 7.91 秒）验证；见
   [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)；
+- 已实现应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态：
+  `ChartViewModel` 追加 `life_self_summary`、`life_self_lines`（2 条）与
+  `life_self_text`，由 `make_chart_view_model` 调用
+  `life_self_summary(chart)` 填充（查表失败留空、不影响排盘）；摘要
+  `命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 · 宫主 X · 度主 Y`，两条完整
+  文本 `命宫/身宫 宫支 阴阳 宫主 X 度主 Y 宿度 古度`（示例盘
+  `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度`）；LAP 新增只读
+  `state.life_self` 与 `state.life_self_list`；页面上已有零散命宫/身宫
+  文本不变；不改变盘种、布局、绘制或截图；app 测试独立拼装核对与真实
+  LAP（启动 7.90 秒）验证；见
+  [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -1705,6 +1716,17 @@ ctest --test-dir build-app --output-on-failure
   文本、福点与自定义 `{上升, 金星, 土星}` 公式、NaN 宫头错误）与真实 LAP
   （7 条 127 字符、启动 7.91 秒）验证；见
   [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)；
+- 已实现应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态：
+  `ChartViewModel` 追加 `life_self_summary`、`life_self_lines`（2 条）与
+  `life_self_text`，由 `make_chart_view_model` 调用
+  `life_self_summary(chart)` 填充（查表失败留空、不影响排盘）；摘要
+  `命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 · 宫主 X · 度主 Y`，两条完整
+  文本 `命宫/身宫 宫支 阴阳 宫主 X 度主 Y 宿度 古度`（示例盘
+  `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度`）；LAP 新增只读
+  `state.life_self` 与 `state.life_self_list`；页面上已有零散命宫/身宫
+  文本不变；不改变盘种、布局、绘制或截图；app 测试独立拼装核对与真实
+  LAP（启动 7.90 秒）验证；见
+  [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -4868,8 +4890,10 @@ ctest --test-dir build-app --output-on-failure
   盘面；不包含主限、
   矫正、12/13 分盘、南交点起盘、显式节点黄经、泛音宫头或解释文本；
 - 七政命身宫度与主星摘要已有独立领域 API（ADR-0195）：命宫/身宫的
-  宫支、宫支阴阳、宫主（命主/身主）、命度/身度宿度与度主；尚未接入
-  页面或 LAP；不包含五行生克/命宫恩用仇难（另见 ADR-0196）、独立“殿”
+  宫支、宫支阴阳、宫主（命主/身主）、命度/身度宿度与度主；应用语义视图
+  （`ChartViewModel::life_self_*`）与只读 LAP `state.life_self`/
+  `state.life_self_list` 由 ADR-0439 接入（不改变视觉），页面未显示该
+  汇总；不包含五行生克/命宫恩用仇难（另见 ADR-0196）、独立“殿”
   状态、现代 360 宿制或其他身宫取法；
 - 七政五行生克与命宫恩用仇难已有独立领域 API（ADR-0196）：
   `wuxing_generates`/`wuxing_overcomes` 给出五行相生/相克，
@@ -4935,6 +4959,21 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态（2026-12-28，
+  已实现）**：七政领域 `life_self_summary`（ADR-0195）此前只在页面零散
+  文本中出现。本轮为 `ChartViewModel` 追加 `life_self_summary`、
+  `life_self_lines`（2 条）与 `life_self_text`，`make_chart_view_model`
+  调用 `life_self_summary(chart)` 填充（查表失败留空、不影响排盘）；摘要
+  如 `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`，两条
+  完整文本如 `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度`；LAP 新增只读
+  `state.life_self` 与 `state.life_self_list`，既有状态/页面/盘种/布局/
+  绘制/截图不变。验证：app 测试独立拼装两条文本与摘要核对（`qizheng.app`
+  8.52 秒）；真实 LAP 启动 7.90 秒，`state.life_self` 为
+  `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`，
+  `state.life_self_list` 为 `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度 ·
+  身宫 卯 阴 宫主 火 度主 日 房日 4.74 古度`。三套构建零告警、CTest
+  19/19、20/20、20/20、文档链接与 LAP 通过。决定见
+  [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)。
 - **应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
   （2026-12-28，已实现）**：领域七赫尔墨斯点（ADR-0159）与自定义 Lot 公式
   （ADR-0437）此前未进入应用语义视图/LAP。本轮新增

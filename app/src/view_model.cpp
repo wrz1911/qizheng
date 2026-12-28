@@ -490,6 +490,64 @@ make_chart_view_model(const EphemerisProvider& provider,
     view.self_degree =
         "身度 " + mansion_label(view.chart.self.position.mansion) + " " +
         fixed(view.chart.self.position.ancient_degree, 2) + " 古度";
+    if (const auto life_self =
+            life_self_summary(view.chart)) {
+        const auto degree_text =
+            [&](const PalaceDegree& degree,
+                std::string_view label) {
+                std::string text{label};
+                text += ' ';
+                text += branch_name(degree.palace);
+                text += ' ';
+                text += branch_yin_yang_name(
+                    degree.yin_yang);
+                text += " 宫主 ";
+                text += chart_body_name(
+                    degree.palace_ruler);
+                text += " 度主 ";
+                text += chart_body_name(
+                    degree.degree_ruler);
+                text += ' ';
+                text += mansion_label(
+                    degree.position.mansion);
+                text += ' ';
+                text += fixed(
+                    degree.position.ancient_degree, 2);
+                text += " 古度";
+                return text;
+            };
+        view.life_self_lines[0] =
+            degree_text(life_self->life, "命宫");
+        view.life_self_lines[1] =
+            degree_text(life_self->self, "身宫");
+        for (std::size_t index = 0;
+             index < view.life_self_lines.size();
+             ++index) {
+            if (index != 0) {
+                view.life_self_text += " · ";
+            }
+            view.life_self_text +=
+                view.life_self_lines[index];
+        }
+        const auto summary_part =
+            [](const PalaceDegree& degree,
+               std::string_view label) {
+                std::string text{label};
+                text += ' ';
+                text += branch_name(degree.palace);
+                text += " · 宫主 ";
+                text += chart_body_name(
+                    degree.palace_ruler);
+                text += " · 度主 ";
+                text += chart_body_name(
+                    degree.degree_ruler);
+                return text;
+            };
+        view.life_self_summary =
+            summary_part(life_self->life, "命宫") +
+            " · " +
+            summary_part(life_self->self, "身宫");
+    }
     view.limit_age =
         "起限 " + std::to_string(view.chart.limit.first_age) + " 岁";
     const auto& sun_palace =

@@ -14,7 +14,7 @@ Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 > （`life-helpers.json`）、大限年数表（`limits.json`）、化曜表
 > （`huayao.json`）、神煞表（`shensha.json`）与星格（`styles.json`），
 > 并实现授时历黄道宿度、距星真赤道位置、十二宫过宫、命宫与命度、
-> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主）、庙旺查表与独立升殿、恩难查表、五行生克与命宫恩用仇难、大限起岁、宫段年数与十二段虚岁区间、
+> 身宫与身度、命身宫度摘要（宫支阴阳、命主/身主与度主；应用语义视图与只读 LAP 状态见 ADR-0439）、庙旺查表与独立升殿、恩难查表、五行生克与命宫恩用仇难、大限起岁、宫段年数与十二段虚岁区间、
 > 化曜查表与六十甲子纳音、神煞查表与七条规则（六条在 `shensha`，卦气由独立
 > `guaqi` 计算；含干神起止宿度落宫）、当前 144 条命名星格规则与
 > 244 个参数化星格展开（日月拱夹宫、日月拱夹星主、日月拱夹神煞、命主/身主入宫、财田官福妻嗣宫主守入宫、失躔垣/星殿垣、命身临神煞）、紫气推算、
@@ -316,6 +316,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 月球真/平交点与平远地点（Meeus/IERS 平均要素、章动与黄道投影）；
 - [x] 身宫/身度（默认太阴为身；可选生时逆酉；身度取太阴宿度）；
 - [x] 七政命身宫度摘要：`BranchYinYang`/`branch_yin_yang`/`branch_yin_yang_name` 与 `PalaceDegree`/`LifeSelfSummary`/`life_self_summary`；独立输出命宫/身宫的宫支、宫支阴阳、宫主（命主/身主）、命度/身度（宿与入宿度）与宿度主（度主）；命主/身主取宫支主星，阴阳按宫支奇偶，不改变命度/身度坐标、身宫取法或恩难表；桩与真实 DE440s 测试；见 [ADR-0195](docs/adr/0195-qizheng-life-self-summary.md)；
+- [x] 应用命宫/身宫宫度摘要视图及只读 LAP 语义状态：`ChartViewModel` 追加 `life_self_summary`、`life_self_lines`（2 条）与 `life_self_text`，由 `make_chart_view_model` 调用 `life_self_summary(chart)` 填充（查表失败留空、不影响排盘）；摘要如 `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`，两条完整文本如 `命宫 申 阳 宫主 水 度主 水 参水 1.86 古度`；LAP 新增只读 `state.life_self`/`state.life_self_list`；不改变页面、盘种、布局、绘制或截图；app 测试独立拼装核对与真实 LAP（启动 7.90 秒）验证；见 [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
 - [x] 庙旺与升殿：GoodStar `dignity.json` 六状态（垣/庙/旺/乐/喜/怒）与多状态集合；新增 `DignityState::Dian`（殿）与带 `Mansion` 的 `dignity_set` 重载，按“宿度主等于本星”判定升殿（日月各四宿，四余不升殿）；两参数查表与 `Chart`/应用六状态输出不变；见 [ADR-0197](docs/adr/0197-qizheng-ascend-dignity.md)；
 - [x] 恩难关系（GoodStar `life-helpers.json`；仅数据已有恩/难，四余随正曜）；
 - [x] 五行生克与命宫恩用仇难：新增 `WuXingRelation`、`WuXingRelationSet`、`wuxing_relation_name`、`wuxing_generates`、`wuxing_overcomes`、`chart_body_wuxing`、`life_palace_wuxing` 与 `life_palace_wuxing_relations`；普通十宫按宫五行与五曜四余生克，午宫按太阳、未宫按太阴专表；五曜四余五行与四余随正曜，日、月不参与普通五行；不回填、不替换 GoodStar 恩难表；见 [ADR-0196](docs/adr/0196-qizheng-wuxing-life-palace-relations.md)；
@@ -1182,6 +1183,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
   `LifeSelfSummary`：汇总命宫与身宫的宫支、宫支阴阳、宫主
   （命主/身主）、命度/身度与度主；`branch_yin_yang` 给出宫支阴阳；
   只读 `Chart`，见 [docs/LIFE.md](docs/LIFE.md)；
+  应用视图字段 `ChartViewModel::life_self_*` 与只读 LAP
+  `state.life_self`/`state.life_self_list` 见 [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)；
 - `qizheng::house_name(...)` / `house_of(...)` / `branch_of_house(...)`：
   十二人事宫名称与由命宫起宫位；规则见 [docs/HOUSES.md](docs/HOUSES.md)；
 - `qizheng::branch_ruler(branch)`：十二宫支主星（宫主）查表，如子/丑为土、
@@ -1520,6 +1523,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0328](docs/adr/0328-app-aspect-pattern-view-lap-state.md)：应用相位格局视图与只读 LAP 语义状态
 - [ADR-0436](docs/adr/0436-app-house-cusp-aspect-pattern-view-lap-state.md)：应用宫头参与相位格局语义视图及只读 LAP 语义状态
 - [ADR-0438](docs/adr/0438-app-hermetic-custom-lot-view-lap-state.md)：应用七赫尔墨斯点与自定义阿拉伯点语义视图及只读 LAP 语义状态
+- [ADR-0439](docs/adr/0439-app-life-self-view-lap-state.md)：应用命宫/身宫宫度摘要语义视图及只读 LAP 语义状态
 - [ADR-0329](docs/adr/0329-app-acg-view-lap-state.md)：应用 ACG 视图与只读 LAP 语义状态
 - [ADR-0330](docs/adr/0330-app-fixed-star-position-view-lap-state.md)：应用固定恒星视位置视图与只读 LAP 语义状态
 - [ADR-0331](docs/adr/0331-app-local-space-view-lap-state.md)：应用地方空间线视图与只读 LAP 语义状态

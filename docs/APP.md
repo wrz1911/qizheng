@@ -1644,6 +1644,13 @@ app/src/main.cpp              参数、libliui 窗口、事件循环、快照、
 活动 `RuleInput`（显式或四柱用时派生）下调用 `huayao`、`shensha`
 生成规则摘要，另由 `limit_ranges` 生成十二宫的大限起岁文本、由
 `star_patterns` 生成星格命中名与最多八行的分组摘要；
+并调用 `life_self_summary(chart)` 生成命宫/身宫宫度摘要：`life_self_summary`
+为 `命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 · 宫主 X · 度主 Y`（示例盘
+`命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`），
+`life_self_lines` 为命宫/身宫两条完整文本（`命宫 申 阳 宫主 水 度主 水
+参水 1.86 古度`），`life_self_text` 以 ` · ` 连接；查表失败时三字段留空，
+不影响排盘；主程序另以只读 LAP `state.life_self`/`state.life_self_list`
+暴露，不改变页面、盘种或布局；
 `make_western_view_model` 调用 `western::build_chart` 并只做显示格式化；
 `make_western_return_view_model` 先用 `western::find_return` 求返照时刻，
 再以该时刻复用 `make_western_view_model` 并追加返照信息行；
@@ -2736,6 +2743,9 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   神煞空亡/孤虚/四煞、十二长生/隔角/干神起止宿度三组格式化文本、
   99 张神煞表的关键索引/取值与四凶标记，以及癸亥年、午月下的
   第二组结果和非法年柱错误；
+  命宫/身宫视图核对 `life_self_lines`/`life_self_text`/`life_self_summary`
+  与 `qizheng::life_self_summary(view.chart)` 独立拼装一致（示例盘：
+  `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 · 度主 日`）；
   星格视图核对 `star_pattern_names` 与
   `qizheng::star_patterns(view.chart, StarPatternContext{四柱月支, 已提交昼夜, 出生年干, 出生年支, 出生时支})`
   逐项一致，`star_pattern_natures` 与领域 `nature` 逐项一致，并核对

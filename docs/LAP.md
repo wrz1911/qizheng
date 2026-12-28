@@ -210,6 +210,8 @@ host 的 grant 提供：
 | `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
 | `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
 | `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
+| `state.life_self` | 命宫与身宫宫度摘要（`命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 · 宫主 X · 度主 Y`）；视图不可用或计算失败时为空 |
+| `state.life_self_list` | 命宫、身宫两条完整文本（`命宫/身宫 宫支 阴阳 宫主 X 度主 Y 宿度 古度`，以 ` · ` 连接）；视图不可用或计算失败时为空 |
 | `state.star_patterns` | 当前七政命盘命中的星格名（应用传入已提交月支、昼夜与活动年柱，月相取命盘日月黄经差，年支神煞取 GoodStar 神煞表），按规则表顺序以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.star_pattern_natures` | 与 `state.star_patterns` 同序的吉/忌/未分，以 `、` 连接；无命中或七政视图不可用时为空 |
 | `state.star_pattern_summary` | 当前七政星格左栏分组摘要，按吉格/忌格/未分分行，行间以换行连接；无命中时为无命中文本，七政视图不可用时为空 |
@@ -480,6 +482,13 @@ host 的 grant 提供：
 变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
+`state.life_self` 对应应用命宫/身宫宫度摘要：由当前七政视图调用
+`life_self_summary(chart)` 生成 `命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 ·
+宫主 X · 度主 Y`，如 `命宫 申 · 宫主 水 · 度主 水 · 身宫 卯 · 宫主 火 ·
+度主 日`；`state.life_self_list` 为两条完整文本（如
+`命宫 申 阳 宫主 水 度主 水 参水 1.86 古度 · 身宫 卯 阴 宫主 火 度主 日
+房日 4.74 古度`）。只读；七政视图不可用或摘要计算失败时为空；不改变
+页面、盘种或视觉。
 `state.star_patterns` 由当前命盘调用
 `star_patterns(chart, StarPatternContext{month_branch, day_birth, year_stem, year_branch, hour_branch})`
 生成（月支取当前四柱/节气月支或显式规则输入，昼夜取已提交值，年柱取

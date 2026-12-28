@@ -3722,6 +3722,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
     add_state("state.guaqi", "七政卦气摘要",
               store(views.qizheng != nullptr ? views.qizheng->guaqi
                                               : std::string{}));
+    add_state("state.life_self", "命宫身宫摘要",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->life_self_summary
+                        : std::string{}));
+    add_state("state.life_self_list", "命宫身宫列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->life_self_text
+                        : std::string{}));
     const auto star_pattern_state =
         [](const qizheng::app::ChartViewModel* view) {
             std::string text;

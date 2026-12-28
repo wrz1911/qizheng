@@ -16467,6 +16467,85 @@ int main() {
             ++failures;
         }
     }
+    {
+        const auto self_summary =
+            qizheng::life_self_summary(view->chart);
+        if (!self_summary) {
+            std::fprintf(
+                stderr, "life self summary: %s\n",
+                self_summary.error().c_str());
+            ++failures;
+        } else {
+            const auto fixed2 = [](double value) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof buffer,
+                              "%.2f", value);
+                return std::string{buffer};
+            };
+            const auto degree_text =
+                [&](const qizheng::PalaceDegree& degree,
+                    std::string_view label) {
+                    std::string text{label};
+                    text += ' ';
+                    text += qizheng::branch_name(
+                        degree.palace);
+                    text += ' ';
+                    text += qizheng::branch_yin_yang_name(
+                        degree.yin_yang);
+                    text += " 宫主 ";
+                    text += qizheng::chart_body_name(
+                        degree.palace_ruler);
+                    text += " 度主 ";
+                    text += qizheng::chart_body_name(
+                        degree.degree_ruler);
+                    text += ' ';
+                    text += qizheng::mansion_name(
+                        degree.position.mansion);
+                    if (const auto ruler =
+                            qizheng::mansion_ruler(
+                                degree.position.mansion)) {
+                        text += qizheng::chart_body_name(
+                            *ruler);
+                    }
+                    text += ' ';
+                    text += fixed2(
+                        degree.position.ancient_degree);
+                    text += " 古度";
+                    return text;
+                };
+            const auto summary_part =
+                [](const qizheng::PalaceDegree& degree,
+                   std::string_view label) {
+                    std::string text{label};
+                    text += ' ';
+                    text += qizheng::branch_name(
+                        degree.palace);
+                    text += " · 宫主 ";
+                    text += qizheng::chart_body_name(
+                        degree.palace_ruler);
+                    text += " · 度主 ";
+                    text += qizheng::chart_body_name(
+                        degree.degree_ruler);
+                    return text;
+                };
+            const std::string life =
+                degree_text(self_summary->life, "命宫");
+            const std::string self =
+                degree_text(self_summary->self, "身宫");
+            const std::string summary =
+                summary_part(self_summary->life, "命宫") +
+                " · " +
+                summary_part(self_summary->self, "身宫");
+            if (view->life_self_lines[0] != life ||
+                view->life_self_lines[1] != self ||
+                view->life_self_text !=
+                    life + " · " + self ||
+                view->life_self_summary != summary) {
+                std::puts("life self view mismatch");
+                ++failures;
+            }
+        }
+    }
     if (view->chart.life.palace != qizheng::EarthlyBranch::Shen ||
         view->life_palace != "命宫 申" ||
         view->life_degree != "命度 参水 1.86 古度" ||

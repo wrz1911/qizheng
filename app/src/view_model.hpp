@@ -194,6 +194,15 @@ struct ChartViewModel {
     /// 左栏星格块的分组摘要（吉/忌/未分）；无命中时仅第一行有文本。
     /// 最多八行，超出容量的名称截断并以“…”结尾。
     std::array<std::string, 8> star_pattern_lines{};
+    /// 命宫与身宫宫度摘要（`life_self_summary`），如
+    /// `命宫 子 · 宫主 土 · 度主 木 · 身宫 午 · 宫主 火 · 度主 日`；
+    /// 计算失败时为空（不回退影响排盘）。
+    std::string life_self_summary;
+    /// 命宫、身宫两条完整文本（命宫、身宫各一条），如
+    /// `命宫 子 阳 宫主 土 度主 木 角 1.23 古度`；计算失败时为空。
+    std::array<std::string, 2> life_self_lines{};
+    /// 两条 `life_self_lines` 以 ` · ` 连接；计算失败时为空。
+    std::string life_self_text;
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。
