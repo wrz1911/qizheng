@@ -14839,6 +14839,289 @@ find_transit_aspects(const EphemerisProvider& provider,
     return unique_events;
 }
 
+std::expected<std::vector<TransitAngleAspectEvent>, std::string>
+find_transit_angle_aspects(const EphemerisProvider& provider,
+                           const Chart& natal, Body transit_body,
+                           double start_jd_tdb, double end_jd_tdb,
+                           const TransitSearchOptions& options) {
+    if (!std::isfinite(start_jd_tdb) ||
+        !std::isfinite(end_jd_tdb)) {
+        return std::unexpected(
+            "transit angle search range must be finite");
+    }
+    if (end_jd_tdb < start_jd_tdb) {
+        return std::unexpected(
+            "transit angle search end must not precede start");
+    }
+    if (!std::isfinite(options.step_days) ||
+        options.step_days <= 0.0) {
+        return std::unexpected(
+            "transit angle search step_days must be positive and finite");
+    }
+    if (options.step_days > 1.0) {
+        return std::unexpected(
+            "transit angle search step_days must be at most 1.0");
+    }
+    if (options.max_events == 0) {
+        return std::unexpected(
+            "transit angle search max_events must be positive");
+    }
+    if (const auto valid = validate_aspect_orbs(options.aspect_orbs);
+        !valid) {
+        return std::unexpected(valid.error());
+    }
+    if (std::find(kBodyOrder.begin(), kBodyOrder.end(),
+                  transit_body) == kBodyOrder.end()) {
+        return std::unexpected(
+            "transit angle search body must be one of the ten major bodies");
+    }
+    if (!std::isfinite(natal.angles.ascendant_deg) ||
+        !std::isfinite(natal.angles.midheaven_deg)) {
+        return std::unexpected(
+            "transit angle search requires finite ascendant "
+            "and midheaven");
+    }
+
+    struct SearchTarget {
+        double target_deg = 0.0;
+        double exact_angle_deg = 0.0;
+        AspectKind kind = AspectKind::Conjunction;
+        ChartPoint angle = ChartPoint::Ascendant;
+    };
+    std::vector<SearchTarget> targets;
+    targets.reserve(2 * 8);
+    for (const ChartPoint angle :
+         {ChartPoint::Ascendant, ChartPoint::Midheaven}) {
+        const double angle_longitude = normalize_degrees(
+            angle == ChartPoint::Ascendant
+                ? natal.angles.ascendant_deg
+                : natal.angles.midheaven_deg);
+        for (const auto& [kind, exact] : kAspects) {
+            if (!aspect_orb(options.aspect_orbs, kind)) {
+                continue;
+            }
+            targets.push_back(SearchTarget{
+                normalize_degrees(angle_longitude + exact), exact,
+                kind, angle});
+            if (exact > 0.0 && exact < 180.0) {
+                targets.push_back(SearchTarget{
+                    normalize_degrees(angle_longitude - exact), exact,
+                    kind, angle});
+            }
+        }
+    }
+
+    const auto longitude_at =
+        [&](double jd_tdb)
+        -> std::expected<double, std::string> {
+        const auto position = provider.apparent_geocentric_ecliptic(
+            transit_body, jd_tdb);
+        if (!position) {
+            return std::unexpected(
+                std::string("transit angle search ") +
+                std::string(qizheng::body_name(transit_body)) +
+                " position: " + position.error());
+        }
+        if (!std::isfinite(position->longitude_deg)) {
+            return std::unexpected(
+                std::string("transit angle search ") +
+                std::string(qizheng::body_name(transit_body)) +
+                " returned a non-finite longitude");
+        }
+        return normalize_degrees(position->longitude_deg);
+    };
+
+    std::vector<TransitAngleAspectEvent> raw;
+    const auto add_event =
+        [&](double jd_tdb, const SearchTarget& target,
+            double transit_longitude)
+        -> std::expected<void, std::string> {
+        for (const TransitAngleAspectEvent& existing : raw) {
+            if (existing.angle == target.angle &&
+                existing.kind == target.kind &&
+                std::abs(existing.jd_tdb - jd_tdb) <= 1e-5) {
+                return {};
+            }
+        }
+        if (raw.size() >= options.max_events) {
+            return std::unexpected(
+                "transit angle search exceeded max_events");
+        }
+        const double natal_longitude = normalize_degrees(
+            target.angle == ChartPoint::Ascendant
+                ? natal.angles.ascendant_deg
+                : natal.angles.midheaven_deg);
+        const double separation = std::abs(std::remainder(
+            transit_longitude - natal_longitude, 360.0));
+        raw.push_back(TransitAngleAspectEvent{
+            jd_tdb, transit_body, target.angle, target.kind,
+            target.exact_angle_deg, transit_longitude, separation,
+            std::abs(separation - target.exact_angle_deg)});
+        return {};
+    };
+
+    const auto start_longitude = longitude_at(start_jd_tdb);
+    if (!start_longitude) {
+        return std::unexpected(start_longitude.error());
+    }
+    for (const SearchTarget& target : targets) {
+        if (std::abs(std::remainder(
+                *start_longitude - target.target_deg, 360.0)) <= 1e-9) {
+            const auto added =
+                add_event(start_jd_tdb, target, *start_longitude);
+            if (!added) {
+                return std::unexpected(added.error());
+            }
+        }
+    }
+
+    double previous_jd = start_jd_tdb;
+    double previous_longitude = *start_longitude;
+    double unwrapped = *start_longitude;
+    const double span = end_jd_tdb - start_jd_tdb;
+    const std::size_t steps = span <= 0.0
+                                  ? 0
+                                  : static_cast<std::size_t>(
+                                        std::ceil(span /
+                                                  options.step_days));
+    for (std::size_t step = 1; step <= steps; ++step) {
+        const double current_jd =
+            step == steps
+                ? end_jd_tdb
+                : std::min(end_jd_tdb,
+                           start_jd_tdb +
+                               options.step_days *
+                                   static_cast<double>(step));
+        const auto current_longitude = longitude_at(current_jd);
+        if (!current_longitude) {
+            return std::unexpected(current_longitude.error());
+        }
+        const double delta = std::remainder(
+            *current_longitude - previous_longitude, 360.0);
+        if (std::abs(delta) >= 180.0) {
+            return std::unexpected(
+                "transit angle search step_days is too large for an angular step of 180 degrees or more");
+        }
+        const double next_unwrapped = unwrapped + delta;
+        for (const SearchTarget& target : targets) {
+            const double g_previous =
+                (unwrapped - target.target_deg) / 360.0;
+            const double g_current =
+                (next_unwrapped - target.target_deg) / 360.0;
+            const double low = std::min(g_previous, g_current);
+            const double high = std::max(g_previous, g_current);
+            const long long first_crossing =
+                static_cast<long long>(std::ceil(low - 1e-12));
+            const long long last_crossing =
+                static_cast<long long>(std::floor(high + 1e-12));
+            for (long long crossing = first_crossing;
+                 crossing <= last_crossing; ++crossing) {
+                const double crossing_value =
+                    static_cast<double>(crossing);
+                const double h_previous =
+                    g_previous - crossing_value;
+                const double h_current = g_current - crossing_value;
+                double root_jd = current_jd;
+                if (std::abs(h_previous) <= 1e-12) {
+                    root_jd = previous_jd;
+                } else if (std::abs(h_current) <= 1e-12) {
+                    root_jd = current_jd;
+                } else if ((h_previous > 0.0) == (h_current > 0.0)) {
+                    continue;
+                } else {
+                    double low_jd = previous_jd;
+                    double high_jd = current_jd;
+                    double low_h = h_previous;
+                    bool converged = false;
+                    for (int iteration = 0; iteration < 64;
+                         ++iteration) {
+                        const double middle_jd =
+                            0.5 * (low_jd + high_jd);
+                        const auto middle_longitude =
+                            longitude_at(middle_jd);
+                        if (!middle_longitude) {
+                            return std::unexpected(
+                                middle_longitude.error());
+                        }
+                        const double middle_unwrapped =
+                            unwrapped + std::remainder(
+                                            *middle_longitude -
+                                                previous_longitude,
+                                            360.0);
+                        const double middle_h =
+                            (middle_unwrapped -
+                             target.target_deg) /
+                                360.0 -
+                            crossing_value;
+                        if (std::abs(middle_h) <= 1e-10) {
+                            root_jd = middle_jd;
+                            converged = true;
+                            break;
+                        }
+                        if ((low_h > 0.0) == (middle_h > 0.0)) {
+                            low_jd = middle_jd;
+                            low_h = middle_h;
+                        } else {
+                            high_jd = middle_jd;
+                        }
+                        if (high_jd - low_jd <= 1e-6) {
+                            root_jd = 0.5 * (low_jd + high_jd);
+                            converged = true;
+                            break;
+                        }
+                    }
+                    if (!converged) {
+                        root_jd = 0.5 * (low_jd + high_jd);
+                    }
+                }
+                const auto root_longitude = longitude_at(root_jd);
+                if (!root_longitude) {
+                    return std::unexpected(root_longitude.error());
+                }
+                const auto added =
+                    add_event(root_jd, target, *root_longitude);
+                if (!added) {
+                    return std::unexpected(added.error());
+                }
+            }
+        }
+        previous_jd = current_jd;
+        previous_longitude = *current_longitude;
+        unwrapped = next_unwrapped;
+    }
+
+    std::vector<TransitAngleAspectEvent> unique_events;
+    unique_events.reserve(raw.size());
+    for (const TransitAngleAspectEvent& event : raw) {
+        bool duplicate = false;
+        for (const TransitAngleAspectEvent& kept : unique_events) {
+            if (kept.angle == event.angle &&
+                kept.kind == event.kind &&
+                std::abs(kept.jd_tdb - event.jd_tdb) <= 1e-5) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) {
+            unique_events.push_back(event);
+        }
+    }
+    std::sort(unique_events.begin(), unique_events.end(),
+              [](const TransitAngleAspectEvent& first,
+                 const TransitAngleAspectEvent& second) {
+                  if (first.jd_tdb != second.jd_tdb) {
+                      return first.jd_tdb < second.jd_tdb;
+                  }
+                  if (first.angle != second.angle) {
+                      return static_cast<int>(first.angle) <
+                             static_cast<int>(second.angle);
+                  }
+                  return static_cast<int>(first.kind) <
+                         static_cast<int>(second.kind);
+              });
+    return unique_events;
+}
+
 std::expected<RelationshipChart, std::string>
 build_relationship_chart(const Chart& base, const Chart& partner,
                          const RelationshipOptions& options) {

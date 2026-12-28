@@ -548,6 +548,7 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 - [x] 西洋返照时刻与时间换算：`western::find_return` 查找太阳/太阴视黄经回到本命黄经的最近时刻；`ut1_jd_from_tdb` 按离线 ΔT 年表求 TDB→UT1；
 - [x] 西洋流年叠盘领域：`western::build_transit_chart` 在已建本命盘上叠加流年时刻的十曜位置/速度/逆行，按本命宫头落宫并列出流年十曜→本命十曜的主要相位；显式流年相位容许度；不计算流年自身角度/宫位、流年星体间相位或相位搜索表；
 - [x] 西洋流年相位范围搜索领域：`western::find_transit_aspects` 对单个流年星体在本命十曜中搜索指定日期范围内的精确主要相位时刻，返回 `TransitAspectEvent`（时间、流年/本命星体、相位、精确角、实际角距与残差）；含起止边界与逆行多次过境，采样步长默认 0.5 天（须不超过 1 天）、事件上限 1024；桩（含水星逆行）与真实 DE440s 测试；不计算流年自身角度/宫位或流年星体间相位；
+- [x] 西洋流年角度相位范围搜索：`western::find_transit_angle_aspects` 对单个流年星体在本命上升/中天（`Chart::angles`）中搜索指定日期范围内的精确相位时刻，返回 `TransitAngleAspectEvent`（时间、流年体、`ChartPoint` 角度、相位、精确角、流年黄经、实际角距与残差）；复用 `TransitSearchOptions`（步长默认 0.5 天、须不超过 1 天，`max_events` 默认 1024，次相位显式启用，不按容许度截断）；按 `jd_tdb`→`angle`→`kind` 排序并去重、支持逆行多次过境；不读取本命十曜/宫头，不含流年对其余宫头或流年星体间相位，未接入应用/LAP；桩与真实 DE440s 测试；见 [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)；
 - [x] 西洋次限推运时间键：`western::secondary_progression_moment` 按 `days_per_year`/`year_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归年）；只做映射，不生成星盘；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负年龄与提前推进 TDB）；非法输入/选项返回错误；
 - [x] 西洋三限推运时间键（T I）：新增 `TertiaryProgressionOptions`、`TertiaryProgressionMoment` 与 `tertiary_progression_moment`；按 `days_per_month`/`month_days` 把目标 TDB 映射为推进 TDB（默认 1 天 = 1 回归月，27.321582 天；恒星月/朔望月/恒星日键可显式覆盖）；默认拒绝目标早于本命，`allow_converse=true` 时支持逆向（负月数与提前推进 TDB）；只做映射，不生成星盘；不改次限、`Chart`、盘种、应用界面、LAP 或截图；见 [ADR-0175](docs/adr/0175-western-tertiary-progression-time-key.md)；
 - [x] 西洋三限推运相位范围搜索领域：`western::find_tertiary_progression_aspects` 在目标日期范围内查找单个三限推运（T I）星体对本命十曜的精确相位；经 T I 时间键映射后复用流年精确搜索并反算目标日期与年龄月数；`TertiaryProgressionSearchOptions` 给出目标采样步长、事件上限、T I 选项与相位容许度，支持自定义推进率与逆向；真实 DE440s 测试（含默认/自定义推进率、逆向与错误路径）；不改次限搜索、`Chart`、盘种、应用界面、LAP 或截图；见 [ADR-0189](docs/adr/0189-western-tertiary-progression-range-search.md)；
@@ -1871,6 +1872,7 @@ ctest --test-dir build-app --output-on-failure
 - [ADR-0484](docs/adr/0484-western-house-cusp-aspects.md)：西洋宫头参与黄经相位
 - [ADR-0485](docs/adr/0485-app-house-cusp-aspects-view-lap-state.md)：应用宫头参与黄经相位语义视图及只读 LAP 状态
 - [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)：西洋恒星黄道新增 De Luce 体系
+- [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)：西洋流年角度相位范围搜索
 - [ADR-0442](docs/adr/0442-western-spica-defined-ayanamsa.md)：恒星黄道角宿一（Spica）定义动态 ayanamsa 与 Spica 恒星黄道盘
 - [ADR-0448](docs/adr/0448-western-star-defined-ayanamsa.md)：恒星黄道通用恒星定义动态 ayanamsa
 - [ADR-0449](docs/adr/0449-app-star-defined-sidereal-view.md)：应用通用恒星定义动态 ayanamsa 的参数化语义视图

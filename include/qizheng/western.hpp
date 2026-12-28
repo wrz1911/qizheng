@@ -4808,6 +4808,36 @@ find_transit_aspects(const EphemerisProvider& provider, const Chart& natal,
                      double end_jd_tdb,
                      const TransitSearchOptions& options = {});
 
+/// 一次流年→本命角度精确相位事件；`jd_tdb` 是相位精确成立的 TDB 时刻，
+/// `angle` 只取 `ChartPoint::Ascendant` 或 `ChartPoint::Midheaven`。
+struct TransitAngleAspectEvent {
+    double jd_tdb = 0.0;
+    Body transit_body = Body::Sun;
+    ChartPoint angle = ChartPoint::Ascendant;
+    AspectKind kind = AspectKind::Conjunction;
+    double exact_angle_deg = 0.0;
+    double transit_longitude_deg = 0.0;
+    double separation_deg = 0.0;
+    double orb_deg = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]` 内查找单个流年星体对本命上升或中天的
+/// 精确相位时刻。
+///
+/// 与 `find_transit_aspects` 使用相同的 `TransitSearchOptions`（步长
+/// `step_days` 须为正且不超过 1.0 天、`max_events` 须为正、`aspect_orbs`
+/// 默认五主相位，次相位字段显式启用）与根搜索算法；目标为本命
+/// `chart.angles.ascendant_deg` 与 `midheaven_deg` 的固定黄经。只支持
+/// `kBodyOrder` 中十曜为流年体；不含十二宫头其余宫头、流年星体自身
+/// 角度/宫位、流年星体之间的相位或日期以外的筛选。范围/TDB/选项非法、
+/// 上升或中天黄经非有限、provider 失败或事件数超过 `max_events` 时返回
+/// 错误（带 `transit angle search` 上下文）。
+[[nodiscard]] std::expected<std::vector<TransitAngleAspectEvent>, std::string>
+find_transit_angle_aspects(const EphemerisProvider& provider,
+                           const Chart& natal, Body transit_body,
+                           double start_jd_tdb, double end_jd_tdb,
+                           const TransitSearchOptions& options = {});
+
 /// 关系盘的显式选项；默认沿用本命盘的五项主要相位容许度，调用方可按
 /// 关系盘口径显式覆盖。
 struct RelationshipOptions {

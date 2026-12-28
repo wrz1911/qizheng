@@ -22516,6 +22516,172 @@ int main() {
     }
 
     if (chart) {
+        const auto angle_events =
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0);
+        const double asc = chart->angles.ascendant_deg;
+        const double mc = chart->angles.midheaven_deg;
+        const auto expected_jd = [&](double target) {
+            return kStubBaseJd +
+                   normalize_degrees(target -
+                                     kStubLongitudes[0]) /
+                       0.95;
+        };
+        // 太阳在 30 天内只有两条角度相位：上升刑与中天冲。
+        if (!angle_events || angle_events->size() != 2) {
+            std::puts(
+                "transit angle range search count mismatch");
+            ++failures;
+        } else {
+            const auto& square = (*angle_events)[0];
+            const auto& opposition = (*angle_events)[1];
+            if (square.angle !=
+                    qizheng::western::ChartPoint::Ascendant ||
+                square.transit_body != qizheng::Body::Sun ||
+                square.kind !=
+                    qizheng::western::AspectKind::Square ||
+                !near_abs(square.jd_tdb,
+                          expected_jd(asc + 90.0), 1e-5) ||
+                !near_abs(square.exact_angle_deg, 90.0, 1e-9) ||
+                !near_abs(square.transit_longitude_deg,
+                          normalize_degrees(
+                              42.0 + 0.95 *
+                                         (square.jd_tdb -
+                                          kStubBaseJd)),
+                          1e-6) ||
+                !near_abs(square.separation_deg,
+                          std::abs(std::remainder(
+                              square.transit_longitude_deg -
+                                  asc,
+                              360.0)),
+                          1e-6) ||
+                square.orb_deg > 1e-4) {
+                std::puts(
+                    "transit angle range search square mismatch");
+                ++failures;
+            }
+            if (opposition.angle !=
+                    qizheng::western::ChartPoint::Midheaven ||
+                opposition.transit_body !=
+                    qizheng::Body::Sun ||
+                opposition.kind !=
+                    qizheng::western::AspectKind::Opposition ||
+                !near_abs(opposition.jd_tdb,
+                          expected_jd(mc + 180.0), 1e-5) ||
+                !near_abs(opposition.exact_angle_deg, 180.0,
+                          1e-9) ||
+                !near_abs(opposition.separation_deg,
+                          std::abs(std::remainder(
+                              opposition.transit_longitude_deg -
+                                  mc,
+                              360.0)),
+                          1e-6) ||
+                opposition.orb_deg > 1e-4 ||
+                !(square.jd_tdb < opposition.jd_tdb)) {
+                std::puts(
+                    "transit angle range search opposition "
+                    "mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::TransitSearchOptions minor_angles;
+        minor_angles.aspect_orbs.semi_sextile_deg = 2.0;
+        const auto angle_minor =
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, minor_angles);
+        if (!angle_minor || angle_minor->size() != 2) {
+            std::puts(
+                "transit angle range search minor count mismatch");
+            ++failures;
+        }
+        const auto angle_empty =
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd);
+        if (!angle_empty || !angle_empty->empty()) {
+            std::puts(
+                "transit angle range search zero-length mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions angle_fine;
+        angle_fine.step_days = 0.25;
+        const auto angle_fine_events =
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, angle_fine);
+        if (!angle_fine_events ||
+            angle_fine_events->size() != 2 ||
+            !near_abs((*angle_fine_events)[0].jd_tdb,
+                      expected_jd(asc + 90.0), 1e-5)) {
+            std::puts(
+                "transit angle range search custom step mismatch");
+            ++failures;
+        }
+        qizheng::western::TransitSearchOptions angle_one_event;
+        angle_one_event.max_events = 1;
+        failures += expect_error(
+            "transit angle search max events",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, angle_one_event));
+        qizheng::western::TransitSearchOptions angle_bad_step;
+        angle_bad_step.step_days = 2.0;
+        failures += expect_error(
+            "transit angle search step too large",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, angle_bad_step));
+        failures += expect_error(
+            "transit angle search zero step",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0,
+                qizheng::western::TransitSearchOptions{0.0,
+                                                       1024}));
+        failures += expect_error(
+            "transit angle search reversed range",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun,
+                kStubBaseJd + 30.0, kStubBaseJd));
+        failures += expect_error(
+            "transit angle search unsupported body",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Earth,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        auto bad_angle_orbs =
+            qizheng::western::TransitSearchOptions{};
+        bad_angle_orbs.aspect_orbs.opposition_deg = -1.0;
+        failures += expect_error(
+            "transit angle search negative orb",
+            qizheng::western::find_transit_angle_aspects(
+                provider, *chart, qizheng::Body::Sun, kStubBaseJd,
+                kStubBaseJd + 30.0, bad_angle_orbs));
+        auto bad_angle_asc = *chart;
+        bad_angle_asc.angles.ascendant_deg = std::nan("");
+        failures += expect_error(
+            "transit angle search non-finite ascendant",
+            qizheng::western::find_transit_angle_aspects(
+                provider, bad_angle_asc, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        auto bad_angle_mc = *chart;
+        bad_angle_mc.angles.midheaven_deg = std::nan("");
+        failures += expect_error(
+            "transit angle search non-finite midheaven",
+            qizheng::western::find_transit_angle_aspects(
+                provider, bad_angle_mc, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+        StubProvider angle_failing;
+        angle_failing.fail_sun = true;
+        failures += expect_error(
+            "transit angle search provider failure",
+            qizheng::western::find_transit_angle_aspects(
+                angle_failing, *chart, qizheng::Body::Sun,
+                kStubBaseJd, kStubBaseJd + 30.0));
+    }
+
+    if (chart) {
         const qizheng::western::ProgressionSearchOptions default_options;
         const auto forward =
             qizheng::western::find_progression_aspects(

@@ -29371,6 +29371,287 @@ int main() {
                     }
                 }
                 {
+                    const double angle_start = kJd;
+                    const double angle_end = kJd + 400.0;
+                    const auto check_angle_events =
+                        [&](const char* label,
+                            double range_start,
+                            double range_end,
+                            const auto& events) {
+                            if (!events || events->empty()) {
+                                std::fprintf(stderr,
+                                             "transit angle %s: no events\n",
+                                             label);
+                                return false;
+                            }
+                            bool saw_ascendant = false;
+                            bool saw_midheaven = false;
+                            double previous_jd = -INFINITY;
+                            int previous_angle = -1;
+                            int previous_kind = -1;
+                            bool ok = true;
+                            for (std::size_t index = 0;
+                                 index < events->size(); ++index) {
+                                const auto& event = (*events)[index];
+                                const auto position =
+                                    ephemeris
+                                        ->apparent_geocentric_ecliptic(
+                                            event.transit_body,
+                                            event.jd_tdb);
+                                if (!position) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit angle %s: "
+                                        "provider failed\n",
+                                        label);
+                                    ok = false;
+                                    break;
+                                }
+                                const double longitude =
+                                    normalize_degrees(
+                                        position->longitude_deg);
+                                const double angle_longitude =
+                                    event.angle ==
+                                            qizheng::western::
+                                                ChartPoint::
+                                                    Ascendant
+                                        ? natal->angles
+                                              .ascendant_deg
+                                        : natal->angles
+                                              .midheaven_deg;
+                                const double separation =
+                                    std::abs(std::remainder(
+                                        longitude -
+                                            angle_longitude,
+                                        360.0));
+                                const bool valid_angle =
+                                    event.angle ==
+                                        qizheng::western::
+                                            ChartPoint::
+                                                Ascendant ||
+                                    event.angle ==
+                                        qizheng::western::
+                                            ChartPoint::
+                                                Midheaven;
+                                const int angle_order =
+                                    event.angle ==
+                                            qizheng::western::
+                                                ChartPoint::
+                                                    Ascendant
+                                        ? 0
+                                        : 1;
+                                const int kind_order =
+                                    static_cast<int>(
+                                        event.kind);
+                                if (event.transit_body !=
+                                        qizheng::Body::Sun ||
+                                    !valid_angle ||
+                                    event.jd_tdb <
+                                        range_start - 1e-6 ||
+                                    event.jd_tdb >
+                                        range_end + 1e-6 ||
+                                    !near(
+                                        event
+                                            .transit_longitude_deg,
+                                        longitude, 1e-6) ||
+                                    !near(event.separation_deg,
+                                          separation, 1e-6) ||
+                                    !near(
+                                        event.orb_deg,
+                                        std::abs(separation -
+                                                 event
+                                                     .exact_angle_deg),
+                                        1e-5) ||
+                                    event.orb_deg > 1e-4) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit angle %s: "
+                                        "event mismatch\n",
+                                        label);
+                                    ok = false;
+                                    break;
+                                }
+                                if (event.jd_tdb <
+                                        previous_jd ||
+                                    (event.jd_tdb ==
+                                         previous_jd &&
+                                     (angle_order <
+                                          previous_angle ||
+                                      (angle_order ==
+                                           previous_angle &&
+                                       kind_order <
+                                           previous_kind)))) {
+                                    std::fprintf(
+                                        stderr,
+                                        "transit angle %s: "
+                                        "ordering mismatch\n",
+                                        label);
+                                    ok = false;
+                                    break;
+                                }
+                                for (std::size_t prior = 0;
+                                     prior < index; ++prior) {
+                                    const auto& kept =
+                                        (*events)[prior];
+                                    if (kept.angle ==
+                                            event.angle &&
+                                        kept.kind ==
+                                            event.kind &&
+                                        std::abs(
+                                            kept.jd_tdb -
+                                            event.jd_tdb) <=
+                                            1e-5) {
+                                        std::fprintf(
+                                            stderr,
+                                            "transit angle %s: "
+                                            "duplicate event\n",
+                                            label);
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                                if (!ok) {
+                                    break;
+                                }
+                                previous_jd = event.jd_tdb;
+                                previous_angle = angle_order;
+                                previous_kind = kind_order;
+                                if (event.angle ==
+                                    qizheng::western::
+                                        ChartPoint::Ascendant) {
+                                    saw_ascendant = true;
+                                } else {
+                                    saw_midheaven = true;
+                                }
+                            }
+                            if (ok &&
+                                (!saw_ascendant ||
+                                 !saw_midheaven)) {
+                                std::fprintf(
+                                    stderr,
+                                    "transit angle %s: "
+                                    "missing angle coverage\n",
+                                    label);
+                                return false;
+                            }
+                            return ok;
+                        };
+                    const auto angle_events =
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun, angle_start,
+                                angle_end);
+                    if (!check_angle_events(
+                            "range", angle_start, angle_end,
+                            angle_events)) {
+                        ++failures;
+                    }
+                    qizheng::western::TransitSearchOptions
+                        angle_minor;
+                    angle_minor.aspect_orbs
+                        .semi_sextile_deg = 2.0;
+                    const auto minor_angle_events =
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun, angle_start,
+                                angle_end, angle_minor);
+                    if (!check_angle_events(
+                            "minor range", angle_start,
+                            angle_end,
+                            minor_angle_events)) {
+                        ++failures;
+                    } else {
+                        bool saw_semi = false;
+                        for (const auto& event :
+                             *minor_angle_events) {
+                            if (event.kind ==
+                                qizheng::western::
+                                    AspectKind::
+                                        SemiSextile) {
+                                saw_semi = true;
+                                break;
+                            }
+                        }
+                        if (!saw_semi) {
+                            std::puts(
+                                "transit angle search missing "
+                                "semi-sextile event");
+                            ++failures;
+                        }
+                    }
+                    failures += expect_error(
+                        "transit angle search zero step",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                angle_start, angle_end,
+                                qizheng::western::
+                                    TransitSearchOptions{
+                                        0.0, 1024}));
+                    qizheng::western::TransitSearchOptions
+                        angle_large_step;
+                    angle_large_step.step_days = 2.0;
+                    failures += expect_error(
+                        "transit angle search step too large",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                angle_start, angle_end,
+                                angle_large_step));
+                    failures += expect_error(
+                        "transit angle search reversed range",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                angle_end, angle_start));
+                    failures += expect_error(
+                        "transit angle search unsupported body",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Earth,
+                                angle_start, angle_end));
+                    qizheng::western::TransitSearchOptions
+                        angle_bad_orbs;
+                    angle_bad_orbs.aspect_orbs.opposition_deg =
+                        -1.0;
+                    failures += expect_error(
+                        "transit angle search negative orb",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                angle_start, angle_end,
+                                angle_bad_orbs));
+                    auto bad_angle_ascendant = *natal;
+                    bad_angle_ascendant.angles
+                        .ascendant_deg = std::nan("");
+                    failures += expect_error(
+                        "transit angle search non-finite ascendant",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris,
+                                bad_angle_ascendant,
+                                qizheng::Body::Sun,
+                                angle_start, angle_end));
+                    qizheng::western::TransitSearchOptions
+                        angle_one_event;
+                    angle_one_event.max_events = 1;
+                    failures += expect_error(
+                        "transit angle search max events",
+                        qizheng::western::
+                            find_transit_angle_aspects(
+                                *ephemeris, *natal,
+                                qizheng::Body::Sun,
+                                angle_start, angle_end,
+                                angle_one_event));
+                }
+                {
                     constexpr double kMonth = 29.530588;
                     constexpr double kYear = 365.2422;
                     const auto check_ii_events =

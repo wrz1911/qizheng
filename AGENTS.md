@@ -1169,6 +1169,18 @@ ctest --test-dir build-app --output-on-failure
   首条 `太阳 本命 238.922° 恒星 210.745°`，启动 8.34 秒）；不改既有体系
   值、视图/LAP 格式、页面或盘种；见
   [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)；
+- 已实现西洋流年角度相位范围搜索：新增 `TransitAngleAspectEvent` 与
+  `find_transit_angle_aspects(provider, natal, transit_body, start_jd_tdb,
+  end_jd_tdb, options = {})`；目标为本命 `Chart::angles` 的上升与中天
+  固定黄经（仅 `ChartPoint::Ascendant`/`Midheaven`，需有限），复用
+  `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断），事件按 `jd_tdb`→`angle`→`kind` 排序并去重，
+  支持逆行多次过境；不读取本命十曜/宫头/`Chart::aspects`，流年体仅
+  `kBodyOrder` 十曜；错误带 `transit angle search` 上下文；不含流年对
+  十二宫头其余宫头、流年自身角度/宫位、流年星体之间相位、应用视图或
+  LAP；桩与真实 DE440s 测试；见
+  [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)；
 - 已导入量天尺数据（GoodStar `life-degree-ruler.json`，CC BY 4.0）并实现
   授时历十二宫过宫、命宫与命度：`EarthlyBranch`、`palace_of_longitude`、
   `life_palace`、`life_degree`、`life_point`；命宫/命度按 GoodStar
@@ -3001,6 +3013,18 @@ ctest --test-dir build-app --output-on-failure
   首条 `太阳 本命 238.922° 恒星 210.745°`，启动 8.34 秒）；不改既有体系
   值、视图/LAP 格式、页面或盘种；见
   [ADR-0486](docs/adr/0486-western-ayanamsa-deluce.md)；
+- 已实现西洋流年角度相位范围搜索：新增 `TransitAngleAspectEvent` 与
+  `find_transit_angle_aspects(provider, natal, transit_body, start_jd_tdb,
+  end_jd_tdb, options = {})`；目标为本命 `Chart::angles` 的上升与中天
+  固定黄经（仅 `ChartPoint::Ascendant`/`Midheaven`，需有限），复用
+  `TransitSearchOptions`（`step_days` 默认 0.5、须为正且不超过 1.0 天，
+  `max_events` 默认 1024，`aspect_orbs` 默认五主相位、次相位字段显式
+  启用，不按容许度截断），事件按 `jd_tdb`→`angle`→`kind` 排序并去重，
+  支持逆行多次过境；不读取本命十曜/宫头/`Chart::aspects`，流年体仅
+  `kBodyOrder` 十曜；错误带 `transit angle search` 上下文；不含流年对
+  十二宫头其余宫头、流年自身角度/宫位、流年星体之间相位、应用视图或
+  LAP；桩与真实 DE440s 测试；见
+  [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)；
 - 已实现西洋 Parans 纬度带（与经度无关）：新增 `ParanLatitudeBand`、
   `ParanLatitudeBandSet` 与 `paran_latitude_bands(chart, options)`；
   只读取十曜视黄经/黄纬与真黄赤交角求真赤道视 RA/δ，不读取 GAST、
@@ -6276,6 +6300,17 @@ ctest --test-dir build-app --output-on-failure
 
 ## 调研记录
 
+- **西洋流年角度相位范围搜索（2026-12-28，已实现）**：
+  `find_transit_aspects` 只覆盖流年→本命十曜，缺口清单仍列流年星体对
+  本命上升/中天的精确相位。本轮按其根搜索模式新增
+  `find_transit_angle_aspects`：目标为本命上升/中天固定黄经，复用
+  `TransitSearchOptions`/`AspectOrbs`，按 `jd_tdb`→`angle`→`kind` 排序
+  并去重；仅读 `Chart::angles`，不含流年对其余宫头或流年星体间相位。
+  验证：桩（上升刑、中天冲、0.25 天步长、零长度、错误路径）与真实
+  DE440s（400 天太阳、独立重算黄经/角距/根残差 `1e-4°`、半六合、排序与
+  去重、错误路径）；`qizheng.western` 2.16 秒、`qizheng.chart_jpl` 4.31
+  秒；三套构建、CTest、文档链接与 LAP 通过。决定见
+  [ADR-0487](docs/adr/0487-western-transit-angle-aspect-search.md)。
 - **西洋恒星黄道新增 De Luce 体系（2026-12-28，已实现）**：ADR-0481 已加入
   Usha/Shashi，缺口清单仍列其他 ayanamsa。公开资料（Robert DeLuce,
   Constellational Astrology, 1963 p.5；Swiss Ephemeris 公开文档 De Luce
