@@ -287,6 +287,8 @@ host 的 grant 提供：
 | `state.koch_directions_list` | Koch 斜升/斜降圈法星体间主限 90 条文本（格式同上，以 ` · ` 连接）；视图不可用时为空 |
 | `state.true_solar_arc_directions` | 真太阳弧时间键主限摘要（`十曜 · 90 条主限真太阳弧方向`）；视图不可用时为空 |
 | `state.true_solar_arc_directions_list` | 真太阳弧时间键主限 90 条文本（`太阳→月亮 直接 …° … 年 逆向 …° … 年`，年数为星历真太阳弧年龄，以 ` · ` 连接）；视图不可用时为空 |
+| `state.mercury_motion_events` | 水星入座与留事件摘要（`水星 · N 条入座与留事件`，本命起 400 天窗口）；视图不可用时为空 |
+| `state.mercury_motion_events_list` | 水星入座与留事件列表（`YYYY-MM-DD HH:MM:SS UT1 水星 入座 射手 240.000°` 等，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -840,6 +842,12 @@ meridian`/`_topocentric`/`_koch`；列表各 90 条，格式为
 （非固定速率，默认 `year_days = 365.2422`），摘要 `十曜 · 90 条主限真太阳弧
 方向`，列表 90 条格式同主限方向文本。只读；视图缺失或失败为空；不改页面、
 盘种或视觉。
+
+`state.mercury_motion_events` 与 `_list` 对应水星在本命时刻起
+400 天窗口（TDB）内的入座与留事件视图：按 `find_planetary_motion_events`
+搜索并转 UT1 民用时文本，每条含 `入座`/`留顺`/`留逆`、星座中文名与黄经
+三位小数，摘要 `水星 · N 条入座与留事件`。只读；视图缺失或失败为空；
+不改页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认
 `AspectPatternOptions` 调用 `aspect_patterns` 得到；格式为

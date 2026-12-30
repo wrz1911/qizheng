@@ -357,6 +357,13 @@ struct WesternTrueSolarArcDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用行星入座与留事件语义视图（主程序默认水星从本命起 400 天窗口）。
+struct WesternPlanetaryMotionEventsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2206,6 +2213,9 @@ struct WesternViewModel {
     /// 真太阳弧时间键主限语义汇总；仅本命视图由主程序填充。
     std::optional<WesternTrueSolarArcDirectionsViewModel>
         true_solar_arc_directions;
+    /// 水星入座与留事件语义视图（400 天窗口）；仅本命视图填充。
+    std::optional<WesternPlanetaryMotionEventsViewModel>
+        mercury_motion_events;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2839,6 +2849,17 @@ make_western_true_solar_arc_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},
     double year_days = 365.2422);
+
+/// 搜索指定星体在 `[start_jd_tdb, end_jd_tdb]` 内的入座与留事件并生成文本。
+/// 每条 `<YYYY-MM-DD HH:MM:SS> UT1 水星 入座 双子座 3.456°` / `留顺` / `留逆`，
+/// 摘要 `<星体中文名> · N 条入座与留事件`；失败前缀
+/// `Planetary motion events view: `。见 ADR-0553。
+[[nodiscard]] std::expected<WesternPlanetaryMotionEventsViewModel, std::string>
+make_western_planetary_motion_events_view_model(
+    const EphemerisProvider& provider,
+    qizheng::Body body,
+    double start_jd_tdb,
+    double end_jd_tdb);
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

@@ -199,7 +199,7 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 | 七政：天星择日 | 同上 | 缺 | [ADR-0001](adr/0001-license-ephemeris-data.md) 已列为未做 |
 | 宿曜经二十七宿三九关系与每日值日宿 | [about](https://moonviewstars.com/about) | 缺 | 全仓库文档无对应实现 |
 | 农历、干支、节气、月相 | 同上 | 有 | 四柱与节气月（[ADR-0019](adr/0019-four-pillars-and-solar-month.md)）、月相时刻（[ADR-0173](adr/0173-western-lunar-phase-times.md)）、月相照明（[ADR-0409](adr/0409-western-moon-illumination.md)） |
-| 日月食、行星入座、留 | 同上 | 部分 | 日食与月食已完整实现（几何、接触时刻、地点可见性、本地见食、地影模型与全局接触，[ADR-0411](adr/0411-western-lunar-eclipse.md) 至 [ADR-0425](adr/0425-app-lunar-eclipse-danjon-view-lap-state.md)，应用视图与只读 LAP 已接入，页面未接入）；行星入座（ingress，换星座时刻）与留（station，顺逆转折点时刻）无对应 API |
+| 日月食、行星入座、留 | 同上 | 有 | 日食与月食已完整实现（[ADR-0411](adr/0411-western-lunar-eclipse.md) 至 [ADR-0425](adr/0425-app-lunar-eclipse-danjon-view-lap-state.md)，含视图与 LAP）；行星入座（ingress）与留（station）搜索 API 与应用视图/只读 LAP 由 [ADR-0553](adr/0553-western-planetary-motion-events.md) 提供（独立天象页面未做） |
 | 公元 1–2400 年、历史时区（含夏令时）、城市库 | [about](https://moonviewstars.com/about)、[western](https://moonviewstars.com/western) | 部分 | 历法支持 1..3000 年但 UTC 仅 1972 起；时区为显式规则（[ADR-0277](adr/0277-local-time-rule-conversion.md)）与 IANA TZif 适配（[ADR-0295](adr/0295-qizheng-iana-tzif-time-zone-adapter.md)），不内置时区库与城市库，见 2.1 节输入与观测条 |
 | 四层“天地人神”盘 | [about](https://moonviewstars.com/about) | 不适用 | 对方自创体系；按本仓库“不复制第三方成果”原则不作为移植对象 |
 

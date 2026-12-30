@@ -1254,3 +1254,197 @@ solar_eclipse_local_circumstances(
 }
 
 }  // namespace qizheng::western
+
+
+namespace qizheng::western {
+
+std::string_view planetary_motion_event_kind_name(
+    PlanetaryMotionEventKind kind) noexcept {
+    switch (kind) {
+        case PlanetaryMotionEventKind::Ingress:
+            return "入座";
+        case PlanetaryMotionEventKind::StationDirect:
+            return "留顺";
+        case PlanetaryMotionEventKind::StationRetrograde:
+            return "留逆";
+    }
+    return std::string_view{};
+}
+
+std::expected<std::vector<PlanetaryMotionEvent>, std::string>
+find_planetary_motion_events(const EphemerisProvider& provider, Body body,
+                             double start_jd_tdb, double end_jd_tdb,
+                             double sample_step_days) {
+    constexpr std::string_view kFeature = "planetary motion events";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + ": " + detail;
+    };
+    bool valid_body = false;
+    for (const Body candidate : kBodyOrder) {
+        if (candidate == body) {
+            valid_body = true;
+            break;
+        }
+    }
+    if (!valid_body) {
+        return std::unexpected(
+            message("body must be one of the ten planets"));
+    }
+    if (!std::isfinite(start_jd_tdb) || !std::isfinite(end_jd_tdb) ||
+        !(start_jd_tdb < end_jd_tdb)) {
+        return std::unexpected(
+            message("start and end TDB must be finite with start < end"));
+    }
+    const double span = end_jd_tdb - start_jd_tdb;
+    if (span > 800.0) {
+        return std::unexpected(
+            message("window span must not exceed 800 days"));
+    }
+    if (!std::isfinite(sample_step_days) || !(sample_step_days > 0.0) ||
+        sample_step_days > 2.0) {
+        return std::unexpected(
+            message("sample_step_days must be in (0, 2] days"));
+    }
+
+    const auto norm360 = [](double v) {
+        double r = std::fmod(v, 360.0);
+        if (r < 0.0) r += 360.0;
+        return r >= 360.0 ? 0.0 : r;
+    };
+    const auto lon_at = [&](double jd) -> std::expected<double, std::string> {
+        const auto pos = provider.apparent_geocentric_ecliptic(body, jd);
+        if (!pos) return std::unexpected(pos.error());
+        if (!std::isfinite(pos->longitude_deg)) {
+            return std::unexpected(std::string("non-finite longitude"));
+        }
+        return pos->longitude_deg;
+    };
+    const auto speed_at = [&](double jd) -> std::expected<double, std::string> {
+        const auto l1 = lon_at(jd - 0.03);
+        if (!l1) return std::unexpected(l1.error());
+        const auto l2 = lon_at(jd + 0.03);
+        if (!l2) return std::unexpected(l2.error());
+        return std::remainder(*l2 - *l1, 360.0) / 0.06;
+    };
+
+    std::vector<double> times, lons, uvals, speeds;
+    const std::size_t count = static_cast<std::size_t>(
+        std::max(2.0, std::ceil(span / sample_step_days)));
+    times.reserve(count + 1);
+    lons.reserve(count + 1);
+    uvals.reserve(count + 1);
+    speeds.reserve(count + 1);
+    double prev_u = 0.0;
+    for (std::size_t i = 0; i <= count; ++i) {
+        const double t = (i == count)
+                             ? end_jd_tdb
+                             : start_jd_tdb + span * (static_cast<double>(i) / static_cast<double>(count));
+        const auto lon = lon_at(t);
+        if (!lon) return std::unexpected(message(lon.error()));
+        if (i == 0) {
+            prev_u = *lon;
+        } else {
+            prev_u += std::remainder(*lon - lons.back(), 360.0);
+        }
+        const auto sp = speed_at(t);
+        if (!sp) return std::unexpected(message(sp.error()));
+        times.push_back(t);
+        lons.push_back(*lon);
+        uvals.push_back(prev_u);
+        speeds.push_back(*sp);
+    }
+
+    std::vector<PlanetaryMotionEvent> events;
+    const auto mod12 = [](long long m) {
+        long long r = m % 12;
+        return static_cast<std::uint8_t>(r < 0 ? r + 12 : r);
+    };
+
+    for (std::size_t k = 1; k < times.size(); ++k) {
+        const double t0 = times[k - 1], t1 = times[k];
+        const double u0 = uvals[k - 1], u1 = uvals[k];
+        const double lon0 = lons[k - 1];
+        const double lo = std::min(u0, u1), hi = std::max(u0, u1);
+        const bool increasing = u1 >= u0;
+        const long long m_start = static_cast<long long>(std::floor(lo / 30.0)) + 1;
+        const long long m_end = static_cast<long long>(std::floor(hi / 30.0 + 1e-12));
+        for (long long m = m_start; m <= m_end; ++m) {
+            const double boundary = static_cast<double>(m) * 30.0;
+            if (boundary <= lo || boundary > hi) continue;
+            double a = t0, b = t1;
+            for (int it = 0; it < 80; ++it) {
+                if (b - a <= 1e-9) break;
+                const double mid = 0.5 * (a + b);
+                const auto lm = lon_at(mid);
+                if (!lm) return std::unexpected(message(lm.error()));
+                const double um = u0 + std::remainder(*lm - lon0, 360.0);
+                if (increasing) {
+                    if (um < boundary) a = mid; else b = mid;
+                } else {
+                    if (um > boundary) a = mid; else b = mid;
+                }
+            }
+            const double reach = 0.5 * (a + b);
+            const auto lr = lon_at(reach);
+            if (!lr) return std::unexpected(message(lr.error()));
+            const auto sr = speed_at(reach);
+            if (!sr) return std::unexpected(message(sr.error()));
+            PlanetaryMotionEvent ev;
+            ev.body = body;
+            ev.kind = PlanetaryMotionEventKind::Ingress;
+            ev.jd_tdb = reach;
+            ev.longitude_deg = norm360(*lr);
+            ev.sign_index = increasing ? mod12(m) : mod12(m - 1);
+            ev.direct_motion = increasing;
+            ev.speed_deg_per_day = *sr;
+            events.push_back(ev);
+        }
+
+        const double v0 = speeds[k - 1], v1 = speeds[k];
+        PlanetaryMotionEventKind skind = PlanetaryMotionEventKind::Ingress;
+        bool is_station = false;
+        if (v0 >= 0.0 && v1 < 0.0) {
+            skind = PlanetaryMotionEventKind::StationRetrograde;
+            is_station = true;
+        } else if (v0 < 0.0 && v1 >= 0.0) {
+            skind = PlanetaryMotionEventKind::StationDirect;
+            is_station = true;
+        }
+        if (is_station) {
+            double a = t0, b = t1;
+            for (int it = 0; it < 80; ++it) {
+                if (b - a <= 1e-9) break;
+                const double mid = 0.5 * (a + b);
+                const auto sm = speed_at(mid);
+                if (!sm) return std::unexpected(message(sm.error()));
+                if (skind == PlanetaryMotionEventKind::StationRetrograde) {
+                    if (*sm > 0.0) a = mid; else b = mid;
+                } else {
+                    if (*sm < 0.0) a = mid; else b = mid;
+                }
+            }
+            const double reach = 0.5 * (a + b);
+            const auto lr = lon_at(reach);
+            if (!lr) return std::unexpected(message(lr.error()));
+            const auto sr = speed_at(reach);
+            if (!sr) return std::unexpected(message(sr.error()));
+            PlanetaryMotionEvent ev;
+            ev.body = body;
+            ev.kind = skind;
+            ev.jd_tdb = reach;
+            ev.longitude_deg = norm360(*lr);
+            ev.sign_index = mod12(static_cast<long long>(std::floor(ev.longitude_deg / 30.0)));
+            ev.direct_motion = (skind == PlanetaryMotionEventKind::StationDirect);
+            ev.speed_deg_per_day = *sr;
+            events.push_back(ev);
+        }
+    }
+
+    std::sort(events.begin(), events.end(),
+              [](const PlanetaryMotionEvent& a, const PlanetaryMotionEvent& b) {
+                  return a.jd_tdb < b.jd_tdb;
+              });
+    return events;
+}
+
+}  // namespace qizheng::western

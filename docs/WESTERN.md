@@ -3481,6 +3481,20 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   方向点、其他体系、解释文本或页面/LAP。见
   [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
+### 行星入座与留时刻搜索
+
+`western::find_planetary_motion_events(provider, body, start_jd_tdb,
+end_jd_tdb, sample_step_days = 0.5)`（`planetary_hours.hpp`，位于
+`qizheng_ephemeris`）搜索十曜之一在窗口（跨度 `≤ 800` 天，
+`sample_step_days ∈ (0,2]`）内的全部视黄经入座（穿过 `30°` 整数倍边界）
+与留（速度过零：留逆由正转负、留顺由负转正）事件，按 `jd_tdb` 升序返回。
+采样以 `remainder` 累计连续黄经避免回绕；入座在半开值域 `(min,max]` 内
+枚举边界并二分至 `≤ 1e-9` 天；留以 0.06 天中心差分速度二分至 `≤ 1e-9` 天。
+返回 `PlanetaryMotionEvent`（`body`/`kind`/`jd_tdb`/`longitude_deg`/
+`sign_index`/`direct_motion`/`speed_deg_per_day`）；当前视黄经为回归黄道，
+不修改 `Chart`；错误带 `planetary motion events` 上下文。见
+[ADR-0553](adr/0553-western-planetary-motion-events.md)。
+
 ### 主限时间键：真太阳弧（True Solar Arc in RA）
 
 `western::true_solar_arc_mapping` 与 `true_solar_arc_pair_mapping`（声明在

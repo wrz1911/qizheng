@@ -266,4 +266,49 @@ solar_eclipse_local_circumstances(const EphemerisProvider& provider,
                                   double maximum_jd_tdb,
                                   const GeoLocation& location);
 
+
+/// 行星运动事件种类：进入星座（入座）、留顺、留逆。
+enum class PlanetaryMotionEventKind : std::uint8_t {
+    Ingress,
+    StationDirect,
+    StationRetrograde,
+};
+
+[[nodiscard]] std::string_view
+planetary_motion_event_kind_name(PlanetaryMotionEventKind kind) noexcept;
+
+/// 一次行星入座或留事件。
+///
+/// 入座事件记录行星地心视黄经穿过 30° 整数倍边界的时刻，`sign_index`
+/// 为事件后落入的星座序号（白羊 0 .. 双鱼 11），`direct_motion` 表示
+/// 穿越时运动方向（true 顺行进入下一星座、false 逆行退回上一星座）；
+/// 留事件的 `kind` 区分留顺（`direct_motion = true`，速度由负转正）与
+/// 留逆（`StationRetrograde`、`direct_motion = false`，速度由正转负），
+/// `sign_index` 为当时所在星座。`longitude_deg` 为事件时刻的视黄经。
+struct PlanetaryMotionEvent {
+    Body body = Body::Mercury;
+    PlanetaryMotionEventKind kind = PlanetaryMotionEventKind::Ingress;
+    double jd_tdb = 0.0;
+    double longitude_deg = 0.0;
+    std::uint8_t sign_index = 0;
+    bool direct_motion = true;
+    double speed_deg_per_day = 0.0;
+};
+
+/// 在 `[start_jd_tdb, end_jd_tdb]`（TDB，跨度须 > 0 且 ≤ 800 天）内搜索
+/// 一颗星体（限十曜 `kBodyOrder` 之一）的全部入座与留事件，按 `jd_tdb`
+/// 升序返回。
+///
+/// 视黄经取 `provider.apparent_geocentric_ecliptic`；连续黄经用相邻采样
+/// 差 `remainder` 累计（`sample_step_days` 须有限且在 `(0, 2]` 天内，默认
+/// 0.5 天，单步累计行程远小于 180° 不回绕）；入座在子区间内二分穿过
+/// 30° 整数倍的时刻，留以中心差分（基线 0.06 天）判速度过零并二分细化至
+/// `≤ 1e-9` 天。不修改 `Chart`、不调用 Swiss。失败返回带
+/// `planetary motion events` 上下文的错误。见
+/// [ADR-0553](../../docs/adr/0553-western-planetary-motion-events.md)。
+[[nodiscard]] std::expected<std::vector<PlanetaryMotionEvent>, std::string>
+find_planetary_motion_events(const EphemerisProvider& provider, Body body,
+                             double start_jd_tdb, double end_jd_tdb,
+                             double sample_step_days = 0.5);
+
 }  // namespace qizheng::western

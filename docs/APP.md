@@ -1882,6 +1882,13 @@ provider, chart, options, star_options)`，按领域顺序生成 N 条
 `WesternViewModel::true_solar_arc_directions`（失败打印
 `真太阳弧主限视图失败` 并留空），供只读 LAP 与测试使用，不改页面/盘种/
 布局；见 ADR-0552；
+`make_western_planetary_motion_events_view_model(provider, body,
+start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
+民用时，生成 `<YYYY-MM-DD HH:MM:SS> UT1 水星 入座 双子座 3.456°`（或 `留顺`/
+`留逆`）文本与 `<星体中文名> · N 条入座与留事件` 摘要；主程序初始与重建时
+以水星、本命 TDB 起 400 天窗口构建并写入
+`WesternViewModel::mercury_motion_events`（失败打印
+`水星入座与留视图失败` 并留空），不改页面/盘种/布局；见 ADR-0553；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3523,6 +3530,10 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   （`十曜 · 90 条主限真太阳弧方向`，90 条 4227 字符，首条
   `太阳→月亮 直接 0.122° 0.117 年 逆向 0.122° 0.117 年`，末条
   `冥王星→海王星 直接 4.427° 4.195 年 逆向 4.427° 4.252 年`）；
+- 同一测试核对水星入座与留视图：在匀速 `StubProvider` 上核对留事件
+  为 0、入座事件数与解析公式一致、摘要与逆序窗口报错；真实 LAP 读取
+  `state.mercury_motion_events`/`_list`（`水星 · 21 条入座与留事件`，
+  21 条 916 字符）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

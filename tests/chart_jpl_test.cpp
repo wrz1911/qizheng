@@ -17579,6 +17579,102 @@ int main() {
                         std::printf("TRUE_SOLAR_ARC ok 16.1d->%.6fy 360d->%.6fd\n",
                                     nl ? nl->years : -1.0, full_turn ? full_turn->days : -1.0);
                     }
+                {
+                    using qizheng::western::PlanetaryMotionEventKind;
+                    const double start26 = 2461041.5; // 2026-01-01 00:00 TT
+                    const double end26 = 2461406.5;   // 2027-01-01 00:00 TT
+                    const auto merc = qizheng::western::find_planetary_motion_events(
+                        *ephemeris, qizheng::Body::Mercury, start26, end26, 0.5);
+                    if (!merc) {
+                        std::puts("mercury motion events failed");
+                        ++failures;
+                    } else {
+                        int sr = 0, sd = 0, ing = 0;
+                        bool sorted = true, ok_events = true;
+                        for (std::size_t i = 0; i < merc->size(); ++i) {
+                            const auto& e = (*merc)[i];
+                            if (e.jd_tdb < start26 - 1e-9 || e.jd_tdb > end26 + 1e-9 ||
+                                e.sign_index > 11) ok_events = false;
+                            if (i > 0 && e.jd_tdb < (*merc)[i-1].jd_tdb) sorted = false;
+                            if (e.kind == PlanetaryMotionEventKind::Ingress) {
+                                ++ing;
+                                const double target = e.direct_motion
+                                    ? double(e.sign_index) * 30.0
+                                    : std::fmod(double(e.sign_index) * 30.0 + 30.0, 360.0);
+                                if (std::abs(std::remainder(e.longitude_deg - target, 360.0)) > 1e-5) {
+                                    ok_events = false;
+                                }
+                            } else if (e.kind == PlanetaryMotionEventKind::StationRetrograde) {
+                                ++sr;
+                            } else if (e.kind == PlanetaryMotionEventKind::StationDirect) {
+                                ++sd;
+                            }
+                            if (e.kind != PlanetaryMotionEventKind::Ingress) {
+                                // Independent check: velocity sign flips across +-2 days
+                                const auto p_before = (*ephemeris).apparent_geocentric_ecliptic(e.body, e.jd_tdb - 2.0);
+                                const auto p_after = (*ephemeris).apparent_geocentric_ecliptic(e.body, e.jd_tdb + 2.0);
+                                if (!p_before || !p_after) { ok_events = false; continue; }
+                                const double d_before = std::remainder(e.longitude_deg - p_before->longitude_deg, 360.0);
+                                const double d_after = std::remainder(p_after->longitude_deg - e.longitude_deg, 360.0);
+                                if (e.kind == PlanetaryMotionEventKind::StationRetrograde) {
+                                    if (!(d_before > 0.0 && d_after < 0.0)) ok_events = false;
+                                } else {
+                                    if (!(d_before < 0.0 && d_after > 0.0)) ok_events = false;
+                                }
+                            }
+                        }
+                        if (!sorted || !ok_events || sr < 3 || sr > 4 || sd < 3 || sd > 4 || std::abs(sr - sd) > 1 || ing < 8 || ing > 20) {
+                            std::printf("mercury motion events bad counts sr=%d sd=%d ing=%d ok=%d\n", sr, sd, ing, (int)(sorted && ok_events));
+                            ++failures;
+                        }
+                        std::printf("MOTION_EVENTS mercury sr=%d sd=%d ing=%d\n", sr, sd, ing);
+                    }
+                    const auto jup = qizheng::western::find_planetary_motion_events(
+                        *ephemeris, qizheng::Body::Jupiter, start26, end26, 1.0);
+                    if (!jup) {
+                        std::puts("jupiter motion events failed");
+                        ++failures;
+                    } else {
+                        int sr = 0, sd = 0;
+                        for (const auto& e : *jup) {
+                            if (e.kind == PlanetaryMotionEventKind::StationRetrograde) ++sr;
+                            if (e.kind == PlanetaryMotionEventKind::StationDirect) ++sd;
+                        }
+                        if (sr != 1 || sd != 1) {
+                            std::puts("jupiter 2026 station count mismatch");
+                            ++failures;
+                        }
+                    }
+                    const auto mars = qizheng::western::find_planetary_motion_events(
+                        *ephemeris, qizheng::Body::Mars, start26, end26, 1.0);
+                    if (!mars) {
+                        std::puts("mars motion events failed");
+                        ++failures;
+                    } else {
+                        int sr = 0;
+                        for (const auto& e : *mars) {
+                            if (e.kind == PlanetaryMotionEventKind::StationRetrograde) ++sr;
+                        }
+                        // Mars retrograde cycles: 2024-12..2025-02 and 2027-01..04, so zero in 2026.
+                        if (sr != 0) {
+                            std::puts("mars 2026 station retrograde expected 0");
+                            ++failures;
+                        }
+                    }
+                    auto bad_ev = [](std::expected<std::vector<qizheng::western::PlanetaryMotionEvent>, std::string> r) {
+                        return !r && r.error().find("planetary motion events") != std::string::npos;
+                    };
+                    if (!bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Earth, start26, end26)) ||
+                        !bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Sun, end26, start26)) ||
+                        !bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Sun, start26, start26 + 900.0)) ||
+                        !bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Sun, start26, end26, 0.0)) ||
+                        !bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Sun, start26, end26, 2.5)) ||
+                        !bad_ev(qizheng::western::find_planetary_motion_events(*ephemeris, qizheng::Body::Sun, std::nan(""), end26))) {
+                        std::puts("planetary motion events accepted invalid input");
+                        ++failures;
+                    }
+                }
+
                 }
                 {
                     using qizheng::western::FixedStar;

@@ -1,4 +1,6 @@
 #include "western_view_model.hpp"
+#include "qizheng/planetary_hours.hpp"
+#include "qizheng/time.hpp"
 #include "qizheng/western_keys.hpp"
 
 #include <algorithm>
@@ -2691,6 +2693,62 @@ make_western_true_solar_arc_directions_view_model(
     }
     view.summary = "十曜 · " + std::to_string(view.entries.size()) +
                    " 条主限真太阳弧方向";
+    for (std::size_t index = 0; index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
+std::expected<WesternPlanetaryMotionEventsViewModel, std::string>
+make_western_planetary_motion_events_view_model(
+    const EphemerisProvider& provider,
+    qizheng::Body body,
+    double start_jd_tdb,
+    double end_jd_tdb) {
+    const auto events = western::find_planetary_motion_events(
+        provider, body, start_jd_tdb, end_jd_tdb);
+    if (!events) {
+        return std::unexpected("Planetary motion events view: " +
+                               events.error());
+    }
+    WesternPlanetaryMotionEventsViewModel view;
+    view.entries.reserve(events->size());
+    for (const auto& ev : *events) {
+        const auto ut1 = qizheng::ut1_jd_from_tdb(ev.jd_tdb);
+        if (!ut1) {
+            return std::unexpected("Planetary motion events view: UT1 " +
+                                   ut1.error());
+        }
+        const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+        if (!civil) {
+            return std::unexpected("Planetary motion events view: civil conversion failed");
+        }
+        char stamp[64];
+        int sec = static_cast<int>(std::floor(civil->second + 1e-6));
+        if (sec > 59) sec = 59;
+        std::snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d UT1 ",
+                      civil->year, civil->month, civil->day, civil->hour,
+                      civil->minute, sec);
+        std::string text{stamp};
+        text += body_display_name(ev.body);
+        text += " ";
+        text += western::planetary_motion_event_kind_name(ev.kind);
+        text += " ";
+        text += western::zodiac_sign_name(
+            static_cast<western::ZodiacSign>(ev.sign_index));
+        if (ev.kind == western::PlanetaryMotionEventKind::Ingress) {
+            text += " " + fixed(ev.longitude_deg, 3) + "°";
+        } else {
+            text += " " + fixed(ev.longitude_deg, 3) + "°";
+        }
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = std::string{body_display_name(body)} + " · " +
+                   std::to_string(view.entries.size()) +
+                   " 条入座与留事件";
     for (std::size_t index = 0; index < view.entries.size(); ++index) {
         if (index != 0) {
             view.entries_text += " · ";

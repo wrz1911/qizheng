@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "qizheng/planetary_hours.hpp"
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -6628,6 +6629,43 @@ int main() {
         }
         if (qizheng::app::make_western_true_solar_arc_directions_view_model(provider, chart, {}, 0.0)) {
             std::puts("true solar arc view accepted zero year_days");
+            ++failures;
+        }
+    }
+    {
+        const auto start = western_view->chart.request.jd_tdb;
+        const auto view = qizheng::app::make_western_planetary_motion_events_view_model(
+            provider, qizheng::Body::Mercury, start, start + 400.0);
+        const auto events = qizheng::western::find_planetary_motion_events(
+            provider, qizheng::Body::Mercury, start, start + 400.0);
+        if (!view || !events || view->entries.size() != events->size() || events->empty()) {
+            std::puts("planetary motion events view failed");
+            ++failures;
+        } else {
+            bool all_ingress = true;
+            for (const auto& ev : *events) {
+                if (ev.kind != qizheng::western::PlanetaryMotionEventKind::Ingress) all_ingress = false;
+            }
+            // StubProvider is uniform speed, so Mercury must never station and ingress count is analytic.
+            std::size_t mercury_idx = 0;
+            for (std::size_t i = 0; i < qizheng::western::kBodyCount; ++i) {
+                if (qizheng::western::kBodyOrder[i] == qizheng::Body::Mercury) mercury_idx = i;
+            }
+            const double speed = kPlanetSpeeds[mercury_idx];
+            const double lon_start = kPlanetLongitudes[mercury_idx] + speed * (start - kJd);
+            const double lon_end = lon_start + speed * 400.0;
+            const double lo = std::min(lon_start, lon_end), hi = std::max(lon_start, lon_end);
+            const long long expected_count = static_cast<long long>(std::floor(hi / 30.0)) - static_cast<long long>(std::floor(lo / 30.0));
+            if (!all_ingress || static_cast<long long>(events->size()) != expected_count ||
+                view->summary != "水星 · " + std::to_string(events->size()) + " 条入座与留事件") {
+                std::printf("stub motion analytic mismatch size=%zu expected=%lld all_ing=%d\n",
+                            events->size(), expected_count, (int)all_ingress);
+                ++failures;
+            }
+        }
+        if (qizheng::app::make_western_planetary_motion_events_view_model(
+                provider, qizheng::Body::Mercury, start + 10.0, start)) {
+            std::puts("planetary motion view accepted reversed window");
             ++failures;
         }
     }

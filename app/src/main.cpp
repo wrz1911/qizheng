@@ -3041,6 +3041,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->true_solar_arc_directions
                               ->entries_text
                         : std::string{}));
+    add_state("state.mercury_motion_events", "水星入座与留",
+              store(views.western != nullptr &&
+                            views.western->mercury_motion_events
+                        ? views.western->mercury_motion_events->summary
+                        : std::string{}));
+    add_state("state.mercury_motion_events_list", "水星入座与留列表",
+              store(views.western != nullptr &&
+                            views.western->mercury_motion_events
+                        ? views.western->mercury_motion_events->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6182,6 +6192,18 @@ int main(int argc, char** argv) {
             western_result->true_solar_arc_directions =
                 std::move(*true_solar_arc_directions);
         }
+        const auto mercury_motion_events =
+            qizheng::app::make_western_planetary_motion_events_view_model(
+                *ephemeris, qizheng::Body::Mercury,
+                western_result->chart.request.jd_tdb,
+                western_result->chart.request.jd_tdb + 400.0);
+        if (!mercury_motion_events) {
+            std::fprintf(stderr, "水星入座与留视图失败: %s\n",
+                         mercury_motion_events.error().c_str());
+        } else {
+            western_result->mercury_motion_events =
+                std::move(*mercury_motion_events);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8466,6 +8488,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->true_solar_arc_directions =
                     std::move(*true_solar_arc_directions);
+            }
+            const auto mercury_motion_events =
+                qizheng::app::make_western_planetary_motion_events_view_model(
+                    *ephemeris, qizheng::Body::Mercury,
+                    next_western_result->chart.request.jd_tdb,
+                    next_western_result->chart.request.jd_tdb + 400.0);
+            if (!mercury_motion_events) {
+                std::fprintf(stderr, "水星入座与留视图失败: %s\n",
+                             mercury_motion_events.error().c_str());
+            } else {
+                next_western_result->mercury_motion_events =
+                    std::move(*mercury_motion_events);
             }
             const auto aspect_patterns =
                 qizheng::app::

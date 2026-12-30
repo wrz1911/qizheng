@@ -1432,6 +1432,15 @@ ctest --test-dir build-app --output-on-failure
   与只读 LAP `state.true_solar_arc_directions`/`_list`；真实 DE440s 与
   真实 LAP（90 条 4227 字符）验证；不改页面与既有静态键；见
   [ADR-0552](docs/adr/0552-western-true-solar-arc-key.md)；
+- 已实现行星入座与留（station）时刻搜索与只读 LAP：新增
+  `PlanetaryMotionEventKind`/`PlanetaryMotionEvent` 与
+  `find_planetary_motion_events`（`planetary_hours.hpp/.cpp`，限十曜、
+  窗口 ≤800 天、步长 ∈ (0,2]），连续黄经半开区间枚举 `30°` 边界二分
+  求入座、0.06 天中心差分速度二分求留顺/留逆；应用新增
+  `WesternPlanetaryMotionEventsViewModel` 与只读 LAP
+  `state.mercury_motion_events`/`_list`（本命起 400 天窗口）；真实
+  DE440s 与真实 LAP（21 条 916 字符）验证；不改页面；见
+  [ADR-0553](docs/adr/0553-western-planetary-motion-events.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与
