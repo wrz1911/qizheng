@@ -1,8 +1,8 @@
 # 第三方功能对照与缺口
 
 - 日期：2026-12-27
-- 范围：只读对照两家移动端第三方与一家 Java 端第三方。
-- 说明：按用户要求，本文只称“第三方”，不写具体产品名。只使用第三方资料中的功能域、可见行为、默认值、边界结论作为功能清单；不复制其反编译代码、数据表、字符串表或资源。数值口径仍以本仓库领域文档与公开标准为准。
+- 范围：只读对照两家移动端第三方与一家 Java 端第三方；第 8 节另记一个公开可访问的占星排盘站点，作为功能清单层面的参照。
+- 说明：按用户要求，第 1–7 节只称“第三方”，不写具体产品名；该约定不适用于第 8 节的公开站点（按用户要求写明名称与公开出处以便复核）。只使用第三方资料中的功能域、可见行为、默认值、边界结论作为功能清单；不复制其反编译代码、数据表、字符串表或资源。数值口径仍以本仓库领域文档与公开标准为准。
 - 原则：三家第三方的算法、数据模型、精度口径与 JSON/页面 schema 均与本仓库不同；本仓库是按自己的架构新实现，而不是移植或复现任何一家。本文只回答“这个功能有没有、用户能否看到”，不以复现其算法、数值、容差、内部字段或输出 schema 为目标，也不把第三方输出当作数值验收真值。具体算法、数据结构、精度与边界全部由本仓库自行决定，并继续使用公开标准与公开许可数据。
 
 ## 1. 先给结论
@@ -167,3 +167,50 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 
 - [WESTERN.md](WESTERN.md)、[JAVA-RENDERING.md](JAVA-RENDERING.md)、[APP.md](APP.md)、[README.md](../README.md)、[AGENTS.md](../AGENTS.md)
 - 本机工作目录下三家第三方的只读静态分析资料（按用户要求不记具体名称）
+
+## 8. 公开站点参照：Moonview Stars（月见星空）
+
+- 日期：2026-12-31
+- 性质：公开可访问的占星排盘与历算 Web 应用，页面自述作者为 Fu Hua、2026-11 起开发、只提供数据与图表而不作预测。本节与第 2–4 节的“第三方（不具名）”性质不同：它是公开网站而非静态分析资料，因此写明名称与公开出处，便于复核。
+- 调研方式：只读取其 sitemap 列出的 15 个公开页面、`robots.txt`、`sitemap.xml` 与 `manifest.webmanifest`（共 17 次请求）；未访问其 `/api/`、未调用其排盘、未解析或留存其前端脚本；未把其输出当作数值真值。
+- 边界：该站服务条款禁止自动化批量访问与反向工程，使用守则禁止用脚本批量排盘、调用接口或抓取数据，并禁止大量复制其结果、界面或文字。因此本节只记录**功能名称层面的有无**与公开出处，不摘抄其文字、不引用其数值、不作为数据源、oracle 或移植对象；其自述内容（作者、许可、精度）未独立验证。
+- 口径：下表“对方有”只表示其公开页面列出的功能入口，不表示实现范围、算法或数值与本仓库一致；本仓库的实现仍按公开标准与自有口径自行设计。
+
+### 8.1 功能对照
+
+| 对方公开列出的功能 | 公开出处 | qizheng 现状 | 缺口或说明 |
+|---|---|---|---|
+| 主限 Placidus 半弧 | [traditional](https://moonviewstars.com/traditional) | 有 | 十曜有序对 90 条、正逆弧 [0,180]（[ADR-0264](adr/0264-western-primary-direction-between-bodies.md)）；另有十曜至四角点弧方向（[ADR-0202](adr/0202-western-primary-direction-arcs.md)、[ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)） |
+| 主限 Regiomontanus | 同上 | 有且更广 | 星体间、十二宫头、七赫尔墨斯点、四辅助点、映点、宫头映点、月球虚点、本命中点、扩展中点与固定恒星全族（[ADR-0522](adr/0522-western-regiomontanus-primary-directions.md) 起至 [ADR-0547](adr/0547-western-regiomontanus-fixed-stars-to-house-cusps.md)） |
+| 主限极点下、Campanus、Topocentric、Alcabitius、Koch、Meridian | 同上 | 缺 | 这些名称在本仓库目前只作为**宫制**存在（[ADR-0155](adr/0155-western-house-systems-extension.md)、[ADR-0157](adr/0157-western-house-systems-completion.md)、[ADR-0241](adr/0241-western-vehlow-meridian-house-systems.md)）；主限只有 Placidus 比例半日弧与 Regiomontanus 极球法两条线，属新增体系缺口 |
+| 主限换算键 Naibod、托勒密、Cardan、自定义速率 | 同上 | 有 | [ADR-0455](adr/0455-western-primary-direction-time-key.md)、[ADR-0456](adr/0456-western-primary-direction-cardan-time-key.md) |
+| 主限换算键“真太阳弧” | 同上 | 缺 | 本仓库的太阳弧是推运方法（应用 solar-arc 盘种），未作为主限时间键 |
+| 界限分布（distributions through the bounds） | 同上 | 缺 | 本仓库的“界”只用于必然尊贵与接纳（[ADR-0163](adr/0163-western-essential-dignities.md)、[ADR-0166](adr/0166-western-receptions.md)），没有作为时主技法的界限分布 |
+| 绕行（circumambulations） | 同上 | 缺 | 全仓库文档无对应实现 |
+| 阿拉伯点一百多个 | 同上 | 部分 | 只有七赫尔墨斯点（[ADR-0159](adr/0159-western-hermetic-lots.md)）与自定义三项公式（[ADR-0437](adr/0437-western-custom-lot-formula.md)）；2.1 节已记 177 项全表未实现 |
+| 中世纪小限、希腊十年、黄道释放 | 同上 | 有 | 起点可配的中世纪小限（[ADR-0432](adr/0432-western-medieval-profection-origins.md)）、希腊十年（[ADR-0325](adr/0325-app-decennials-view-lap-state.md)）、黄道释放（[ADR-0324](adr/0324-app-zodiacal-releasing-view-lap-state.md)） |
+| 十二种宫制 | [western](https://moonviewstars.com/western) | 更广 | 本仓库 24 种，见 2.1 节宫制条 |
+| 回归黄道、恒星黄道与 ayanamsa 选择 | 同上 | 更广 | 见 2.1 节恒星黄道条（47 个预定义体系：35 个静态 + 12 个动态，另有自定义锚点与恒星定义口径） |
+| 行运、次限、三限、太阳弧、日月返照、小限、法达、合盘 | [western](https://moonviewstars.com/western)、[traditional](https://moonviewstars.com/traditional) | 有 | 含 T I、T II/minor、戴维森时空盘（[ADR-0177](adr/0177-western-davison-chart.md)）、马盘（[ADR-0181](adr/0181-western-marks-chart.md)）与组合盘参考地点宫头法 |
+| 吠陀：D1–D60 分盘、17 种大运、六力、八分力、特殊上升点、Jaimini、KP、返照盘 | [vedic](https://moonviewstars.com/vedic) | 缺 | 本仓库无吠陀体系实现 |
+| 七政：十二宫、二十八宿与宿度、命身度主、神煞、化曜、大限/小限/月限、返照、合盘 | [qizheng](https://moonviewstars.com/qizheng) | 有且更广 | 神煞 99 表、化曜 18+24 表、星格 144+244 实例，见第 4 节 |
+| 七政：今宿与古宿（按距星实测的宿制） | 同上 | 缺 | [MANSIONS.md](MANSIONS.md) 记录当前不提供古宿制/校正古宿制/今宿制开关；口径需先做公开文献调研 |
+| 七政：天星择日 | 同上 | 缺 | [ADR-0001](adr/0001-license-ephemeris-data.md) 已列为未做 |
+| 宿曜经二十七宿三九关系与每日值日宿 | [about](https://moonviewstars.com/about) | 缺 | 全仓库文档无对应实现 |
+| 农历、干支、节气、月相 | 同上 | 有 | 四柱与节气月（[ADR-0019](adr/0019-four-pillars-and-solar-month.md)）、月相时刻（[ADR-0173](adr/0173-western-lunar-phase-times.md)）、月相照明（[ADR-0409](adr/0409-western-moon-illumination.md)） |
+| 日月食、行星入座、留 | 同上 | 部分 | 日食与月食已完整实现（几何、接触时刻、地点可见性、本地见食、地影模型与全局接触，[ADR-0411](adr/0411-western-lunar-eclipse.md) 至 [ADR-0425](adr/0425-app-lunar-eclipse-danjon-view-lap-state.md)，应用视图与只读 LAP 已接入，页面未接入）；行星入座（ingress，换星座时刻）与留（station，顺逆转折点时刻）无对应 API |
+| 公元 1–2400 年、历史时区（含夏令时）、城市库 | [about](https://moonviewstars.com/about)、[western](https://moonviewstars.com/western) | 部分 | 历法支持 1..3000 年但 UTC 仅 1972 起；时区为显式规则（[ADR-0277](adr/0277-local-time-rule-conversion.md)）与 IANA TZif 适配（[ADR-0295](adr/0295-qizheng-iana-tzif-time-zone-adapter.md)），不内置时区库与城市库，见 2.1 节输入与观测条 |
+| 四层“天地人神”盘 | [about](https://moonviewstars.com/about) | 不适用 | 对方自创体系；按本仓库“不复制第三方成果”原则不作为移植对象 |
+
+### 8.2 与既有缺口的衔接
+
+- 已在 2.1 节记录、本节只是再次确认：阿拉伯点 177 项全表、时区数据库与城市库、宫制在应用选择器上的缺口。
+- 新增、2.1 节与 25 域表均未覆盖的缺口：主限的极点下与 Campanus/Topocentric/Alcabitius/Koch/Meridian 体系、主限“真太阳弧”换算键、界限分布与绕行、七政今宿/古宿、天星择日、宿曜经三九关系、吠陀体系。
+- 按第 5 节的分档：界限分布、绕行、阿拉伯点扩展与“复用已有宫制几何的主限新体系”不需要新星历，归 P1；今宿/古宿、天星择日、宿曜经与吠陀需要先做公开口径或数据调研，归 P2。
+- 本节不改变第 1 节的 25 域与 12 块计数，也不改变第 6 节的合规边界；新增缺口的具体算法、分段、容许度与精度仍由本仓库按公开标准自行定义。
+
+### 8.3 合规提醒
+
+- 该站为商业闭源服务，其条款与守则明确禁止自动化批量访问、接口调用、数据抓取与反向工程；不得对其排盘接口做批量调用、不得抓取其结果，也不得解析或复用其前端脚本、数据表与文字。
+- 本节只把其公开页面当作“功能有无”的清单参照；不以其实测数值为验收真值，不对齐其内部 schema，不复制其界面或文案。
+- 若后续需要数值层面的交叉验证，应另选公开标准、公开星表或公开许可数据作为来源，并按仓库既有做法记录来源、版本、许可与修改。
