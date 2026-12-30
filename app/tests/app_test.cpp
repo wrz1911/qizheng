@@ -6671,6 +6671,41 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        qizheng::western::TermDistributionOptions opt;
+        opt.origin = qizheng::western::TermDistributionOrigin::Explicit;
+        opt.start_longitude_deg = 0.0;
+        opt.max_years = 40.0;
+        const auto set = qizheng::western::term_distribution(chart, opt);
+        const auto view = qizheng::app::make_western_term_distribution_view_model(chart, opt);
+        if (!set || !view || view->entries.size() != set->periods.size() || view->entries.empty()) {
+            std::puts("term distribution view failed");
+            ++failures;
+        } else {
+            bool entries_ok = !view->entries[0].empty() &&
+                              view->entries[0].find("木星") != std::string::npos &&
+                              view->entries[0].find("0.000°–6.000°") != std::string::npos;
+            if (view->summary != "埃及界 · " + std::to_string(set->periods.size()) + " 段界限分布") {
+                entries_ok = false;
+            }
+            std::string joined;
+            for (std::size_t i = 0; i < view->entries.size(); ++i) {
+                if (i != 0) joined += " · ";
+                joined += view->entries[i];
+            }
+            if (!entries_ok || view->entries_text != joined) {
+                std::puts("term distribution view content mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::TermDistributionOptions bad_opt;
+        bad_opt.years_per_degree = 0.0;
+        if (qizheng::app::make_western_term_distribution_view_model(chart, bad_opt)) {
+            std::puts("term distribution view accepted zero rate");
+            ++failures;
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::
                 primary_directions_between_fixed_stars(

@@ -52270,5 +52270,145 @@ int main() {
         return 1;
     }
     std::puts("western tests passed");
+    {
+        using namespace qizheng::western;
+        const qizheng::western::ChartRequest req{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{40.0, 30.0}};
+        qizheng::western::Chart tchart{
+            req, qizheng::EarthOrientation{0.0, 100.0, 23.4},
+            qizheng::western::Angles{33.0, 120.0},
+            qizheng::western::HouseCusps{}, {}, {}};
+        const auto check = [&failures](bool ok, const char* msg) { if (!ok) { std::fprintf(stderr, "TD TEST: %s\n", msg); ++failures; } };
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+
+        TermDistributionOptions opt;
+        opt.origin = TermDistributionOrigin::Explicit;
+        opt.start_longitude_deg = 0.0;
+        opt.max_years = 30.0;
+        const auto r0 = term_distribution(tchart, opt);
+        if (!r0) {
+            std::fprintf(stderr, "term distribution failed: %s\n", r0.error().c_str());
+            ++failures;
+        } else {
+            // Egyptian Aries bounds: Jupiter 0-6, Venus 6-12, Mercury 12-20, Mars 20-25, Saturn 25-30
+            check(r0->periods.size() == 5, "Egyptian Aries bounds count != 5");
+            const ClassicalRuler expected_r[5] = {
+                ClassicalRuler::Jupiter, ClassicalRuler::Venus,
+                ClassicalRuler::Mercury, ClassicalRuler::Mars,
+                ClassicalRuler::Saturn};
+            const double e0[5] = {0, 6, 12, 20, 25};
+            const double e1[5] = {6, 12, 20, 25, 30};
+            for (std::size_t i = 0; r0->periods.size() == 5 && i < 5; ++i) {
+                const auto& p = r0->periods[i];
+                check(p.ruler == expected_r[i] && p.sign_index == 0 &&
+                      near(p.start_offset_deg, e0[i]) && near(p.end_offset_deg, e1[i]) &&
+                      near(p.start_longitude_deg, e0[i]) && near(p.end_longitude_deg, e1[i]) &&
+                      near(p.start_years, e0[i]) && near(p.end_years, e1[i]) &&
+                      near(p.start_jd_tdb, 2451545.0 + e0[i] * 365.2422) &&
+                      near(p.end_jd_tdb, 2451545.0 + e1[i] * 365.2422),
+                      "Egyptian Aries segment value mismatch");
+            }
+        }
+
+        // Partial start inside Venus bound at 10 deg: first segment 10->12 (2 deg), then Mercury 12->20.
+        opt.start_longitude_deg = 10.0;
+        opt.max_years = 20.0;
+        const auto r1 = term_distribution(tchart, opt);
+        check(r1 && r1->periods.size() >= 3 &&
+                  near(r1->periods[0].start_longitude_deg, 10.0) &&
+                  near(r1->periods[0].end_longitude_deg, 12.0) &&
+                  r1->periods[0].ruler == ClassicalRuler::Venus &&
+                  near(r1->periods[1].end_offset_deg, 10.0) &&
+                  r1->periods[1].ruler == ClassicalRuler::Mercury &&
+                  near(r1->periods.back().end_years, 20.0),
+              "partial start term distribution mismatch");
+
+        // Converse from 10 deg: backwards to 6 deg is Venus (4 deg), then 6->0 Jupiter (6 deg).
+        TermDistributionOptions copt = opt;
+        copt.converse = true;
+        copt.max_years = 10.0;
+        const auto rc = term_distribution(tchart, copt);
+        if (!rc || rc->periods.size() != 2) {
+            std::puts("converse term distribution failed");
+            ++failures;
+        } else {
+            check(near(rc->periods[0].start_longitude_deg, 10.0) &&
+                      near(rc->periods[0].end_longitude_deg, 6.0) &&
+                      rc->periods[0].ruler == ClassicalRuler::Venus &&
+                      near(rc->periods[0].start_offset_deg, 0.0) &&
+                      near(rc->periods[0].end_offset_deg, 4.0) &&
+                      near(rc->periods[1].start_longitude_deg, 6.0) &&
+                      near(rc->periods[1].end_longitude_deg, 0.0) &&
+                      rc->periods[1].ruler == ClassicalRuler::Jupiter &&
+                      near(rc->periods[1].start_offset_deg, 4.0) &&
+                      near(rc->periods[1].end_offset_deg, 10.0) &&
+                      near(rc->periods[1].start_jd_tdb, 2451545.0 + 4.0 * 365.2422) &&
+                      near(rc->periods[1].end_jd_tdb, 2451545.0 + 10.0 * 365.2422),
+                  "converse term segment mismatch");
+        }
+
+        // Scale years_per_degree = 2 changes years but not longitudes; origin Ascendant uses angles.
+        TermDistributionOptions sopt;
+        sopt.years_per_degree = 2.0;
+        sopt.max_years = 60.0;
+        const auto rs = term_distribution(tchart, sopt);
+        const auto rs2 = term_distribution(tchart, [&]() { auto o = sopt; o.years_per_degree = 1.0; return o; }());
+        check(rs && rs2 && rs->periods.size() == rs2->periods.size() &&
+                  near(rs->origin_longitude_deg, 33.0),
+              "years_per_degree scale count mismatch");
+        if (rs && rs2 && rs->periods.size() == rs2->periods.size()) {
+            bool ok_scale = true;
+            for (std::size_t i = 0; i < rs->periods.size(); ++i) {
+                if (!near(rs->periods[i].end_longitude_deg, rs2->periods[i].end_longitude_deg) ||
+                    !near(rs->periods[i].end_years, 2.0 * rs2->periods[i].end_years)) ok_scale = false;
+            }
+            check(ok_scale, "years_per_degree scale mismatch");
+        }
+
+        // Continuity and completeness across random origins and directions (Egyptian & Ptolemaic).
+        for (int sys = 0; sys < 2; ++sys) {
+            for (int conv = 0; conv < 2; ++conv) {
+                TermDistributionOptions o;
+                o.terms = static_cast<TermSystem>(sys);
+                o.converse = conv != 0;
+                o.origin = TermDistributionOrigin::Explicit;
+                o.start_longitude_deg = 77.777;
+                o.max_years = 150.0;
+                o.years_per_degree = 0.7;
+                const auto r = term_distribution(tchart, o);
+                bool ok = r && !r->periods.empty();
+                if (ok) {
+                    ok = near(r->periods.front().start_offset_deg, 0.0) &&
+                         near(r->periods.back().end_years, 150.0);
+                    for (std::size_t i = 1; i < r->periods.size() && ok; ++i) {
+                        if (!near(r->periods[i].start_offset_deg, r->periods[i-1].end_offset_deg) ||
+                            !near(r->periods[i].start_longitude_deg, r->periods[i-1].end_longitude_deg) ||
+                            r->periods[i].start_years >= r->periods[i].end_years) ok = false;
+                    }
+                }
+                check(ok, "term distribution continuity/completeness mismatch");
+            }
+        }
+
+        // Error paths.
+        TermDistributionOptions bad;
+        bad.years_per_degree = 0.0;
+        if (term_distribution(tchart, bad)) ++failures;
+        bad = TermDistributionOptions{};
+        bad.max_years = 0.0;
+        if (term_distribution(tchart, bad)) ++failures;
+        bad = TermDistributionOptions{};
+        bad.max_years = 2000.0;
+        if (term_distribution(tchart, bad)) ++failures;
+        bad = TermDistributionOptions{};
+        bad.year_days = std::nan("");
+        if (term_distribution(tchart, bad)) ++failures;
+        bad = TermDistributionOptions{};
+        bad.terms = static_cast<TermSystem>(9);
+        if (term_distribution(tchart, bad)) ++failures;
+        auto bad_tchart = tchart;
+        bad_tchart.angles.ascendant_deg = std::nan("");
+        if (term_distribution(bad_tchart, TermDistributionOptions{})) ++failures;
+    }
     return 0;
 }

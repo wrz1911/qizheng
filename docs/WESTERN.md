@@ -3481,6 +3481,23 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   方向点、其他体系、解释文本或页面/LAP。见
   [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
+### 界限分布（distributions through the bounds）
+
+`western::term_distribution(chart, options)`（声明在 `western.hpp`，位于
+`qizheng_core`）按埃及界或托勒密界表（`TermSystem::Egyptian`/`Ptolemaic`）
+把从起运黄经开始的黄道区间逐段分配给各段界限主星：
+
+- 起点 `options.origin` 支持上升（默认）、中天或显式黄经；`converse` 选择
+  沿黄经增大（默认）或减小方向分布，年龄与 TDB 日期始终向人生未来递增
+  （`start_jd_tdb = natal_jd_tdb + start_years * year_days`）；
+- 默认 `years_per_degree = 1.0`（1° = 1 岁）、`year_days = 365.2422`、
+  `max_years = 80`（有效范围 `(0, 1200]` 岁）；末段在 `max_years` 处截断，
+  相邻段首尾严格相接、无重叠无零长段；每段含 `sign_index`、`ruler`、
+  `start/end_offset_deg`、`start/end_longitude_deg`、`start/end_years` 与
+  `start/end_jd_tdb`；不调用星历、不修改 `Chart`，错误带 `term distribution`
+  上下文。见
+  [ADR-0554](adr/0554-western-term-distributions.md)。
+
 ### 行星入座与留时刻搜索
 
 `western::find_planetary_motion_events(provider, body, start_jd_tdb,

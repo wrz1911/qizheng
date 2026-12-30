@@ -1889,6 +1889,12 @@ start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
 以水星、本命 TDB 起 400 天窗口构建并写入
 `WesternViewModel::mercury_motion_events`（失败打印
 `水星入座与留视图失败` 并留空），不改页面/盘种/布局；见 ADR-0553；
+`make_western_term_distribution_view_model(chart, options)` 调用
+`term_distribution` 生成每条 `<星座中文名> <主星中文名> 起黄经°–止黄经°
+起年龄–止年龄 岁`（三位小数）与 `<埃及界|托勒密界> · N 段界限分布` 摘要；
+主程序以埃及界、上升起运、默认速率与 `max_years = 80` 在初始与重建时构建
+并写入 `WesternViewModel::term_distribution`（失败打印 `界限分布视图失败`
+并留空），只供只读 LAP 与测试使用，不改页面/盘种/布局；见 ADR-0554；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3534,6 +3540,10 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   为 0、入座事件数与解析公式一致、摘要与逆序窗口报错；真实 LAP 读取
   `state.mercury_motion_events`/`_list`（`水星 · 21 条入座与留事件`，
   21 条 916 字符）；
+- 同一测试核对界限分布视图：显式 0° 起点 40 年窗口核对首段含 `木星` 与
+  `0.000°–6.000°`、摘要与拼接；零速率选项报错；真实 LAP 读取
+  `state.term_distribution`/`_list`（`埃及界 · 14 段界限分布`，14 条 580
+  字符，首条 `狮子 火星 148.079°–150.000° 0.000–1.921 岁`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

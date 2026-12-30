@@ -364,6 +364,13 @@ struct WesternPlanetaryMotionEventsViewModel {
     std::string entries_text;
 };
 
+/// 应用界限分布语义视图（默认埃及界从上升起运、1°/年，主程序展示至 80 岁）。
+struct WesternTermDistributionViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2216,6 +2223,8 @@ struct WesternViewModel {
     /// 水星入座与留事件语义视图（400 天窗口）；仅本命视图填充。
     std::optional<WesternPlanetaryMotionEventsViewModel>
         mercury_motion_events;
+    /// 界限分布语义视图；仅本命视图由主程序填充。
+    std::optional<WesternTermDistributionViewModel> term_distribution;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2860,6 +2869,14 @@ make_western_planetary_motion_events_view_model(
     qizheng::Body body,
     double start_jd_tdb,
     double end_jd_tdb);
+
+/// 构建界限分布语义视图：每条 `白羊 木星 0.000°–6.000° 0.000–6.000 岁`
+/// （星座中文名、界限主星中文名、起止黄经与起止年龄三位小数），摘要
+/// `<埃及界|托勒密界> · N 段界限分布`；失败前缀 `Term distribution view: `。
+[[nodiscard]] std::expected<WesternTermDistributionViewModel, std::string>
+make_western_term_distribution_view_model(
+    const western::Chart& chart,
+    const western::TermDistributionOptions& options = {});
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

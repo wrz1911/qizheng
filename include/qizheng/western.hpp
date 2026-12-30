@@ -2859,6 +2859,61 @@ enum class TermSystem : std::uint8_t {
     Ptolemaic,
 };
 
+/// 界限分布（distributions through the bounds）起运起点。
+enum class TermDistributionOrigin : std::uint8_t {
+    Ascendant,
+    Midheaven,
+    Explicit,
+};
+
+/// 界限分布选项：按埃及界或托勒密界把黄经逐段分配时主与年龄。
+///
+/// 古典标准 1° = 1 岁（`years_per_degree` 默认 1.0）。`converse = false`
+/// 沿黄经增大方向分布，`true` 沿黄经减小方向分布；两种情况下年龄与日期均
+/// 从出生时刻向人生未来递增（`start_years` 非负，`start_jd_tdb` 递增），
+/// `converse` 只改变沿黄道行进的方向。`max_years` 限制总输出年龄跨度
+/// （须有限且在 `(0, 1200]` 岁），末段在达到该跨度处截断。`start_longitude_deg`
+/// 仅在 `origin == Explicit` 时读取（须有限，任意圈数值均归一）。
+struct TermDistributionOptions {
+    TermSystem terms = TermSystem::Egyptian;
+    TermDistributionOrigin origin = TermDistributionOrigin::Ascendant;
+    double start_longitude_deg = 0.0;
+    double years_per_degree = 1.0;
+    double year_days = 365.2422;
+    bool converse = false;
+    double max_years = 80.0;
+};
+
+/// 界限分布的一段（完全落在单一星座内）。
+struct TermDistributionPeriod {
+    std::uint8_t sign_index = 0;
+    ClassicalRuler ruler = ClassicalRuler::Jupiter;
+    double start_offset_deg = 0.0;
+    double end_offset_deg = 0.0;
+    double start_longitude_deg = 0.0;
+    double end_longitude_deg = 0.0;
+    double start_years = 0.0;
+    double end_years = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+struct TermDistributionSet {
+    double natal_jd_tdb = 0.0;
+    double origin_longitude_deg = 0.0;
+    TermDistributionOptions options;
+    std::vector<TermDistributionPeriod> periods;
+};
+
+/// 从起运黄经沿黄道按所选界限表依次展开各段界限主星与起止年龄/日期。
+/// 不调用星历、不读取速度或 `Chart::aspects`、不修改 `Chart`；非法选项、
+/// 非有限黄经、未知枚举或段非有限返回带 `term distribution` 上下文的错误。
+/// 见 [ADR-0554](../../docs/adr/0554-western-term-distributions.md)。
+[[nodiscard]] std::expected<TermDistributionSet, std::string>
+term_distribution(const Chart& chart,
+                  const TermDistributionOptions& options = {});
+
+
 /// 古典尊贵选项。默认采用多罗修斯三分与埃及界；各项口径均显式给出。
 struct DignityOptions {
     TriplicitySystem triplicity_system =

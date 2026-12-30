@@ -1441,6 +1441,15 @@ ctest --test-dir build-app --output-on-failure
   `state.mercury_motion_events`/`_list`（本命起 400 天窗口）；真实
   DE440s 与真实 LAP（21 条 916 字符）验证；不改页面；见
   [ADR-0553](docs/adr/0553-western-planetary-motion-events.md)；
+- 已实现西洋界限分布（distributions through the bounds）：新增
+  `TermDistributionOptions`/`Period`/`Set` 与 `term_distribution(chart,
+  options)`（`qizheng_core`），复用 `kEgyptianTerms`/`kPtolemaicTerms` 表，
+  支持埃及/托勒密界、上升/中天/显式黄经起点、顺/逆黄道方向、自定义
+  `years_per_degree` 与 `max_years`，纯区间交集分段（连续无缝、无零长段）；
+  应用新增 `WesternTermDistributionViewModel` 与只读 LAP
+  `state.term_distribution`/`_list`（默认埃及界上升起 1°/年至 80 岁）；
+  白羊精确锚点与连续不变量测试、真实 LAP 验证；不改页面；见
+  [ADR-0554](docs/adr/0554-western-term-distributions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

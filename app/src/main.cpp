@@ -3051,6 +3051,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->mercury_motion_events
                         ? views.western->mercury_motion_events->entries_text
                         : std::string{}));
+    add_state("state.term_distribution", "界限分布",
+              store(views.western != nullptr &&
+                            views.western->term_distribution
+                        ? views.western->term_distribution->summary
+                        : std::string{}));
+    add_state("state.term_distribution_list", "界限分布列表",
+              store(views.western != nullptr &&
+                            views.western->term_distribution
+                        ? views.western->term_distribution->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6204,6 +6214,18 @@ int main(int argc, char** argv) {
             western_result->mercury_motion_events =
                 std::move(*mercury_motion_events);
         }
+        qizheng::western::TermDistributionOptions term_options;
+        term_options.max_years = 80.0;
+        const auto term_distribution_view =
+            qizheng::app::make_western_term_distribution_view_model(
+                western_result->chart, term_options);
+        if (!term_distribution_view) {
+            std::fprintf(stderr, "界限分布视图失败: %s\n",
+                         term_distribution_view.error().c_str());
+        } else {
+            western_result->term_distribution =
+                std::move(*term_distribution_view);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8500,6 +8522,18 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->mercury_motion_events =
                     std::move(*mercury_motion_events);
+            }
+            qizheng::western::TermDistributionOptions term_options;
+            term_options.max_years = 80.0;
+            const auto term_distribution_view =
+                qizheng::app::make_western_term_distribution_view_model(
+                    next_western_result->chart, term_options);
+            if (!term_distribution_view) {
+                std::fprintf(stderr, "界限分布视图失败: %s\n",
+                             term_distribution_view.error().c_str());
+            } else {
+                next_western_result->term_distribution =
+                    std::move(*term_distribution_view);
             }
             const auto aspect_patterns =
                 qizheng::app::

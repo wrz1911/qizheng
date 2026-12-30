@@ -26550,3 +26550,135 @@ primary_directions_to_extended_midpoints_regiomontanus(
 }
 
 }  // namespace qizheng::western
+
+
+namespace qizheng::western {
+
+std::expected<TermDistributionSet, std::string> term_distribution(
+    const Chart& chart, const TermDistributionOptions& options) {
+    constexpr std::string_view kFeature = "term distribution";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + ": " + detail;
+    };
+    switch (options.terms) {
+        case TermSystem::Egyptian:
+        case TermSystem::Ptolemaic:
+            break;
+        default:
+            return std::unexpected(message("invalid term system"));
+    }
+    switch (options.origin) {
+        case TermDistributionOrigin::Ascendant:
+        case TermDistributionOrigin::Midheaven:
+        case TermDistributionOrigin::Explicit:
+            break;
+        default:
+            return std::unexpected(message("invalid origin"));
+    }
+    if (!std::isfinite(options.years_per_degree) ||
+        !(options.years_per_degree > 0.0)) {
+        return std::unexpected(
+            message("years_per_degree must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.year_days) || !(options.year_days > 0.0)) {
+        return std::unexpected(
+            message("year_days must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.max_years) || !(options.max_years > 0.0) ||
+        options.max_years > 1200.0) {
+        return std::unexpected(
+            message("max_years must be finite in (0, 1200]"));
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(message("natal jd_tdb must be finite"));
+    }
+
+    double start_lon = 0.0;
+    if (options.origin == TermDistributionOrigin::Ascendant) {
+        start_lon = chart.angles.ascendant_deg;
+    } else if (options.origin == TermDistributionOrigin::Midheaven) {
+        start_lon = chart.angles.midheaven_deg;
+    } else {
+        start_lon = options.start_longitude_deg;
+    }
+    if (!std::isfinite(start_lon)) {
+        return std::unexpected(message("origin longitude must be finite"));
+    }
+    start_lon = normalize_degrees(start_lon);
+
+    const auto& table = options.terms == TermSystem::Egyptian
+                           ? kEgyptianTerms
+                           : kPtolemaicTerms;
+
+    struct VSeg {
+        double v_lo = 0.0;
+        double v_hi = 0.0;
+        ClassicalRuler ruler = ClassicalRuler::Jupiter;
+        std::uint8_t sign_index = 0;
+    };
+    const double dir = options.converse ? -1.0 : 1.0;
+    const double max_delta = options.max_years / options.years_per_degree;
+    const double v_start = dir * start_lon;
+    const double v_end_target = v_start + max_delta;
+
+    double min_lon = start_lon, max_lon = start_lon;
+    if (dir > 0.0) {
+        max_lon = start_lon + max_delta;
+    } else {
+        min_lon = start_lon - max_delta;
+    }
+    const int lo_s = static_cast<int>(std::floor((min_lon - 90.0) / 30.0));
+    const int hi_s = static_cast<int>(std::floor((max_lon + 90.0) / 30.0));
+    std::vector<VSeg> segs;
+    segs.reserve(static_cast<std::size_t>((hi_s - lo_s + 2) * 5));
+    for (int sk = lo_s; sk <= hi_s; ++sk) {
+        const int sign_idx = ((sk % 12) + 12) % 12;
+        double prev_end = 0.0;
+        for (const auto& entry : table[static_cast<std::size_t>(sign_idx)]) {
+            const double seg_lo = sk * 30.0 + prev_end;
+            const double seg_hi = sk * 30.0 + entry.end_deg;
+            prev_end = entry.end_deg;
+            const double v_a = dir * seg_lo;
+            const double v_b = dir * seg_hi;
+            segs.push_back(VSeg{std::min(v_a, v_b), std::max(v_a, v_b),
+                                entry.ruler,
+                                static_cast<std::uint8_t>(sign_idx)});
+        }
+    }
+    std::sort(segs.begin(), segs.end(),
+              [](const VSeg& a, const VSeg& b) { return a.v_lo < b.v_lo; });
+
+    TermDistributionSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.origin_longitude_deg = start_lon;
+    result.options = options;
+
+    for (const VSeg& s : segs) {
+        const double lo_v = std::max(v_start, s.v_lo);
+        const double hi_v = std::min(v_end_target, s.v_hi);
+        if (!(hi_v > lo_v + 1e-12)) {
+            continue;
+        }
+        TermDistributionPeriod p;
+        p.sign_index = s.sign_index;
+        p.ruler = s.ruler;
+        p.start_offset_deg = lo_v - v_start;
+        p.end_offset_deg = hi_v - v_start;
+        p.start_longitude_deg = normalize_degrees(dir * lo_v);
+        p.end_longitude_deg = normalize_degrees(dir * hi_v);
+        p.start_years = p.start_offset_deg * options.years_per_degree;
+        p.end_years = p.end_offset_deg * options.years_per_degree;
+        p.start_jd_tdb =
+            chart.request.jd_tdb + p.start_years * options.year_days;
+        p.end_jd_tdb =
+            chart.request.jd_tdb + p.end_years * options.year_days;
+        if (!std::isfinite(p.start_years) || !std::isfinite(p.end_years) ||
+            !std::isfinite(p.start_jd_tdb) || !std::isfinite(p.end_jd_tdb)) {
+            return std::unexpected(message("produces non-finite values"));
+        }
+        result.periods.push_back(p);
+    }
+    return result;
+}
+
+}  // namespace qizheng::western

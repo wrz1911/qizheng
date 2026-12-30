@@ -2758,6 +2758,41 @@ make_western_planetary_motion_events_view_model(
     return view;
 }
 
+std::expected<WesternTermDistributionViewModel, std::string>
+make_western_term_distribution_view_model(
+    const western::Chart& chart,
+    const western::TermDistributionOptions& options) {
+    const auto set = western::term_distribution(chart, options);
+    if (!set) {
+        return std::unexpected("Term distribution view: " + set.error());
+    }
+    WesternTermDistributionViewModel view;
+    view.entries.reserve(set->periods.size());
+    for (const auto& p : set->periods) {
+        std::string text{
+            western::zodiac_sign_name(
+                static_cast<western::ZodiacSign>(p.sign_index))};
+        text += " ";
+        text += western::classical_ruler_name(p.ruler);
+        text += " " + fixed(p.start_longitude_deg, 3) + "°–" +
+                fixed(p.end_longitude_deg, 3) + "° " +
+                fixed(p.start_years, 3) + "–" + fixed(p.end_years, 3) +
+                " 岁";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary =
+        (options.terms == western::TermSystem::Egyptian ? "埃及界" : "托勒密界") +
+        std::string(" · ") + std::to_string(view.entries.size()) +
+        " 段界限分布";
+    for (std::size_t index = 0; index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,
