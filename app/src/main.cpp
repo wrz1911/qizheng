@@ -3030,6 +3030,17 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->koch_directions
                         ? views.western->koch_directions->entries_text
                         : std::string{}));
+    add_state("state.true_solar_arc_directions", "真太阳弧主限",
+              store(views.western != nullptr &&
+                            views.western->true_solar_arc_directions
+                        ? views.western->true_solar_arc_directions->summary
+                        : std::string{}));
+    add_state("state.true_solar_arc_directions_list", "真太阳弧主限列表",
+              store(views.western != nullptr &&
+                            views.western->true_solar_arc_directions
+                        ? views.western->true_solar_arc_directions
+                              ->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6161,6 +6172,16 @@ int main(int argc, char** argv) {
             western_result->koch_directions =
                 std::move(*koch_directions);
         }
+        const auto true_solar_arc_directions =
+            qizheng::app::make_western_true_solar_arc_directions_view_model(
+                *ephemeris, western_result->chart);
+        if (!true_solar_arc_directions) {
+            std::fprintf(stderr, "真太阳弧主限视图失败: %s\n",
+                         true_solar_arc_directions.error().c_str());
+        } else {
+            western_result->true_solar_arc_directions =
+                std::move(*true_solar_arc_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8435,6 +8456,16 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->koch_directions =
                     std::move(*koch_directions);
+            }
+            const auto true_solar_arc_directions =
+                qizheng::app::make_western_true_solar_arc_directions_view_model(
+                    *ephemeris, next_western_result->chart);
+            if (!true_solar_arc_directions) {
+                std::fprintf(stderr, "真太阳弧主限视图失败: %s\n",
+                             true_solar_arc_directions.error().c_str());
+            } else {
+                next_western_result->true_solar_arc_directions =
+                    std::move(*true_solar_arc_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

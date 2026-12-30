@@ -53,6 +53,7 @@ add_library(qizheng_ephemeris STATIC
     src/ephemeris/acg_timing.cpp
     src/ephemeris/mansion_star.cpp
     src/ephemeris/western_stars.cpp
+    src/ephemeris/western_keys.cpp
     src/ephemeris/western_progressions.cpp)
 add_library(Qizheng::Ephemeris ALIAS qizheng_ephemeris)
 target_compile_features(qizheng_ephemeris PUBLIC cxx_std_26)

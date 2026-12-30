@@ -1873,6 +1873,15 @@ provider, chart, options, star_options)`，按领域顺序生成 N 条
 `koch_directions`（失败分别打印 `Meridian 主限视图失败`、`Topocentric
 主限视图失败`、`Koch 主限视图失败` 并留空），只供只读 LAP 语义状态与测试
 使用，不改变页面、盘种或布局；不含其他方向点或其他体系、页面；
+`make_western_true_solar_arc_directions_view_model` 以 `provider` 与
+`chart` 先按 `options.frame` 调 Placidus 星体间主限取得 90 条底层弧，再逐条
+调 `true_solar_arc_pair_mapping` 求真太阳弧正逆年数，生成 90 条
+`太阳→月亮 直接 …° … 年 逆向 …° … 年`（年数为真太阳弧三位小数，逆向取
+非负），摘要 `十曜 · 90 条主限真太阳弧方向`；主程序在本命视图初始构建与
+每次重建后调用（默认 `year_days = 365.2422`）写入
+`WesternViewModel::true_solar_arc_directions`（失败打印
+`真太阳弧主限视图失败` 并留空），供只读 LAP 与测试使用，不改页面/盘种/
+布局；见 ADR-0552；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3507,6 +3516,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   4603 字符、首条 `太阳→月亮 直接 12.720° 12.720 年 逆向 346.115°
   346.115 年`；Koch 4591 字符、首条 `太阳→月亮 直接 13.999° 13.999 年
   逆向 346.001° 346.001 年`）；
+- 同一测试核对真太阳弧主限视图：以测试 `provider` 与 `chart` 调
+  `true_solar_arc_pair_mapping` 独立拼装 90 条文本、`entries_text` 与摘要
+  并核对，且至少部分年数不同于固定速率；非法 `frame` 与 `year_days = 0`
+  返回错误；真实 LAP 读取 `state.true_solar_arc_directions`/`_list`
+  （`十曜 · 90 条主限真太阳弧方向`，90 条 4227 字符，首条
+  `太阳→月亮 直接 0.122° 0.117 年 逆向 0.122° 0.117 年`，末条
+  `冥王星→海王星 直接 4.427° 4.195 年 逆向 4.427° 4.252 年`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

@@ -3481,6 +3481,28 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   方向点、其他体系、解释文本或页面/LAP。见
   [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
+### 主限时间键：真太阳弧（True Solar Arc in RA）
+
+`western::true_solar_arc_mapping` 与 `true_solar_arc_pair_mapping`（声明在
+`western_keys.hpp`，实现属于 `qizheng_ephemeris`）把主限弧按星历中太阳
+真实的次限推进运动换算为年龄与日期，不依赖固定度数速率（公开定义参照
+Makransky 第 III 章 Placidus' method）：
+
+- 基准为本命 TDB 与太阳本命视赤经 `RA_sun`（`Chart` 重载由太阳黄经/黄纬
+  与真黄赤交角求出）；正弧 `A` 目标赤经 `RA_sun + A` 在星历未来求解、
+  负弧 `-A` 目标赤经 `RA_sun − A` 在星历过去求解（对应逆向次限太阳），
+  求得 `reach_jd_tdb`；`days = |reach − natal|` 为星历天数幅值，
+  `years = sign(arc) * days`（1 星历天 = 1 岁，顺正逆负）；
+- 事件在人生时间轴上的 TDB 为 `event_jd_tdb = natal_jd_tdb + years *
+  year_days`（`year_days` 默认 365.2422），与星历上的 `reach_jd_tdb`
+  区分；`target_longitude_deg` 回显 `reach_jd_tdb` 处太阳实际视黄经；
+- 求解用“平均运动趋势 + `remainder` 微差”的连续赤经函数二分至
+  `≤ 1e-9` 天，支持 `0 ≤ |arc| ≤ 36000` 度；`true_solar_arc_pair_mapping`
+  把非负 `direct_arc`/`converse_arc` 分别映射为正年龄 `direct` 与负年龄
+  `converse`；非法输入或星历失败返回带 `true solar arc time key` 上下文的
+  错误；不修改 `Chart`。见
+  [ADR-0552](adr/0552-western-true-solar-arc-key.md)。
+
 ### 主限：Meridian、Topocentric 与 Koch 星体间主限
 
 `western::primary_directions_between_bodies_meridian`、

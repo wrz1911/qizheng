@@ -21,6 +21,7 @@
 #include "qizheng/planetary_hours.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/western_keys.hpp"
 #include "qizheng/western_progressions.hpp"
 #include "qizheng/western_stars.hpp"
 #include "qizheng/ziqi.hpp"
@@ -17409,6 +17410,174 @@ int main() {
                             "Regiomontanus fixed star to house cusps "
                             "in-mundo NaN latitude accepted");
                         ++failures;
+                    }
+                }
+                {
+                    using qizheng::western::TrueSolarArcMapping;
+                    const double eps = natal->orientation.true_obliquity_deg;
+                    const double natal_jd = natal->request.jd_tdb;
+                    const auto sun_pos =
+                        (*ephemeris).apparent_geocentric_ecliptic(
+                            qizheng::Body::Sun, natal_jd);
+                    if (!sun_pos) {
+                        std::puts("true solar arc sun position failed");
+                        ++failures;
+                    } else {
+                        const auto calc_ra = [&](double lon_d, double lat_d) {
+                            const double e = eps * std::numbers::pi / 180.0;
+                            const double l = lon_d * std::numbers::pi / 180.0;
+                            const double b = lat_d * std::numbers::pi / 180.0;
+                            const double x = std::cos(b) * std::cos(l);
+                            const double y = std::cos(b) * std::sin(l) * std::cos(e) -
+                                             std::sin(b) * std::sin(e);
+                            double r = std::atan2(y, x) * 180.0 / std::numbers::pi;
+                            if (r < 0.0) r += 360.0;
+                            return r;
+                        };
+                        const double sun_ra = calc_ra(sun_pos->longitude_deg, sun_pos->latitude_deg);
+                        const auto check_mapping = [&](const TrueSolarArcMapping& m, bool forward) {
+                            if (!std::isfinite(m.reach_jd_tdb) || m.days < 0.0 ||
+                                !std::isfinite(m.target_longitude_deg)) {
+                                std::puts("true solar arc non-finite fields");
+                                ++failures;
+                                return;
+                            }
+                            if (m.abs_arc_deg < 1e-12) {
+                                if (std::abs(m.reach_jd_tdb - natal_jd) > 1e-12 || m.days != 0.0 || m.years != 0.0) {
+                                    std::puts("true solar arc zero arc mismatch");
+                                    ++failures;
+                                }
+                                return;
+                            }
+                            const auto rp = (*ephemeris).apparent_geocentric_ecliptic(qizheng::Body::Sun, m.reach_jd_tdb);
+                            if (!rp) {
+                                std::puts("true solar arc reach position failed");
+                                ++failures;
+                                return;
+                            }
+                            const double r_ra = calc_ra(rp->longitude_deg, rp->latitude_deg);
+                            const double ra_err = std::remainder(r_ra - m.target_ra_deg, 360.0);
+                            const double lon_err = std::remainder(rp->longitude_deg - m.target_longitude_deg, 360.0);
+                            if (std::abs(ra_err) > 1e-5 || std::abs(lon_err) > 1e-9) {
+                                std::puts("true solar arc ephemeris consistency mismatch");
+                                ++failures;
+                            }
+                            if (forward) {
+                                if (!(m.reach_jd_tdb > natal_jd) || !(m.years > 0.0) || std::abs(m.years - m.days) > 1e-12) {
+                                    std::puts("true solar arc forward sign mismatch");
+                                    ++failures;
+                                }
+                            } else {
+                                if (!(m.reach_jd_tdb < natal_jd) || !(m.years < 0.0) || std::abs(m.years + m.days) > 1e-12) {
+                                    std::puts("true solar arc converse sign mismatch");
+                                    ++failures;
+                                }
+                            }
+                            if (std::abs(m.event_jd_tdb - (natal_jd + m.years * 365.2422)) > 1e-6) {
+                                std::puts("true solar arc event jd mismatch");
+                                ++failures;
+                            }
+                        };
+
+                        const double pos_arcs[] = {0.0, 0.5, 1.0, 5.0, 16.1, 45.54, 90.0, 180.0, 359.0, 720.0};
+                        for (double arc : pos_arcs) {
+                            const auto m1 = qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, arc);
+                            const auto m2 = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, arc);
+                            if (!m1 || !m2) {
+                                std::puts("true solar arc pos mapping failed");
+                                ++failures;
+                            } else {
+                                check_mapping(*m1, true);
+                                if (std::abs(m1->reach_jd_tdb - m2->reach_jd_tdb) > 1e-8 ||
+                                    std::abs(m1->years - m2->years) > 1e-8) {
+                                    std::puts("true solar arc overload mismatch");
+                                    ++failures;
+                                }
+                                if (arc >= 1.0 && std::abs(m1->days - arc) > 0.10 * arc + 0.3) {
+                                    std::puts("true solar arc days out of solar speed envelope");
+                                    ++failures;
+                                }
+                            }
+                        }
+                        const auto full_turn = qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, 360.0);
+                        if (!full_turn || !(full_turn->days > 364.8 && full_turn->days < 365.7)) {
+                            std::puts("true solar arc 360-degree year length mismatch");
+                            ++failures;
+                        }
+                        const auto nl = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, 16.1);
+                        if (!nl || std::abs(nl->years - 16.1) < 1e-3) {
+                            std::puts("true solar arc looks like fixed rate");
+                            ++failures;
+                        }
+
+                        const double neg_arcs[] = {-0.5, -1.0, -16.1, -45.54, -90.0, -180.0, -360.0};
+                        for (double arc : neg_arcs) {
+                            const auto m = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, arc);
+                            if (!m) {
+                                std::puts("true solar arc neg mapping failed");
+                                ++failures;
+                            } else {
+                                check_mapping(*m, false);
+                            }
+                        }
+
+                        const auto pair = qizheng::western::true_solar_arc_pair_mapping(*ephemeris, *natal, 16.1, 45.54);
+                        const auto single_d = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, 16.1);
+                        const auto single_c = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, -45.54);
+                        if (!pair || !single_d || !single_c ||
+                            std::abs(pair->direct.years - single_d->years) > 1e-12 ||
+                            std::abs(pair->converse.years - single_c->years) > 1e-12 ||
+                            !(pair->converse.years < 0.0)) {
+                            std::puts("true solar arc pair mapping mismatch");
+                            ++failures;
+                        }
+
+                        const auto yd = qizheng::western::true_solar_arc_mapping(*ephemeris, *natal, 10.0, 365.25);
+                        if (!yd || std::abs(yd->event_jd_tdb - (natal_jd + yd->years * 365.25)) > 1e-6) {
+                            std::puts("true solar arc custom year_days mismatch");
+                            ++failures;
+                        }
+
+                        const auto bad_check = [&](std::expected<TrueSolarArcMapping, std::string> r) {
+                            if (r) {
+                                std::puts("true solar arc accepted invalid input");
+                                ++failures;
+                            } else if (r.error().find("true solar arc") == std::string::npos) {
+                                std::puts("true solar arc error context missing");
+                                ++failures;
+                            }
+                        };
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, std::nan(""), sun_ra, eps, 10.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, std::nan(""), eps, 10.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, 0.0, 10.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, 90.0, 10.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, 36001.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, -40000.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, 10.0, 0.0));
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, natal_jd, sun_ra, eps, 10.0, std::nan("")));
+
+                        auto no_sun = *natal;
+                        for (auto& b : no_sun.bodies) {
+                            if (b.body == qizheng::Body::Sun) b.body = qizheng::Body::Earth;
+                        }
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, no_sun, 10.0));
+                        auto nan_sun = *natal;
+                        for (auto& b : nan_sun.bodies) {
+                            if (b.body == qizheng::Body::Sun) b.ecliptic.longitude_deg = std::nan("");
+                        }
+                        bad_check(qizheng::western::true_solar_arc_mapping(*ephemeris, nan_sun, 10.0));
+
+                        if (qizheng::western::true_solar_arc_pair_mapping(*ephemeris, *natal, -1.0, 2.0)) {
+                            std::puts("true solar arc pair accepted negative direct");
+                            ++failures;
+                        }
+                        if (qizheng::western::true_solar_arc_pair_mapping(*ephemeris, *natal, 1.0, -2.0)) {
+                            std::puts("true solar arc pair accepted negative converse");
+                            ++failures;
+                        }
+
+                        std::printf("TRUE_SOLAR_ARC ok 16.1d->%.6fy 360d->%.6fd\n",
+                                    nl ? nl->years : -1.0, full_turn ? full_turn->days : -1.0);
                     }
                 }
                 {

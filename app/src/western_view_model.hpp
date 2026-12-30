@@ -344,6 +344,19 @@ struct WesternKochDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用真太阳弧（True Solar Arc in RA）时间键主限语义视图。
+///
+/// 底层角度弧取 Placidus 比例半日弧（`primary_directions_between_bodies`），
+/// 年数由 `true_solar_arc_pair_mapping` 按星历太阳赤经运动逐对求取
+/// （1 星历天 = 1 岁，正逆年数符号由映射保证）。`entries` 为 90 条
+/// `太阳→月亮 直接 …° … 年 逆向 …° … 年`（三位小数，逆向年数取非负），
+/// `summary` 为 `十曜 · 90 条主限真太阳弧方向`，`entries_text` 以 ` · ` 连接。
+struct WesternTrueSolarArcDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2190,6 +2203,9 @@ struct WesternViewModel {
         topocentric_directions;
     /// Koch 斜升/斜降圈法星体间主限语义汇总；仅本命视图由主程序填充。
     std::optional<WesternKochDirectionsViewModel> koch_directions;
+    /// 真太阳弧时间键主限语义汇总；仅本命视图由主程序填充。
+    std::optional<WesternTrueSolarArcDirectionsViewModel>
+        true_solar_arc_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2813,6 +2829,16 @@ make_western_topocentric_directions_view_model(
 make_western_koch_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
+
+/// 构建真太阳弧时间键主限视图（Placidus 弧 + 星历太阳时间映射）。
+/// `options` 仅使用 `frame`；`year_days` 用于把岁数映射为事件 TDB。失败返回
+/// 带 `True solar arc direction view` 上下文的错误。
+[[nodiscard]] std::expected<WesternTrueSolarArcDirectionsViewModel, std::string>
+make_western_true_solar_arc_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    double year_days = 365.2422);
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

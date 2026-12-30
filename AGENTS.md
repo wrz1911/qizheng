@@ -1422,6 +1422,16 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现主限真太阳弧（True Solar Arc in RA）时间键与视图/只读 LAP：新增
+  `include/qizheng/western_keys.hpp` 与 `src/ephemeris/western_keys.cpp`
+  （属 `qizheng_ephemeris`）提供 `true_solar_arc_mapping`（参数/Chart 两
+  重载）与 `true_solar_arc_pair_mapping`：顺向向星历未来求太阳赤经达
+  `RA_sun+|arc|` 的时刻、逆向向过去求，星历天数幅值按 1 天 = 1 岁给出
+  `years`（顺正逆负），事件 TDB 按 `year_days` 映射；连续赤经展开二分
+  不受多圈回绕影响；应用新增 `WesternTrueSolarArcDirectionsViewModel`
+  与只读 LAP `state.true_solar_arc_directions`/`_list`；真实 DE440s 与
+  真实 LAP（90 条 4227 字符）验证；不改页面与既有静态键；见
+  [ADR-0552](docs/adr/0552-western-true-solar-arc-key.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

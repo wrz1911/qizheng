@@ -25,6 +25,7 @@
 #include "qizheng/star_pattern.hpp"
 #include "qizheng/time.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/western_keys.hpp"
 #include "qizheng/western_stars.hpp"
 #include "chart_input.hpp"
 #include "interaction.hpp"
@@ -6564,6 +6565,70 @@ int main() {
                 std::fprintf(stderr, "%s zero rate accepted\n", spec.label);
                 ++failures;
             }
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
+        const auto base = qizheng::western::primary_directions_between_bodies(chart);
+        const auto view = qizheng::app::make_western_true_solar_arc_directions_view_model(provider, chart);
+        const auto fixed3 = [](double v) {
+            char b[32];
+            std::snprintf(b, sizeof b, "%.3f", v);
+            return std::string{b};
+        };
+        const auto bname = [](qizheng::Body b) -> std::string_view {
+            switch (b) {
+                case qizheng::Body::Sun: return "太阳";
+                case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星";
+                case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星";
+                case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星";
+                case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星";
+                case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        if (!base || !view || view->entries.size() != base->directions.size()) {
+            std::puts("true solar arc view failed");
+            ++failures;
+        } else {
+            std::string expected_text;
+            bool ok = true;
+            bool any_non_fixed = false;
+            for (std::size_t i = 0; i < base->directions.size(); ++i) {
+                const auto& d = base->directions[i];
+                const auto pair = qizheng::western::true_solar_arc_pair_mapping(
+                    provider, chart, d.direct_arc_deg, d.converse_arc_deg);
+                if (!pair) { ok = false; break; }
+                std::string expected{bname(d.significator)};
+                expected += "→";
+                expected += bname(d.promissor);
+                expected += " 直接 " + fixed3(d.direct_arc_deg) + "° " + fixed3(pair->direct.years) + " 年";
+                expected += " 逆向 " + fixed3(d.converse_arc_deg) + "° " + fixed3(std::abs(pair->converse.years)) + " 年";
+                if (view->entries[i] != expected) { ok = false; break; }
+                if (std::abs(pair->direct.years - d.direct_arc_deg) > 1e-3) any_non_fixed = true;
+                if (i != 0) expected_text += " · ";
+                expected_text += expected;
+            }
+            if (!ok || view->entries_text != expected_text ||
+                view->summary != "十曜 · 90 条主限真太阳弧方向" || !any_non_fixed) {
+                std::puts("true solar arc view text mismatch");
+                ++failures;
+            }
+        }
+        qizheng::western::PrimaryDirectionOptions bad_opt;
+        bad_opt.frame = static_cast<qizheng::western::PrimaryDirectionFrame>(5);
+        if (qizheng::app::make_western_true_solar_arc_directions_view_model(provider, chart, bad_opt)) {
+            std::puts("true solar arc view accepted invalid frame");
+            ++failures;
+        }
+        if (qizheng::app::make_western_true_solar_arc_directions_view_model(provider, chart, {}, 0.0)) {
+            std::puts("true solar arc view accepted zero year_days");
+            ++failures;
         }
     }
     {

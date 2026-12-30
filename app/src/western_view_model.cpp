@@ -1,4 +1,5 @@
 #include "western_view_model.hpp"
+#include "qizheng/western_keys.hpp"
 
 #include <algorithm>
 #include <array>
@@ -2649,6 +2650,54 @@ make_western_koch_directions_view_model(
     }
     return build_body_variant_view<WesternKochDirectionsViewModel>(
         set, "Koch 主限弧");
+}
+
+std::expected<WesternTrueSolarArcDirectionsViewModel, std::string>
+make_western_true_solar_arc_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options,
+    double year_days) {
+    western::PrimaryDirectionOptions base_options;
+    base_options.frame = options.frame;
+    const auto base =
+        western::primary_directions_between_bodies(chart, base_options);
+    if (!base) {
+        return std::unexpected("True solar arc direction view: " +
+                               base.error());
+    }
+    if (!std::isfinite(year_days) || !(year_days > 0.0)) {
+        return std::unexpected(
+            "True solar arc direction view: year_days must be finite and "
+            "greater than zero");
+    }
+    WesternTrueSolarArcDirectionsViewModel view;
+    view.entries.reserve(base->directions.size());
+    for (const auto& d : base->directions) {
+        const auto pair = western::true_solar_arc_pair_mapping(
+            provider, chart, d.direct_arc_deg, d.converse_arc_deg, year_days);
+        if (!pair) {
+            return std::unexpected("True solar arc direction view: " +
+                                   pair.error());
+        }
+        std::string text{body_display_name(d.significator)};
+        text += "→";
+        text += body_display_name(d.promissor);
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(pair->direct.years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(pair->converse.years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · " + std::to_string(view.entries.size()) +
+                   " 条主限真太阳弧方向";
+    for (std::size_t index = 0; index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
 }
 
 std::expected<WesternFirdariaViewModel, std::string>
