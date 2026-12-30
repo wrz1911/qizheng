@@ -3481,6 +3481,51 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   方向点、其他体系、解释文本或页面/LAP。见
   [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 星体间主限
+
+`western::primary_directions_between_bodies_meridian`、
+`primary_directions_between_bodies_topocentric` 与
+`primary_directions_between_bodies_koch`（声明在 `western.hpp`，位于
+`qizheng_core`，不需要星历 provider）分别求十曜有序对（固定 90 条，
+按 `kBodyOrder` 先 significator 再 promissor 跳过同星）在这三种体系下
+的主限合相弧，复用 `PrimaryDirectionOptions`（默认 1°/年、365.2422
+天/年、`InMundo`，可选 `InZodiaco` 将黄纬置 0 且忽略非有限黄纬）：
+
+- 三者共享返回与映射约定：`direct_arc_deg` 与 `converse_arc_deg` 均在
+  `[0,360)`（1e-9° 内视为 0），不必互补、不折叠到 `[0,180]`；
+  `direct_years` 非负、`converse_years` 非正，符号 TDB 按速率与
+  `year_days` 映射；各结构体字段与 `PrimaryDirectionRegiomontanusBetween`/
+  `Set` 相同（Set 含 `natal_jd_tdb`/`ramc_deg`/`arc_deg_per_year`/
+  `year_days`/`frame`/`directions`）；
+- **Meridian（子午法）**：位置圈为时圈（过南北天极），位置即赤经
+  `RA`；直接弧 `normalize(RA_p − RA_s)`、逆向弧 `normalize(RA_s − RA_p)`
+  （非精确时互补为 360°）；不读取黄纬参与计算（仅校验其有限性）也不做
+  半日弧检查，高纬 80° 仍可计算；错误前缀
+  `Meridian primary directions between bodies`；
+- **Topocentric（可变斜升圈法）**：按日/夜半弧 `DSA = 90° + AD`、
+  `NSA = 90° − AD`（`AD = asin(tan φ tan δ)`）与 `H = RAMC − RA`（归一
+  到 (-180°,180°]）求 `MD`（地平线上 `|H|`、地平线下 `180°−|H|`）与
+  `SA`，位置圈极满足 `tan P_s = sgn · tan φ · (MD_s/SA_s)`（东侧 `sin(RA_s
+  − RAMC) ≥ 0` 时 `sgn = +1`，否则 `−1`）；`W_P(x) = normalize(RA_x −
+  asin(tan P · tan δ_x))`，直接弧 `normalize(W_{P_s}(promissor) −
+  W_{P_s}(significator))`，逆向弧交换角色；需要 `tan φ tan δ ∈ [-1,1]`、
+  半弧非退化与所有极下 `tan P · tan δ ∈ [-1,1]`；中天时 `P_s = 0` 退化
+  为 RA 差、地平线上东侧时退化为 `OA_p − OA_s`；错误前缀
+  `Topocentric primary directions between bodies`；
+- **Koch（斜升/斜降圈法）**：位置圈极取 `P_s = φ`（东侧 significator）
+  或 `−φ`（西侧），`W_{P_s}(x)` 东侧即斜升 `OA`、西侧即斜降 `OD`；直接弧
+  为 `normalize(OA_p − OA_s)`（S 东）或 `normalize(OD_p − OD_s)`（S 西），
+  逆向弧按 promissor 所在侧取 `normalize(OA_s − OA_p)` 或
+  `normalize(OD_s − OD_p)`；要求每颗星 `tan φ tan δ ∈ [-1,1]`；错误前缀
+  `Koch primary directions between bodies`；
+- 三者只读十曜黄经/黄纬、本命时刻、GAST、真黄赤交角与地理经纬度，不读取
+  宫头、速度、`Chart::aspects` 或 GMST，不修改 `Chart`；公开定义参考
+  Makransky《Primary Directions》第 VI/VIII 章，按本仓库向量与球面几何
+  自行推导；不含宫头/虚点/恒星/中点等方向点、世俗相位角、其他体系、页面
+  或解释文本。应用视图与只读 LAP 状态见 [APP.md](APP.md) 与
+  [LAP.md](LAP.md)。见
+  [ADR-0551](adr/0551-western-meridian-topocentric-koch-directions.md)。
+
 ### 主限：黄道平行/反平行（Ptolemaic 黄道平行族）
 
 `western::primary_directions_zodiacal_parallels(chart, options)` 求十曜

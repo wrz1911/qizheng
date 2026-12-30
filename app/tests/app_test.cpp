@@ -6412,6 +6412,162 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto fixed3 = [](double value) {
+            char buffer[32];
+            std::snprintf(buffer, sizeof buffer, "%.3f", value);
+            return std::string{buffer};
+        };
+        const auto body_name = [](qizheng::Body body)
+            -> std::string_view {
+            switch (body) {
+                case qizheng::Body::Sun: return "太阳";
+                case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星";
+                case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星";
+                case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星";
+                case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星";
+                case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        struct CaseSpec {
+            std::string tail;
+            const char* label;
+        };
+        for (const auto& spec :
+             std::array<CaseSpec, 3>{{{"Meridian 主限弧", "meridian"},
+                                      {"Topocentric 主限弧",
+                                       "topocentric"},
+                                      {"Koch 主限弧", "koch"}}}) {
+            std::vector<qizheng::western::PrimaryDirectionRegiomontanusBetween>
+                domain_rows;
+            if (std::string_view(spec.label) == "meridian") {
+                const auto set = qizheng::western::
+                    primary_directions_between_bodies_meridian(chart);
+                if (set) {
+                    for (const auto& d : set->directions) {
+                        domain_rows.push_back({
+                            d.significator, d.promissor,
+                            d.direct_arc_deg, d.converse_arc_deg,
+                            d.direct_years, d.converse_years,
+                            d.direct_jd_tdb, d.converse_jd_tdb});
+                    }
+                }
+            } else if (std::string_view(spec.label) == "topocentric") {
+                const auto set = qizheng::western::
+                    primary_directions_between_bodies_topocentric(chart);
+                if (set) {
+                    for (const auto& d : set->directions) {
+                        domain_rows.push_back({
+                            d.significator, d.promissor,
+                            d.direct_arc_deg, d.converse_arc_deg,
+                            d.direct_years, d.converse_years,
+                            d.direct_jd_tdb, d.converse_jd_tdb});
+                    }
+                }
+            } else {
+                const auto set = qizheng::western::
+                    primary_directions_between_bodies_koch(chart);
+                if (set) {
+                    for (const auto& d : set->directions) {
+                        domain_rows.push_back({
+                            d.significator, d.promissor,
+                            d.direct_arc_deg, d.converse_arc_deg,
+                            d.direct_years, d.converse_years,
+                            d.direct_jd_tdb, d.converse_jd_tdb});
+                    }
+                }
+            }
+            const auto build = [&]() -> std::optional<std::pair<
+                std::vector<std::string>, std::pair<std::string, std::string>>> {
+                if (std::string_view(spec.label) == "meridian") {
+                    const auto v = qizheng::app::
+                        make_western_meridian_directions_view_model(chart);
+                    if (!v) return std::nullopt;
+                    return std::make_pair(
+                        v->entries,
+                        std::make_pair(v->entries_text, v->summary));
+                }
+                if (std::string_view(spec.label) == "topocentric") {
+                    const auto v = qizheng::app::
+                        make_western_topocentric_directions_view_model(chart);
+                    if (!v) return std::nullopt;
+                    return std::make_pair(
+                        v->entries,
+                        std::make_pair(v->entries_text, v->summary));
+                }
+                const auto v = qizheng::app::
+                    make_western_koch_directions_view_model(chart);
+                if (!v) return std::nullopt;
+                return std::make_pair(
+                    v->entries, std::make_pair(v->entries_text, v->summary));
+            }();
+            if (domain_rows.empty() || !build ||
+                build->first.size() != domain_rows.size()) {
+                std::fprintf(stderr, "%s variant view missing/mismatch\n",
+                             spec.label);
+                ++failures;
+            } else {
+                std::string expected_text;
+                for (std::size_t i = 0; i < domain_rows.size(); ++i) {
+                    const auto& d = domain_rows[i];
+                    std::string expected{body_name(d.significator)};
+                    expected += "→";
+                    expected += body_name(d.promissor);
+                    expected += " 直接 " + fixed3(d.direct_arc_deg) +
+                        "° " + fixed3(d.direct_years) + " 年";
+                    expected += " 逆向 " + fixed3(d.converse_arc_deg) +
+                        "° " + fixed3(std::abs(d.converse_years)) + " 年";
+                    if (build->first[i] != expected) {
+                        std::fprintf(stderr, "%s entry mismatch\n",
+                                     spec.label);
+                        ++failures;
+                        break;
+                    }
+                    if (i != 0) expected_text += " · ";
+                    expected_text += expected;
+                }
+                if (build->second.first != expected_text) {
+                    std::fprintf(stderr, "%s join mismatch\n", spec.label);
+                    ++failures;
+                }
+                const std::string expected_summary =
+                    "十曜 · " + std::to_string(domain_rows.size()) +
+                    " 条 " + spec.tail;
+                if (build->second.second != expected_summary) {
+                    std::fprintf(stderr, "%s summary mismatch\n",
+                                 spec.label);
+                    ++failures;
+                }
+            }
+            qizheng::western::PrimaryDirectionOptions bad_options;
+            bad_options.arc_deg_per_year = 0.0;
+            bool rejected = false;
+            if (std::string_view(spec.label) == "meridian") {
+                rejected = !qizheng::app::
+                    make_western_meridian_directions_view_model(
+                        chart, bad_options);
+            } else if (std::string_view(spec.label) == "topocentric") {
+                rejected = !qizheng::app::
+                    make_western_topocentric_directions_view_model(
+                        chart, bad_options);
+            } else {
+                rejected = !qizheng::app::
+                    make_western_koch_directions_view_model(
+                        chart, bad_options);
+            }
+            if (!rejected) {
+                std::fprintf(stderr, "%s zero rate accepted\n", spec.label);
+                ++failures;
+            }
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::
                 primary_directions_between_fixed_stars(

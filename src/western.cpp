@@ -21484,6 +21484,375 @@ primary_directions_between_bodies_regiomontanus(
     return result;
 }
 
+namespace {
+
+enum class BetweenBodyVariantKind : std::uint8_t {
+    Meridian,
+    Topocentric,
+    Koch,
+};
+
+std::expected<std::vector<PrimaryDirectionRegiomontanusBetween>, std::string>
+compute_between_body_variant(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    BetweenBodyVariantKind kind,
+    std::string_view feature) {
+    const auto message = [&](const std::string& detail) {
+        return std::string(feature) + " " + detail;
+    };
+    if (!std::isfinite(options.arc_deg_per_year) ||
+        !(options.arc_deg_per_year > 0.0)) {
+        return std::unexpected(
+            message("arc_deg_per_year must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.year_days) ||
+        !(options.year_days > 0.0)) {
+        return std::unexpected(
+            message("year_days must be finite and greater than zero"));
+    }
+    switch (options.frame) {
+        case PrimaryDirectionFrame::InMundo:
+        case PrimaryDirectionFrame::InZodiaco:
+            break;
+        default:
+            return std::unexpected(message("requires a valid frame"));
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(message("requires a finite natal TDB"));
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(
+            message("requires a finite Greenwich apparent sidereal time"));
+    }
+    if (!valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(
+            message("requires true obliquity finite in (0, 90) degrees"));
+    }
+    if (!valid_latitude(chart.request.location.latitude_deg) ||
+        !std::isfinite(chart.request.location.longitude_deg)) {
+        return std::unexpected(message("requires a valid geographic location"));
+    }
+
+    const double ramc = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    const double latitude_deg = chart.request.location.latitude_deg;
+    const double phi_rad = latitude_deg * kPi / 180.0;
+    const double tan_latitude = std::tan(phi_rad);
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    struct VariantPoint {
+        double ra = 0.0;
+        double dec = 0.0;
+        double pole = 0.0;
+    };
+    std::array<VariantPoint, kBodyCount> points{};
+
+    for (std::size_t index = 0; index < kBodyCount; ++index) {
+        const Body body = kBodyOrder[index];
+        const BodyPosition* position = find_chart_body(chart, body);
+        if (position == nullptr) {
+            return std::unexpected(
+                message("requires all ten body positions"));
+        }
+        const double longitude = position->ecliptic.longitude_deg;
+        const double latitude = position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude)) {
+            return std::unexpected(
+                message("requires finite ecliptic longitude for all ten bodies"));
+        }
+        if (!in_zodiaco) {
+            if (!std::isfinite(latitude) ||
+                latitude < -90.0 || latitude > 90.0) {
+                return std::unexpected(
+                    message("ecliptic latitude must be finite and in "
+                            "[-90, 90] degrees for all ten bodies"));
+            }
+        }
+        const AstrocartographyEquatorial equatorial =
+            equatorial_from_ecliptic(
+                longitude, in_zodiaco ? 0.0 : latitude,
+                chart.orientation.true_obliquity_deg);
+        const double ra = equatorial.right_ascension_deg;
+        const double dec = equatorial.declination_deg;
+        if (!std::isfinite(ra) || !std::isfinite(dec) ||
+            std::abs(dec) >= 90.0 - 1e-12) {
+            return std::unexpected(message(
+                "cannot compute a direction for " +
+                std::string(qizheng::body_name(body)) +
+                " at the celestial pole"));
+        }
+
+        double pole = 0.0;
+        if (kind == BetweenBodyVariantKind::Topocentric) {
+            const double ad_arg = tan_latitude * std::tan(dec * kPi / 180.0);
+            if (!std::isfinite(ad_arg) ||
+                ad_arg < -1.0 - 1e-12 || ad_arg > 1.0 + 1e-12) {
+                return std::unexpected(message(
+                    "requires each body to rise and set at the natal latitude (" +
+                    std::string(qizheng::body_name(body)) + ")"));
+            }
+            const double ad = std::asin(
+                std::clamp(ad_arg, -1.0, 1.0)) * 180.0 / kPi;
+            const double dsa = 90.0 + ad;
+            const double nsa = 90.0 - ad;
+            double hour_angle = std::remainder(ramc - ra, 360.0);
+            if (hour_angle <= -180.0) {
+                hour_angle += 360.0;
+            }
+            double sa = 0.0;
+            double md = 0.0;
+            if (std::abs(hour_angle) < dsa) {
+                sa = dsa;
+                md = std::abs(hour_angle);
+            } else {
+                sa = nsa;
+                md = 180.0 - std::abs(hour_angle);
+            }
+            if (!std::isfinite(sa) || !std::isfinite(md) ||
+                sa <= 1e-9 || md > sa + 1e-9) {
+                return std::unexpected(message(
+                    "proportional semi-arc degenerates for " +
+                    std::string(qizheng::body_name(body))));
+            }
+            const double ratio = std::clamp(md / sa, 0.0, 1.0);
+            const double east_sign =
+                std::sin((ra - ramc) * kPi / 180.0) >= 0.0 ? 1.0 : -1.0;
+            const double tan_pole =
+                east_sign * tan_latitude * ratio;
+            if (!std::isfinite(tan_pole)) {
+                return std::unexpected(message(
+                    "cannot define a Topocentric pole for " +
+                    std::string(qizheng::body_name(body))));
+            }
+            pole = std::atan(tan_pole) * 180.0 / kPi;
+        } else if (kind == BetweenBodyVariantKind::Koch) {
+            const double east_side =
+                std::sin((ra - ramc) * kPi / 180.0) >= 0.0;
+            pole = east_side ? latitude_deg : -latitude_deg;
+        }
+        points[index] = VariantPoint{ra, dec, pole};
+    }
+
+    std::vector<PrimaryDirectionRegiomontanusBetween> directions;
+    directions.reserve(kBodyCount * (kBodyCount - 1));
+    if (kind == BetweenBodyVariantKind::Meridian) {
+        for (std::size_t first = 0; first < kBodyCount; ++first) {
+            for (std::size_t second = 0; second < kBodyCount; ++second) {
+                if (first == second) {
+                    continue;
+                }
+                double direct_arc = normalize_degrees(
+                    points[second].ra - points[first].ra);
+                if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                    direct_arc >
+                        360.0 - kPrimaryDirectionArcEpsilon) {
+                    direct_arc = 0.0;
+                }
+                double converse_arc = normalize_degrees(
+                    points[first].ra - points[second].ra);
+                if (converse_arc < kPrimaryDirectionArcEpsilon ||
+                    converse_arc >
+                        360.0 - kPrimaryDirectionArcEpsilon) {
+                    converse_arc = 0.0;
+                }
+                const double direct_years =
+                    direct_arc / options.arc_deg_per_year;
+                const double converse_years =
+                    converse_arc == 0.0
+                        ? 0.0
+                        : -converse_arc / options.arc_deg_per_year;
+                const double direct_jd =
+                    chart.request.jd_tdb +
+                    direct_years * options.year_days;
+                const double converse_jd =
+                    chart.request.jd_tdb +
+                    converse_years * options.year_days;
+                if (!std::isfinite(direct_arc) ||
+                    !std::isfinite(converse_arc) ||
+                    !std::isfinite(direct_years) ||
+                    !std::isfinite(converse_years) ||
+                    !std::isfinite(direct_jd) ||
+                    !std::isfinite(converse_jd)) {
+                    return std::unexpected(message(
+                        "produces a non-finite direction or date"));
+                }
+                directions.push_back(
+                    PrimaryDirectionRegiomontanusBetween{
+                        kBodyOrder[first], kBodyOrder[second],
+                        direct_arc, converse_arc,
+                        direct_years, converse_years,
+                        direct_jd, converse_jd,
+                    });
+            }
+        }
+        return directions;
+    }
+
+    std::array<std::array<double, kBodyCount>, kBodyCount> w{};
+    for (std::size_t pole_index = 0; pole_index < kBodyCount;
+         ++pole_index) {
+        for (std::size_t entry_index = 0; entry_index < kBodyCount;
+             ++entry_index) {
+            const auto value = regiomontanus_w_deg(
+                points[entry_index].ra, points[entry_index].dec,
+                points[pole_index].pole);
+            if (!value) {
+                return std::unexpected(message(
+                    "cannot compute an oblique coordinate for " +
+                    std::string(qizheng::body_name(
+                        kBodyOrder[entry_index])) +
+                    " under the pole of " +
+                    std::string(qizheng::body_name(
+                        kBodyOrder[pole_index]))));
+            }
+            w[pole_index][entry_index] = *value;
+        }
+    }
+
+    for (std::size_t first = 0; first < kBodyCount; ++first) {
+        for (std::size_t second = 0; second < kBodyCount; ++second) {
+            if (first == second) {
+                continue;
+            }
+            double direct_arc = normalize_degrees(
+                w[first][second] - w[first][first]);
+            if (direct_arc < kPrimaryDirectionArcEpsilon ||
+                direct_arc > 360.0 - kPrimaryDirectionArcEpsilon) {
+                direct_arc = 0.0;
+            }
+            double converse_arc = normalize_degrees(
+                w[second][first] - w[second][second]);
+            if (converse_arc < kPrimaryDirectionArcEpsilon ||
+                converse_arc > 360.0 - kPrimaryDirectionArcEpsilon) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc / options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb +
+                direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb +
+                converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return std::unexpected(message(
+                    "produces a non-finite direction or date"));
+            }
+            directions.push_back(
+                PrimaryDirectionRegiomontanusBetween{
+                    kBodyOrder[first], kBodyOrder[second],
+                    direct_arc, converse_arc,
+                    direct_years, converse_years,
+                    direct_jd, converse_jd,
+                });
+        }
+    }
+    return directions;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianSet, std::string>
+primary_directions_between_bodies_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    const auto entries = compute_between_body_variant(
+        chart, options, BetweenBodyVariantKind::Meridian,
+        "Meridian primary directions between bodies");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    PrimaryDirectionMeridianSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(entries->size());
+    for (const auto& entry : *entries) {
+        result.directions.push_back(
+            PrimaryDirectionMeridianBetween{
+                entry.significator, entry.promissor,
+                entry.direct_arc_deg, entry.converse_arc_deg,
+                entry.direct_years, entry.converse_years,
+                entry.direct_jd_tdb, entry.converse_jd_tdb,
+            });
+    }
+    return result;
+}
+
+std::expected<PrimaryDirectionTopocentricSet, std::string>
+primary_directions_between_bodies_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    const auto entries = compute_between_body_variant(
+        chart, options, BetweenBodyVariantKind::Topocentric,
+        "Topocentric primary directions between bodies");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    PrimaryDirectionTopocentricSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(entries->size());
+    for (const auto& entry : *entries) {
+        result.directions.push_back(
+            PrimaryDirectionTopocentricBetween{
+                entry.significator, entry.promissor,
+                entry.direct_arc_deg, entry.converse_arc_deg,
+                entry.direct_years, entry.converse_years,
+                entry.direct_jd_tdb, entry.converse_jd_tdb,
+            });
+    }
+    return result;
+}
+
+std::expected<PrimaryDirectionKochSet, std::string>
+primary_directions_between_bodies_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options) {
+    const auto entries = compute_between_body_variant(
+        chart, options, BetweenBodyVariantKind::Koch,
+        "Koch primary directions between bodies");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    PrimaryDirectionKochSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    result.arc_deg_per_year = options.arc_deg_per_year;
+    result.year_days = options.year_days;
+    result.frame = options.frame;
+    result.directions.reserve(entries->size());
+    for (const auto& entry : *entries) {
+        result.directions.push_back(
+            PrimaryDirectionKochBetween{
+                entry.significator, entry.promissor,
+                entry.direct_arc_deg, entry.converse_arc_deg,
+                entry.direct_years, entry.converse_years,
+                entry.direct_jd_tdb, entry.converse_jd_tdb,
+            });
+    }
+    return result;
+}
+
 std::string_view
 primary_direction_parallel_kind_name(
     PrimaryDirectionParallelKind kind) noexcept {

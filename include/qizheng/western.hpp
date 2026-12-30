@@ -6712,6 +6712,133 @@ primary_directions_between_bodies_regiomontanus(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian（子午法）十曜之间的一条主限弧。
+///
+/// 位置圈为时圈（hour circle，过南北天极），两星同位置当且仅当赤经
+/// 相同。字段含义与 `PrimaryDirectionRegiomontanusBetween` 相同，但
+/// Meridian 的直接/逆向弧分别为 `normalize(RA_p − RA_s)` 与
+/// `normalize(RA_s − RA_p)`（除精确重合为 0 外互补为 360°）。
+struct PrimaryDirectionMeridianBetween {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// Meridian（子午法）星体间主限结果；字段与排列顺序同
+/// `PrimaryDirectionRegiomontanusSet`（固定 90 条）。
+struct PrimaryDirectionMeridianSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianBetween> directions;
+};
+
+/// 求十曜之间的 Meridian（子午法）主限弧。
+///
+/// 位置点即赤经 RA；`InMundo` 用实际视黄纬、`InZodiaco` 黄纬视为 0；
+/// 时间键与 TDB 映射复用 `PrimaryDirectionOptions`。不读取宫头/角度、
+/// 不调用星历、不修改 `Chart`。需要十曜黄经（`InMundo` 还需黄纬）有限、
+/// 地理纬度在 `(-90,90)`、本命 TDB/GAST/经度有限、真黄赤交角在 `(0,90)`；
+/// 不做半天弧检查，高纬与极圈仍可计算（天球极点除外）。失败返回带
+/// `Meridian primary directions between bodies` 上下文的错误。不含
+/// 其他方向点、其他体系、页面或 LAP。见
+/// [ADR-0551](../../docs/adr/0551-western-meridian-topocentric-koch-directions.md)。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianSet, std::string>
+primary_directions_between_bodies_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// Topocentric（可变斜升圈法）十曜之间的一条主限弧；字段含义与
+/// `PrimaryDirectionRegiomontanusBetween` 相同。
+struct PrimaryDirectionTopocentricBetween {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// Topocentric 星体间主限结果；字段与排列顺序同
+/// `PrimaryDirectionRegiomontanusSet`（固定 90 条）。
+struct PrimaryDirectionTopocentricSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricBetween> directions;
+};
+
+/// 求十曜之间的 Topocentric（可变斜升圈）主限弧。
+///
+/// 位置圈为可变斜升圈，极高度 `P_s` 满足
+/// `tan P_s = sgn · tan φ · (MD_s / SA_s)`，其中 `r = MD/SA` 按地平线上下
+/// 分别取 `|H|/DSA` 与 `(180°−|H|)/NSA`（与 Placidus 相同，取 `0..1`），
+/// `sgn` 在 `sin(RA_s − RAMC) ≥ 0`（东侧）取 `+1`、否则 `-1`；斜升坐标
+/// `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，直接弧为
+/// `normalize(W_{P_s}(promissor) − W_{P_s}(significator))`，逆向弧交换
+/// 角色；两弧均在 `[0,360)`，不必互补。需要与 Placidus 相同的半天弧前提
+/// （每颗星在本命纬度可升落，`tan φ tan δ ∈ [-1,1]`，半弧非退化）以及
+/// 所有相关极下的 `tan P · tan δ ∈ [-1,1]`。错误带
+/// `Topocentric primary directions between bodies` 上下文。不含其他
+/// 方向点、其他体系、页面或 LAP。见
+/// [ADR-0551](../../docs/adr/0551-western-meridian-topocentric-koch-directions.md)。
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricSet, std::string>
+primary_directions_between_bodies_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// Koch（出生地法）十曜之间的一条主限弧；字段含义与
+/// `PrimaryDirectionRegiomontanusBetween` 相同。
+struct PrimaryDirectionKochBetween {
+    Body significator = Body::Sun;
+    Body promissor = Body::Moon;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+/// Koch 星体间主限结果；字段与排列顺序同
+/// `PrimaryDirectionRegiomontanusSet`（固定 90 条）。
+struct PrimaryDirectionKochSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochBetween> directions;
+};
+
+/// 求十曜之间的 Koch（斜升圈/斜降圈）主限弧。
+///
+/// 位置圈极高度 `P_s = φ`（东侧 significator，`sin(RA_s − RAMC) ≥ 0`）
+/// 或 `P_s = −φ`（西侧 significator）；斜升坐标
+/// `W_{P_s}(x) = RA_x − asin(tan P_s · tan δ_x)`，东侧即斜升 OA、西侧即
+/// 斜降 OD。直接弧为 `normalize(W_{P_s}(promissor) − W_{P_s}(significator))`
+/// （东侧 `normalize(OA_p − OA_s)`、西侧 `normalize(OD_p − OD_s)`），逆向弧
+/// 交换角色；两弧均在 `[0,360)`。要求每颗星在本命纬度可升落
+/// （`tan φ tan δ ∈ [-1,1]`）。错误带
+/// `Koch primary directions between bodies` 上下文。不含其他方向点、
+/// 其他体系、页面或 LAP。见
+/// [ADR-0551](../../docs/adr/0551-western-meridian-topocentric-koch-directions.md)。
+[[nodiscard]] std::expected<PrimaryDirectionKochSet, std::string>
+primary_directions_between_bodies_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

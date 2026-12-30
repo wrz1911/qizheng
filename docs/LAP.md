@@ -279,6 +279,12 @@ host 的 grant 提供：
 | `state.regiomontanus_fixed_star_lot_directions_list` | Regiomontanus 极球法固定恒星至七赫尔墨斯点主限 N 条文本（`Achernar→福点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.regiomontanus_fixed_star_auxiliary_point_directions` | Regiomontanus 极球法固定恒星至四辅助点主限摘要（`60 固定恒星 · 4 辅助点 · N 条 Regiomontanus 极球法主限弧`，N 为实际条数）；视图不可用时为空 |
 | `state.regiomontanus_fixed_star_auxiliary_point_directions_list` | Regiomontanus 极球法固定恒星至四辅助点主限 N 条文本（`Achernar→宿命点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.meridian_directions` | Meridian 子午法星体间主限摘要（`十曜 · 90 条 Meridian 主限弧`）；视图不可用时为空 |
+| `state.meridian_directions_list` | Meridian 子午法星体间主限 90 条文本（`太阳→月亮 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.topocentric_directions` | Topocentric 可变斜升圈法星体间主限摘要（`十曜 · 90 条 Topocentric 主限弧`）；视图不可用时为空 |
+| `state.topocentric_directions_list` | Topocentric 可变斜升圈法星体间主限 90 条文本（格式同上，以 ` · ` 连接）；视图不可用时为空 |
+| `state.koch_directions` | Koch 斜升/斜降圈法星体间主限摘要（`十曜 · 90 条 Koch 主限弧`）；视图不可用时为空 |
+| `state.koch_directions_list` | Koch 斜升/斜降圈法星体间主限 90 条文本（格式同上，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -814,6 +820,16 @@ provider, chart, options, star_options)`，格式如
 13697 字符（首条 `Achernar→宿命点 直接 335.319° 335.319 年 逆向 24.681°
 24.681 年`，末条 `Zubeneschamali→西降点 直接 100.654° 100.654 年 逆向
 259.346° 259.346 年`）。以上状态只读；本命视图缺失或计算失败时为空；
+不改变页面、盘种或视觉。
+
+`state.meridian_directions`、`state.topocentric_directions` 与
+`state.koch_directions`（及各自 `_list`）分别对应 Meridian 子午法、
+Topocentric 可变斜升圈法与 Koch 斜升/斜降圈法的十曜有序对主限语义视图：
+按 `--primary-direction-time-key` 调用 `primary_directions_between_bodies_
+meridian`/`_topocentric`/`_koch`；列表各 90 条，格式为
+`太阳→月亮 直接 …° … 年 逆向 …° … 年`（以 ` · ` 连接），摘要分别为
+`十曜 · 90 条 Meridian 主限弧`、`十曜 · 90 条 Topocentric 主限弧`、
+`十曜 · 90 条 Koch 主限弧`。以上状态只读；本命视图缺失或计算失败时为空；
 不改变页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认

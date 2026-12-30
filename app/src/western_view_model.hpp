@@ -315,6 +315,35 @@ struct WesternRegiomontanusFixedStarAuxiliaryPointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// 应用 Meridian（子午法）星体间主限语义视图。
+///
+/// `summary` 为 `十曜 · N 条 Meridian 主限弧`；`entries` 按领域
+/// `primary_directions_between_bodies_meridian` 顺序保存每条
+/// `太阳→月亮 直接 123.456° 123.456 年 逆向 45.678° 45.678 年`（星体中文名、
+/// 正逆弧与年数三位小数，逆向年数取非负）；`entries_text` 以 ` · ` 连接。
+/// 不调用星历、不修改 `Chart`；不含其他方向点、其他体系、页面或 LAP 写入。
+struct WesternMeridianDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 应用 Topocentric（可变斜升圈法）星体间主限语义视图；格式同
+/// `WesternMeridianDirectionsViewModel`，摘要为 `十曜 · N 条 Topocentric 主限弧`。
+struct WesternTopocentricDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 应用 Koch（斜升/斜降圈法）星体间主限语义视图；格式同
+/// `WesternMeridianDirectionsViewModel`，摘要为 `十曜 · N 条 Koch 主限弧`。
+struct WesternKochDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2153,6 +2182,14 @@ struct WesternViewModel {
     std::optional<
         WesternRegiomontanusFixedStarAuxiliaryPointDirectionsViewModel>
         regiomontanus_fixed_star_auxiliary_point_directions;
+    /// Meridian 子午法星体间主限语义汇总；仅本命视图由主程序填充。
+    std::optional<WesternMeridianDirectionsViewModel>
+        meridian_directions;
+    /// Topocentric 可变斜升圈法星体间主限语义汇总；仅本命视图由主程序填充。
+    std::optional<WesternTopocentricDirectionsViewModel>
+        topocentric_directions;
+    /// Koch 斜升/斜降圈法星体间主限语义汇总；仅本命视图由主程序填充。
+    std::optional<WesternKochDirectionsViewModel> koch_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2754,6 +2791,28 @@ make_western_regiomontanus_fixed_star_auxiliary_point_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},
     const western::FixedStarPositionOptions& star_options = {});
+
+/// 由本命盘构建 Meridian 子午法星体间主限语义视图。
+/// 调用 `primary_directions_between_bodies_meridian(chart, options)`，失败返回
+/// 带 `Meridian direction view` 上下文的错误；不修改 `Chart`、不改变视觉。
+[[nodiscard]] std::expected<WesternMeridianDirectionsViewModel, std::string>
+make_western_meridian_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由本命盘构建 Topocentric 可变斜升圈法星体间主限语义视图。
+/// 失败返回带 `Topocentric direction view` 上下文的错误。
+[[nodiscard]] std::expected<WesternTopocentricDirectionsViewModel, std::string>
+make_western_topocentric_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+/// 由本命盘构建 Koch 斜升/斜降圈法星体间主限语义视图。
+/// 失败返回带 `Koch direction view` 上下文的错误。
+[[nodiscard]] std::expected<WesternKochDirectionsViewModel, std::string>
+make_western_koch_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

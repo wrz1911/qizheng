@@ -1859,6 +1859,20 @@ provider, chart, options, star_options)`，按领域顺序生成 N 条
 （失败打印 `Regiomontanus 固定恒星至辅助点主限视图失败` 并留空），只供
 只读 LAP 语义状态与测试使用，不改变页面、盘种或布局；不含其他方向点或
 其他体系、页面；
+`make_western_meridian_directions_view_model`、
+`make_western_topocentric_directions_view_model` 与
+`make_western_koch_directions_view_model`（均取 `(chart, options)`，不需
+星历 provider）分别调用 `primary_directions_between_bodies_meridian`、
+`_topocentric`、`_koch`，按领域顺序生成 90 条
+`太阳→月亮 直接 …° … 年 逆向 …° … 年`（中文星体名、三位小数，逆向年数
+取非负），`summary` 分别为 `十曜 · 90 条 Meridian 主限弧`、
+`十曜 · 90 条 Topocentric 主限弧`、`十曜 · 90 条 Koch 主限弧`，
+`entries_text` 以 ` · ` 连接；主程序在本命视图初始构建与每次重建后按
+`--primary-direction-time-key` 构建并写入
+`WesternViewModel::meridian_directions`/`topocentric_directions`/
+`koch_directions`（失败分别打印 `Meridian 主限视图失败`、`Topocentric
+主限视图失败`、`Koch 主限视图失败` 并留空），只供只读 LAP 语义状态与测试
+使用，不改变页面、盘种或布局；不含其他方向点或其他体系、页面；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3484,6 +3498,15 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   13697 字符，首条 `Achernar→宿命点 直接 335.319° 335.319 年 逆向
   24.681° 24.681 年`，末条 `Zubeneschamali→西降点 直接 100.654°
   100.654 年 逆向 259.346° 259.346 年`）；
+- 同一测试核对 Meridian、Topocentric 与 Koch 星体间主限视图：在测试
+  本命 `chart` 上分别调用三个领域函数，独立拼装每条
+  `太阳→月亮` 文本、`entries_text` 与 `十曜 · 90 条 …主限弧` 摘要并核对；
+  零速率选项返回错误；真实 LAP 以 `--latitude 39.9 --longitude 116.4`
+  读取六状态：三组各 90 条且 90/90 两两互不相同（Meridian 4623 字符、首条
+  `太阳→月亮 直接 7.226° 7.226 年 逆向 352.774° 352.774 年`；Topocentric
+  4603 字符、首条 `太阳→月亮 直接 12.720° 12.720 年 逆向 346.115°
+  346.115 年`；Koch 4591 字符、首条 `太阳→月亮 直接 13.999° 13.999 年
+  逆向 346.001° 346.001 年`）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

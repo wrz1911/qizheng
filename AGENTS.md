@@ -1422,6 +1422,19 @@ ctest --test-dir build-app --output-on-failure
   Eta Piscium 24.884°、Aldebaran 25.120°，首条太阳本命 238.922°，
   启动 8.45–9.08 秒）；不改既有体系值、视图/LAP 格式、页面或盘种；见
   [ADR-0504](docs/adr/0504-western-ayanamsa-babylonian-reconstructions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
+  `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
+  `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与
+  各自 `Between`/`Set` 结构体（固定 90 有序对、`InMundo`/`InZodiaco`、
+  正逆弧 [0,360)）；Meridian 取赤经差（极区亦可算），Topocentric 以
+  `tan P_s = ±tan φ·MD_s/SA_s` 极下 `W` 求弧，Koch 东取 `OA` 西取 `OD`；
+  应用新增三个 `make_western_*_directions_view_model` 与只读 LAP
+  `state.meridian_directions`/`topocentric_directions`/`koch_directions`
+  （及 `_list`），按 `--primary-direction-time-key` 构建；核心独立重算
+  与几何锚点测试、app 测试与真实 LAP（北京 39.9°N 三组各 90 条且两两
+  不同；注意 φ=0 赤道下三者几何退化等价）验证；不含宫头等其余方向点、
+  页面或视觉改动；见
+  [ADR-0551](docs/adr/0551-western-meridian-topocentric-koch-directions.md)；
 - 已实现应用 Regiomontanus 固定恒星至四辅助点主限视图与只读 LAP
   状态：新增 `WesternRegiomontanusFixedStarAuxiliaryPointDirectionsViewModel`
   与 `make_western_regiomontanus_fixed_star_auxiliary_point_directions_view_model`；

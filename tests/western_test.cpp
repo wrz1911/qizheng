@@ -36387,6 +36387,538 @@ int main() {
                                 regio_horizon_body, options));
                 }
                 {
+                    using qizheng::western::PrimaryDirectionFrame;
+                    using qizheng::western::PrimaryDirectionOptions;
+                    struct VariantRadical {
+                        double ra = 0.0;
+                        double dec = 0.0;
+                    };
+                    const auto norm_deg = [](double v) {
+                        double r = std::fmod(v, 360.0);
+                        if (r < 0.0) {
+                            r += 360.0;
+                        }
+                        return r;
+                    };
+                    const auto signed_180 = [&](double v) {
+                        double r = std::fmod(v, 360.0);
+                        if (r <= -180.0) {
+                            r += 360.0;
+                        } else if (r > 180.0) {
+                            r -= 360.0;
+                        }
+                        return r;
+                    };
+                    const auto compute_radicals =
+                        [&](const auto& source_chart, bool zodiac) {
+                            std::array<VariantRadical,
+                                       qizheng::western::kBodyCount>
+                                out{};
+                            const double eps =
+                                source_chart.orientation
+                                    .true_obliquity_deg *
+                                std::numbers::pi / 180.0;
+                            for (std::size_t i = 0;
+                                 i < qizheng::western::kBodyCount;
+                                 ++i) {
+                                const double lam =
+                                    source_chart.bodies[i]
+                                        .ecliptic.longitude_deg *
+                                    std::numbers::pi / 180.0;
+                                const double beta =
+                                    (zodiac
+                                         ? 0.0
+                                         : source_chart.bodies[i]
+                                               .ecliptic.latitude_deg) *
+                                    std::numbers::pi / 180.0;
+                                const double ra =
+                                    norm_deg(std::atan2(
+                                        std::sin(lam) * std::cos(eps) -
+                                            std::tan(beta) *
+                                                std::sin(eps),
+                                        std::cos(lam)) *
+                                    180.0 / std::numbers::pi);
+                                const double dec = std::asin(std::clamp(
+                                    std::sin(beta) * std::cos(eps) +
+                                        std::cos(beta) *
+                                            std::sin(eps) *
+                                            std::sin(lam),
+                                    -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                out[i] = VariantRadical{ra, dec};
+                            }
+                            return out;
+                        };
+                    struct ExpectedArc {
+                        double direct = 0.0;
+                        double converse = 0.0;
+                    };
+                    const auto expected_meridian_set =
+                        [&](const auto& source_chart, bool zodiac) {
+                            const auto r =
+                                compute_radicals(source_chart, zodiac);
+                            std::vector<ExpectedArc> out;
+                            for (std::size_t s = 0;
+                                 s < qizheng::western::kBodyCount;
+                                 ++s) {
+                                for (std::size_t p = 0;
+                                     p < qizheng::western::kBodyCount;
+                                     ++p) {
+                                    if (s == p) {
+                                        continue;
+                                    }
+                                    double d = norm_deg(r[p].ra - r[s].ra);
+                                    double c = norm_deg(r[s].ra - r[p].ra);
+                                    if (d < 1e-9 || d > 360.0 - 1e-9) {
+                                        d = 0.0;
+                                    }
+                                    if (c < 1e-9 || c > 360.0 - 1e-9) {
+                                        c = 0.0;
+                                    }
+                                    out.push_back({d, c});
+                                }
+                            }
+                            return out;
+                        };
+                    const auto expected_topocentric_set =
+                        [&](const auto& source_chart, bool zodiac) {
+                            const auto r =
+                                compute_radicals(source_chart, zodiac);
+                            const double phi =
+                                source_chart.request.location
+                                    .latitude_deg;
+                            const double tan_phi = std::tan(
+                                phi * std::numbers::pi / 180.0);
+                            const double ramc = norm_deg(
+                                source_chart.orientation.gast_deg +
+                                source_chart.request.location
+                                    .longitude_deg);
+                            std::array<double,
+                                       qizheng::western::kBodyCount>
+                                poles{};
+                            for (std::size_t i = 0;
+                                 i < qizheng::western::kBodyCount;
+                                 ++i) {
+                                const double dec_r =
+                                    r[i].dec * std::numbers::pi / 180.0;
+                                const double ad = std::asin(std::clamp(
+                                    tan_phi * std::tan(dec_r),
+                                    -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                const double dsa = 90.0 + ad;
+                                const double nsa = 90.0 - ad;
+                                const double h = signed_180(ramc - r[i].ra);
+                                const double sa =
+                                    std::abs(h) < dsa ? dsa : nsa;
+                                const double md =
+                                    std::abs(h) < dsa
+                                        ? std::abs(h)
+                                        : 180.0 - std::abs(h);
+                                const double ratio = md / sa;
+                                const bool east_half =
+                                    std::sin((r[i].ra - ramc) *
+                                             std::numbers::pi / 180.0) >=
+                                    0.0;
+                                poles[i] = std::atan(
+                                    (east_half ? 1.0 : -1.0) * tan_phi *
+                                    ratio) *
+                                    180.0 / std::numbers::pi;
+                            }
+                            const auto w_of = [&](std::size_t s,
+                                                  std::size_t p) {
+                                const double arg = std::tan(
+                                    poles[s] * std::numbers::pi / 180.0) *
+                                    std::tan(r[p].dec *
+                                             std::numbers::pi / 180.0);
+                                return norm_deg(r[p].ra - std::asin(arg) *
+                                    180.0 / std::numbers::pi);
+                            };
+                            std::vector<ExpectedArc> out;
+                            for (std::size_t s = 0;
+                                 s < qizheng::western::kBodyCount;
+                                 ++s) {
+                                for (std::size_t p = 0;
+                                     p < qizheng::western::kBodyCount;
+                                     ++p) {
+                                    if (s == p) {
+                                        continue;
+                                    }
+                                    double d =
+                                        norm_deg(w_of(s, p) - w_of(s, s));
+                                    double c =
+                                        norm_deg(w_of(p, s) - w_of(p, p));
+                                    if (d < 1e-9 || d > 360.0 - 1e-9) {
+                                        d = 0.0;
+                                    }
+                                    if (c < 1e-9 || c > 360.0 - 1e-9) {
+                                        c = 0.0;
+                                    }
+                                    out.push_back({d, c});
+                                }
+                            }
+                            return out;
+                        };
+                    const auto expected_koch_set =
+                        [&](const auto& source_chart, bool zodiac) {
+                            const auto r =
+                                compute_radicals(source_chart, zodiac);
+                            const double phi =
+                                source_chart.request.location
+                                    .latitude_deg;
+                            const double tan_phi = std::tan(
+                                phi * std::numbers::pi / 180.0);
+                            const double ramc = norm_deg(
+                                source_chart.orientation.gast_deg +
+                                source_chart.request.location
+                                    .longitude_deg);
+                            std::array<double,
+                                       qizheng::western::kBodyCount>
+                                oa{}, od{};
+                            std::array<bool,
+                                       qizheng::western::kBodyCount>
+                                east{};
+                            for (std::size_t i = 0;
+                                 i < qizheng::western::kBodyCount;
+                                 ++i) {
+                                const double ad = std::asin(std::clamp(
+                                    tan_phi * std::tan(
+                                        r[i].dec * std::numbers::pi /
+                                            180.0),
+                                    -1.0, 1.0)) *
+                                    180.0 / std::numbers::pi;
+                                oa[i] = norm_deg(r[i].ra - ad);
+                                od[i] = norm_deg(r[i].ra + ad);
+                                east[i] =
+                                    std::sin((r[i].ra - ramc) *
+                                             std::numbers::pi / 180.0) >=
+                                    0.0;
+                            }
+                            std::vector<ExpectedArc> out;
+                            for (std::size_t s = 0;
+                                 s < qizheng::western::kBodyCount;
+                                 ++s) {
+                                for (std::size_t p = 0;
+                                     p < qizheng::western::kBodyCount;
+                                     ++p) {
+                                    if (s == p) {
+                                        continue;
+                                    }
+                                    double d = east[s]
+                                        ? norm_deg(oa[p] - oa[s])
+                                        : norm_deg(od[p] - od[s]);
+                                    double c = east[p]
+                                        ? norm_deg(oa[s] - oa[p])
+                                        : norm_deg(od[s] - od[p]);
+                                    if (d < 1e-9 || d > 360.0 - 1e-9) {
+                                        d = 0.0;
+                                    }
+                                    if (c < 1e-9 || c > 360.0 - 1e-9) {
+                                        c = 0.0;
+                                    }
+                                    out.push_back({d, c});
+                                }
+                            }
+                            return out;
+                        };
+
+                    auto run_and_check = [&](auto set_opt,
+                                             const auto& expected,
+                                             double natal_jd,
+                                             double expected_ramc,
+                                             const PrimaryDirectionOptions&
+                                                 opt,
+                                             PrimaryDirectionFrame
+                                                 expected_frame,
+                                             const char* label) {
+                        if (!set_opt) {
+                            std::fprintf(stderr, "%s failed: %s\n",
+                                         label, set_opt.error().c_str());
+                            ++failures;
+                            return;
+                        }
+                        check(set_opt->directions.size() == 90 &&
+                                  near_abs(set_opt->natal_jd_tdb, natal_jd,
+                                           1e-9) &&
+                                  near_abs(set_opt->ramc_deg, expected_ramc,
+                                           1e-9) &&
+                                  near_abs(set_opt->arc_deg_per_year,
+                                           opt.arc_deg_per_year, 1e-12) &&
+                                  near_abs(set_opt->year_days,
+                                           opt.year_days, 1e-12) &&
+                                  set_opt->frame == expected_frame,
+                              "variant header mismatch");
+                        for (std::size_t i = 0;
+                             i < set_opt->directions.size(); ++i) {
+                            const auto& d = set_opt->directions[i];
+                            check(d.direct_arc_deg >= 0.0 &&
+                                      d.direct_arc_deg < 360.0 &&
+                                      d.converse_arc_deg >= 0.0 &&
+                                      d.converse_arc_deg < 360.0 &&
+                                      near_abs(d.direct_arc_deg,
+                                               expected[i].direct, 1e-6) &&
+                                      near_abs(d.converse_arc_deg,
+                                               expected[i].converse,
+                                               1e-6),
+                                  "variant arc mismatch");
+                            check(near_abs(d.direct_years,
+                                           d.direct_arc_deg /
+                                               opt.arc_deg_per_year,
+                                           1e-9) &&
+                                      near_abs(d.converse_years,
+                                               d.converse_arc_deg == 0.0
+                                                   ? 0.0
+                                                   : -d.converse_arc_deg /
+                                                         opt.arc_deg_per_year,
+                                               1e-9) &&
+                                      near_abs(d.direct_jd_tdb,
+                                               natal_jd +
+                                                   d.direct_years *
+                                                       opt.year_days,
+                                               1e-6) &&
+                                      near_abs(d.converse_jd_tdb,
+                                               natal_jd +
+                                                   d.converse_years *
+                                                       opt.year_days,
+                                               1e-6),
+                                  "variant years/jd mismatch");
+                        }
+                    };
+
+                    const PrimaryDirectionOptions default_opt{};
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                chart, default_opt),
+                        expected_meridian_set(chart, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo, "Meridian");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                chart, default_opt),
+                        expected_topocentric_set(chart, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo, "Topocentric");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                chart, default_opt),
+                        expected_koch_set(chart, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo, "Koch");
+
+                    // Fixed numeric anchors from independent Python reference.
+                    const auto mer_set =
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                chart, default_opt);
+                    const auto top_set =
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                chart, default_opt);
+                    const auto koc_set =
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                chart, default_opt);
+                    if (mer_set && top_set && koc_set) {
+                        // Row index for Jupiter(5)->Saturn(6): 5*9 + 5 = 50
+                        check(near_abs(
+                                  mer_set->directions[50]
+                                      .direct_arc_deg,
+                                  96.497504074082, 1e-9) &&
+                                  near_abs(mer_set->directions[50]
+                                               .converse_arc_deg,
+                                           263.502495925918, 1e-9) &&
+                                  near_abs(top_set->directions[50]
+                                               .direct_arc_deg,
+                                           92.739094506988, 1e-9) &&
+                                  near_abs(top_set->directions[50]
+                                               .converse_arc_deg,
+                                           263.182363962335, 1e-9) &&
+                                  near_abs(koc_set->directions[50]
+                                               .direct_arc_deg,
+                                           91.832834506313, 1e-9) &&
+                                  near_abs(koc_set->directions[50]
+                                               .converse_arc_deg,
+                                           258.837826358149, 1e-9),
+                              "variant fixed anchor mismatch");
+                        // MC geometric anchor: significator index 0 (Sun on MC)
+                        // has Topocentric pole = 0, so arcs equal Meridian.
+                        bool mc_ok = true;
+                        for (std::size_t j = 0; j < 9; ++j) {
+                            if (!near_abs(top_set->directions[j]
+                                              .direct_arc_deg,
+                                          mer_set->directions[j]
+                                              .direct_arc_deg,
+                                          1e-9)) {
+                                mc_ok = false;
+                            }
+                        }
+                        check(mc_ok, "Topocentric MC pole=0 anchor mismatch");
+                    }
+
+                    // InZodiaco and NaN latitude tolerance.
+                    PrimaryDirectionOptions zod_opt;
+                    zod_opt.frame = PrimaryDirectionFrame::InZodiaco;
+                    auto zod_nan_chart = chart;
+                    zod_nan_chart.bodies[5].ecliptic.latitude_deg =
+                        std::nan("");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                zod_nan_chart, zod_opt),
+                        expected_meridian_set(chart, true),
+                        2451545.0, 130.0, zod_opt,
+                        PrimaryDirectionFrame::InZodiaco,
+                        "Meridian zodiac");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                zod_nan_chart, zod_opt),
+                        expected_topocentric_set(chart, true),
+                        2451545.0, 130.0, zod_opt,
+                        PrimaryDirectionFrame::InZodiaco,
+                        "Topocentric zodiac");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                zod_nan_chart, zod_opt),
+                        expected_koch_set(chart, true),
+                        2451545.0, 130.0, zod_opt,
+                        PrimaryDirectionFrame::InZodiaco, "Koch zodiac");
+
+                    // Naibod key.
+                    auto naibod_opt =
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                qizheng::western::PrimaryDirectionTimeKey::
+                                    Naibod);
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                chart, naibod_opt),
+                        expected_topocentric_set(chart, false),
+                        2451545.0, 130.0, naibod_opt,
+                        PrimaryDirectionFrame::InMundo,
+                        "Topocentric Naibod");
+
+                    // Southern hemisphere.
+                    auto south_var = chart;
+                    south_var.request.location.latitude_deg = -35.0;
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                south_var, default_opt),
+                        expected_meridian_set(south_var, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo,
+                        "Meridian south");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                south_var, default_opt),
+                        expected_topocentric_set(south_var, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo,
+                        "Topocentric south");
+                    run_and_check(
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                south_var, default_opt),
+                        expected_koch_set(south_var, false),
+                        2451545.0, 130.0, default_opt,
+                        PrimaryDirectionFrame::InMundo, "Koch south");
+
+                    // Meridian remains computable at high latitude; Topocentric/Koch reject.
+                    auto high_var = chart;
+                    high_var.request.location.latitude_deg = 80.0;
+                    check(qizheng::western::
+                              primary_directions_between_bodies_meridian(
+                                  high_var, default_opt)
+                              .has_value(),
+                          "Meridian 80N should compute");
+                    failures += expect_error(
+                        "Topocentric 80N non-rising body",
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                high_var, default_opt));
+                    failures += expect_error(
+                        "Koch 80N non-rising body",
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                high_var, default_opt));
+
+                    // Common error paths.
+                    PrimaryDirectionOptions bad_v = default_opt;
+                    bad_v.arc_deg_per_year = 0.0;
+                    auto bad_m = qizheng::western::
+                        primary_directions_between_bodies_meridian(
+                            chart, bad_v);
+                    failures += expect_error("Meridian zero rate", bad_m);
+                    check(!bad_m && bad_m.error().find(
+                                        "Meridian primary directions between bodies") !=
+                                        std::string::npos,
+                          "Meridian error context missing");
+                    auto bad_t = qizheng::western::
+                        primary_directions_between_bodies_topocentric(
+                            chart, bad_v);
+                    failures += expect_error("Topocentric zero rate", bad_t);
+                    check(!bad_t && bad_t.error().find(
+                                        "Topocentric primary directions between bodies") !=
+                                        std::string::npos,
+                          "Topocentric error context missing");
+                    auto bad_k = qizheng::western::
+                        primary_directions_between_bodies_koch(chart, bad_v);
+                    failures += expect_error("Koch zero rate", bad_k);
+                    check(!bad_k && bad_k.error().find(
+                                        "Koch primary directions between bodies") !=
+                                        std::string::npos,
+                          "Koch error context missing");
+
+                    bad_v = default_opt;
+                    bad_v.year_days = -1.0;
+                    failures += expect_error(
+                        "Meridian negative year days",
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                chart, bad_v));
+                    bad_v.frame =
+                        static_cast<PrimaryDirectionFrame>(9);
+                    failures += expect_error(
+                        "Topocentric bad frame",
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                chart, bad_v));
+                    auto missing_v = chart;
+                    missing_v.bodies[3].body = Body::Sun;
+                    failures += expect_error(
+                        "Koch missing body",
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                missing_v, default_opt));
+                    auto nan_lon_v = chart;
+                    nan_lon_v.bodies[6].ecliptic.longitude_deg = std::nan("");
+                    failures += expect_error(
+                        "Meridian NaN longitude",
+                        qizheng::western::
+                            primary_directions_between_bodies_meridian(
+                                nan_lon_v, default_opt));
+                    auto nan_lat_v = chart;
+                    nan_lat_v.bodies[2].ecliptic.latitude_deg = std::nan("");
+                    failures += expect_error(
+                        "Koch NaN latitude",
+                        qizheng::western::
+                            primary_directions_between_bodies_koch(
+                                nan_lat_v, default_opt));
+                    auto bad_loc_v = chart;
+                    bad_loc_v.request.location.latitude_deg = -90.0;
+                    failures += expect_error(
+                        "Topocentric latitude -90",
+                        qizheng::western::
+                            primary_directions_between_bodies_topocentric(
+                                bad_loc_v, default_opt));
+                }
+                {
                     using qizheng::western::
                         PrimaryDirectionFrame;
                     using qizheng::western::

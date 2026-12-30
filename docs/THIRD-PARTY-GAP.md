@@ -182,7 +182,8 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 |---|---|---|---|
 | 主限 Placidus 半弧 | [traditional](https://moonviewstars.com/traditional) | 有 | 十曜有序对 90 条、正逆弧 [0,180]（[ADR-0264](adr/0264-western-primary-direction-between-bodies.md)）；另有十曜至四角点弧方向（[ADR-0202](adr/0202-western-primary-direction-arcs.md)、[ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)） |
 | 主限 Regiomontanus | 同上 | 有且更广 | 星体间、十二宫头、七赫尔墨斯点、四辅助点、映点、宫头映点、月球虚点、本命中点、扩展中点与固定恒星全族（[ADR-0522](adr/0522-western-regiomontanus-primary-directions.md) 起至 [ADR-0547](adr/0547-western-regiomontanus-fixed-stars-to-house-cusps.md)） |
-| 主限极点下、Campanus、Topocentric、Alcabitius、Koch、Meridian | 同上 | 缺 | 这些名称在本仓库目前只作为**宫制**存在（[ADR-0155](adr/0155-western-house-systems-extension.md)、[ADR-0157](adr/0157-western-house-systems-completion.md)、[ADR-0241](adr/0241-western-vehlow-meridian-house-systems.md)）；主限只有 Placidus 比例半日弧与 Regiomontanus 极球法两条线，属新增体系缺口 |
+| 主限 Meridian、Topocentric、Koch（星体间） | 同上 | 有（星体间合相） | [ADR-0551](adr/0551-western-meridian-topocentric-koch-directions.md) 已提供十曜有序对 90 条星体间主限领域 API、应用视图与只读 LAP；尚未做宫头/恒星/虚点/中点等其余方向点、世俗相位角与独立主限盘面 |
+| 主限极点下独立变体、Campanus、Alcabitius | 同上 | 部分/缺 | Placidus 极点下独立变体（非比例半弧）与 Campanus 沿卯酉圈位置的独立部分仍未做；Alcabitius 仅有宫制（[ADR-0155](adr/0155-western-house-systems-extension.md)）而无同名主限体系（其 Mundane Conjunction 与 Meridian 的赤经关系按公开文献口径仍需核对后接入） |
 | 主限换算键 Naibod、托勒密、Cardan、自定义速率 | 同上 | 有 | [ADR-0455](adr/0455-western-primary-direction-time-key.md)、[ADR-0456](adr/0456-western-primary-direction-cardan-time-key.md) |
 | 主限换算键“真太阳弧” | 同上 | 缺 | 本仓库的太阳弧是推运方法（应用 solar-arc 盘种），未作为主限时间键 |
 | 界限分布（distributions through the bounds） | 同上 | 缺 | 本仓库的“界”只用于必然尊贵与接纳（[ADR-0163](adr/0163-western-essential-dignities.md)、[ADR-0166](adr/0166-western-receptions.md)），没有作为时主技法的界限分布 |
@@ -205,7 +206,7 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 ### 8.2 与既有缺口的衔接
 
 - 已在 2.1 节记录、本节只是再次确认：阿拉伯点 177 项全表、时区数据库与城市库、宫制在应用选择器上的缺口。
-- 新增、2.1 节与 25 域表均未覆盖的缺口：主限的极点下与 Campanus/Topocentric/Alcabitius/Koch/Meridian 体系、主限“真太阳弧”换算键、界限分布与绕行、七政今宿/古宿、天星择日、宿曜经三九关系、吠陀体系。
+- 新增、2.1 节与 25 域表均未覆盖的缺口：主限的 Placidus 极点下独立变体与 Campanus、Alcabitius 体系（Topocentric/Koch/Meridian 的星体间主限已由 ADR-0551 补齐，其余方向点仍缺）、主限“真太阳弧”换算键、界限分布与绕行、七政今宿/古宿、天星择日、宿曜经三九关系、吠陀体系。
 - 按第 5 节的分档：界限分布、绕行、阿拉伯点扩展与“复用已有宫制几何的主限新体系”不需要新星历，归 P1；今宿/古宿、天星择日、宿曜经与吠陀需要先做公开口径或数据调研，归 P2。
 - 本节不改变第 1 节的 25 域与 12 块计数，也不改变第 6 节的合规边界；新增缺口的具体算法、分段、容许度与精度仍由本仓库按公开标准自行定义。
 

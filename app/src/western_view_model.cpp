@@ -2579,6 +2579,78 @@ make_western_regiomontanus_fixed_star_auxiliary_point_directions_view_model(
     return view;
 }
 
+namespace {
+
+template <typename View, typename Set>
+View build_body_variant_view(
+    const std::expected<Set, std::string>& set,
+    std::string_view summary_tail) {
+    View view;
+    for (const auto& direction : set->directions) {
+        std::string text{body_display_name(direction.significator)};
+        text += "→";
+        text += body_display_name(direction.promissor);
+        text += " 直接 " + fixed(direction.direct_arc_deg, 3) + "° " +
+                fixed(direction.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(direction.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(direction.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · " + std::to_string(view.entries.size()) +
+                   " 条 " + std::string(summary_tail);
+    for (std::size_t index = 0; index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
+}  // namespace
+
+std::expected<WesternMeridianDirectionsViewModel, std::string>
+make_western_meridian_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set =
+        western::primary_directions_between_bodies_meridian(
+            chart, options);
+    if (!set) {
+        return std::unexpected("Meridian direction view: " + set.error());
+    }
+    return build_body_variant_view<WesternMeridianDirectionsViewModel>(
+        set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricDirectionsViewModel, std::string>
+make_western_topocentric_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set =
+        western::primary_directions_between_bodies_topocentric(
+            chart, options);
+    if (!set) {
+        return std::unexpected("Topocentric direction view: " +
+                               set.error());
+    }
+    return build_body_variant_view<WesternTopocentricDirectionsViewModel>(
+        set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochDirectionsViewModel, std::string>
+make_western_koch_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_between_bodies_koch(
+        chart, options);
+    if (!set) {
+        return std::unexpected("Koch direction view: " + set.error());
+    }
+    return build_body_variant_view<WesternKochDirectionsViewModel>(
+        set, "Koch 主限弧");
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,
