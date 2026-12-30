@@ -3481,6 +3481,22 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   方向点、其他体系、解释文本或页面/LAP。见
   [ADR-0522](adr/0522-western-regiomontanus-primary-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至十二宫头
+
+`western::primary_directions_to_house_cusps_meridian`、`_topocentric` 与
+`_koch`（`western.hpp`，`qizheng_core`）求十曜（significator，外循环按
+`kBodyOrder`）至十二宫头（方向点，内循环 cusp 1..12）共 120 条主限：
+
+- 宫头方向点统一取 `chart.houses.cusp_longitudes_deg[cusp-1]`（黄纬 0，
+  12 个黄经均须有限，不设角宫特例）；`InZodiaco` 将 significator 黄纬置 0；
+- Meridian 取 `normalize(RA_cusp − RA_s)` 与逆向 `normalize(RA_s − RA_cusp)`
+  （80° 高纬可算）；Topocentric 用 significator 极 `P_s` 求 direct、方向点
+  自身极 `P_c` 反推 converse；Koch 按各点东西侧取极 `±φ` 得 `OA`/`OD` 后
+  同规则求正逆弧；两弧均在 `[0,360)` 不必互补，年数与 TDB 映射同既有主限；
+- 返回结构体字段与 `PrimaryDirectionRegiomontanusCusp`/`Set` 相同，错误
+  前缀含各自方法名。见
+  [ADR-0555](adr/0555-western-meridian-topocentric-koch-cusp-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

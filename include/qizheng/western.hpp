@@ -6894,6 +6894,99 @@ primary_directions_between_bodies_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian 十曜至十二宫头主限条目（宫头方向点取宫头黄经、黄纬 0，不设
+/// 角宫特例）；字段含义同 `PrimaryDirectionCusp`。
+struct PrimaryDirectionMeridianCusp {
+    Body body = Body::Sun;
+    std::uint8_t cusp = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianCusp> directions;
+};
+
+/// Topocentric 十曜至十二宫头条目与结果；规则同上。
+struct PrimaryDirectionTopocentricCusp {
+    Body body = Body::Sun;
+    std::uint8_t cusp = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricCusp> directions;
+};
+
+/// Koch 十曜至十二宫头条目与结果；规则同上。
+struct PrimaryDirectionKochCusp {
+    Body body = Body::Sun;
+    std::uint8_t cusp = 1;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochCuspSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochCusp> directions;
+};
+
+/// 十曜至十二宫头的 Meridian 主限：宫头方向点取
+/// `chart.houses.cusp_longitudes_deg[cusp-1]`（黄纬 0，须 12 个均有限），
+/// significator 为十曜；direct 为 `normalize(RA_cusp − RA_s)`、converse 为
+/// `normalize(RA_s − RA_cusp)`。固定 120 条（`kBodyOrder` 外循环、cusp
+/// 1..12 内循环）；错误前缀 `Meridian primary directions to house cusps`。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianCuspSet, std::string>
+primary_directions_to_house_cusps_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至十二宫头的 Topocentric 主限：significator 极 `P_s` 与星体间相同，
+/// 宫头点 `(RA_c, δ_c)`（黄纬 0）在该极下求 `W`；direct 为
+/// `normalize(W_{P_s}(cusp) − W_{P_s}(s))`，converse 在宫头位置点自身极
+/// `P_c` 下为 `normalize(W_{P_c}(s) − W_{P_c}(cusp))`。错误前缀
+/// `Topocentric primary directions to house cusps`。
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricCuspSet, std::string>
+primary_directions_to_house_cusps_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至十二宫头的 Koch 主限：significator 与宫头的位置圈极均按各自
+/// 东西侧取 `±φ`（东侧 φ、西侧 −φ），对应 `OA`/`OD` 坐标求正逆弧；宫头
+/// 与星体一样须 `tan P · tan δ ∈ [-1,1]`。错误前缀
+/// `Koch primary directions to house cusps`。
+[[nodiscard]] std::expected<PrimaryDirectionKochCuspSet, std::string>
+primary_directions_to_house_cusps_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

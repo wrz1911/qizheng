@@ -1450,6 +1450,14 @@ ctest --test-dir build-app --output-on-failure
   `state.term_distribution`/`_list`（默认埃及界上升起 1°/年至 80 岁）；
   白羊精确锚点与连续不变量测试、真实 LAP 验证；不改页面；见
   [ADR-0554](docs/adr/0554-western-term-distributions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至十二宫头主限及视图/LAP：新增
+  `primary_directions_to_house_cusps_meridian`/`_topocentric`/`_koch` 与
+  各自 `Cusp`/`Set`（120 条，宫头黄经黄纬 0 统一处理；converse 在方向点
+  自身极下反推）；应用新增三组宫头视图与只读 LAP
+  `state.meridian_cusp_directions`/`topocentric_cusp_directions`/
+`koch_cusp_directions`（及 `_list`），按 `--primary-direction-time-key`
+  构建；独立公式测试与真实 LAP（北京 39.9°N 三组各 120 条）验证；不改页面；见
+  [ADR-0555](docs/adr/0555-western-meridian-topocentric-koch-cusp-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

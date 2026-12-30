@@ -1895,6 +1895,13 @@ start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
 主程序以埃及界、上升起运、默认速率与 `max_years = 80` 在初始与重建时构建
 并写入 `WesternViewModel::term_distribution`（失败打印 `界限分布视图失败`
 并留空），只供只读 LAP 与测试使用，不改页面/盘种/布局；见 ADR-0554；
+`make_western_meridian_cusp_directions_view_model`、
+`make_western_topocentric_cusp_directions_view_model` 与
+`make_western_koch_cusp_directions_view_model`（取 `(chart, options)`）
+分别调用同名宫头领域函数，生成 120 条 `太阳→第1宫 直接 …° … 年 逆向 …° … 年`
+与摘要 `十曜 · 12 宫头 · 120 条 <Meridian|Topocentric|Koch> 主限弧`；主程序
+初始与重建时按 `--primary-direction-time-key` 构建并写入对应可选字段
+（失败打印日志并留空），供只读 LAP 使用，不改页面/盘种/布局；见 ADR-0555；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）
@@ -3544,6 +3551,9 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
   `0.000°–6.000°`、摘要与拼接；零速率选项报错；真实 LAP 读取
   `state.term_distribution`/`_list`（`埃及界 · 14 段界限分布`，14 条 580
   字符，首条 `狮子 火星 148.079°–150.000° 0.000–1.921 岁`）；
+- 同一测试核对 Meridian/Topocentric/Koch 宫头主限视图：对照三个领域函数
+  独立拼装 120 条文本、`entries_text` 与摘要并核对；真实 LAP（北京 39.9°N）
+  三组各 120 条（长度分别为 6279、6263、6251 字符，互不相同）；
 - 同一测试用桩 provider 核对相位格局视图：默认与
   `include_huber_patterns=true` 选项的逐条文本/汇总与 `aspect_patterns`
   领域结果独立拼装一致；36° 间隔样例与非有限黄经错误；真实 LAP 读取

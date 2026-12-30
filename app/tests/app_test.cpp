@@ -6706,6 +6706,45 @@ int main() {
     }
     {
         const auto& chart = western_view->chart;
+        const auto fixed3 = [](double v) { char b[32]; std::snprintf(b, sizeof b, "%.3f", v); return std::string{b}; };
+        const auto bname = [](qizheng::Body b) -> std::string_view {
+            switch (b) {
+                case qizheng::Body::Sun: return "太阳"; case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星"; case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星"; case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星"; case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星"; case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        for (int kind = 0; kind < 3; ++kind) {
+            std::vector<qizheng::western::PrimaryDirectionMeridianCusp> rows;
+            if (kind == 0) { auto s = qizheng::western::primary_directions_to_house_cusps_meridian(chart); if (s) rows = s->directions; }
+            else if (kind == 1) { auto s = qizheng::western::primary_directions_to_house_cusps_topocentric(chart); if (s) for (const auto& d : s->directions) rows.push_back({d.body, d.cusp, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years, d.direct_jd_tdb, d.converse_jd_tdb}); }
+            else { auto s = qizheng::western::primary_directions_to_house_cusps_koch(chart); if (s) for (const auto& d : s->directions) rows.push_back({d.body, d.cusp, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years, d.direct_jd_tdb, d.converse_jd_tdb}); }
+            std::vector<std::string> v_entries; std::string v_summary, v_text;
+            if (kind == 0) { auto v = qizheng::app::make_western_meridian_cusp_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else if (kind == 1) { auto v = qizheng::app::make_western_topocentric_cusp_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else { auto v = qizheng::app::make_western_koch_cusp_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            if (rows.size() != 120 || v_entries.size() != 120) { std::puts("cusp variant view count failed"); ++failures; continue; }
+            std::string exp_text;
+            bool ok = true;
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                const auto& d = rows[i];
+                std::string e{std::string(bname(d.body)) + "→第" + std::to_string(d.cusp) + "宫 直接 " + fixed3(d.direct_arc_deg) + "° " + fixed3(d.direct_years) + " 年 逆向 " + fixed3(d.converse_arc_deg) + "° " + fixed3(std::abs(d.converse_years)) + " 年"};
+                if (v_entries[i] != e) { ok = false; break; }
+                if (i != 0) exp_text += " · ";
+                exp_text += e;
+            }
+            const std::string tail = kind == 0 ? "Meridian 主限弧" : (kind == 1 ? "Topocentric 主限弧" : "Koch 主限弧");
+            if (!ok || v_text != exp_text || v_summary != "十曜 · 12 宫头 · 120 条 " + tail) {
+                std::puts("cusp variant view content mismatch"); ++failures;
+            }
+        }
+    }
+    {
+        const auto& chart = western_view->chart;
         const auto set =
             qizheng::western::
                 primary_directions_between_fixed_stars(

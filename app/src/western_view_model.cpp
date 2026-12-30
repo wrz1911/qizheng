@@ -2793,6 +2793,57 @@ make_western_term_distribution_view_model(
     return view;
 }
 
+namespace {
+template <typename View, typename Set>
+View build_cusp_variant_view(const std::expected<Set, std::string>& set,
+                             std::string_view tail) {
+    View view;
+    for (const auto& d : set->directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→第" + std::to_string(d.cusp) + "宫";
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 12 宫头 · " + std::to_string(view.entries.size()) +
+                   " 条 " + std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianCuspDirectionsViewModel, std::string>
+make_western_meridian_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusps_meridian(chart, options);
+    if (!set) return std::unexpected("Meridian cusp direction view: " + set.error());
+    return build_cusp_variant_view<WesternMeridianCuspDirectionsViewModel>(set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricCuspDirectionsViewModel, std::string>
+make_western_topocentric_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusps_topocentric(chart, options);
+    if (!set) return std::unexpected("Topocentric cusp direction view: " + set.error());
+    return build_cusp_variant_view<WesternTopocentricCuspDirectionsViewModel>(set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochCuspDirectionsViewModel, std::string>
+make_western_koch_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusps_koch(chart, options);
+    if (!set) return std::unexpected("Koch cusp direction view: " + set.error());
+    return build_cusp_variant_view<WesternKochCuspDirectionsViewModel>(set, "Koch 主限弧");
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,

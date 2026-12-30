@@ -3061,6 +3061,36 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->term_distribution
                         ? views.western->term_distribution->entries_text
                         : std::string{}));
+    add_state("state.meridian_cusp_directions", "Meridian 宫头主限",
+              store(views.western != nullptr &&
+                            views.western->meridian_cusp_directions
+                        ? views.western->meridian_cusp_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_cusp_directions_list", "Meridian 宫头主限列表",
+              store(views.western != nullptr &&
+                            views.western->meridian_cusp_directions
+                        ? views.western->meridian_cusp_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_cusp_directions", "Topocentric 宫头主限",
+              store(views.western != nullptr &&
+                            views.western->topocentric_cusp_directions
+                        ? views.western->topocentric_cusp_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_cusp_directions_list", "Topocentric 宫头主限列表",
+              store(views.western != nullptr &&
+                            views.western->topocentric_cusp_directions
+                        ? views.western->topocentric_cusp_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_cusp_directions", "Koch 宫头主限",
+              store(views.western != nullptr &&
+                            views.western->koch_cusp_directions
+                        ? views.western->koch_cusp_directions->summary
+                        : std::string{}));
+    add_state("state.koch_cusp_directions_list", "Koch 宫头主限列表",
+              store(views.western != nullptr &&
+                            views.western->koch_cusp_directions
+                        ? views.western->koch_cusp_directions->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6226,6 +6256,42 @@ int main(int argc, char** argv) {
             western_result->term_distribution =
                 std::move(*term_distribution_view);
         }
+        const auto meridian_cusp_directions =
+            qizheng::app::make_western_meridian_cusp_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!meridian_cusp_directions) {
+            std::fprintf(stderr, "Meridian 宫头主限视图失败: %s\n",
+                         meridian_cusp_directions.error().c_str());
+        } else {
+            western_result->meridian_cusp_directions =
+                std::move(*meridian_cusp_directions);
+        }
+        const auto topocentric_cusp_directions =
+            qizheng::app::make_western_topocentric_cusp_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!topocentric_cusp_directions) {
+            std::fprintf(stderr, "Topocentric 宫头主限视图失败: %s\n",
+                         topocentric_cusp_directions.error().c_str());
+        } else {
+            western_result->topocentric_cusp_directions =
+                std::move(*topocentric_cusp_directions);
+        }
+        const auto koch_cusp_directions =
+            qizheng::app::make_western_koch_cusp_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!koch_cusp_directions) {
+            std::fprintf(stderr, "Koch 宫头主限视图失败: %s\n",
+                         koch_cusp_directions.error().c_str());
+        } else {
+            western_result->koch_cusp_directions =
+                std::move(*koch_cusp_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8534,6 +8600,42 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->term_distribution =
                     std::move(*term_distribution_view);
+            }
+            const auto meridian_cusp_directions =
+                qizheng::app::make_western_meridian_cusp_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!meridian_cusp_directions) {
+                std::fprintf(stderr, "Meridian 宫头主限视图失败: %s\n",
+                             meridian_cusp_directions.error().c_str());
+            } else {
+                next_western_result->meridian_cusp_directions =
+                    std::move(*meridian_cusp_directions);
+            }
+            const auto topocentric_cusp_directions =
+                qizheng::app::make_western_topocentric_cusp_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!topocentric_cusp_directions) {
+                std::fprintf(stderr, "Topocentric 宫头主限视图失败: %s\n",
+                             topocentric_cusp_directions.error().c_str());
+            } else {
+                next_western_result->topocentric_cusp_directions =
+                    std::move(*topocentric_cusp_directions);
+            }
+            const auto koch_cusp_directions =
+                qizheng::app::make_western_koch_cusp_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!koch_cusp_directions) {
+                std::fprintf(stderr, "Koch 宫头主限视图失败: %s\n",
+                             koch_cusp_directions.error().c_str());
+            } else {
+                next_western_result->koch_cusp_directions =
+                    std::move(*koch_cusp_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

@@ -371,6 +371,23 @@ struct WesternTermDistributionViewModel {
     std::string entries_text;
 };
 
+/// Meridian / Topocentric / Koch 十曜至十二宫头主限语义视图。
+struct WesternMeridianCuspDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternTopocentricCuspDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternKochCuspDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2225,6 +2242,12 @@ struct WesternViewModel {
         mercury_motion_events;
     /// 界限分布语义视图；仅本命视图由主程序填充。
     std::optional<WesternTermDistributionViewModel> term_distribution;
+    std::optional<WesternMeridianCuspDirectionsViewModel>
+        meridian_cusp_directions;
+    std::optional<WesternTopocentricCuspDirectionsViewModel>
+        topocentric_cusp_directions;
+    std::optional<WesternKochCuspDirectionsViewModel>
+        koch_cusp_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2877,6 +2900,19 @@ make_western_planetary_motion_events_view_model(
 make_western_term_distribution_view_model(
     const western::Chart& chart,
     const western::TermDistributionOptions& options = {});
+
+[[nodiscard]] std::expected<WesternMeridianCuspDirectionsViewModel, std::string>
+make_western_meridian_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternTopocentricCuspDirectionsViewModel, std::string>
+make_western_topocentric_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternKochCuspDirectionsViewModel, std::string>
+make_western_koch_cusp_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
 
 /// 由已建本命盘构建相位格局语义视图。
 ///

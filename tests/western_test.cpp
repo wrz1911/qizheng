@@ -52410,5 +52410,125 @@ int main() {
         bad_tchart.angles.ascendant_deg = std::nan("");
         if (term_distribution(bad_tchart, TermDistributionOptions{})) ++failures;
     }
+    {
+        using namespace qizheng::western;
+        const auto check_c = [&failures](bool ok, const char* msg) {
+            if (!ok) { std::fprintf(stderr, "MCUSP: %s\n", msg); ++failures; }
+        };
+        const qizheng::western::ChartRequest req{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{40.0, 30.0}};
+        qizheng::western::Chart mchart{
+            req, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            qizheng::western::Angles{}, qizheng::western::HouseCusps{}, {}, {}};
+        const double lons[10] = {130.0, 310.0, 200.0, 20.0, 270.0, 45.0, 135.0, 225.0, 315.0, 10.0};
+        for (int i = 0; i < 10; ++i) {
+            mchart.bodies[i].body = qizheng::western::kBodyOrder[i];
+            mchart.bodies[i].ecliptic.longitude_deg = lons[i];
+            mchart.bodies[i].ecliptic.latitude_deg = (i == 5 ? 5.0 : 0.0);
+        }
+        for (int c = 0; c < 12; ++c) {
+            mchart.houses.cusp_longitudes_deg[c] = std::fmod(15.0 + c * 28.3, 360.0);
+        }
+        const double eps_rad = 23.4392911 * std::numbers::pi / 180.0;
+        const auto ra_from_lon = [&](double lon_d, double lat_d) {
+            const double l = lon_d * std::numbers::pi / 180.0;
+            const double b = lat_d * std::numbers::pi / 180.0;
+            double r = std::atan2(std::cos(b)*std::sin(l)*std::cos(eps_rad) - std::sin(b)*std::sin(eps_rad),
+                                  std::cos(b)*std::cos(l)) * 180.0 / std::numbers::pi;
+            if (r < 0) r += 360.0;
+            return r;
+        };
+        const auto dec_from_lon = [&](double lon_d, double lat_d) {
+            const double l = lon_d * std::numbers::pi / 180.0;
+            const double b = lat_d * std::numbers::pi / 180.0;
+            return std::asin(std::sin(b)*std::cos(eps_rad) + std::cos(b)*std::sin(eps_rad)*std::sin(l)) * 180.0 / std::numbers::pi;
+        };
+        const auto norm_d = [](double v) { double r = std::fmod(v, 360.0); return r < 0 ? r + 360.0 : r; };
+
+        PrimaryDirectionOptions opt{};
+        const auto mr = primary_directions_to_house_cusps_meridian(mchart, opt);
+        const auto tr = primary_directions_to_house_cusps_topocentric(mchart, opt);
+        const auto kr = primary_directions_to_house_cusps_koch(mchart, opt);
+        check_c(mr && tr && kr, "three cusp calls must succeed");
+        if (mr && tr && kr) {
+            check_c(mr->directions.size() == 120 && tr->directions.size() == 120 && kr->directions.size() == 120,
+                    "cusp count must be 120");
+            bool order_ok = true, m_ok = true, t_ok = true, k_ok = true;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10; ++b) {
+                const double lat_b = (b == 5 ? 5.0 : 0.0);
+                const double ra_s = ra_from_lon(lons[b], lat_b);
+                const double dec_s = dec_from_lon(lons[b], lat_b);
+                // Topocentric pole of body b (independent formula)
+                const double tan_phi = std::tan(40.0 * std::numbers::pi / 180.0);
+                const double ad = std::asin(std::tan(dec_s * std::numbers::pi / 180.0) * tan_phi) * 180.0 / std::numbers::pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                double ha = std::fmod(130.0 - ra_s + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const bool east_s = std::sin((ra_s - 130.0) * std::numbers::pi / 180.0) >= 0.0;
+                const double tan_ps = (east_s ? 1.0 : -1.0) * tan_phi * (md / sa);
+                const bool east_s2 = east_s; (void)east_s2;
+                for (int c = 1; c <= 12; ++c, ++idx) {
+                    const auto& dm = mr->directions[idx];
+                    const auto& dt = tr->directions[idx];
+                    const auto& dk = kr->directions[idx];
+                    if (dm.body != kBodyOrder[b] || dm.cusp != c) order_ok = false;
+                    const double lon_c = mchart.houses.cusp_longitudes_deg[c-1];
+                    const double ra_c = ra_from_lon(lon_c, 0.0), dec_c = dec_from_lon(lon_c, 0.0);
+                    const double md_exp = norm_d(ra_c - ra_s), mc_exp = norm_d(ra_s - ra_c);
+                    if (std::abs(dm.direct_arc_deg - md_exp) > 1e-6 || std::abs(dm.converse_arc_deg - mc_exp) > 1e-6) m_ok = false;
+                    // Topocentric independent W
+                    const double w_c1 = norm_d(ra_c - std::asin(std::tan(std::atan(tan_ps) * std::numbers::pi / 180.0) * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
+                    const double w_s1 = norm_d(ra_s - std::asin(tan_ps * std::tan(dec_s * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
+                    const double ad_c = std::asin(tan_phi * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi;
+                    const double dsa_c = 90.0 + ad_c, nsa_c = 90.0 - ad_c;
+                    const double ha_c = std::fmod(130.0 - ra_c + 540.0, 360.0) - 180.0;
+                    const double sa_c = std::abs(ha_c) < dsa_c ? dsa_c : nsa_c;
+                    const double md_c = std::abs(ha_c) < dsa_c ? std::abs(ha_c) : 180.0 - std::abs(ha_c);
+                    const bool east_c = std::sin((ra_c - 130.0) * std::numbers::pi / 180.0) >= 0.0;
+                    const double tan_pc = std::atan((east_c ? 1.0 : -1.0) * tan_phi * (md_c / sa_c));
+                    const double w_s2 = norm_d(ra_s - std::asin(std::tan(tan_pc) * std::tan(dec_s * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
+                    const double w_c2 = norm_d(ra_c - std::asin(std::tan(tan_pc) * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
+                    if (std::abs(dt.direct_arc_deg - norm_d(w_c1 - w_s1)) > 1e-6 ||
+                        std::abs(dt.converse_arc_deg - norm_d(w_s2 - w_c2)) > 1e-6) t_ok = false;
+                    // Koch OA/OD explicit
+                    const double ad_b = std::asin(tan_phi * std::tan(dec_s * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi;
+                    const double ad_c2 = std::asin(tan_phi * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi;
+                    const double kd = east_s ? norm_d((ra_c - ad_c2) - (ra_s - ad_b)) : norm_d((ra_c + ad_c2) - (ra_s + ad_b));
+                    const double kc = east_c ? norm_d((ra_s - ad_b) - (ra_c - ad_c2)) : norm_d((ra_s + ad_b) - (ra_c + ad_c2));
+                    if (std::abs(dk.direct_arc_deg - kd) > 1e-6 || std::abs(dk.converse_arc_deg - kc) > 1e-6) k_ok = false;
+                }
+            }
+            check_c(order_ok, "cusp order mismatch");
+            check_c(m_ok, "meridian cusp arc mismatch");
+            check_c(t_ok, "topocentric cusp arc mismatch");
+            check_c(k_ok, "koch cusp arc mismatch");
+        }
+
+        // Errors: NaN cusp longitude, zero rate, invalid frame.
+        auto bad_c = mchart;
+        bad_c.houses.cusp_longitudes_deg[3] = std::nan("");
+        check_c(!primary_directions_to_house_cusps_meridian(bad_c, opt), "meridian accepted NaN cusp");
+        check_c(!primary_directions_to_house_cusps_topocentric(bad_c, opt), "topocentric accepted NaN cusp");
+        check_c(!primary_directions_to_house_cusps_koch(bad_c, opt), "koch accepted NaN cusp");
+        auto z_nan = mchart;
+        z_nan.bodies[5].ecliptic.latitude_deg = std::nan("");
+        PrimaryDirectionOptions zo; zo.frame = PrimaryDirectionFrame::InZodiaco;
+        check_c(primary_directions_to_house_cusps_meridian(z_nan, zo).has_value() &&
+                primary_directions_to_house_cusps_topocentric(z_nan, zo).has_value() &&
+                primary_directions_to_house_cusps_koch(z_nan, zo).has_value(),
+                "in zodiaco must ignore NaN latitude");
+        auto high_c = mchart;
+        high_c.request.location.latitude_deg = 80.0;
+        check_c(primary_directions_to_house_cusps_meridian(high_c, opt).has_value(),
+                "meridian cusp at 80N should work");
+        check_c(!primary_directions_to_house_cusps_topocentric(high_c, opt).has_value(),
+                "topocentric cusp at 80N should fail");
+        PrimaryDirectionOptions bad_opt; bad_opt.arc_deg_per_year = 0.0;
+        const auto br = primary_directions_to_house_cusps_meridian(mchart, bad_opt);
+        check_c(!br && br.error().find("Meridian primary directions to house cusps") != std::string::npos,
+                "meridian cusp error context missing");
+    }
     return 0;
 }

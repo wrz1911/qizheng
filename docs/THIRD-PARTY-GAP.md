@@ -182,7 +182,7 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 |---|---|---|---|
 | 主限 Placidus 半弧 | [traditional](https://moonviewstars.com/traditional) | 有 | 十曜有序对 90 条、正逆弧 [0,180]（[ADR-0264](adr/0264-western-primary-direction-between-bodies.md)）；另有十曜至四角点弧方向（[ADR-0202](adr/0202-western-primary-direction-arcs.md)、[ADR-0255](adr/0255-western-primary-direction-in-zodiaco.md)） |
 | 主限 Regiomontanus | 同上 | 有且更广 | 星体间、十二宫头、七赫尔墨斯点、四辅助点、映点、宫头映点、月球虚点、本命中点、扩展中点与固定恒星全族（[ADR-0522](adr/0522-western-regiomontanus-primary-directions.md) 起至 [ADR-0547](adr/0547-western-regiomontanus-fixed-stars-to-house-cusps.md)） |
-| 主限 Meridian、Topocentric、Koch（星体间） | 同上 | 有（星体间合相） | [ADR-0551](adr/0551-western-meridian-topocentric-koch-directions.md) 已提供十曜有序对 90 条星体间主限领域 API、应用视图与只读 LAP；尚未做宫头/恒星/虚点/中点等其余方向点、世俗相位角与独立主限盘面 |
+| 主限 Meridian、Topocentric、Koch（星体间与十二宫头） | 同上 | 有（星体间与十二宫头） | [ADR-0551](adr/0551-western-meridian-topocentric-koch-directions.md) 提供星体间 90 条与视图/LAP；[ADR-0555](adr/0555-western-meridian-topocentric-koch-cusp-directions.md) 提供十曜至十二宫头 120 条与视图/LAP；其余方向点、世俗相位角与独立主限盘面未做 |
 | 主限极点下独立变体、Campanus、Alcabitius | 同上 | 部分/缺 | Placidus 极点下独立变体（非比例半弧）与 Campanus 沿卯酉圈位置的独立部分仍未做；Alcabitius 仅有宫制（[ADR-0155](adr/0155-western-house-systems-extension.md)）而无同名主限体系（其 Mundane Conjunction 与 Meridian 的赤经关系按公开文献口径仍需核对后接入） |
 | 主限换算键 Naibod、托勒密、Cardan、自定义速率 | 同上 | 有 | [ADR-0455](adr/0455-western-primary-direction-time-key.md)、[ADR-0456](adr/0456-western-primary-direction-cardan-time-key.md) |
 | 主限换算键“真太阳弧” | 同上 | 有（星历动态时间映射 API 与视图/LAP） | [ADR-0552](adr/0552-western-true-solar-arc-key.md) 提供 `true_solar_arc_mapping`/`true_solar_arc_pair_mapping`（RA 口径，1 星历天 = 1 岁）与只读 LAP；独立时间键下拉选项/盘种选择器未做 |
