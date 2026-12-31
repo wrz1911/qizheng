@@ -1448,3 +1448,76 @@ find_planetary_motion_events(const EphemerisProvider& provider, Body body,
 }
 
 }  // namespace qizheng::western
+
+namespace qizheng::western {
+
+std::expected<HorizonHourBranchResult, std::string> horizon_hour_branch(
+    const EphemerisProvider& provider, SelfPalaceModel model,
+    double birth_jd_tdb, const GeoLocation& location) {
+    constexpr std::string_view kFeature = "horizon hour branch";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + ": " + detail;
+    };
+    if (model != SelfPalaceModel::Sunset &&
+        model != SelfPalaceModel::Moonrise) {
+        return std::unexpected(message("model must be Sunset or Moonrise"));
+    }
+    if (!std::isfinite(birth_jd_tdb)) {
+        return std::unexpected(message("birth TDB must be finite"));
+    }
+    const Body body = (model == SelfPalaceModel::Sunset) ? Body::Sun : Body::Moon;
+    const auto set_result = rise_set_events(
+        provider, body, birth_jd_tdb - 16.0, birth_jd_tdb, location);
+    if (!set_result) {
+        return std::unexpected(message(set_result.error()));
+    }
+    const RiseSetEventKind wanted = (model == SelfPalaceModel::Sunset)
+                                        ? RiseSetEventKind::Set
+                                        : RiseSetEventKind::Rise;
+    double best_jd = -1.0e300;
+    bool found = false;
+    for (const auto& ev : set_result->events) {
+        if (ev.kind == wanted && ev.jd_tdb <= birth_jd_tdb + 1e-9 &&
+            ev.jd_tdb > best_jd) {
+            best_jd = ev.jd_tdb;
+            found = true;
+        }
+    }
+    if (!found) {
+        return std::unexpected(message(
+            "no matching rise/set event within 16 days before birth"));
+    }
+    const auto sun_eq = apparent_equatorial(provider, Body::Sun, best_jd);
+    if (!sun_eq) {
+        return std::unexpected(message(sun_eq.error()));
+    }
+    const double h_deg = std::remainder(
+        local_sidereal_minus_ra_deg(*sun_eq, location), 360.0);
+    const int branch_idx = ((static_cast<int>(std::floor(
+                                (h_deg + 15.0) / 30.0)) + 6) % 12 + 12) % 12;
+    HorizonHourBranchResult result;
+    result.event_jd_tdb = best_jd;
+    result.hour_branch = static_cast<EarthlyBranch>(branch_idx);
+    result.solar_hour_angle_deg = h_deg;
+    return result;
+}
+
+std::expected<SelfPoint, std::string> self_point_at_horizon(
+    const EphemerisProvider& provider,
+    const MansionPosition& moon_mansion, EarthlyBranch moon_palace,
+    EarthlyBranch hour_branch, SelfPalaceModel model, double birth_jd_tdb,
+    const GeoLocation& location) {
+    const auto hb = horizon_hour_branch(
+        provider, model, birth_jd_tdb, location);
+    if (!hb) {
+        return std::unexpected(hb.error());
+    }
+    const auto sp = self_point(
+        moon_mansion, moon_palace, hour_branch, model, hb->hour_branch);
+    if (!sp) {
+        return std::unexpected(std::string("self_point_at_horizon: ") + sp.error());
+    }
+    return *sp;
+}
+
+}  // namespace qizheng::western

@@ -106,5 +106,44 @@ int main() {
         return 1;
     }
     std::puts("self tests passed");
+    {
+        using namespace qizheng;
+        // Sunset / Moonrise formula: (moon_palace + hour_branch - horizon_branch) mod 12
+        for (int m = 0; m < 12; ++m) {
+            for (int h = 0; h < 12; ++h) {
+                for (int hb = 0; hb < 12; hb += 3) {
+                    const int exp = ((m + h - hb) % 12 + 12) % 12;
+                    const auto r1 = self_palace(static_cast<EarthlyBranch>(m),
+                        static_cast<EarthlyBranch>(h), SelfPalaceModel::Sunset,
+                        static_cast<EarthlyBranch>(hb));
+                    const auto r2 = self_palace(static_cast<EarthlyBranch>(m),
+                        static_cast<EarthlyBranch>(h), SelfPalaceModel::Moonrise,
+                        static_cast<EarthlyBranch>(hb));
+                    if (!r1 || !r2 || static_cast<int>(*r1) != exp || static_cast<int>(*r2) != exp) {
+                        ++failures;
+                        std::puts("self sunset/moonrise formula mismatch");
+                    }
+                }
+            }
+        }
+        if (self_palace(EarthlyBranch::Zi, EarthlyBranch::Yin, SelfPalaceModel::Sunset) ||
+            self_point(MansionPosition{Mansion::Jiao, 1.0}, EarthlyBranch::Zi,
+                       EarthlyBranch::Yin, SelfPalaceModel::Moonrise)) {
+            std::puts("self horizon model accepted missing branch");
+            ++failures;
+        }
+        if (self_palace(EarthlyBranch::Zi, EarthlyBranch::Yin, SelfPalaceModel::Sunset,
+                        static_cast<EarthlyBranch>(12))) {
+            std::puts("self horizon model accepted invalid branch");
+            ++failures;
+        }
+        // Existing models still work and ignore horizon arg.
+        const auto old_h = self_palace(EarthlyBranch::Zi, EarthlyBranch::Yin,
+            SelfPalaceModel::HourToYou, EarthlyBranch::You);
+        if (!old_h || *old_h != EarthlyBranch::Si) {
+            std::puts("self HourToYou compatibility broken");
+            ++failures;
+        }
+    }
     return 0;
 }

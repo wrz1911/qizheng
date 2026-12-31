@@ -80,6 +80,9 @@ struct ChartOptions {
     /// 月孛取法；独立于 `jidu_model`（`MeanApogee` 计都模型下计都仍取
     /// 平均远地点，月孛由本字段决定）。
     YuebeiModel yuebei_model = YuebeiModel::MeanApogee;
+    /// 日落/月出身宫法所需的日落/月出时支（由星历层 horizon_hour_branch 求得）；
+    /// 仅当 `self_palace_model` 为 Sunset/Moonrise 时必需。
+    std::optional<EarthlyBranch> self_horizon_hour_branch = std::nullopt;
 };
 
 /// 最小排盘输入。

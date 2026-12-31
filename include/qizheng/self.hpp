@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 
 #include "qizheng/life.hpp"
@@ -15,6 +16,10 @@ enum class SelfPalaceModel : std::uint8_t {
     Moon,
     /// 太阴起生时逆数至酉：以生时加太阴宫，逆数至酉。
     HourToYou,
+    /// 太阴起生时逆数至日落时支；核心库须由 `horizon_hour_branch` 传入日落时支。
+    Sunset,
+    /// 太阴起生时逆数至月出时支；核心库须由 `horizon_hour_branch` 传入月出时支。
+    Moonrise,
 };
 
 /// 身宫与身度。
@@ -34,12 +39,14 @@ struct SelfPoint {
 /// `(moon_palace_index + hour_branch_index - 9) mod 12` 计算。
 [[nodiscard]] std::expected<EarthlyBranch, std::string>
 self_palace(EarthlyBranch moon_palace, EarthlyBranch hour_branch,
-            SelfPalaceModel model = SelfPalaceModel::Moon);
+            SelfPalaceModel model = SelfPalaceModel::Moon,
+            std::optional<EarthlyBranch> horizon_hour_branch = std::nullopt);
 
 /// 身宫与身度：身度固定取太阴的授时历宿度；身宫由 `self_palace` 求出。
 [[nodiscard]] std::expected<SelfPoint, std::string>
 self_point(const MansionPosition& moon_mansion,
            EarthlyBranch moon_palace, EarthlyBranch hour_branch,
-           SelfPalaceModel model = SelfPalaceModel::Moon);
+           SelfPalaceModel model = SelfPalaceModel::Moon,
+           std::optional<EarthlyBranch> horizon_hour_branch = std::nullopt);
 
 }  // namespace qizheng

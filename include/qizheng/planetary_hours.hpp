@@ -10,6 +10,7 @@
 #include "qizheng/ephemeris.hpp"
 #include "qizheng/geo.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/self.hpp"
 
 namespace qizheng::western {
 
@@ -310,5 +311,34 @@ struct PlanetaryMotionEvent {
 find_planetary_motion_events(const EphemerisProvider& provider, Body body,
                              double start_jd_tdb, double end_jd_tdb,
                              double sample_step_days = 0.5);
+
+/// 日落/月出身宫法所需的升落时刻与地方真太阳时时支。
+///
+/// 取出生时刻之前 16 天窗口内最晚的一次日落（太阳落下）或月出（月亮升起）
+/// 事件；`hour_branch` 为该事件时刻按当地真太阳时（太阳时角）划分的时辰
+/// 地支（子初 23:00 起每时辰 30° 时角）。
+struct HorizonHourBranchResult {
+    double event_jd_tdb = 0.0;
+    EarthlyBranch hour_branch = EarthlyBranch::You;
+    double solar_hour_angle_deg = 0.0;
+};
+
+/// 由星历 provider 与地点求日落/月出身宫法的升落时刻与时支。
+/// `model` 须为 `SelfPalaceModel::Sunset` 或 `SelfPalaceModel::Moonrise`；
+/// 窗口内无对应升落事件（如极区极昼/极夜）或输入非法时报错，错误带
+/// `horizon hour branch` 上下文，不使用近似值替代。见 ADR-0556。
+[[nodiscard]] std::expected<HorizonHourBranchResult, std::string>
+horizon_hour_branch(const EphemerisProvider& provider,
+                    SelfPalaceModel model, double birth_jd_tdb,
+                    const GeoLocation& location);
+
+/// 一站式由星历求日落/月出身宫法对应的 `SelfPoint`（内部先求时支再调核心
+/// `self_point`）；身度固定为 `moon_mansion`。见 ADR-0556。
+[[nodiscard]] std::expected<SelfPoint, std::string>
+self_point_at_horizon(const EphemerisProvider& provider,
+                      const MansionPosition& moon_mansion,
+                      EarthlyBranch moon_palace, EarthlyBranch hour_branch,
+                      SelfPalaceModel model, double birth_jd_tdb,
+                      const GeoLocation& location);
 
 }  // namespace qizheng::western

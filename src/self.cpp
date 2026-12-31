@@ -31,7 +31,8 @@ namespace {
 
 std::expected<EarthlyBranch, std::string>
 self_palace(EarthlyBranch moon_palace, EarthlyBranch hour_branch,
-            SelfPalaceModel model) {
+            SelfPalaceModel model,
+            std::optional<EarthlyBranch> horizon_hour_branch) {
     if (!valid_branch(moon_palace)) {
         return std::unexpected("invalid moon palace");
     }
@@ -44,6 +45,18 @@ self_palace(EarthlyBranch moon_palace, EarthlyBranch hour_branch,
         case SelfPalaceModel::HourToYou:
             return branch_from_index(branch_index(moon_palace) +
                                      branch_index(hour_branch) - 9);
+        case SelfPalaceModel::Sunset:
+        case SelfPalaceModel::Moonrise:
+            if (!horizon_hour_branch.has_value()) {
+                return std::unexpected(
+                    "self palace: sunset/moonrise model requires horizon hour branch");
+            }
+            if (!valid_branch(*horizon_hour_branch)) {
+                return std::unexpected("invalid horizon hour branch");
+            }
+            return branch_from_index(
+                branch_index(moon_palace) + branch_index(hour_branch) -
+                branch_index(*horizon_hour_branch));
     }
     return std::unexpected("unsupported self palace model");
 }
@@ -51,7 +64,8 @@ self_palace(EarthlyBranch moon_palace, EarthlyBranch hour_branch,
 std::expected<SelfPoint, std::string>
 self_point(const MansionPosition& moon_mansion,
            EarthlyBranch moon_palace, EarthlyBranch hour_branch,
-           SelfPalaceModel model) {
+           SelfPalaceModel model,
+           std::optional<EarthlyBranch> horizon_hour_branch) {
     if (!valid_mansion(moon_mansion.mansion)) {
         return std::unexpected("invalid moon mansion");
     }
@@ -60,7 +74,7 @@ self_point(const MansionPosition& moon_mansion,
         return std::unexpected(
             "moon mansion degree must be in [0, 360)");
     }
-    const auto palace = self_palace(moon_palace, hour_branch, model);
+    const auto palace = self_palace(moon_palace, hour_branch, model, horizon_hour_branch);
     if (!palace) {
         return std::unexpected(palace.error());
     }

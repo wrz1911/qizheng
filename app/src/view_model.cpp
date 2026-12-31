@@ -164,6 +164,8 @@ inline constexpr std::array<std::string_view, 6>
     switch (model) {
         case SelfPalaceModel::Moon: return "太阴为身";
         case SelfPalaceModel::HourToYou: return "生时逆酉";
+        case SelfPalaceModel::Sunset: return "生时逆日落";
+        case SelfPalaceModel::Moonrise: return "生时逆月出";
     }
     return "未知";
 }

@@ -185,7 +185,9 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
         return std::unexpected("unsupported Jidu model");
     }
     if (request.options.self_palace_model != SelfPalaceModel::Moon &&
-        request.options.self_palace_model != SelfPalaceModel::HourToYou) {
+        request.options.self_palace_model != SelfPalaceModel::HourToYou &&
+        request.options.self_palace_model != SelfPalaceModel::Sunset &&
+        request.options.self_palace_model != SelfPalaceModel::Moonrise) {
         return std::unexpected("unsupported self palace model");
     }
     if (request.options.yuebei_model != YuebeiModel::MeanApogee &&
@@ -283,7 +285,8 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
     const auto& moon = chart.bodies[static_cast<std::size_t>(ChartBody::Moon)];
     const auto self = self_point(
         moon.mansion, moon.palace, request.hour_branch,
-        request.options.self_palace_model);
+        request.options.self_palace_model,
+        request.options.self_horizon_hour_branch);
     if (!self) {
         return std::unexpected("self point: " + self.error());
     }

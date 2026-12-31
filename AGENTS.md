@@ -1458,6 +1458,15 @@ ctest --test-dir build-app --output-on-failure
 `koch_cusp_directions`（及 `_list`），按 `--primary-direction-time-key`
   构建；独立公式测试与真实 LAP（北京 39.9°N 三组各 120 条）验证；不改页面；见
   [ADR-0555](docs/adr/0555-western-meridian-topocentric-koch-cusp-directions.md)；
+- 已实现七政日落身宫法与月出身宫法：`SelfPalaceModel` 末尾新增 `Sunset`
+  与 `Moonrise`，核心 `self_palace`/`self_point` 追加可选参数
+  `horizon_hour_branch`（Sunset/Moonrise 未传时报错），`ChartOptions` 新增
+  `self_horizon_hour_branch` 并由 `build_chart` 透传；星历层
+  `planetary_hours.hpp/.cpp` 新增 `horizon_hour_branch`（用 `rise_set_events`
+  找出生前 16 天最晚日落/月出，按事件时刻太阳真太阳时时角 `H` 求时支
+  `(floor((H+15)/30)+6) mod 12`）与 `self_point_at_horizon`；self/chart/
+  chart_jpl 测试通过（未接界面选择器，视觉留后）；见
+  [ADR-0556](docs/adr/0556-qizheng-sunset-moonrise-self-palace.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

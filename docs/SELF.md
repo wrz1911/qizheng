@@ -28,6 +28,10 @@
   - `SelfPalaceModel::Moon`（太阴为身，默认）：身宫直接取太阴所在宫支；
   - `SelfPalaceModel::HourToYou`（太阴起生时逆数至酉）：以生时加太阴宫，
     逆数至酉，所得宫支为身宫。
+  - `SelfPalaceModel::Sunset` / `SelfPalaceModel::Moonrise`：太阴起生时逆数至日落/
+    月出时支；核心库需由 `horizon_hour_branch` 传入升落时支，星历层
+    `horizon_hour_branch`/`self_point_at_horizon`（[ADR-0556](adr/0556-qizheng-sunset-moonrise-self-palace.md)）
+    用 `rise_set_events` 求出生前最近一次日落/月出并按当地真太阳时定时支。
 
 ## 公式
 
@@ -36,6 +40,8 @@
 ```text
 Moon:        self_palace_index = moon_palace_index
 HourToYou:   self_palace_index = (moon_palace_index + hour_branch_index - 9) mod 12
+Sunset:      self_palace_index = (moon_palace_index + hour_branch_index - sunset_branch_index) mod 12
+Moonrise:    self_palace_index = (moon_palace_index + hour_branch_index - moonrise_branch_index) mod 12
 ```
 
 `HourToYou` 的 -9 对应“酉”的序号；例如太阴在子、寅时生：
@@ -93,9 +99,7 @@ self_point(const MansionPosition& moon_mansion,
 
 ## 尚未实现
 
-- “太阴起生时逆数至日落”“太阴起生时逆数至月出”两法；它们需要观测
-  地点与日落/月出时刻，当前领域库没有这些输入和升落计算，因此没有用
-  近似值替代；
+
 - 身主、身宫主星、身宫强弱、身宫大限等派生规则；
 - 其他以月孛、紫气等作为身宫或身度的历史变体。
 

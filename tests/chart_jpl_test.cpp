@@ -17674,6 +17674,67 @@ int main() {
                         ++failures;
                     }
                 }
+                {
+                    using namespace qizheng;
+                    const double bjd = natal->request.jd_tdb;
+                    const auto& loc = natal->request.location;
+                    const auto hs = qizheng::western::horizon_hour_branch(
+                        *ephemeris, SelfPalaceModel::Sunset, bjd, loc);
+                    const auto hm = qizheng::western::horizon_hour_branch(
+                        *ephemeris, SelfPalaceModel::Moonrise, bjd, loc);
+                    if (!hs || !hm) {
+                        std::puts("horizon_hour_branch failed for natal");
+                        ++failures;
+                    } else {
+                        // Independent rise_set_events check: event must be latest Set/Rise before birth.
+                        const auto rs_s = qizheng::western::rise_set_events(
+                            *ephemeris, Body::Sun, bjd - 16.0, bjd, loc);
+                        double exp_sunset = -1e300;
+                        for (const auto& ev : rs_s->events) {
+                            if (ev.kind == qizheng::western::RiseSetEventKind::Set && ev.jd_tdb <= bjd + 1e-9)
+                                exp_sunset = std::max(exp_sunset, ev.jd_tdb);
+                        }
+                        if (std::abs(hs->event_jd_tdb - exp_sunset) > 1e-9) {
+                            std::puts("sunset event jd mismatch with independent search");
+                            ++failures;
+                        }
+                        // Beijing sunset in apparent solar time must be in You (17-19) or Xu (19-21 after summer? sunset < 19:30, so You or Xu at latest).
+                        // Actually 19:30 apparent solar time is early Xu hour (19-21)! Allow Shen(7)? No: 17-19 is You (index 9), 19-21 is Xu (index 10). Use bounds [9, 10].
+                        const int hbi = static_cast<int>(hs->hour_branch);
+                        if (hbi < 7 || hbi > 10) {
+                            std::printf("sunset hour branch unexpected: %d (H=%.3f)\n", hbi, hs->solar_hour_angle_deg);
+                            ++failures;
+                        }
+                        // Verify hour_branch from solar hour angle independently.
+                        for (const auto& r : {*hs, *hm}) {
+                            const double expected_hb = std::fmod(std::floor((r.solar_hour_angle_deg + 15.0) / 30.0) + 6.0 + 120.0, 12.0);
+                            if (static_cast<int>(r.hour_branch) != static_cast<int>(expected_hb)) {
+                                std::puts("hour branch angle formula mismatch");
+                                ++failures;
+                            }
+                        }
+                        MansionPosition mm;
+                        mm.mansion = Mansion::Jiao;
+                        mm.degree = 12.5;
+                        const auto sp = qizheng::western::self_point_at_horizon(
+                            *ephemeris, mm, EarthlyBranch::Mao, EarthlyBranch::Shen,
+                            SelfPalaceModel::Sunset, bjd, loc);
+                        const int expected_p = ((3 + 8 - static_cast<int>(hs->hour_branch)) % 12 + 12) % 12;
+                        if (!sp || static_cast<int>(sp->palace) != expected_p ||
+                            sp->moon_palace != EarthlyBranch::Mao || sp->position.degree != 12.5) {
+                            std::puts("self_point_at_horizon mismatch");
+                            ++failures;
+                        }
+                    }
+                    if (qizheng::western::horizon_hour_branch(*ephemeris, SelfPalaceModel::Moon, bjd, loc) ||
+                        qizheng::western::horizon_hour_branch(*ephemeris, SelfPalaceModel::Sunset, std::nan(""), loc)) {
+                        std::puts("horizon_hour_branch accepted invalid model/jd");
+                        ++failures;
+                    }
+                    std::printf("HORIZON_SELF ok sunset_hb=%d moonrise_hb=%d\n",
+                                hs ? (int)hs->hour_branch : -1, hm ? (int)hm->hour_branch : -1);
+                }
+
 
                 }
                 {

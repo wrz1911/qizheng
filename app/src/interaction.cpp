@@ -19,6 +19,8 @@ toggle_self_palace_model(SelfPalaceModel model) noexcept {
     switch (model) {
         case SelfPalaceModel::Moon: return SelfPalaceModel::HourToYou;
         case SelfPalaceModel::HourToYou: return SelfPalaceModel::Moon;
+        case SelfPalaceModel::Sunset: return SelfPalaceModel::Moonrise;
+        case SelfPalaceModel::Moonrise: return SelfPalaceModel::Moon;
     }
     return SelfPalaceModel::Moon;
 }
