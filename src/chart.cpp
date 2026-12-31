@@ -313,3 +313,66 @@ build_chart(const EphemerisProvider& provider, const ChartRequest& request) {
 }
 
 }  // namespace qizheng
+
+namespace qizheng {
+
+std::expected<ChartBody, std::string> house_lord_branch(
+    House house, EarthlyBranch life_palace) {
+    constexpr std::string_view kFeature = "house lord";
+    if (static_cast<std::size_t>(house) >= kHouseCount) {
+        return std::unexpected(std::string(kFeature) + ": invalid house");
+    }
+    const auto branch = branch_of_house(house, life_palace);
+    if (!branch) {
+        return std::unexpected(std::string(kFeature) + ": " + branch.error());
+    }
+    const auto ruler = branch_ruler(*branch);
+    if (!ruler) {
+        return std::unexpected(std::string(kFeature) +
+                               ": branch ruler unavailable");
+    }
+    return *ruler;
+}
+
+std::expected<std::array<HouseLordInfo, kHouseCount>, std::string>
+house_lords(const Chart& chart) {
+    constexpr std::string_view kFeature = "house lords";
+    if (static_cast<std::size_t>(chart.life.palace) >= kEarthlyBranchCount) {
+        return std::unexpected(std::string(kFeature) +
+                               ": invalid life palace branch");
+    }
+    std::array<HouseLordInfo, kHouseCount> out{};
+    for (std::size_t i = 0; i < kHouseCount; ++i) {
+        const House h = static_cast<House>(i);
+        const auto pbranch = branch_of_house(h, chart.life.palace);
+        if (!pbranch) {
+            return std::unexpected(std::string(kFeature) + ": " + pbranch.error());
+        }
+        const auto lord = branch_ruler(*pbranch);
+        if (!lord) {
+            return std::unexpected(std::string(kFeature) +
+                                   ": branch ruler unavailable");
+        }
+        bool found_body = false;
+        EarthlyBranch lord_branch = EarthlyBranch::Zi;
+        for (const auto& b : chart.bodies) {
+            if (b.body == *lord) {
+                lord_branch = b.palace;
+                found_body = true;
+                break;
+            }
+        }
+        if (!found_body || static_cast<std::size_t>(lord_branch) >= kEarthlyBranchCount) {
+            return std::unexpected(std::string(kFeature) +
+                                   ": lord position missing or invalid branch");
+        }
+        const auto lhouse = house_of(lord_branch, chart.life.palace);
+        if (!lhouse) {
+            return std::unexpected(std::string(kFeature) + ": " + lhouse.error());
+        }
+        out[i] = HouseLordInfo{h, *pbranch, *lord, lord_branch, *lhouse};
+    }
+    return out;
+}
+
+}  // namespace qizheng

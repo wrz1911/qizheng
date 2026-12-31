@@ -178,6 +178,71 @@ int main() {
         return 1;
     }
     const auto& chart = *built;
+    {
+        // Canonical House sequence for life palace Yin: 寅丑子亥戌酉申未午巳辰卯
+        const qizheng::EarthlyBranch expected_branches[12] = {
+            qizheng::EarthlyBranch::Yin, qizheng::EarthlyBranch::Chou,
+            qizheng::EarthlyBranch::Zi, qizheng::EarthlyBranch::Hai,
+            qizheng::EarthlyBranch::Xu, qizheng::EarthlyBranch::You,
+            qizheng::EarthlyBranch::Shen, qizheng::EarthlyBranch::Wei,
+            qizheng::EarthlyBranch::Wu, qizheng::EarthlyBranch::Si,
+            qizheng::EarthlyBranch::Chen, qizheng::EarthlyBranch::Mao};
+        for (int h = 0; h < 12; ++h) {
+            const auto b = qizheng::branch_of_house(
+                static_cast<qizheng::House>(h), qizheng::EarthlyBranch::Yin);
+            if (!b || *b != expected_branches[h]) {
+                std::puts("canonical house branch order mismatch");
+                ++failures;
+            }
+            const auto lr = qizheng::house_lord_branch(
+                static_cast<qizheng::House>(h), qizheng::EarthlyBranch::Yin);
+            if (!lr || *lr != *qizheng::branch_ruler(expected_branches[h])) {
+                std::puts("house lord branch mismatch");
+                ++failures;
+            }
+        }
+        // Specific rulers: Life at Yin -> Jupiter (wood), Wealth at Chou -> Saturn, Career at Si -> Mercury.
+        const auto l_life = qizheng::house_lord_branch(qizheng::House::Life, qizheng::EarthlyBranch::Yin);
+        const auto l_wealth = qizheng::house_lord_branch(qizheng::House::Wealth, qizheng::EarthlyBranch::Yin);
+        const auto l_career = qizheng::house_lord_branch(qizheng::House::Career, qizheng::EarthlyBranch::Yin);
+        if (!l_life || *l_life != qizheng::ChartBody::Jupiter ||
+            !l_wealth || *l_wealth != qizheng::ChartBody::Saturn ||
+            !l_career || *l_career != qizheng::ChartBody::Mercury) {
+            std::puts("specific house lords mismatch (Yin life)");
+            ++failures;
+        }
+        const auto lords = qizheng::house_lords(chart);
+        if (!lords) {
+            std::fprintf(stderr, "house_lords failed: %s\n", lords.error().c_str());
+            ++failures;
+        } else {
+            bool ok = true;
+            for (std::size_t i = 0; i < 12; ++i) {
+                const auto& info = (*lords)[i];
+                if (static_cast<std::size_t>(info.house) != i) ok = false;
+                const auto exp_pb = qizheng::branch_of_house(info.house, chart.life.palace);
+                const auto exp_lord = qizheng::branch_ruler(*exp_pb);
+                if (info.palace_branch != *exp_pb || info.lord != *exp_lord) ok = false;
+                const auto lhouse = qizheng::house_of(info.lord_branch, chart.life.palace);
+                if (!lhouse || info.lord_house != *lhouse) ok = false;
+            }
+            if (!ok) {
+                std::puts("house_lords consistency check failed");
+                ++failures;
+            }
+        }
+        if (qizheng::house_lord_branch(static_cast<qizheng::House>(99), qizheng::EarthlyBranch::Zi) ||
+            qizheng::house_lord_branch(qizheng::House::Wealth, static_cast<qizheng::EarthlyBranch>(99))) {
+            std::puts("house_lord_branch accepted invalid enum");
+            ++failures;
+        }
+        auto bad_chart = chart;
+        bad_chart.life.palace = static_cast<qizheng::EarthlyBranch>(99);
+        if (qizheng::house_lords(bad_chart)) {
+            std::puts("house_lords accepted invalid life palace");
+            ++failures;
+        }
+    }
     if (chart.request.jd_tdb != kJd || chart.request.jd_ut1 != kJd ||
         chart.request.hour_branch != qizheng::EarthlyBranch::Xu ||
         chart.request.options.jidu_model != qizheng::JiduModel::TrueNode ||

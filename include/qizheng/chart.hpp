@@ -155,4 +155,31 @@ life_self_summary(const Chart& chart);
 [[nodiscard]] std::expected<Chart, std::string>
 build_chart(const EphemerisProvider& provider, const ChartRequest& request);
 
+
+/// 十二人事宫某一宫主的派生信息：本宫宫支、宫主星及其在命盘中的落宫。
+struct HouseLordInfo {
+    House house = House::Life;
+    EarthlyBranch palace_branch = EarthlyBranch::Zi;
+    ChartBody lord = ChartBody::Sun;
+    EarthlyBranch lord_branch = EarthlyBranch::Zi;
+    House lord_house = House::Life;
+};
+
+/// 由人事宫与命宫支求宫主星：宫主为该宫所在宫支的 `branch_ruler`。
+/// 无效 `House` 或地支返回错误（前缀 `house lord`）。与 `star_patterns`
+/// 内部宫主取法（`branch_ruler`）一致。见 ADR-0557。
+[[nodiscard]] std::expected<ChartBody, std::string>
+house_lord_branch(House house, EarthlyBranch life_palace);
+
+/// 由整张七政盘求十二人事宫宫主及宫主飞入宫（按 `House` 枚举 0..11 顺序，
+/// 长度 `kHouseCount` = 12：命宫主、财帛主、兄弟主、田宅主、男女主、奴仆主、
+/// 夫妻主、疾厄主、迁移主、官禄主、福德主、相貌主）。
+///
+/// 每项 `lord_branch` 取 `Chart::bodies` 中对应 `ChartBody` 的 `palace`，
+/// `lord_house` 由 `house_of(lord_branch, chart.life.palace)` 求得；纯查表与
+/// 落宫计算，不调用星历、不修改 `Chart`、不含强弱评分。`chart.life.palace`、
+/// 宫支或宫主落宫无效时返回带 `house lords` 上下文的错误。见 ADR-0557。
+[[nodiscard]] std::expected<std::array<HouseLordInfo, kHouseCount>, std::string>
+house_lords(const Chart& chart);
+
 }  // namespace qizheng

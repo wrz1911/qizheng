@@ -1054,6 +1054,25 @@ make_chart_view_model(const EphemerisProvider& provider,
                 position.mansion.degree);
         }
     }
+    if (const auto lords = house_lords(view.chart)) {
+        std::string joined;
+        for (std::size_t index = 0; index < lords->size(); ++index) {
+            const auto& item = (*lords)[index];
+            view.house_lords_lines[index] =
+                std::string{house_name(item.house)} + " " +
+                std::string{branch_name(item.palace_branch)} +
+                " 主" + std::string{chart_body_name(item.lord)} + " 入" +
+                std::string{house_name(item.lord_house)};
+            if (index != 0) joined += " · ";
+            joined += view.house_lords_lines[index];
+        }
+        view.house_lords_text = joined;
+        view.house_lords_summary =
+            "十二宫主 · 命主" +
+            std::string{chart_body_name((*lords)[static_cast<std::size_t>(House::Life)].lord)} +
+            "入" +
+            std::string{house_name((*lords)[static_cast<std::size_t>(House::Life)].lord_house)};
+    }
     return view;
 }
 

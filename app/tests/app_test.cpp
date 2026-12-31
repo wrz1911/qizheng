@@ -21629,6 +21629,33 @@ int main() {
         }
     }
     {
+        const auto lords = qizheng::house_lords(view->chart);
+        if (!lords || view->house_lords_summary.empty() ||
+            view->house_lords_text.empty()) {
+            std::puts("house lords view empty");
+            ++failures;
+        } else {
+            std::string exp_join;
+            for (std::size_t i = 0; i < lords->size(); ++i) {
+                const auto& it = (*lords)[i];
+                if (i != 0) exp_join += " · ";
+                exp_join += std::string(qizheng::house_name(it.house)) + " " +
+                    std::string(qizheng::branch_name(it.palace_branch)) + " 主" +
+                    std::string(qizheng::chart_body_name(it.lord)) + " 入" +
+                    std::string(qizheng::house_name(it.lord_house));
+            }
+            const std::string exp_summary =
+                "十二宫主 · 命主" +
+                std::string(qizheng::chart_body_name((*lords)[0].lord)) +
+                "入" + std::string(qizheng::house_name((*lords)[0].lord_house));
+            if (view->house_lords_text != exp_join ||
+                view->house_lords_summary != exp_summary) {
+                std::puts("house lords view text mismatch");
+                ++failures;
+            }
+        }
+    }
+    {
         std::vector<std::string> expected_bodies;
         bool dian_ok = true;
         for (std::size_t index = 0;

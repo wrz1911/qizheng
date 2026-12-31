@@ -212,6 +212,12 @@ struct ChartViewModel {
     std::array<std::string, 4> wuxing_relations{};
     /// 四条 `wuxing_relations` 以 ` · ` 连接；计算失败时为空。
     std::string wuxing_text;
+    /// 十二宫主落宫摘要（如 `十二宫主 · 命主木入官禄`）；计算失败时为空。
+    std::string house_lords_summary;
+    /// 十二条 `<宫名> <宫支> 主<星字> 入<落宫名>` 文本；计算失败时为空。
+    std::array<std::string, 12> house_lords_lines{};
+    /// 十二条 `house_lords_lines` 以 ` · ` 连接；计算失败时为空。
+    std::string house_lords_text;
     /// 升殿摘要，如 `升殿 2 曜`；无升殿为 `无升殿`；计算失败时为空。
     std::string dian_summary;
     /// 升殿条目（星曜单字名、空格、宿名，如 `金 亢`），按

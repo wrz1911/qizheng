@@ -5082,6 +5082,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->wuxing_text
                         : std::string{}));
+    add_state("state.house_lords", "十二宫主",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->house_lords_summary
+                        : std::string{}));
+    add_state("state.house_lords_list", "十二宫主列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->house_lords_text
+                        : std::string{}));
     add_state("state.dian", "七政升殿",
               store(views.qizheng != nullptr
                         ? views.qizheng->dian_summary

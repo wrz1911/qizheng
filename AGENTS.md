@@ -1467,6 +1467,13 @@ ctest --test-dir build-app --output-on-failure
   `(floor((H+15)/30)+6) mod 12`）与 `self_point_at_horizon`；self/chart/
   chart_jpl 测试通过（未接界面选择器，视觉留后）；见
   [ADR-0556](docs/adr/0556-qizheng-sunset-moonrise-self-palace.md)；
+- 已实现七政十二人事宫宫主与宫主飞入宫派生 API：新增 `HouseLordInfo`、
+  `house_lord_branch` 与 `house_lords`（`chart.hpp/.cpp`），复用
+  `branch_ruler`/`branch_of_house`/`house_of`（与 `star_patterns` 宫主
+  口径同源），返回 12 宫宫支/宫主/宫主所在宫支/飞入人事宫；`ChartViewModel`
+  新增 `house_lords_summary`/`_lines`/`_text` 与只读 LAP `state.house_lords`
+  及 `_list`；测试覆盖寅宫十二宫逆布与亥宫边界并做了真实 LAP 验证；不改
+  视觉；见 [ADR-0557](docs/adr/0557-qizheng-house-lords.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与
