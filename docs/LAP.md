@@ -295,6 +295,8 @@ host 的 grant 提供：
 | `state.mercury_motion_events_list` | 水星入座与留事件列表（`YYYY-MM-DD HH:MM:SS UT1 水星 入座 射手 240.000°` 等，以 ` · ` 连接）；视图不可用时为空 |
 | `state.term_distribution` | 界限分布摘要（`<埃及界|托勒密界> · N 段界限分布`）；视图不可用时为空 |
 | `state.term_distribution_list` | 界限分布各段文本（`白羊 木星 0.000°–6.000° 0.000–6.000 岁` 等，以 ` · ` 连接）；视图不可用时为空 |
+| `state.circumambulations` | 界限绕行摘要（`<埃及界|托勒密界> · <斜升|赤经>绕行 · <时间键|自定义速率> · N 段`）；视图不可用时为空（ADR-0560） |
+| `state.circumambulations_list` | 界限绕行各段文本（`星座 主星 起黄经°–止黄经° 起年龄–止年龄 岁`，三位小数，以 ` · ` 连接）；视图不可用时为空 |
 | `state.meridian_cusp_directions` | Meridian 子午法十曜至十二宫头主限摘要（`十曜 · 12 宫头 · 120 条 Meridian 主限弧`）；视图不可用时为空 |
 | `state.meridian_cusp_directions_list` | Meridian 子午法十曜至十二宫头主限 120 条文本（`太阳→第1宫 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.topocentric_cusp_directions` | Topocentric 可变斜升圈法十曜至十二宫头主限摘要（`十曜 · 12 宫头 · 120 条 Topocentric 主限弧`）；视图不可用时为空 |
@@ -872,6 +874,14 @@ meridian`/`_topocentric`/`_koch`；列表各 90 条，格式为
 每条文本含星座中文名、界限主星中文名、起止黄经与起止年龄（三位小数），
 摘要 `<埃及界|托勒密界> · N 段界限分布`。只读；视图缺失或失败为空；不改
 页面、盘种或视觉。
+
+`state.circumambulations` 与 `_list` 对应界限绕行语义视图：主程序以默认
+埃及界、上升点斜升起推、`--primary-direction-time-key`（默认 Ptolemy 键）
+与 `max_years = 80` 调用 `western::circumambulations`；摘要如
+`埃及界 · 斜升绕行 · Ptolemy 键 · 16 段`，各段文本与界限分布同格式（起止
+黄经为绕行推进到达边界的黄经，起止年龄按赤道弧换算）。只读；视图缺失或
+计算失败（如极圈起推点不可升）时为空；不改页面、盘种或视觉。见
+[ADR-0560](adr/0560-western-circumambulations-through-bounds.md)。
 
 `state.meridian_cusp_directions`、`state.topocentric_cusp_directions` 与
 `state.koch_cusp_directions`（及各自 `_list`）对应 Meridian、Topocentric、

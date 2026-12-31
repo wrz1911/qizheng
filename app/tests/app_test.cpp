@@ -6705,6 +6705,87 @@ int main() {
         }
     }
     {
+        // ADR-0560：界限绕行语义视图。
+        const auto& chart = western_view->chart;
+        const auto fixed3 = [](double v) {
+            char b[32];
+            std::snprintf(b, sizeof b, "%.3f", v);
+            return std::string{b};
+        };
+        const auto verify_view = [&](const qizheng::western::CircumambulationOptions& opt,
+                                     const std::string& expected_summary,
+                                     const char* label) {
+            const auto set = qizheng::western::circumambulations(chart, opt);
+            const auto view = qizheng::app::make_western_circumambulations_view_model(chart, opt);
+            if (!set || !view || view->entries.size() != set->periods.size() ||
+                view->entries.empty() || view->summary != expected_summary) {
+                std::puts(label);
+                ++failures;
+                return;
+            }
+            std::string joined;
+            bool text_ok = true;
+            for (std::size_t i = 0; i < set->periods.size(); ++i) {
+                const auto& p = set->periods[i];
+                const std::string exp_text =
+                    std::string{qizheng::western::zodiac_sign_name(
+                        static_cast<qizheng::western::ZodiacSign>(p.sign_index))} +
+                    " " + std::string{qizheng::western::classical_ruler_name(p.ruler)} +
+                    " " + fixed3(p.start_longitude_deg) + "°–" +
+                    fixed3(p.end_longitude_deg) + "° " +
+                    fixed3(p.start_years) + "–" + fixed3(p.end_years) + " 岁";
+                if (view->entries[i] != exp_text) text_ok = false;
+                if (i != 0) joined += " · ";
+                joined += exp_text;
+            }
+            if (!text_ok || view->entries_text != joined) {
+                std::puts("circumambulation view entry/join mismatch");
+                ++failures;
+            }
+        };
+        qizheng::western::CircumambulationOptions opt;
+        opt.max_years = 40.0;
+        const auto base_set = qizheng::western::circumambulations(chart, opt);
+        if (!base_set) {
+            std::puts("circumambulation base set failed");
+            ++failures;
+        } else {
+            verify_view(opt, "埃及界 · 斜升绕行 · Ptolemy 键 · " +
+                                 std::to_string(base_set->periods.size()) + " 段",
+                        "circumambulation default view summary mismatch");
+        }
+        opt.origin = qizheng::western::CircumambulationOrigin::Midheaven;
+        opt.time_key = qizheng::western::PrimaryDirectionTimeKey::Naibod;
+        opt.terms = qizheng::western::TermSystem::Ptolemaic;
+        opt.converse = true;
+        const auto mc_set = qizheng::western::circumambulations(chart, opt);
+        if (!mc_set) {
+            std::puts("circumambulation MC Naibod set failed");
+            ++failures;
+        } else {
+            verify_view(opt, "托勒密界 · 赤经绕行 · Naibod 键 · " +
+                                 std::to_string(mc_set->periods.size()) + " 段",
+                        "circumambulation MC Naibod summary mismatch");
+        }
+        opt.arc_deg_per_year = 1.25;
+        const auto cust_set = qizheng::western::circumambulations(chart, opt);
+        if (!cust_set) {
+            std::puts("circumambulation custom rate set failed");
+            ++failures;
+        } else {
+            verify_view(opt, "托勒密界 · 赤经绕行 · 自定义速率 · " +
+                                 std::to_string(cust_set->periods.size()) + " 段",
+                        "circumambulation custom rate summary mismatch");
+        }
+        qizheng::western::CircumambulationOptions bad_opt;
+        bad_opt.arc_deg_per_year = 0.0;
+        const auto bad_view = qizheng::app::make_western_circumambulations_view_model(chart, bad_opt);
+        if (bad_view || !std::string_view(bad_view.error()).starts_with("Circumambulation view: ")) {
+            std::puts("circumambulation view accepted zero rate or wrong prefix");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto fixed3 = [](double v) { char b[32]; std::snprintf(b, sizeof b, "%.3f", v); return std::string{b}; };
         const auto bname = [](qizheng::Body b) -> std::string_view {

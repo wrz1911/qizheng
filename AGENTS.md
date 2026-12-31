@@ -1497,6 +1497,27 @@ ctest --test-dir build-app --output-on-failure
   ② 七政神煞化曜以年干年支为主（“年之干为禄，年之支为命”，[《果老星宗入门图示》](https://ia601307.us.archive.org/16/items/20240117_20240117_1032/%E6%9E%9C%E8%80%81%E6%98%9F%E5%AE%97%E5%85%A5%E9%97%A8%E5%9B%BE%E7%A4%BA.pdf)、[化曜破解](https://xm.yi958.com/gsqm/213)），不同于子平以日干起神煞——对应本项目桥接绝不取 `day.stem`/`hour.stem`；
   ③ 命宫地支与节气月建是两套独立坐标（公开七政体系资料）——对应 `life_branch` 必须由调用方显式传入，应用侧取命盘 `chart.life.palace`；见
   [ADR-0559](docs/adr/0559-four-pillars-shensha-huayao-bridge.md)；
+- 已实现西洋界限绕行（circumambulations through the bounds，ADR-0560）：
+  `western.hpp/.cpp`（`qizheng_core`）新增 `CircumambulationOrigin`/`Measure`/
+  `Options`/`Period`/`Set` 与 `circumambulations(chart, options)`：Asc/显式
+  起点用斜升 OA（`RA − asin(tan φ tan δ)`），MC 起点用赤经 RA（与纬度无关），
+  界边界 in zodiaco（β=0），首段取起推点所在段、direct 进入边界取 `lo` 而
+  converse 取 `hi`（逆向跨过上界进入黄经减小方向的段），时间键复用
+  `PrimaryDirectionTimeKey`（`years = arc / rate`）并支持 `arc_deg_per_year`
+  覆盖；末段按 `max_years` 精确截断并用 clamp 延拓单调斜升二分反解黄经；
+  极圈内不升边界跳过。应用新增 `WesternCircumambulationsViewModel` 与只读 LAP
+  `state.circumambulations`/`_list`（默认埃及界上升斜升、`--primary-direction-time-key`、
+  至 80 岁），不改页面/视觉。公开口径调研（详见
+  [ADR-0560](docs/adr/0560-western-circumambulations-through-bounds.md)）：
+  ① 界限绕行是主限式斜升/赤道时量度而非黄经线性分段（[Ptolemy III.10 Loeb](https://www.loebclassics.com/display/ptolemy-tetrabiblos/1940/pb_LCL435.289.xml?print)、[Planetdance 帮助（引 Gansten 2009）](https://forum.jcremers.com/index.php/topic,22.msg2089.html)：“rising of the bounds across the horizon... in zodiaco... without latitude”）——对应本项目用 OA/RA 赤道弧折年而非 ADR-0554 的黄经线性段；
+  ② Asc 用斜升、MC 用赤经（[Skyscript t=9077](https://mail.skyscript.co.uk/forums/viewtopic.php?t=9077&sid=c3a616c980d6eaff7f09b7deefa0ff55&view=print)）——对应本项目按 origin 选 measure；
+  ③ 前人陷阱：把热带 Asc/MC 直接减 ayanamsa 会使其脱离恒星时与纬度导致斜升错乱（Planetdance 同帖讨论）——对应本项目只读 `chart.angles` 与 `true_obliquity_deg` 自洽坐标差，不对角度做盲目 ayanamsa 修正。
+  **测试教训**：本轮发现并修复 `tests/western_test.cpp` 中 `if (failures != 0) return 1;`
+  被留在 `main()` 中部、其后 ADR-0554/0555 测试块失败也 `return 0` 的隐患，并修正
+  因此暴露的两处历史测试笔误（速率缩放未同步 `max_years`、Topocentric `w_c1`
+  对正切值多做 `tan(atan(x)*π/180)`；领域实现无误未改）。以后给已有测试文件
+  追加断言必须放在 `if (failures != 0)` 检查**之前**；见
+  [ADR-0560](docs/adr/0560-western-circumambulations-through-bounds.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

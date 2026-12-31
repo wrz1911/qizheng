@@ -6573,6 +6573,86 @@ struct PrimaryDirectionOptions {
 primary_direction_options_for_time_key(
     PrimaryDirectionTimeKey key) noexcept;
 
+/// 界限绕行（circumambulations through the bounds）起推点（释放点）。
+enum class CircumambulationOrigin : std::uint8_t {
+    Ascendant,
+    Midheaven,
+    Explicit,
+};
+
+/// 界限绕行的赤道推进坐标量度方式（in zodiaco，界边界黄纬取 0）。
+enum class CircumambulationMeasure : std::uint8_t {
+    /// 斜升 OA = RA − asin(tan φ · tan δ)：Ascendant/Explicit 起点，
+    /// 对应东方地平线依次升起各界边界（黄道顺序升度）。
+    ObliqueAscension,
+    /// 赤经 RA：Midheaven 起点，按过中天恒星时量度（与地理纬度无关）。
+    RightAscension,
+};
+
+/// 界限绕行选项：把释放点通过各界限推进的赤道弧按主限时间键折为年龄区间。
+///
+/// 与 `term_distribution` 的纯黄经线性分布不同，本函数按周日运动下黄道
+/// 各度依次升起（斜升 OA）或过中天（赤经 RA）的赤道时间量度：同一黄道宽
+/// 度的界在不同位置可对应更多或更少的年数。所有推进事件 in zodiaco 计算
+/// （黄纬 β=0）。时间键默认 Ptolemy（1° = 1 年），Naibod/Cardan 及自定义
+/// `arc_deg_per_year`（非空时覆盖 `time_key`）均可；`year_days` 用于把年龄
+/// 折算为 TDB 天（算术映射，不是星历时刻搜索）。`max_years` 默认 80 岁，
+/// 须在 `(0, 1200]` 内，末段在该年龄精确截断。`converse = true` 沿反向周日
+/// 运动方向量度，但年龄与日期仍从出生向人生未来递增。
+struct CircumambulationOptions {
+    TermSystem terms = TermSystem::Egyptian;
+    CircumambulationOrigin origin = CircumambulationOrigin::Ascendant;
+    double start_longitude_deg = 0.0;
+    PrimaryDirectionTimeKey time_key = PrimaryDirectionTimeKey::Ptolemy;
+    std::optional<double> arc_deg_per_year = std::nullopt;
+    double year_days = 365.2422;
+    bool converse = false;
+    double max_years = 80.0;
+};
+
+/// 界限绕行的一段时主区间；相邻段首尾年龄、累计赤道弧与黄经端点严格衔接。
+struct CircumambulationPeriod {
+    std::uint8_t sign_index = 0;
+    ClassicalRuler ruler = ClassicalRuler::Jupiter;
+    /// 本段相对出生推进的累计赤道弧（度），跨圈可大于 360。
+    double start_arc_deg = 0.0;
+    double end_arc_deg = 0.0;
+    /// 本段起始与结束推进位置的黄经（度，[0,360)）；非末段端点为界边界黄经，
+    /// 首段起点为起推点黄经，末段终点按累计弧在黄道推进方向精确反解。
+    double start_longitude_deg = 0.0;
+    double end_longitude_deg = 0.0;
+    double start_years = 0.0;
+    double end_years = 0.0;
+    double start_jd_tdb = 0.0;
+    double end_jd_tdb = 0.0;
+};
+
+struct CircumambulationSet {
+    double natal_jd_tdb = 0.0;
+    double origin_longitude_deg = 0.0;
+    CircumambulationMeasure measure =
+        CircumambulationMeasure::ObliqueAscension;
+    /// 起推点在推进坐标中的位置（OA 或 RA，归一 [0,360)）。
+    double origin_coordinate_deg = 0.0;
+    CircumambulationOptions options;
+    std::vector<CircumambulationPeriod> periods;
+};
+
+/// 计算界限绕行（circumambulations through the bounds）时主区间。
+///
+/// 取 12 星座 × 5 段共 60 段界（`TermSystem`）：direct 时第 i 段的进入边界
+/// 为该段起点黄经 `lo`，converse 时为该段终点黄经 `hi`（使越过该边界后进入
+/// 黄经减小方向的段 i）。出生时首段主星取起推点黄经所在段（左闭右开
+/// `[lo, hi)`），随后每命中一个推进顺序在前的可升进入边界（相对起推点
+/// 赤道弧非零）切换为该边界对应段主星；极圈内不升起（|tan φ tan δ| > 1）
+/// 的边界不产生独立升起事件而自然并入相邻区间。起推点本身无法求推进坐标
+/// 或全部边界不可升时报错。
+/// 不调用星历、不修改 `Chart`；非法参数返回带 `circumambulation` 前缀的错误。
+/// 见 [ADR-0560](../../docs/adr/0560-western-circumambulations-through-bounds.md)。
+[[nodiscard]] std::expected<CircumambulationSet, std::string>
+circumambulations(const Chart& chart,
+                  const CircumambulationOptions& options = {});
+
 /// 一颗星体到四角点之一的主限弧方向。
 ///
 /// `direct_arc_deg` 为沿日周运动方向（地方视恒星时增加方向）的弧，

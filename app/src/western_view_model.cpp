@@ -2793,6 +2793,51 @@ make_western_term_distribution_view_model(
     return view;
 }
 
+std::expected<WesternCircumambulationsViewModel, std::string>
+make_western_circumambulations_view_model(
+    const western::Chart& chart,
+    const western::CircumambulationOptions& options) {
+    const auto set = western::circumambulations(chart, options);
+    if (!set) {
+        return std::unexpected("Circumambulation view: " + set.error());
+    }
+    WesternCircumambulationsViewModel view;
+    view.entries.reserve(set->periods.size());
+    for (const auto& p : set->periods) {
+        std::string text{
+            western::zodiac_sign_name(
+                static_cast<western::ZodiacSign>(p.sign_index))};
+        text += " ";
+        text += western::classical_ruler_name(p.ruler);
+        text += " " + fixed(p.start_longitude_deg, 3) + "°–" +
+                fixed(p.end_longitude_deg, 3) + "° " +
+                fixed(p.start_years, 3) + "–" + fixed(p.end_years, 3) +
+                " 岁";
+        view.entries.push_back(std::move(text));
+    }
+    const std::string terms_label =
+        options.terms == western::TermSystem::Egyptian ? "埃及界" : "托勒密界";
+    const std::string measure_label =
+        set->measure == western::CircumambulationMeasure::ObliqueAscension
+            ? "斜升"
+            : "赤经";
+    const std::string key_label =
+        options.arc_deg_per_year.has_value()
+            ? "自定义速率"
+            : std::string(western::primary_direction_time_key_name(
+                  options.time_key));
+    view.summary = terms_label + " · " + measure_label + "绕行 · " +
+                   key_label + " · " +
+                   std::to_string(view.entries.size()) + " 段";
+    for (std::size_t index = 0; index < view.entries.size(); ++index) {
+        if (index != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[index];
+    }
+    return view;
+}
+
 namespace {
 template <typename View, typename Set>
 View build_cusp_variant_view(const std::expected<Set, std::string>& set,

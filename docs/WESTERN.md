@@ -3514,6 +3514,32 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   上下文。见
   [ADR-0554](adr/0554-western-term-distributions.md)。
 
+### 界限绕行（circumambulations through the bounds）
+
+`western::circumambulations(chart, options)`（声明在 `western.hpp`，位于
+`qizheng_core`）按主限式周日运动几何计算释放点依次经过 60 段界（埃及界或
+托勒密界）边界的时主期间，与纯黄经线性分布的 `term_distribution` 不同：
+
+- 推进坐标 in zodiaco（界边界黄纬取 0）：起点为 `Midheaven` 时取**赤经 RA**
+  （按过中天恒星时量度，与地理纬度无关）；起点为 `Ascendant`（默认）或
+  `Explicit`（`start_longitude_deg`）时取**斜升 OA**（`RA − asin(tan φ ·
+  tan δ)`，对应黄道各度依次升起越过东方地平线的赤道时间），因此同一黄道
+  宽度的界段在不同位置对应更多或更少的年数；
+- 首段主星取起推点黄经所在界段（左闭右开 `[lo, hi)`）；direct 时各段进入
+  边界为段起点 `lo`，`converse = true` 时取段终点 `hi`（保证逆向越过该边界
+  后进入黄经减小方向的段），命中后由下一段对应界主星掌权。年龄与日期始终
+  向人生未来递增（`years = arc_deg / arc_deg_per_year`）；
+- 时间键复用 `PrimaryDirectionTimeKey`（默认 `Ptolemy` 1°/年、`Naibod`
+  `360/365.2422`°/年、`Cardan` 59′12″/年），也可由 `arc_deg_per_year`
+  自定义覆盖；`year_days` 默认 365.2422，`max_years` 默认 80（范围
+  `(0, 1200]`），末段在 `max_years` 处精确截断并反解对应黄经；
+- 高纬极圈内不升起的黄道边界不产生独立升起事件而并入相邻区间；起推点在
+  斜升模式下须本身可升且纬度在 `(-90, 90)` 内。每段含 `sign_index`、`ruler`、
+  `start/end_arc_deg`（累计推进赤道弧，跨圈可大于 360）、`start/end_longitude_deg`、
+  `start/end_years` 与 `start/end_jd_tdb`，相邻段严格衔接；不调用星历、不修改
+  `Chart`，错误带 `circumambulation` 上下文。见
+  [ADR-0560](adr/0560-western-circumambulations-through-bounds.md)。
+
 ### 行星入座与留时刻搜索
 
 `western::find_planetary_motion_events(provider, body, start_jd_tdb,

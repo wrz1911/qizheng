@@ -371,6 +371,13 @@ struct WesternTermDistributionViewModel {
     std::string entries_text;
 };
 
+/// 应用界限绕行语义视图（默认埃及界从上升斜升绕行、Ptolemy 键，至 80 岁）。
+struct WesternCircumambulationsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// Meridian / Topocentric / Koch 十曜至十二宫头主限语义视图。
 struct WesternMeridianCuspDirectionsViewModel {
     std::string summary;
@@ -2242,6 +2249,8 @@ struct WesternViewModel {
         mercury_motion_events;
     /// 界限分布语义视图；仅本命视图由主程序填充。
     std::optional<WesternTermDistributionViewModel> term_distribution;
+    /// 界限绕行语义视图；仅本命视图由主程序填充。
+    std::optional<WesternCircumambulationsViewModel> circumambulations;
     std::optional<WesternMeridianCuspDirectionsViewModel>
         meridian_cusp_directions;
     std::optional<WesternTopocentricCuspDirectionsViewModel>
@@ -2900,6 +2909,15 @@ make_western_planetary_motion_events_view_model(
 make_western_term_distribution_view_model(
     const western::Chart& chart,
     const western::TermDistributionOptions& options = {});
+
+/// 构建界限绕行语义视图：每条 `白羊 木星 0.000°–6.000° 0.000–3.512 岁`
+/// （星座中文名、界限主星中文名、起止黄经与起止年龄三位小数），摘要
+/// `<埃及界|托勒密界> · <斜升|赤经>绕行 · <时间键|自定义速率> · N 段`；
+/// 失败前缀 `Circumambulation view: `。见 ADR-0560。
+[[nodiscard]] std::expected<WesternCircumambulationsViewModel, std::string>
+make_western_circumambulations_view_model(
+    const western::Chart& chart,
+    const western::CircumambulationOptions& options = {});
 
 [[nodiscard]] std::expected<WesternMeridianCuspDirectionsViewModel, std::string>
 make_western_meridian_cusp_directions_view_model(

@@ -26923,3 +26923,339 @@ primary_directions_to_house_cusps_koch(
 }
 
 }  // namespace qizheng::western
+
+namespace qizheng::western {
+
+std::expected<CircumambulationSet, std::string> circumambulations(
+    const Chart& chart, const CircumambulationOptions& options) {
+    constexpr std::string_view kFeature = "circumambulation";
+    const auto message = [&](const std::string& detail) {
+        return std::string(kFeature) + ": " + detail;
+    };
+    switch (options.terms) {
+        case TermSystem::Egyptian:
+        case TermSystem::Ptolemaic:
+            break;
+        default:
+            return std::unexpected(message("invalid term system"));
+    }
+    CircumambulationMeasure measure =
+        CircumambulationMeasure::ObliqueAscension;
+    switch (options.origin) {
+        case CircumambulationOrigin::Ascendant:
+        case CircumambulationOrigin::Explicit:
+            measure = CircumambulationMeasure::ObliqueAscension;
+            break;
+        case CircumambulationOrigin::Midheaven:
+            measure = CircumambulationMeasure::RightAscension;
+            break;
+        default:
+            return std::unexpected(message("invalid origin"));
+    }
+    switch (options.time_key) {
+        case PrimaryDirectionTimeKey::Ptolemy:
+        case PrimaryDirectionTimeKey::Naibod:
+        case PrimaryDirectionTimeKey::Cardan:
+            break;
+        default:
+            return std::unexpected(message("invalid time key"));
+    }
+    const double rate = options.arc_deg_per_year.has_value()
+                            ? *options.arc_deg_per_year
+                            : primary_direction_arc_deg_per_year(
+                                  options.time_key);
+    if (!std::isfinite(rate) || !(rate > 0.0)) {
+        return std::unexpected(
+            message("arc_deg_per_year must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.year_days) || !(options.year_days > 0.0)) {
+        return std::unexpected(
+            message("year_days must be finite and greater than zero"));
+    }
+    if (!std::isfinite(options.max_years) || !(options.max_years > 0.0) ||
+        options.max_years > 1200.0) {
+        return std::unexpected(message("max_years must be finite in (0, 1200]"));
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(message("natal jd_tdb must be finite"));
+    }
+    const double obliquity = chart.orientation.true_obliquity_deg;
+    if (!std::isfinite(obliquity) || !(obliquity > 0.0) || !(obliquity < 90.0)) {
+        return std::unexpected(
+            message("true_obliquity_deg must be finite in (0, 90)"));
+    }
+
+    double start_lon = options.start_longitude_deg;
+    if (options.origin == CircumambulationOrigin::Ascendant) {
+        start_lon = chart.angles.ascendant_deg;
+    } else if (options.origin == CircumambulationOrigin::Midheaven) {
+        start_lon = chart.angles.midheaven_deg;
+    }
+    if (!std::isfinite(start_lon)) {
+        return std::unexpected(message("origin longitude must be finite"));
+    }
+    start_lon = normalize_degrees(start_lon);
+
+    const double latitude = chart.request.location.latitude_deg;
+    double tan_latitude = 0.0;
+    if (measure == CircumambulationMeasure::ObliqueAscension) {
+        if (!std::isfinite(latitude) || !(latitude > -90.0) ||
+            !(latitude < 90.0)) {
+            return std::unexpected(message(
+                "geographic latitude must be finite in (-90, 90) for "
+                "oblique ascension"));
+        }
+        tan_latitude = std::tan(latitude * kPi / 180.0);
+    }
+
+    const auto pos_arc = [](double diff_deg) noexcept {
+        double r = std::fmod(diff_deg, 360.0);
+        if (r < 0.0) {
+            r += 360.0;
+        }
+        return r;
+    };
+
+    // 黄道度（β=0）的推进坐标延拓值：argument 饱和到 [-1,1] 时斜升对 λ
+    // 仍连续且严格单调（不可升区段 asin 饱和为常数，RA 导数 ≥ cos ε > 0），
+    // 保证末段截断二分无回绕歧义；rises 表示未饱和的真实升起事件点。
+    struct Eval {
+        double value_deg = 0.0;
+        bool rises = false;
+    };
+    const auto eval_lon = [&](double lon) noexcept -> Eval {
+        const auto eq = equatorial_from_ecliptic(lon, 0.0, obliquity);
+        if (measure == CircumambulationMeasure::RightAscension) {
+            return Eval{eq.right_ascension_deg, true};
+        }
+        const double arg =
+            tan_latitude * std::tan(eq.declination_deg * kPi / 180.0);
+        const bool finite_arg = std::isfinite(arg);
+        const double clamped = !finite_arg
+                                   ? (arg > 0.0 ? 1.0 : -1.0)
+                                   : std::clamp(arg, -1.0, 1.0);
+        const bool rises =
+            finite_arg && arg >= -1.0 - 1e-12 && arg <= 1.0 + 1e-12;
+        const double ad = std::asin(clamped) * 180.0 / kPi;
+        return Eval{eq.right_ascension_deg - ad, rises};
+    };
+    // 沿推进方向递增的有向标量：direct 取原坐标，converse 取负坐标。
+    const auto forward_scalar = [&](double value_deg) noexcept {
+        return options.converse ? -value_deg : value_deg;
+    };
+    const auto advance_arc = [&](double from_lon, double to_lon) noexcept {
+        return pos_arc(forward_scalar(eval_lon(to_lon).value_deg) -
+                       forward_scalar(eval_lon(from_lon).value_deg));
+    };
+
+    const Eval origin_eval = eval_lon(start_lon);
+    if (!std::isfinite(origin_eval.value_deg) ||
+        (measure == CircumambulationMeasure::ObliqueAscension &&
+         !origin_eval.rises)) {
+        return std::unexpected(message(
+            "origin longitude has no oblique ascension at natal latitude"));
+    }
+
+    struct SegInfo {
+        std::uint8_t sign_index = 0;
+        ClassicalRuler ruler = ClassicalRuler::Jupiter;
+        double lo_lon = 0.0;
+        double hi_lon = 0.0;
+        double width_lon = 0.0;
+    };
+    std::array<SegInfo, 60> segs{};
+    const auto& table = options.terms == TermSystem::Egyptian
+                           ? kEgyptianTerms
+                           : kPtolemaicTerms;
+    std::size_t seg_count = 0;
+    for (std::size_t sign = 0; sign < 12; ++sign) {
+        double prev_end = 0.0;
+        for (const auto& entry : table[sign]) {
+            const double lo_u = static_cast<double>(sign) * 30.0 + prev_end;
+            const double hi_u =
+                static_cast<double>(sign) * 30.0 + entry.end_deg;
+            segs[seg_count++] = SegInfo{
+                static_cast<std::uint8_t>(sign), entry.ruler,
+                normalize_degrees(lo_u), normalize_degrees(hi_u),
+                hi_u - lo_u};
+            prev_end = entry.end_deg;
+        }
+    }
+
+    // 出生所在界段：左闭右开 [lo, hi)，恰在边界上属于下一段。
+    std::size_t birth_seg = 0;
+    bool found_birth = false;
+    for (std::size_t i = 0; i < segs.size(); ++i) {
+        const double d = pos_arc(start_lon - segs[i].lo_lon);
+        if (d < segs[i].width_lon - 1e-12) {
+            birth_seg = i;
+            found_birth = true;
+            break;
+        }
+    }
+    if (!found_birth) {
+        // 落在离 360 极近的边界舍入残差时归入 0 号段之前先精确比较各段起点。
+        for (std::size_t i = 0; i < segs.size(); ++i) {
+            if (start_lon == segs[i].lo_lon) {
+                birth_seg = i;
+                found_birth = true;
+                break;
+            }
+        }
+    }
+    if (!found_birth) {
+        return std::unexpected(message("cannot locate origin bound"));
+    }
+
+    struct Candidate {
+        double rel_arc = 0.0;
+        double entry_lon = 0.0;
+        std::size_t seg_index = 0;
+    };
+    std::vector<Candidate> candidates;
+    candidates.reserve(segs.size());
+    for (std::size_t i = 0; i < segs.size(); ++i) {
+        // direct 越过段起点 lo 进入段 i；converse 越过段终点 hi 进入段 i。
+        const double entry_lon =
+            options.converse ? segs[i].hi_lon : segs[i].lo_lon;
+        const Eval ec = eval_lon(entry_lon);
+        if (!std::isfinite(ec.value_deg)) {
+            continue;
+        }
+        if (measure == CircumambulationMeasure::ObliqueAscension &&
+            !ec.rises) {
+            continue;
+        }
+        const double rel = pos_arc(forward_scalar(ec.value_deg) -
+                                   forward_scalar(origin_eval.value_deg));
+        if (rel <= 1e-9 || rel >= 360.0 - 1e-9) {
+            continue;
+        }
+        candidates.push_back(Candidate{rel, entry_lon, i});
+    }
+    if (candidates.empty()) {
+        return std::unexpected(
+            message("no rising bound boundary available at natal latitude"));
+    }
+    std::sort(candidates.begin(), candidates.end(),
+              [](const Candidate& a, const Candidate& b) {
+                  return a.rel_arc < b.rel_arc;
+              });
+
+    CircumambulationSet result;
+    result.natal_jd_tdb = chart.request.jd_tdb;
+    result.origin_longitude_deg = start_lon;
+    result.measure = measure;
+    result.origin_coordinate_deg =
+        normalize_degrees(origin_eval.value_deg);
+    result.options = options;
+    result.options.arc_deg_per_year = rate;
+
+    const double natal_jd = chart.request.jd_tdb;
+    const double arc_max = options.max_years * rate;
+    const auto solve_lon_at_arc =
+        [&](double lon_a, double lon_b, double target_offset) noexcept {
+            // 在 [lon_a → lon_b] 推进黄经区间上解 advance_arc == target_offset。
+            const double d_lon = options.converse
+                                     ? -pos_arc(lon_a - lon_b)
+                                     : pos_arc(lon_b - lon_a);
+            const double base_scalar =
+                forward_scalar(eval_lon(lon_a).value_deg);
+            double u_lo = 0.0;
+            double u_hi = 1.0;
+            for (int it = 0; it < 80; ++it) {
+                const double mid = 0.5 * (u_lo + u_hi);
+                const double lon_mid =
+                    normalize_degrees(lon_a + mid * d_lon);
+                const double arc_mid = pos_arc(
+                    forward_scalar(eval_lon(lon_mid).value_deg) -
+                    base_scalar);
+                if (arc_mid < target_offset) {
+                    u_lo = mid;
+                } else {
+                    u_hi = mid;
+                }
+            }
+            const double u = 0.5 * (u_lo + u_hi);
+            return normalize_degrees(lon_a + u * d_lon);
+        };
+
+    double cur_start_arc = 0.0;
+    double cur_lon = start_lon;
+    ClassicalRuler cur_ruler = segs[birth_seg].ruler;
+    std::uint8_t cur_sign = segs[birth_seg].sign_index;
+    std::size_t hit_index = 0;
+    constexpr std::size_t kMaxPeriods = 200000;
+
+    while (true) {
+        if (result.periods.size() >= kMaxPeriods) {
+            return std::unexpected(
+                message("produces too many periods for given arc rate"));
+        }
+        const std::size_t n = candidates.size();
+        const double cycle = static_cast<double>(hit_index / n);
+        const Candidate& next = candidates[hit_index % n];
+        const double next_total_arc = cycle * 360.0 + next.rel_arc;
+
+        CircumambulationPeriod p;
+        p.sign_index = cur_sign;
+        p.ruler = cur_ruler;
+        p.start_arc_deg = cur_start_arc;
+        p.start_longitude_deg = cur_lon;
+        p.start_years = cur_start_arc / rate;
+        p.start_jd_tdb = natal_jd + p.start_years * options.year_days;
+
+        if (next_total_arc >= arc_max) {
+            // 末段在 max_years 处截断并反解对应黄经。
+            p.end_arc_deg = arc_max;
+            p.end_years = options.max_years;
+            p.end_jd_tdb = natal_jd + options.max_years * options.year_days;
+            const double span_arc = advance_arc(cur_lon, next.entry_lon);
+            const double target_offset = arc_max - cur_start_arc;
+            if (!(target_offset >= 0.0) ||
+                !(target_offset <= span_arc + 1e-9)) {
+                return std::unexpected(
+                    message("truncation arc does not fall in segment"));
+            }
+            p.end_longitude_deg = solve_lon_at_arc(
+                cur_lon, next.entry_lon,
+                std::min(target_offset, span_arc));
+            result.periods.push_back(p);
+            break;
+        }
+
+        p.end_arc_deg = next_total_arc;
+        p.end_longitude_deg = next.entry_lon;
+        p.end_years = p.end_arc_deg / rate;
+        p.end_jd_tdb = natal_jd + p.end_years * options.year_days;
+        result.periods.push_back(p);
+
+        cur_start_arc = next_total_arc;
+        cur_lon = next.entry_lon;
+        cur_ruler = segs[next.seg_index].ruler;
+        cur_sign = segs[next.seg_index].sign_index;
+        ++hit_index;
+    }
+
+    for (std::size_t i = 0; i < result.periods.size(); ++i) {
+        const auto& p = result.periods[i];
+        if (!std::isfinite(p.start_years) || !std::isfinite(p.end_years) ||
+            !std::isfinite(p.start_jd_tdb) || !std::isfinite(p.end_jd_tdb) ||
+            !(p.end_years > p.start_years) || !(p.end_jd_tdb > p.start_jd_tdb)) {
+            return std::unexpected(message("produces invalid period bounds"));
+        }
+        if (i > 0 &&
+            (std::abs(p.start_years - result.periods[i - 1].end_years) >
+                 1e-9 ||
+             std::abs(p.start_arc_deg - result.periods[i - 1].end_arc_deg) >
+                 1e-9 ||
+             std::abs(pos_arc(p.start_longitude_deg -
+                              result.periods[i - 1].end_longitude_deg)) >
+                 1e-9)) {
+            return std::unexpected(message("discontinuous period sequence"));
+        }
+    }
+    return result;
+}
+
+}  // namespace qizheng::western

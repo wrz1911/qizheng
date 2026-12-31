@@ -1901,6 +1901,13 @@ start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
 主程序以埃及界、上升起运、默认速率与 `max_years = 80` 在初始与重建时构建
 并写入 `WesternViewModel::term_distribution`（失败打印 `界限分布视图失败`
 并留空），只供只读 LAP 与测试使用，不改页面/盘种/布局；见 ADR-0554；
+`make_western_circumambulations_view_model(chart, options)` 调用领域
+`circumambulations` 生成同格式起止黄经与年龄文本，摘要为
+`<埃及界|托勒密界> · <斜升|赤经>绕行 · <时间键|自定义速率> · N 段`；
+主程序以默认埃及界、上升斜升起推、`--primary-direction-time-key` 与
+`max_years = 80` 在初始与重建时构建并写入
+`WesternViewModel::circumambulations`（失败打印 `界限绕行视图失败` 并留空），
+只供只读 LAP 与测试使用，不改页面/盘种/布局；见 ADR-0560；
 `make_western_meridian_cusp_directions_view_model`、
 `make_western_topocentric_cusp_directions_view_model` 与
 `make_western_koch_cusp_directions_view_model`（取 `(chart, options)`）

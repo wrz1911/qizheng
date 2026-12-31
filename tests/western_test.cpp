@@ -52264,12 +52264,6 @@ int main() {
         }
     }
 
-    if (failures != 0) {
-        std::fprintf(stderr, "%d western test(s) failed\n",
-                     failures);
-        return 1;
-    }
-    std::puts("western tests passed");
     {
         using namespace qizheng::western;
         const qizheng::western::ChartRequest req{
@@ -52352,7 +52346,7 @@ int main() {
         sopt.years_per_degree = 2.0;
         sopt.max_years = 60.0;
         const auto rs = term_distribution(tchart, sopt);
-        const auto rs2 = term_distribution(tchart, [&]() { auto o = sopt; o.years_per_degree = 1.0; return o; }());
+        const auto rs2 = term_distribution(tchart, [&]() { auto o = sopt; o.years_per_degree = 1.0; o.max_years = 30.0; return o; }());
         check(rs && rs2 && rs->periods.size() == rs2->periods.size() &&
                   near(rs->origin_longitude_deg, 33.0),
               "years_per_degree scale count mismatch");
@@ -52479,7 +52473,7 @@ int main() {
                     const double md_exp = norm_d(ra_c - ra_s), mc_exp = norm_d(ra_s - ra_c);
                     if (std::abs(dm.direct_arc_deg - md_exp) > 1e-6 || std::abs(dm.converse_arc_deg - mc_exp) > 1e-6) m_ok = false;
                     // Topocentric independent W
-                    const double w_c1 = norm_d(ra_c - std::asin(std::tan(std::atan(tan_ps) * std::numbers::pi / 180.0) * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
+                    const double w_c1 = norm_d(ra_c - std::asin(tan_ps * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
                     const double w_s1 = norm_d(ra_s - std::asin(tan_ps * std::tan(dec_s * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi);
                     const double ad_c = std::asin(tan_phi * std::tan(dec_c * std::numbers::pi / 180.0)) * 180.0 / std::numbers::pi;
                     const double dsa_c = 90.0 + ad_c, nsa_c = 90.0 - ad_c;
@@ -52530,5 +52524,371 @@ int main() {
         check_c(!br && br.error().find("Meridian primary directions to house cusps") != std::string::npos,
                 "meridian cusp error context missing");
     }
+
+    // ADR-0560：界限绕行（circumambulations through the bounds）。
+    {
+        using namespace qizheng::western;
+        const auto check_ca = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "CIRC TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const auto pos_arc_t = [](double d) {
+            double r = std::fmod(d, 360.0);
+            if (r < 0.0) r += 360.0;
+            return r;
+        };
+        const auto lon_near = [&](double a, double b, double tol = 1e-8) {
+            const double d = pos_arc_t(a - b);
+            return std::min(d, 360.0 - d) <= tol;
+        };
+        // 独立三角公式重算黄道度（β=0）的 OA 或 RA。
+        const auto indep_coord = [](double lon_deg, bool use_ra,
+                                    double eps_deg, double lat_deg,
+                                    bool saturated_ok) -> std::pair<double, bool> {
+            const double deg = 3.14159265358979323846 / 180.0;
+            const double l = lon_deg * deg;
+            const double e = eps_deg * deg;
+            const double ra = std::atan2(std::sin(l) * std::cos(e), std::cos(l)) / deg;
+            const double dec = std::asin(std::sin(l) * std::sin(e)) / deg;
+            if (use_ra) return {std::fmod(ra + 360.0, 360.0), true};
+            const double arg = std::tan(lat_deg * deg) * std::tan(dec * deg);
+            const bool rises = std::isfinite(arg) && std::abs(arg) <= 1.0 + 1e-12;
+            if (!rises && !saturated_ok) return {0.0, false};
+            const double ad = std::asin(std::max(-1.0, std::min(1.0, arg))) / deg;
+            double oa = ra - ad;
+            oa = std::fmod(oa, 360.0);
+            if (oa < 0.0) oa += 360.0;
+            return {oa, rises};
+        };
+        const auto seg_advance_arc = [&](double lon_a, double lon_b,
+                                         const Chart& c, bool use_ra,
+                                         bool conv) {
+            const auto ca = indep_coord(lon_a, use_ra, c.orientation.true_obliquity_deg,
+                                        c.request.location.latitude_deg, true);
+            const auto cb = indep_coord(lon_b, use_ra, c.orientation.true_obliquity_deg,
+                                        c.request.location.latitude_deg, true);
+            if (!conv) return pos_arc_t(cb.first - ca.first);
+            return pos_arc_t(ca.first - cb.first);
+        };
+
+        const ChartRequest creq{2451545.0, 2451545.0, 2451545.0,
+                                qizheng::GeoLocation{40.0, 0.0}};
+        Chart cchart{creq, qizheng::EarthOrientation{0.0, 100.0, 23.44},
+                     Angles{33.0, 120.0}, HouseCusps{}, {}, {}};
+
+        // 1. φ=0 时 AD=0 故 OA=RA；ε 取极小正数 1e-7 满足 (0,90) 校验且 RA≈λ。
+        {
+            Chart flat = cchart;
+            flat.orientation.true_obliquity_deg = 1e-7;
+            flat.request.location.latitude_deg = 0.0;
+            for (int sys = 0; sys < 2; ++sys) {
+                for (int tk = 0; tk < 2; ++tk) {
+                    TermDistributionOptions td_opt;
+                    td_opt.terms = static_cast<TermSystem>(sys);
+                    td_opt.origin = TermDistributionOrigin::Explicit;
+                    td_opt.start_longitude_deg = 2.5;
+                    td_opt.max_years = 37.5;
+                    CircumambulationOptions c_opt;
+                    c_opt.terms = static_cast<TermSystem>(sys);
+                    c_opt.origin = CircumambulationOrigin::Explicit;
+                    c_opt.start_longitude_deg = 2.5;
+                    c_opt.max_years = 37.5;
+                    c_opt.time_key = tk == 0 ? PrimaryDirectionTimeKey::Ptolemy
+                                             : PrimaryDirectionTimeKey::Naibod;
+                    const double rate = primary_direction_arc_deg_per_year(c_opt.time_key);
+                    td_opt.years_per_degree = 1.0 / rate;
+                    const auto td = term_distribution(flat, td_opt);
+                    const auto ca = circumambulations(flat, c_opt);
+                    bool ok = td && ca && td->periods.size() == ca->periods.size() &&
+                              ca->measure == CircumambulationMeasure::ObliqueAscension;
+                    if (ok) {
+                        for (std::size_t i = 0; i < ca->periods.size(); ++i) {
+                            if (ca->periods[i].ruler != td->periods[i].ruler ||
+                                ca->periods[i].sign_index != td->periods[i].sign_index ||
+                                std::abs(ca->periods[i].start_years - td->periods[i].start_years) > 1e-8 ||
+                                std::abs(ca->periods[i].end_years - td->periods[i].end_years) > 1e-8 ||
+                                !lon_near(ca->periods[i].start_longitude_deg, td->periods[i].start_longitude_deg, 1e-7) ||
+                                !lon_near(ca->periods[i].end_longitude_deg, td->periods[i].end_longitude_deg, 1e-7)) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                    check_ca(ok, "equator equinox equivalence with term_distribution failed");
+                }
+            }
+        }
+
+        // 2. 北纬 40° 白羊 0° 起斜升绕行锚点：OA(6°)≈3.55° 远小于黄道宽 6°。
+        {
+            CircumambulationOptions o;
+            o.origin = CircumambulationOrigin::Explicit;
+            o.start_longitude_deg = 0.0;
+            o.max_years = 30.0;
+            const auto r = circumambulations(cchart, o);
+            check_ca(r && r->periods.size() >= 5, "basic Aries circumambulation failed");
+            if (r && r->periods.size() >= 2) {
+                const double eps = 23.44 * (3.14159265358979323846 / 180.0);
+                const double oa6_deg = [&](double lam_deg) {
+                    const double lam = lam_deg * (3.14159265358979323846 / 180.0);
+                    const double ra = std::atan2(std::sin(lam) * std::cos(eps), std::cos(lam));
+                    const double dec = std::asin(std::sin(lam) * std::sin(eps));
+                    const double ad = std::asin(std::tan(40.0 * (3.14159265358979323846 / 180.0)) * std::tan(dec));
+                    return (ra - ad) * 180.0 / 3.14159265358979323846;
+                }(6.0);
+                check_ca(oa6_deg < 5.0, "expected Aries short ascension OA(6) < 5 deg");
+                check_ca(r->periods[0].ruler == ClassicalRuler::Jupiter &&
+                             std::abs(r->periods[0].start_years - 0.0) < 1e-12 &&
+                             std::abs(r->periods[0].end_years - oa6_deg) < 1e-9 &&
+                             lon_near(r->periods[0].end_longitude_deg, 6.0, 1e-9) &&
+                             r->periods[1].ruler == ClassicalRuler::Venus &&
+                             lon_near(r->periods[1].start_longitude_deg, 6.0, 1e-9),
+                         "Aries first bounds arc/years mismatch with independent trig");
+            }
+        }
+
+        // 3. Midheaven RA 模式与纬度无关；Ascendant OA 模式随纬度改变。
+        {
+            CircumambulationOptions o;
+            o.origin = CircumambulationOrigin::Midheaven;
+            o.max_years = 40.0;
+            Chart c40 = cchart;
+            Chart c75 = cchart;
+            c75.request.location.latitude_deg = 75.0;
+            Chart c90 = cchart;
+            c90.request.location.latitude_deg = 90.0;
+            const auto r40 = circumambulations(c40, o);
+            const auto r75 = circumambulations(c75, o);
+            const auto r90 = circumambulations(c90, o);
+            bool ok = r40 && r75 && r90 &&
+                      r40->measure == CircumambulationMeasure::RightAscension &&
+                      r40->periods.size() == r75->periods.size() &&
+                      r40->periods.size() == r90->periods.size();
+            if (ok) {
+                for (std::size_t i = 0; i < r40->periods.size(); ++i) {
+                    if (std::abs(r40->periods[i].end_years - r90->periods[i].end_years) > 1e-11 ||
+                        !lon_near(r40->periods[i].end_longitude_deg, r90->periods[i].end_longitude_deg, 1e-9)) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            check_ca(ok, "Midheaven RA circumambulation must be latitude independent");
+
+            CircumambulationOptions ao;
+            ao.origin = CircumambulationOrigin::Ascendant;
+            ao.start_longitude_deg = 0.0;
+            Chart a40 = c40;
+            a40.angles.ascendant_deg = 0.0;
+            Chart a60 = a40;
+            a60.request.location.latitude_deg = 60.0;
+            const auto ra40 = circumambulations(a40, ao);
+            const auto ra60 = circumambulations(a60, ao);
+            check_ca(ra40 && ra60 && ra40->periods.size() > 1 &&
+                         std::abs(ra40->periods[0].end_years - ra60->periods[0].end_years) > 1e-4,
+                     "Ascendant OA circumambulation should depend on latitude");
+        }
+
+        // 4. 速率缩放与 Naibod 默认速率回显。
+        {
+            CircumambulationOptions base;
+            base.origin = CircumambulationOrigin::Explicit;
+            base.start_longitude_deg = 5.0;
+            base.max_years = 50.0;
+            const auto r1 = circumambulations(cchart, base);
+            CircumambulationOptions half = base;
+            half.arc_deg_per_year = 0.5;
+            const auto r2 = circumambulations(cchart, half);
+            bool ok = r1 && r2 && r2->periods.size() > 2;
+            if (ok) {
+                for (std::size_t i = 0; i + 1 < r2->periods.size(); ++i) {
+                    if (i >= r1->periods.size() ||
+                        std::abs(r2->periods[i].start_arc_deg - r1->periods[i].start_arc_deg) > 1e-9 ||
+                        std::abs(r2->periods[i].start_years - 2.0 * r1->periods[i].start_years) > 1e-9 ||
+                        !lon_near(r2->periods[i].start_longitude_deg, r1->periods[i].start_longitude_deg, 1e-9)) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            check_ca(ok, "custom arc_deg_per_year scaling mismatch");
+
+            CircumambulationOptions nao = base;
+            nao.time_key = PrimaryDirectionTimeKey::Naibod;
+            const auto rna = circumambulations(cchart, nao);
+            check_ca(rna && rna->options.arc_deg_per_year.has_value() &&
+                         std::abs(*rna->options.arc_deg_per_year - 360.0 / 365.2422) < 1e-14,
+                     "Naibod rate echo mismatch");
+        }
+
+        // 5. converse 从白羊 10°（金星界内）逆向：首段 10→6 金星，次段 6→0 木星。
+        {
+            Chart flat = cchart;
+            flat.orientation.true_obliquity_deg = 23.44;
+            flat.request.location.latitude_deg = 0.0;
+            // 在 φ=0 下 OB 模式斜升 OA=RA，不完全等于 λ（因 ε=23.44）；
+            // 用 Midheaven 起点或 Explicit + φ=0 检验段边界逻辑：改用 Explicit 在 φ=0, ε 很小非零不行（>0），
+            // 直接用独立三角公式验证 converse 主星顺序与弧长闭合。
+            CircumambulationOptions o;
+            o.origin = CircumambulationOrigin::Explicit;
+            o.start_longitude_deg = 10.0;
+            o.converse = true;
+            o.max_years = 10.0;
+            const auto r = circumambulations(cchart, o);
+            check_ca(r && r->periods.size() >= 2 &&
+                         r->periods[0].ruler == ClassicalRuler::Venus &&
+                         r->periods[1].ruler == ClassicalRuler::Jupiter &&
+                         lon_near(r->periods[0].start_longitude_deg, 10.0, 1e-9) &&
+                         lon_near(r->periods[0].end_longitude_deg, 6.0, 1e-9) &&
+                         lon_near(r->periods[1].start_longitude_deg, 6.0, 1e-9) &&
+                         std::abs(r->periods.back().end_years - 10.0) < 1e-12,
+                     "converse 10deg bound ruler/order mismatch");
+        }
+
+        // 6. 连续性、多圈推进、弧与黄经端点闭合全组合核对。
+        {
+            const double lons[] = {0.0, 6.0, 12.0, 10.0, 33.3, 359.999, 250.25};
+            bool all_ok = true;
+            for (int sys = 0; sys < 2 && all_ok; ++sys) {
+                for (int conv = 0; conv < 2 && all_ok; ++conv) {
+                    for (int org = 0; org < 3 && all_ok; ++org) {
+                        for (double lon : lons) {
+                            CircumambulationOptions o;
+                            o.terms = static_cast<TermSystem>(sys);
+                            o.converse = conv != 0;
+                            o.origin = static_cast<CircumambulationOrigin>(org);
+                            o.start_longitude_deg = lon;
+                            o.max_years = (org == 1) ? 25.0 : 135.0;
+                            const auto r = circumambulations(cchart, o);
+                            if (!r || r->periods.empty() ||
+                                !std::isfinite(r->origin_coordinate_deg) ||
+                                std::abs(r->periods.back().end_years - o.max_years) > 1e-11 ||
+                                std::abs(r->periods.front().start_years) > 1e-12) {
+                                all_ok = false;
+                                break;
+                            }
+                            const double rate = *r->options.arc_deg_per_year;
+                            const bool use_ra = r->measure == CircumambulationMeasure::RightAscension;
+                            for (std::size_t i = 0; i < r->periods.size(); ++i) {
+                                const auto& p = r->periods[i];
+                                if (!(p.end_years > p.start_years) ||
+                                    std::abs((p.end_arc_deg - p.start_arc_deg) / rate -
+                                             (p.end_years - p.start_years)) > 1e-9 ||
+                                    std::abs(p.end_jd_tdb - (2451545.0 + p.end_years * o.year_days)) > 1e-7 ||
+                                    (i > 0 && (!lon_near(p.start_longitude_deg,
+                                                         r->periods[i - 1].end_longitude_deg, 1e-8) ||
+                                               std::abs(p.start_years - r->periods[i - 1].end_years) > 1e-9))) {
+                                    all_ok = false;
+                                    break;
+                                }
+                                // 独立重算该段黄经端点之间的推进弧，必须等于该段累计弧差。
+                                const double arc_span = seg_advance_arc(
+                                    p.start_longitude_deg, p.end_longitude_deg,
+                                    cchart, use_ra, o.converse);
+                                if (std::abs(arc_span - (p.end_arc_deg - p.start_arc_deg)) > 1e-7) {
+                                    all_ok = false;
+                                    break;
+                                }
+                            }
+                            if (!all_ok) break;
+                        }
+                    }
+                }
+            }
+            check_ca(all_ok, "circumambulation continuity/arc-lon closure failed");
+        }
+
+        // 7. 极圈内 80°N 跳过不升边界仍输出连续期间；90°/-90° 报错；不可升起推点报错。
+        {
+            CircumambulationOptions o;
+            o.origin = CircumambulationOrigin::Explicit;
+            o.start_longitude_deg = 0.0;
+            o.max_years = 120.0;
+            Chart polar = cchart;
+            polar.request.location.latitude_deg = 80.0;
+            const auto r = circumambulations(polar, o);
+            bool ok = r && !r->periods.empty() &&
+                      std::abs(r->periods.back().end_years - 120.0) < 1e-11;
+            if (ok) {
+                for (std::size_t i = 0; i < r->periods.size(); ++i) {
+                    const auto& p = r->periods[i];
+                    if (!(p.end_years > p.start_years) ||
+                        std::abs(seg_advance_arc(p.start_longitude_deg, p.end_longitude_deg,
+                                                 polar, false, false) -
+                                 (p.end_arc_deg - p.start_arc_deg)) > 1e-7) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            check_ca(ok, "80N polar circumambulation continuity failed");
+
+            polar.request.location.latitude_deg = 90.0;
+            check_ca(!circumambulations(polar, o), "90N should fail OA mode");
+            polar.request.location.latitude_deg = -90.0;
+            check_ca(!circumambulations(polar, o), "-90S should fail OA mode");
+            // 80N 下巨蟹 0°（δ≈23.4°，|tan80 tanδ|>1）不升起，作为 Explicit 起点须报错。
+            polar.request.location.latitude_deg = 80.0;
+            o.start_longitude_deg = 90.0;
+            check_ca(!circumambulations(polar, o), "circumpolar non-rising origin should fail");
+        }
+
+        // 8. 全套非法参数错误路径与上下文前缀。
+        {
+            CircumambulationOptions bad;
+            const auto fails = [&](const CircumambulationOptions& x,
+                                   const Chart& c) {
+                const auto r = circumambulations(c, x);
+                return !r && r.error().find("circumambulation") != std::string::npos;
+            };
+            bad.terms = static_cast<TermSystem>(9);
+            check_ca(fails(bad, cchart), "invalid term system");
+            bad = CircumambulationOptions{};
+            bad.origin = static_cast<CircumambulationOrigin>(9);
+            check_ca(fails(bad, cchart), "invalid origin");
+            bad = CircumambulationOptions{};
+            bad.time_key = static_cast<PrimaryDirectionTimeKey>(9);
+            check_ca(fails(bad, cchart), "invalid time key");
+            bad.arc_deg_per_year = 1.0;
+            check_ca(fails(bad, cchart), "invalid time key even with custom rate");
+            for (double v : {0.0, -1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
+                CircumambulationOptions b;
+                b.arc_deg_per_year = v;
+                check_ca(fails(b, cchart), "bad custom rate");
+            }
+            for (double v : {0.0, -1.0, std::nan("")}) {
+                CircumambulationOptions b;
+                b.year_days = v;
+                check_ca(fails(b, cchart), "bad year_days");
+            }
+            for (double v : {0.0, -1.0, 1200.5, std::nan("")}) {
+                CircumambulationOptions b;
+                b.max_years = v;
+                check_ca(fails(b, cchart), "bad max_years");
+            }
+            CircumambulationOptions bn;
+            bn.origin = CircumambulationOrigin::Explicit;
+            bn.start_longitude_deg = std::nan("");
+            check_ca(fails(bn, cchart), "NaN explicit origin");
+            Chart cbad = cchart;
+            cbad.orientation.true_obliquity_deg = 0.0;
+            check_ca(fails(CircumambulationOptions{}, cbad), "zero obliquity");
+            cbad = cchart;
+            cbad.orientation.true_obliquity_deg = std::nan("");
+            check_ca(fails(CircumambulationOptions{}, cbad), "NaN obliquity");
+            cbad = cchart;
+            cbad.request.jd_tdb = std::nan("");
+            check_ca(fails(CircumambulationOptions{}, cbad), "NaN jd_tdb");
+        }
+    }
+
+    if (failures != 0) {
+        std::fprintf(stderr, "%d western test(s) failed\n",
+                     failures);
+        return 1;
+    }
+    std::puts("western tests passed");
     return 0;
 }

@@ -3061,6 +3061,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->term_distribution
                         ? views.western->term_distribution->entries_text
                         : std::string{}));
+    add_state("state.circumambulations", "界限绕行",
+              store(views.western != nullptr &&
+                            views.western->circumambulations
+                        ? views.western->circumambulations->summary
+                        : std::string{}));
+    add_state("state.circumambulations_list", "界限绕行列表",
+              store(views.western != nullptr &&
+                            views.western->circumambulations
+                        ? views.western->circumambulations->entries_text
+                        : std::string{}));
     add_state("state.meridian_cusp_directions", "Meridian 宫头主限",
               store(views.western != nullptr &&
                             views.western->meridian_cusp_directions
@@ -6290,6 +6300,19 @@ int main(int argc, char** argv) {
             western_result->term_distribution =
                 std::move(*term_distribution_view);
         }
+        qizheng::western::CircumambulationOptions circum_options;
+        circum_options.max_years = 80.0;
+        circum_options.time_key = options.primary_direction_time_key;
+        const auto circumambulations_view =
+            qizheng::app::make_western_circumambulations_view_model(
+                western_result->chart, circum_options);
+        if (!circumambulations_view) {
+            std::fprintf(stderr, "界限绕行视图失败: %s\n",
+                         circumambulations_view.error().c_str());
+        } else {
+            western_result->circumambulations =
+                std::move(*circumambulations_view);
+        }
         const auto meridian_cusp_directions =
             qizheng::app::make_western_meridian_cusp_directions_view_model(
                 western_result->chart,
@@ -8641,6 +8664,19 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->term_distribution =
                     std::move(*term_distribution_view);
+            }
+            qizheng::western::CircumambulationOptions circum_options;
+            circum_options.max_years = 80.0;
+            circum_options.time_key = options.primary_direction_time_key;
+            const auto circumambulations_view =
+                qizheng::app::make_western_circumambulations_view_model(
+                    next_western_result->chart, circum_options);
+            if (!circumambulations_view) {
+                std::fprintf(stderr, "界限绕行视图失败: %s\n",
+                             circumambulations_view.error().c_str());
+            } else {
+                next_western_result->circumambulations =
+                    std::move(*circumambulations_view);
             }
             const auto meridian_cusp_directions =
                 qizheng::app::make_western_meridian_cusp_directions_view_model(
