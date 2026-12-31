@@ -1099,6 +1099,81 @@ make_chart_view_model(const EphemerisProvider& provider,
     return view;
 }
 
+void fill_pillars_bridge_fields(
+    ChartViewModel& view,
+    const std::optional<qizheng::FourPillars>& pillars) {
+    view.pillars_shensha_summary.clear();
+    view.pillars_shensha_lines.clear();
+    view.pillars_shensha_text.clear();
+    view.pillars_huayao_summary.clear();
+    view.pillars_huayao_lines.clear();
+    view.pillars_huayao_text.clear();
+    if (!pillars) {
+        return;
+    }
+
+    const auto shensha_in = qizheng::shensha_input(*pillars);
+    const auto huayao_in =
+        qizheng::huayao_input(*pillars, view.chart.life.palace);
+    if (!shensha_in || !huayao_in) {
+        return;
+    }
+    const auto shensha_res = qizheng::shensha(*shensha_in);
+    const auto huayao_res = qizheng::huayao(*huayao_in);
+    if (!shensha_res || !huayao_res) {
+        return;
+    }
+
+    const std::string year_text = qizheng::pillar_name(pillars->year);
+    if (!year_text.empty()) {
+        view.pillars_shensha_lines = {
+            "桥接输入 年柱" + year_text + " 节气月支" +
+                node_name(branch_name(shensha_in->month_branch)) +
+                " 时支" + node_name(branch_name(shensha_in->hour_branch)),
+            "空亡 " + branch_pair_text(shensha_res->kong_wang) + " · 孤虚 " +
+                branch_pair_text(shensha_res->gu_xu),
+            "四煞 " + four_kill_text(shensha_res->four_kill),
+            "隔角 " + ge_jiao_text(*shensha_res),
+            long_life_line_text(*shensha_res, 0),
+            long_life_line_text(*shensha_res, 6),
+        };
+        view.pillars_shensha_summary =
+            "四柱神煞桥接 · " + year_text + "年 " +
+            node_name(branch_name(shensha_in->month_branch)) + "月 " +
+            node_name(branch_name(shensha_in->hour_branch)) +
+            "时 · 99 表";
+
+        view.pillars_huayao_lines = {
+            "桥接输入 年柱" + year_text + " 节气月支" +
+                node_name(branch_name(huayao_in->month_branch)) +
+                " 命宫支" +
+                node_name(branch_name(huayao_in->life_branch)),
+        };
+        for (const auto& rule : huayao_res->rules) {
+            view.pillars_huayao_lines.push_back(
+                node_name(rule.name) + " " + body_set_text(rule.stars));
+        }
+        view.pillars_huayao_summary =
+            "四柱化曜桥接 · " + year_text + "年 " +
+            node_name(branch_name(huayao_in->month_branch)) +
+            "月 · 命宫 " +
+            node_name(branch_name(huayao_in->life_branch));
+    }
+
+    const auto join_lines = [](const std::vector<std::string>& lines) {
+        std::string joined;
+        for (std::size_t index = 0; index < lines.size(); ++index) {
+            if (index != 0) {
+                joined += " · ";
+            }
+            joined += lines[index];
+        }
+        return joined;
+    };
+    view.pillars_shensha_text = join_lines(view.pillars_shensha_lines);
+    view.pillars_huayao_text = join_lines(view.pillars_huayao_lines);
+}
+
 std::string fly_limit_text(const ChartViewModel& view, int age) {
     const auto ranges = qizheng::limit_ranges(view.chart.limit);
     if (!ranges) {

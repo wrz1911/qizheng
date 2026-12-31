@@ -38,8 +38,19 @@
 - `life_branch`：命宫地支。
 
 `qizheng::four_pillars` 现可由地方民用时推算四柱与节气月（见
-[SIZHU.md](SIZHU.md)）；`HuayaoInput` 本身仍只接受显式的年柱、月支与
-命宫支，不直接调用历法层。`huayao.json` 没有使用 `sixtyCycle` 或
+[SIZHU.md](SIZHU.md)）；`HuayaoInput` 本身仍保持显式的年柱、月支与命宫支
+字段，但可直接用领域桥接 API 从四柱历法层生成
+（[ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md)）：
+
+- `huayao_input(const FourPillars&, EarthlyBranch life_branch)`：取年柱干、
+  年柱支、节气月支，`life_branch` 取显式传入的命宫地支并原样保留（命宫支
+  不属于四柱，不以月支代替；也不推命宫天干）；
+- `huayao_at(const CivilDateTime&, EarthlyBranch life_branch,
+  FourPillarsOptions = {})`：依次执行 `four_pillars` → `huayao_input` →
+  `huayao`，沿用立春换年、十二节换月、北京时间节气与年份 2..3000 口径；
+  日柱、时柱与晚子时规则均不影响结果。
+
+`huayao.json` 没有使用 `sixtyCycle` 或
 `monthBranchHourBranch` 两种索引；本实现只覆盖数据实际使用的五种索引。
 
 表索引规则：
@@ -120,6 +131,13 @@ struct HuayaoInput {
 
 [[nodiscard]] std::expected<HuayaoResult, std::string>
 huayao(const HuayaoInput& input);
+
+[[nodiscard]] std::expected<HuayaoInput, std::string>
+huayao_input(const FourPillars& pillars, EarthlyBranch life_branch);
+
+[[nodiscard]] std::expected<HuayaoResult, std::string>
+huayao_at(const CivilDateTime& local_civil_time, EarthlyBranch life_branch,
+          FourPillarsOptions options = {});
 ```
 
 `rows`、`tables`、`rules` 的顺序与 GoodStar JSON 一致。`inauspicious` 只表示
@@ -149,8 +167,10 @@ huayao(const HuayaoInput& input);
 
 ## 尚未实现
 
-- 化曜自动接入四柱历法层；当前 `HuayaoInput` 仍需调用方显式传入年柱、
-  月支与命宫支；
+- ~~化曜自动接入四柱历法层~~ 已由
+  [ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md) 提供领域桥接
+  `huayao_input`/`huayao_at`（命宫支 `life_branch` 仍需显式传入，应用侧
+  取命盘 `life.palace`）及四柱用时下的只读视图/LAP 状态；
 - 化曜进入 `Chart`；应用整页右侧已显示十八年干化曜、24 张表与四规则，
   可用 `[`/`]`、`,`/`.` 步进年柱/月支或填写四柱用时；尚无应用内直接
   输入/选择器。

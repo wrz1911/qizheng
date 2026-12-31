@@ -5098,6 +5098,22 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->equatorial_mansions_text
                         : std::string{}));
+    add_state("state.pillars_shensha_bridge", "四柱神煞桥接",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->pillars_shensha_summary
+                        : std::string{}));
+    add_state("state.pillars_shensha_bridge_list", "四柱神煞桥接列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->pillars_shensha_text
+                        : std::string{}));
+    add_state("state.pillars_huayao_bridge", "四柱化曜桥接",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->pillars_huayao_summary
+                        : std::string{}));
+    add_state("state.pillars_huayao_bridge_list", "四柱化曜桥接列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->pillars_huayao_text
+                        : std::string{}));
     add_state("state.dian", "七政升殿",
               store(views.qizheng != nullptr
                         ? views.qizheng->dian_summary
@@ -5943,6 +5959,8 @@ int main(int argc, char** argv) {
         return 1;
     }
     view->footer = footer_prefix + view->footer;
+    qizheng::app::fill_pillars_bridge_fields(
+        *view, input_current.four_pillars);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -8219,6 +8237,8 @@ int main(int argc, char** argv) {
         }
         next->four_pillars_active =
             input_current.four_pillars.has_value();
+        qizheng::app::fill_pillars_bridge_fields(
+            *next, input_current.four_pillars);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -8309,6 +8329,11 @@ int main(int argc, char** argv) {
         }
         next_view->four_pillars_active =
             parsed->local_time_given;
+        qizheng::app::fill_pillars_bridge_fields(
+            *next_view,
+            parsed->local_time_given
+                ? std::optional<qizheng::FourPillars>(parsed->four_pillars)
+                : std::nullopt);
         std::optional<qizheng::app::WesternViewModel> next_western_view;
         auto next_western_result =
             qizheng::app::make_western_view_model(*ephemeris,

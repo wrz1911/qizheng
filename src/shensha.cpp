@@ -420,4 +420,37 @@ guaqi(const GuaqiInput& input) {
     return result;
 }
 
+std::expected<ShenshaInput, std::string>
+shensha_input(const FourPillars& pillars) {
+    const auto cycle =
+        sixty_cycle_index(pillars.year.stem, pillars.year.branch);
+    if (!cycle) {
+        return std::unexpected("invalid shensha bridge year pillar: " +
+                               cycle.error());
+    }
+    if (!valid_branch(pillars.month.branch)) {
+        return std::unexpected("invalid shensha bridge month branch");
+    }
+    if (!valid_branch(pillars.hour.branch)) {
+        return std::unexpected("invalid shensha bridge hour branch");
+    }
+    return ShenshaInput{pillars.year.stem, pillars.year.branch,
+                        pillars.month.branch, pillars.hour.branch};
+}
+
+std::expected<ShenshaResult, std::string>
+shensha_at(const CivilDateTime& local_civil_time,
+           FourPillarsOptions options) {
+    const auto pillars = four_pillars(local_civil_time, options);
+    if (!pillars) {
+        return std::unexpected("shensha bridge four pillars: " +
+                               pillars.error());
+    }
+    const auto input = shensha_input(*pillars);
+    if (!input) {
+        return std::unexpected(input.error());
+    }
+    return shensha(*input);
+}
+
 }  // namespace qizheng

@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "qizheng/four_pillars.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
@@ -153,7 +154,8 @@ struct FourKillPosition {
 };
 
 /// 神煞输入。年柱、节气月支与时支由调用方提供；可用 `four_pillars`
-/// 推算，本函数不换算四柱。
+/// 推算，也可由 `shensha_input`/`shensha_at` 从四柱历法层直接桥接；
+/// `shensha()` 本身不换算四柱。
 struct ShenshaInput {
     HeavenlyStem year_stem = HeavenlyStem::Jia;
     EarthlyBranch year_branch = EarthlyBranch::Zi;
@@ -219,6 +221,25 @@ shensha_stem_ranges() noexcept;
 /// 年干与年支必须组成合法六十甲子组合，否则报错。
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
+
+/// 由四柱历法层结果桥接 `ShenshaInput`：取年柱天干、年柱地支、月柱地支
+/// （节气月支）与时柱地支。日柱与时柱天干不参与神煞查表。
+///
+/// 年柱必须是合法六十甲子组合（枚举有效且干支阴阳相同），月支与时支必须
+/// 是合法地支；否则返回带 `shensha bridge` 上下文的错误。晚子时 `LateZiRule`
+/// 只影响日柱与时干，在 23:00–23:59 内时支均为子，故不影响本结果。
+[[nodiscard]] std::expected<ShenshaInput, std::string>
+shensha_input(const FourPillars& pillars);
+
+/// 由地方民用时经四柱历法层直接计算神煞结果
+/// （`four_pillars` → `shensha_input` → `shensha`）。
+///
+/// 时间口径与 `four_pillars` 完全一致：年柱以立春为界、月支以十二节为界、
+/// 节气按 tyme4cpp 北京时间（UTC+8）口径、支持年份 2..3000、不做时区/夏令时/
+/// 真太阳时换算。历法时间或干支不合法时返回错误。
+[[nodiscard]] std::expected<ShenshaResult, std::string>
+shensha_at(const CivilDateTime& local_civil_time,
+           FourPillarsOptions options = {});
 
 /// 计算卦气。
 ///

@@ -208,6 +208,10 @@ host 的 grant 提供：
 | `state.local_time_text` | 已提交四柱用时文本；空表示沿用显式年/月/时柱 |
 | `state.four_pillars_active` | 四柱用时是否正在驱动七政年/月/时柱 |
 | `state.four_pillars` | 当前四柱（`甲子 丙寅 …`）；未启用时为空 |
+| `state.pillars_shensha_bridge` | 四柱历法层桥接的神煞摘要（`四柱神煞桥接 · <年柱>年 <月支>月 <时支>时 · 99 表`）；未启用四柱用时或桥接失败时为空（ADR-0559） |
+| `state.pillars_shensha_bridge_list` | 四柱神煞桥接 6 条文本（桥接输入、空亡孤虚、四煞、隔角、十二长生两行，以 ` · ` 连接）；未启用或失败时为空 |
+| `state.pillars_huayao_bridge` | 四柱历法层桥接的化曜摘要（`四柱化曜桥接 · <年柱>年 <月支>月 · 命宫 <支>`，命宫支取命盘 `life.palace`）；未启用四柱用时或失败时为空（ADR-0559） |
+| `state.pillars_huayao_bridge_list` | 四柱化曜桥接 5 条文本（桥接输入与科甲、寿元、禄元、马元，以 ` · ` 连接）；未启用或失败时为空 |
 | `state.rule_subtitle` | 当前七政规则摘要（`显式 …` 或 `四柱 …`） |
 | `state.guaqi` | 当前七政卦气摘要（如 `昼生 · 乾·亥 → 日宫卯 → 逆8步 → 壬 → 禄亥`） |
 | `state.life_self` | 命宫与身宫宫度摘要（`命宫 宫支 · 宫主 X · 度主 Y · 身宫 宫支 · 宫主 X · 度主 Y`）；视图不可用或计算失败时为空 |
@@ -575,7 +579,13 @@ host 的 grant 提供：
 时刻，后者是四柱用时。四柱用时启用时，规则摘要由 `state.rule_subtitle`
 显示完整四柱；清空四柱用时后 `state.four_pillars_active` 为 `false`、
 `state.four_pillars` 为空，但已推算的年/月/时柱会保留为显式规则，摘要
-变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。
+变为“显式 …”。年/月/时柱相关快捷键在四柱模式下暂停。四柱用时启用时，
+`state.pillars_shensha_bridge(+_list)` 与 `state.pillars_huayao_bridge(+_list)`
+给出由领域 `shensha_input`/`shensha` 与 `huayao_input`（`life_branch` 取命盘
+`life.palace`）/`huayao` 直接桥接的结果（不取显式活动柱）；清空四柱用时后
+这四个状态同步恢复为空字符串，而既有按活动规则计算的化曜/神煞面板与
+流年神煞环状态仍按保留的显式年/月/时柱工作（见
+[ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md)）。
 `state.day_birth` 与 `state.guaqi` 反映已提交的昼夜和卦气摘要；日月宫
 来自当前命盘。
 `state.life_self` 对应应用命宫/身宫宫度摘要：由当前七政视图调用

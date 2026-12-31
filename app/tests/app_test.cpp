@@ -21665,6 +21665,113 @@ int main() {
         }
     }
     {
+        // ADR-0559：四柱历法层桥接视图字段。
+        if (!view->pillars_shensha_summary.empty() ||
+            !view->pillars_huayao_summary.empty() ||
+            !view->pillars_shensha_lines.empty() ||
+            !view->pillars_huayao_lines.empty()) {
+            std::puts("pillars bridge fields should default empty");
+            ++failures;
+        }
+        auto work = *view;
+        const std::string original_huayao0 = work.huayao_rows[0].value;
+        const std::string original_shensha0 = work.shensha_tables[0].value;
+        const auto pillars =
+            qizheng::four_pillars(qizheng::CivilDateTime{1984, 2, 10, 0, 30, 0.0});
+        if (!pillars) {
+            std::puts("pillars bridge app four_pillars failed");
+            ++failures;
+        } else {
+            qizheng::app::fill_pillars_bridge_fields(work, *pillars);
+            const std::string expected_life_branch{
+                qizheng::branch_name(work.chart.life.palace)};
+            if (work.pillars_shensha_summary !=
+                    "四柱神煞桥接 · 甲子年 寅月 子时 · 99 表" ||
+                work.pillars_shensha_lines.size() != 6 ||
+                work.pillars_shensha_lines[0] !=
+                    "桥接输入 年柱甲子 节气月支寅 时支子" ||
+                work.pillars_shensha_lines[1].find("空亡 戌、亥") ==
+                    std::string::npos) {
+                std::puts("pillars shensha bridge text mismatch");
+                ++failures;
+            }
+            std::string joined_shensha;
+            for (std::size_t i = 0; i < work.pillars_shensha_lines.size(); ++i) {
+                if (i != 0) joined_shensha += " · ";
+                joined_shensha += work.pillars_shensha_lines[i];
+            }
+            if (work.pillars_shensha_text != joined_shensha ||
+                work.pillars_huayao_summary !=
+                    "四柱化曜桥接 · 甲子年 寅月 · 命宫 " +
+                        expected_life_branch ||
+                work.pillars_huayao_lines.size() != 5 ||
+                work.pillars_huayao_lines[0] !=
+                    "桥接输入 年柱甲子 节气月支寅 命宫支" +
+                        expected_life_branch ||
+                work.pillars_huayao_lines[2] != "寿元 金") {
+                std::puts("pillars huayao bridge text mismatch");
+                ++failures;
+            }
+            std::string joined_huayao;
+            for (std::size_t i = 0; i < work.pillars_huayao_lines.size(); ++i) {
+                if (i != 0) joined_huayao += " · ";
+                joined_huayao += work.pillars_huayao_lines[i];
+            }
+            if (work.pillars_huayao_text != joined_huayao) {
+                std::puts("pillars huayao bridge join mismatch");
+                ++failures;
+            }
+            // 命宫支与月支独立：改命盘命宫支后，化曜命宫支随之改变而节气月支不变。
+            const auto saved_life = work.chart.life.palace;
+            work.chart.life.palace =
+                saved_life == qizheng::EarthlyBranch::Wu
+                    ? qizheng::EarthlyBranch::Zi
+                    : qizheng::EarthlyBranch::Wu;
+            qizheng::app::fill_pillars_bridge_fields(work, *pillars);
+            const std::string new_branch_text{
+                qizheng::branch_name(work.chart.life.palace)};
+            if (work.pillars_huayao_lines[0].find("节气月支寅") ==
+                    std::string::npos ||
+                work.pillars_huayao_lines[0].find("命宫支" + new_branch_text) ==
+                    std::string::npos) {
+                std::puts("pillars huayao bridge life branch mismatch");
+                ++failures;
+            }
+            work.chart.life.palace = saved_life;
+
+            if (work.huayao_rows[0].value != original_huayao0 ||
+                work.shensha_tables[0].value != original_shensha0) {
+                std::puts("pillars bridge polluted existing rule fields");
+                ++failures;
+            }
+        }
+        qizheng::app::fill_pillars_bridge_fields(work, std::nullopt);
+        if (!work.pillars_shensha_summary.empty() ||
+            !work.pillars_shensha_lines.empty() ||
+            !work.pillars_shensha_text.empty() ||
+            !work.pillars_huayao_summary.empty() ||
+            !work.pillars_huayao_lines.empty() ||
+            !work.pillars_huayao_text.empty() ||
+            work.huayao_rows[0].value != original_huayao0 ||
+            work.shensha_tables[0].value != original_shensha0) {
+            std::puts("pillars bridge nullopt clear mismatch");
+            ++failures;
+        }
+        const qizheng::FourPillars bad_pillars{
+            {qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Chou},
+            {qizheng::HeavenlyStem::Bing, qizheng::EarthlyBranch::Yin},
+            {qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Zi},
+            {qizheng::HeavenlyStem::Jia, qizheng::EarthlyBranch::Zi}};
+        qizheng::app::fill_pillars_bridge_fields(work, bad_pillars);
+        if (!work.pillars_shensha_summary.empty() ||
+            !work.pillars_huayao_summary.empty() ||
+            !work.pillars_shensha_lines.empty() ||
+            !work.pillars_huayao_lines.empty()) {
+            std::puts("pillars bridge invalid pillar should stay empty");
+            ++failures;
+        }
+    }
+    {
         std::vector<std::string> expected_bodies;
         bool dian_ok = true;
         for (std::size_t index = 0;

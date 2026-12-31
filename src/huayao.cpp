@@ -143,4 +143,37 @@ huayao(const HuayaoInput& input) {
     return result;
 }
 
+std::expected<HuayaoInput, std::string>
+huayao_input(const FourPillars& pillars, EarthlyBranch life_branch) {
+    const auto cycle =
+        sixty_cycle_index(pillars.year.stem, pillars.year.branch);
+    if (!cycle) {
+        return std::unexpected("invalid huayao bridge year pillar: " +
+                               cycle.error());
+    }
+    if (!valid_branch(pillars.month.branch)) {
+        return std::unexpected("invalid huayao bridge month branch");
+    }
+    if (!valid_branch(life_branch)) {
+        return std::unexpected("invalid huayao bridge life branch");
+    }
+    return HuayaoInput{pillars.year.stem, pillars.year.branch,
+                       pillars.month.branch, life_branch};
+}
+
+std::expected<HuayaoResult, std::string>
+huayao_at(const CivilDateTime& local_civil_time, EarthlyBranch life_branch,
+          FourPillarsOptions options) {
+    const auto pillars = four_pillars(local_civil_time, options);
+    if (!pillars) {
+        return std::unexpected("huayao bridge four pillars: " +
+                               pillars.error());
+    }
+    const auto input = huayao_input(*pillars, life_branch);
+    if (!input) {
+        return std::unexpected(input.error());
+    }
+    return huayao(*input);
+}
+
 }  // namespace qizheng

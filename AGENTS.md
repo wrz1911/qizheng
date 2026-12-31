@@ -1481,6 +1481,22 @@ ctest --test-dir build-app --output-on-failure
   `state.equatorial_mansions`/`_list`；满周总和/箕宿起点 68.8 古度锚点测试
   与真实 LAP 通过；不进 `MansionScheme`、不改默认宿制与视觉；见
   [ADR-0558](docs/adr/0558-shoushi-equatorial-mansion-widths.md)；
+- 已实现四柱历法层桥接神煞与化曜（ADR-0559）：`shensha.hpp/.cpp` 新增
+  `shensha_input(const FourPillars&)` 与 `shensha_at(civil, options)`，
+  `huayao.hpp/.cpp` 新增 `huayao_input(const FourPillars&, life_branch)` 与
+  `huayao_at(civil, life_branch, options)`（均属 `qizheng_core`）；取年柱干支
+  与节气月支，`life_branch` 显式传入并原样保留（不用月支代替），`ShenshaInput`/
+  `HuayaoInput`/`Chart` 结构不变；晚子时 `LateZiRule` 只改日柱/时干，对神煞与
+  化曜桥接结果零影响。应用 `ChartViewModel` 新增 `pillars_shensha_*`/`pillars_huayao_*`
+  摘要与文本及 `fill_pillars_bridge_fields`（仅四柱用时启用且成功时非空，命宫支取
+  `chart.life.palace`，不污染既有面板字段），只读 LAP 新增
+  `state.pillars_shensha_bridge`/`_list` 与 `state.pillars_huayao_bridge`/`_list`；
+  不改页面/视觉。公开口径调研结论（详见
+  [ADR-0559](docs/adr/0559-four-pillars-shensha-huayao-bridge.md)“公开口径调研”）：
+  ① 年柱以立春交节换年、月支以十二节换月而非正月初一或中气（[《千里命稿》例五～七](https://daizhige.org/%e6%98%93%e8%97%8f/%e6%9c%af%e6%95%b0/%e5%8d%83%e9%87%8c%e5%91%bd%e7%a8%bf.html#2)）——对应本项目桥接取 `FourPillars.year`/`month.branch` 而非农历年月，2025-01-30（春节后立春前）仍甲辰年丑月；
+  ② 七政神煞化曜以年干年支为主（“年之干为禄，年之支为命”，[《果老星宗入门图示》](https://ia601307.us.archive.org/16/items/20240117_20240117_1032/%E6%9E%9C%E8%80%81%E6%98%9F%E5%AE%97%E5%85%A5%E9%97%A8%E5%9B%BE%E7%A4%BA.pdf)、[化曜破解](https://xm.yi958.com/gsqm/213)），不同于子平以日干起神煞——对应本项目桥接绝不取 `day.stem`/`hour.stem`；
+  ③ 命宫地支与节气月建是两套独立坐标（公开七政体系资料）——对应 `life_branch` 必须由调用方显式传入，应用侧取命盘 `chart.life.palace`；见
+  [ADR-0559](docs/adr/0559-four-pillars-shensha-huayao-bridge.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

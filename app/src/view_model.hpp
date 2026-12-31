@@ -230,6 +230,21 @@ struct ChartViewModel {
     std::vector<std::string> dian_bodies;
     /// `dian_bodies` 以 ` · ` 连接；无升殿或计算失败时为空。
     std::string dian_text;
+    /// 四柱历法层桥接的神煞摘要；仅当四柱用时启用且桥接成功时非空。
+    std::string pillars_shensha_summary;
+    /// 6 条四柱神煞桥接文本（桥接输入、空亡孤虚、四煞、隔角、十二长生
+    /// 两行）；未启用四柱用时或桥接失败时为空。
+    std::vector<std::string> pillars_shensha_lines;
+    /// `pillars_shensha_lines` 以 ` · ` 连接；未启用或失败时为空。
+    std::string pillars_shensha_text;
+    /// 四柱历法层桥接的化曜摘要（命宫支取命盘 `life.palace`）；仅当四柱
+    /// 用时启用且桥接成功时非空。
+    std::string pillars_huayao_summary;
+    /// 5 条四柱化曜桥接文本（桥接输入与科甲、寿元、禄元、马元四规则）；
+    /// 未启用四柱用时或桥接失败时为空。
+    std::vector<std::string> pillars_huayao_lines;
+    /// `pillars_huayao_lines` 以 ` · ` 连接；未启用或失败时为空。
+    std::string pillars_huayao_text;
 };
 
 /// 从星历 provider、排盘请求与年柱/月支生成视图数据。
@@ -246,6 +261,15 @@ make_chart_view_model(const EphemerisProvider& provider,
                       std::optional<int> flow_age = std::nullopt,
                       std::optional<qizheng::CivilDateTime> now_local =
                           std::nullopt);
+
+/// 用四柱历法层结果填充 `view` 的四柱神煞/化曜桥接字段。
+///
+/// 神煞走领域 `shensha_input` + `shensha`；化曜命宫支取 `view.chart.life.palace`，
+/// 走领域 `huayao_input` + `huayao`。`pillars` 为空或桥接失败时清空这六个字段，
+/// 不改动 `view` 的其他字段（特别是既有按活动规则填充的神煞/化曜面板字段）。
+void fill_pillars_bridge_fields(
+    ChartViewModel& view,
+    const std::optional<qizheng::FourPillars>& pillars);
 
 /// 七政左栏“今日”行：如“今日 2026-12-26 · 农历丙午年十一月十八”。
 /// 当前公历日期或农历日期缺失时按可用部分拼接；两者都为空时为空。

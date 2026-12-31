@@ -39,6 +39,35 @@ const ShenshaTableEntry* find_table(const ShenshaResult& result,
     return nullptr;
 }
 
+bool same_shensha(const ShenshaResult& left, const ShenshaResult& right) {
+    if (left.long_life != right.long_life ||
+        left.ge_jiao != right.ge_jiao ||
+        left.kong_wang != right.kong_wang ||
+        left.gu_xu != right.gu_xu) {
+        return false;
+    }
+    for (std::size_t index = 0; index < qizheng::kFourKillCount; ++index) {
+        if (left.four_kill[index].stage != right.four_kill[index].stage ||
+            left.four_kill[index].position.mansion !=
+                right.four_kill[index].position.mansion ||
+            left.four_kill[index].position.ancient_degree !=
+                right.four_kill[index].position.ancient_degree ||
+            left.four_kill[index].position.degree !=
+                right.four_kill[index].position.degree) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0; index < qizheng::kShenshaTableCount; ++index) {
+        const auto& l = left.tables[index];
+        const auto& r = right.tables[index];
+        if (l.id != r.id || l.name != r.name || l.index != r.index ||
+            !(l.value == r.value) || !(l.placement == r.placement)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void check_branch(const ShenshaResult& result, const char* label,
                   std::string_view id, EarthlyBranch expected,
                   int& failures) {
@@ -559,6 +588,174 @@ int main() {
             static_cast<EarthlyBranch>(99)})) {
         std::puts("invalid guaqi input should error");
         ++failures;
+    }
+
+    // ADR-0559：四柱历法层 → ShenshaInput / shensha_at 桥接。
+    {
+        const qizheng::CivilDateTime mao_example{1893, 12, 26, 8, 30, 0.0};
+        const auto pillars = qizheng::four_pillars(mao_example);
+        if (!pillars) {
+            std::puts("shensha bridge: four_pillars failed for 1893 example");
+            ++failures;
+        } else {
+            const auto in = qizheng::shensha_input(*pillars);
+            if (!in || in->year_stem != HeavenlyStem::Gui ||
+                in->year_branch != EarthlyBranch::Si ||
+                in->month_branch != EarthlyBranch::Zi ||
+                in->hour_branch != EarthlyBranch::Chen) {
+                std::puts("shensha bridge input 1893 mismatch");
+                ++failures;
+            }
+            const auto direct = qizheng::shensha(qizheng::ShenshaInput{
+                HeavenlyStem::Gui, EarthlyBranch::Si, EarthlyBranch::Zi,
+                EarthlyBranch::Chen});
+            const auto via_at = qizheng::shensha_at(mao_example);
+            if (!direct || !via_at ||
+                !same_shensha(*direct, *via_at)) {
+                std::puts("shensha_at 1893 mismatch with explicit input");
+                ++failures;
+            }
+        }
+
+        // 公开锚点：甲子年寅月子时（1984 立春后，00:30 子时）。
+        const qizheng::CivilDateTime jiazi_civil{1984, 2, 10, 0, 30, 0.0};
+        const auto jiazi = qizheng::shensha_at(jiazi_civil);
+        if (!jiazi) {
+            std::puts("shensha_at jiazi failed");
+            ++failures;
+        } else {
+            check_branch(*jiazi, "bridge", "wenchang", EarthlyBranch::Si,
+                         failures);
+            check_branch(*jiazi, "bridge", "suijia", EarthlyBranch::Zi,
+                         failures);
+            check_branch(*jiazi, "bridge", "doushao", EarthlyBranch::Chen,
+                         failures);
+            if (jiazi->kong_wang[0] != EarthlyBranch::Xu ||
+                jiazi->kong_wang[1] != EarthlyBranch::Hai ||
+                jiazi->gu_xu[0] != EarthlyBranch::Chen ||
+                jiazi->gu_xu[1] != EarthlyBranch::Si) {
+                std::puts("shensha_at jiazi kongwang/guxu mismatch");
+                ++failures;
+            }
+        }
+        const auto jiazi_chou = qizheng::shensha_at(
+            qizheng::CivilDateTime{1984, 2, 10, 2, 30, 0.0});
+        if (!jiazi_chou || !jiazi ||
+            same_shensha(*jiazi, *jiazi_chou)) {
+            std::puts("shensha_at hour branch change not reflected");
+            ++failures;
+        }
+
+        // 立春换年而非正月初一：2025 春节 1-29 之后、立春 2-3 22:10 之前。
+        const auto before_lichun = qizheng::shensha_at(
+            qizheng::CivilDateTime{2025, 1, 30, 12, 0, 0.0});
+        const auto pre_lichun_in =
+            qizheng::four_pillars(qizheng::CivilDateTime{2025, 1, 30, 12, 0, 0.0});
+        if (!before_lichun || !pre_lichun_in ||
+            pre_lichun_in->year.stem != HeavenlyStem::Jia ||
+            pre_lichun_in->year.branch != EarthlyBranch::Chen) {
+            std::puts("shensha_at lunar new year wrongly changed year pillar");
+            ++failures;
+        }
+        const auto lichun_early = qizheng::four_pillars(
+            qizheng::CivilDateTime{2025, 2, 3, 22, 5, 0.0});
+        const auto lichun_late = qizheng::four_pillars(
+            qizheng::CivilDateTime{2025, 2, 3, 22, 15, 0.0});
+        if (!lichun_early || !lichun_late) {
+            std::puts("lichun four_pillars failed");
+            ++failures;
+        } else {
+            const auto in_early = qizheng::shensha_input(*lichun_early);
+            const auto in_late = qizheng::shensha_input(*lichun_late);
+            if (!in_early || !in_late ||
+                in_early->year_branch != EarthlyBranch::Chen ||
+                in_early->month_branch != EarthlyBranch::Chou ||
+                in_late->year_branch != EarthlyBranch::Si ||
+                in_late->month_branch != EarthlyBranch::Yin) {
+                std::puts("shensha_input lichun boundary mismatch");
+                ++failures;
+            }
+        }
+        // 中气（雨水）不换月：2025-02-20 仍为寅月。
+        const auto yushui = qizheng::four_pillars(
+            qizheng::CivilDateTime{2025, 2, 20, 12, 0, 0.0});
+        bool yushui_ok = false;
+        if (yushui) {
+            if (const auto in = qizheng::shensha_input(*yushui)) {
+                yushui_ok = in->month_branch == EarthlyBranch::Yin;
+            }
+        }
+        if (!yushui_ok) {
+            std::puts("shensha_input zhongqi changed month branch");
+            ++failures;
+        }
+
+        // 晚子时规则只改日柱/时干，不改年柱、节气月支与时支。
+        const qizheng::CivilDateTime late_zi_civil{2024, 2, 10, 23, 30, 0.0};
+        const auto late_next = qizheng::shensha_at(
+            late_zi_civil,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::NextDay});
+        const auto late_same = qizheng::shensha_at(
+            late_zi_civil,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::SameDay});
+        const auto p_next = qizheng::four_pillars(
+            late_zi_civil,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::NextDay});
+        const auto p_same = qizheng::four_pillars(
+            late_zi_civil,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::SameDay});
+        if (!late_next || !late_same || !p_next || !p_same ||
+            p_next->day.stem == p_same->day.stem ||
+            !same_shensha(*late_next, *late_same)) {
+            std::puts("shensha_at late zi invariance failed");
+            ++failures;
+        }
+
+        // 手工构造的非法 FourPillars 与非法历法时间。
+        const qizheng::FourPillars bad_pillars[] = {
+            {{HeavenlyStem::Jia, EarthlyBranch::Chou},
+             {HeavenlyStem::Bing, EarthlyBranch::Yin},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi}},
+            {{static_cast<HeavenlyStem>(99), EarthlyBranch::Zi},
+             {HeavenlyStem::Bing, EarthlyBranch::Yin},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi}},
+            {{HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Bing, static_cast<EarthlyBranch>(12)},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi}},
+            {{HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Bing, EarthlyBranch::Yin},
+             {HeavenlyStem::Jia, EarthlyBranch::Zi},
+             {HeavenlyStem::Jia, static_cast<EarthlyBranch>(99)}},
+        };
+        for (const auto& bad : bad_pillars) {
+            if (qizheng::shensha_input(bad)) {
+                std::puts("shensha_input accepted invalid FourPillars");
+                ++failures;
+            }
+        }
+        const qizheng::CivilDateTime bad_times[] = {
+            {1, 6, 1, 12, 0, 0.0},
+            {3001, 1, 1, 12, 0, 0.0},
+            {2025, 2, 30, 12, 0, 0.0},
+            {2025, 1, 1, 24, 0, 0.0},
+            {2025, 1, 1, 12, 0, 60.0},
+            {2025, 1, 1, 12, 0, -0.5},
+            {2025, 1, 1, 12, 0, std::nan("")},
+        };
+        for (const auto& bad_time : bad_times) {
+            const auto res = qizheng::shensha_at(bad_time);
+            if (res || res.error().find("shensha") == std::string::npos) {
+                std::puts("shensha_at accepted invalid civil time");
+                ++failures;
+            }
+        }
     }
 
     if (failures != 0) {

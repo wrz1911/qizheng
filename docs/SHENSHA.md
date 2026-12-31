@@ -49,7 +49,16 @@
 - `hour_branch`：时支。
 
 `qizheng::four_pillars` 现可由地方民用时推算四柱、节气月支与时支（见
-[SIZHU.md](SIZHU.md)）；`ShenshaInput` 本身仍只接受显式字段。
+[SIZHU.md](SIZHU.md)）；`ShenshaInput` 本身仍保持显式字段，但可直接用
+领域桥接 API 从四柱历法层生成（[ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md)）：
+
+- `shensha_input(const FourPillars&)`：取 `year.stem`、`year.branch`、
+  `month.branch`（节气月支）与 `hour.branch`，校验年柱六十甲子合法及月支/
+  时支为合法地支，错误带 `shensha bridge` 上下文；
+- `shensha_at(const CivilDateTime&, FourPillarsOptions = {})`：依次执行
+  `four_pillars` → `shensha_input` → `shensha`，沿用立春换年、十二节换月、
+  北京时间节气与年份 2..3000 口径；晚子时规则不影响结果（时支均为子）。
+
 `shensha.json` 没有使用 `lifeBranch` 或 `yearStemLifeBranch` 索引；
 本实现只覆盖数据实际使用的五种索引。
 
@@ -216,6 +225,13 @@ shensha_stem_ranges() noexcept;
 [[nodiscard]] std::expected<ShenshaResult, std::string>
 shensha(const ShenshaInput& input);
 
+[[nodiscard]] std::expected<ShenshaInput, std::string>
+shensha_input(const FourPillars& pillars);
+
+[[nodiscard]] std::expected<ShenshaResult, std::string>
+shensha_at(const CivilDateTime& local_civil_time,
+           FourPillarsOptions options = {});
+
 [[nodiscard]] std::expected<GuaqiResult, std::string>
 guaqi(const GuaqiInput& input);
 ```
@@ -276,8 +292,10 @@ Java 的 36 项显示名单。决定见
 ## 尚未实现
 
 - `otherReadings` 中的其他说法；
-- 神煞自动接入四柱历法层；当前 `ShenshaInput` 仍需调用方显式传入年柱、
-  月支与时支；
+- ~~神煞自动接入四柱历法层~~ 已由
+  [ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md) 提供领域桥接
+  `shensha_input`/`shensha_at` 及四柱用时下的只读视图/LAP 状态（应用显式
+  模式仍可用活动年/月/时柱，四柱历法层桥接要求显式启用四柱用时）；
 - 神煞进入 `Chart`；应用整页左侧已有显式年柱/月支/时支下空亡、孤虚、
   四煞、十二长生、隔角与干神起止宿度，并可用 `[`/`]`、
   `,`/`.` 步进年柱/月支；尚无直接输入/选择器。全部 99 表及十二长生、

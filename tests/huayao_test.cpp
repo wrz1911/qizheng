@@ -1,4 +1,5 @@
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -12,6 +13,7 @@ using qizheng::ChartBody;
 using qizheng::EarthlyBranch;
 using qizheng::EarthlyBranch::Chou;
 using qizheng::EarthlyBranch::Hai;
+using qizheng::EarthlyBranch::Shen;
 using qizheng::EarthlyBranch::Wei;
 using qizheng::EarthlyBranch::Wu;
 using qizheng::EarthlyBranch::Yin;
@@ -69,6 +71,29 @@ void check_mask(const char* label, const qizheng::ChartBodySet& set,
         std::fprintf(stderr, "%s star mask mismatch\n", label);
         ++failures;
     }
+}
+
+bool same_huayao(const HuayaoResult& left, const HuayaoResult& right) {
+    for (std::size_t index = 0; index < qizheng::kHuayaoRowCount; ++index) {
+        if (left.rows[index].name != right.rows[index].name ||
+            left.rows[index].inauspicious != right.rows[index].inauspicious ||
+            !(left.rows[index].stars == right.rows[index].stars)) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0; index < qizheng::kHuayaoTableCount; ++index) {
+        if (left.tables[index].name != right.tables[index].name ||
+            !(left.tables[index].stars == right.tables[index].stars)) {
+            return false;
+        }
+    }
+    for (std::size_t index = 0; index < qizheng::kHuayaoRuleCount; ++index) {
+        if (left.rules[index].name != right.rules[index].name ||
+            !(left.rules[index].stars == right.rules[index].stars)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 }  // namespace
@@ -177,6 +202,128 @@ int main() {
         empty.mask() != 0) {
         std::puts("empty ChartBodySet mismatch");
         ++failures;
+    }
+
+    // ADR-0559：四柱历法层 + 显式命宫支 → HuayaoInput / huayao_at 桥接。
+    {
+        // 1984-02-10 00:30（北京）为甲子年丙寅月，子时。
+        const qizheng::CivilDateTime jiazi_civil{1984, 2, 10, 0, 30, 0.0};
+        const auto via_shen = qizheng::huayao_at(jiazi_civil, Wei);
+        const auto explicit_shen = qizheng::huayao(qizheng::HuayaoInput{
+            HeavenlyStem::Jia, Zi, Yin, Wei});
+        if (!via_shen || !explicit_shen ||
+            !same_huayao(*via_shen, *explicit_shen)) {
+            std::puts("huayao_at mismatch with explicit HuayaoInput");
+            ++failures;
+        }
+
+        const auto pillars = qizheng::four_pillars(jiazi_civil);
+        if (!pillars) {
+            std::puts("huayao bridge four_pillars failed");
+            ++failures;
+        } else {
+            const auto in = qizheng::huayao_input(*pillars, Wu);
+            if (!in || in->year_stem != HeavenlyStem::Jia ||
+                in->year_branch != Zi || in->month_branch != Yin ||
+                in->life_branch != Wu) {
+                std::puts("huayao_input did not preserve life_branch");
+                ++failures;
+            }
+        }
+
+        // 甲年独立锚点：天禄火星、禄神木·孛双星。
+        const auto jiazi_yin = qizheng::huayao_at(jiazi_civil, Yin);
+        if (!jiazi_yin) {
+            std::puts("huayao_at jiazi failed");
+            ++failures;
+        } else {
+            check_mask("bridge 天禄", jiazi_yin->rows[0].stars,
+                       bit(ChartBody::Mars), failures);
+            check_mask("bridge 禄神", jiazi_yin->tables[6].stars,
+                       static_cast<std::uint16_t>(bit(ChartBody::Jupiter) |
+                                                  bit(ChartBody::YueBei)),
+                       failures);
+        }
+
+        // 命宫支独立于节气月支：地纬（tables[17]）与科甲（rules[0]）随命宫支变化。
+        const auto yin_life = qizheng::huayao_at(jiazi_civil, Yin);
+        const auto shen_life = qizheng::huayao_at(jiazi_civil, Shen);
+        if (!yin_life || !shen_life ||
+            yin_life->tables[17].stars == shen_life->tables[17].stars ||
+            yin_life->rules[0].stars == shen_life->rules[0].stars ||
+            yin_life->rows[0].stars != shen_life->rows[0].stars) {
+            std::puts("huayao_at life_branch dependence mismatch");
+            ++failures;
+        }
+
+        // 立春前（农历正月初二）仍用上一年的甲辰年柱、丑月支。
+        const auto before_lichun = qizheng::huayao_at(
+            qizheng::CivilDateTime{2025, 1, 30, 12, 0, 0.0}, Shen);
+        const auto explicit_jiachen = qizheng::huayao(qizheng::HuayaoInput{
+            HeavenlyStem::Jia, EarthlyBranch::Chen, Chou, Shen});
+        if (!before_lichun || !explicit_jiachen ||
+            !same_huayao(*before_lichun, *explicit_jiachen)) {
+            std::puts("huayao_at lichun year boundary mismatch");
+            ++failures;
+        }
+
+        // 晚子时 NextDay/SameDay 不影响化曜（仅用年柱、节气月支与命宫支）。
+        const qizheng::CivilDateTime late_civil{2024, 2, 10, 23, 45, 0.0};
+        const auto late_next = qizheng::huayao_at(
+            late_civil, Shen,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::NextDay});
+        const auto late_same = qizheng::huayao_at(
+            late_civil, Shen,
+            qizheng::FourPillarsOptions{
+                .late_zi = qizheng::LateZiRule::SameDay});
+        if (!late_next || !late_same ||
+            !same_huayao(*late_next, *late_same)) {
+            std::puts("huayao_at late zi invariance failed");
+            ++failures;
+        }
+
+        const qizheng::FourPillars bad_year{
+            {HeavenlyStem::Jia, Chou},
+            {HeavenlyStem::Bing, Yin},
+            {HeavenlyStem::Jia, Zi},
+            {HeavenlyStem::Jia, Zi}};
+        if (qizheng::huayao_input(bad_year, Shen) ||
+            qizheng::huayao_input(*pillars, static_cast<EarthlyBranch>(12))) {
+            std::puts("huayao_input accepted invalid input");
+            ++failures;
+        }
+        if (pillars) {
+            qizheng::FourPillars bad_month = *pillars;
+            bad_month.month.branch = static_cast<EarthlyBranch>(99);
+            if (qizheng::huayao_input(bad_month, Shen)) {
+                std::puts("huayao_input accepted invalid month branch");
+                ++failures;
+            }
+        }
+        const auto bad_life = qizheng::huayao_at(
+            jiazi_civil, static_cast<EarthlyBranch>(99));
+        if (bad_life ||
+            bad_life.error().find("huayao") == std::string_view::npos) {
+            std::puts("huayao_at accepted invalid life_branch");
+            ++failures;
+        }
+        const qizheng::CivilDateTime bad_times[] = {
+            {1, 6, 1, 12, 0, 0.0},
+            {3001, 1, 1, 12, 0, 0.0},
+            {2025, 2, 29, 12, 0, 0.0},
+            {2025, 1, 1, 12, 60, 0.0},
+            {2025, 1, 1, 12, 0, 60.0},
+            {2025, 1, 1, 12, 0, std::nan("")},
+        };
+        for (const auto& bad_time : bad_times) {
+            const auto res = qizheng::huayao_at(bad_time, Shen);
+            if (res ||
+                res.error().find("huayao") == std::string_view::npos) {
+                std::puts("huayao_at accepted invalid civil time");
+                ++failures;
+            }
+        }
     }
 
     if (failures != 0) {

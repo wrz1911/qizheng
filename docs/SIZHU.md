@@ -82,9 +82,22 @@ const auto late_zi = qizheng::four_pillars(
 
 `FourPillars` 的四个字段均为 `Pillar{HeavenlyStem, EarthlyBranch}`；
 `pillar_name` 返回“甲子”这类两字名称，任一枚举无效时返回空串。
-解析成功后，年柱/月柱的干支可直接用于 `HuayaoInput` 与 `ShenshaInput`，
-时柱地支可用于 `ShenshaInput::hour_branch`；这两个输入结构本身仍只接受
-显式字段，不直接调用本历法层。
+解析成功后，年柱/月柱的干支与时柱地支可直接用于 `HuayaoInput` 与
+`ShenshaInput`；两个输入结构本身仍保持纯显式字段（不直接调用历法层），
+但领域层另提供四柱桥接 API（见 [ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md)）：
+
+- `shensha_input(const FourPillars&)` → `ShenshaInput`（年柱、节气月支、
+  时支）；`shensha_at(civil, options = {})` 一步完成 `four_pillars` →
+  `shensha_input` → `shensha`；
+- `huayao_input(const FourPillars&, EarthlyBranch life_branch)` →
+  `HuayaoInput`（`life_branch` 命宫支不属于四柱，必须显式传入，不用月支
+  代替）；`huayao_at(civil, life_branch, options = {})` 一步完成
+  `four_pillars` → `huayao_input` → `huayao`。
+
+两者沿用 `four_pillars` 的全部时间口径与 2..3000 年范围；神煞与化曜均只用
+年柱干支、节气月支及各自的时支/命宫支，因此晚子时 `LateZiRule` 不影响桥接
+结果。应用侧在“四柱用时”启用时以命盘命宫支填充只读桥接视图字段与 LAP
+`state.pillars_shensha_bridge(+_list)`、`state.pillars_huayao_bridge(+_list)`。
 
 ## 年份边界
 

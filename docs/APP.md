@@ -1420,7 +1420,13 @@ libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的
 与 ΔT 模型；命令行参数仍是启动初始值。领域层的
 [four_pillars](SIZHU.md) 是独立的四柱历法 API；应用在“时间/地点”面板
 提供“四柱用时”来调用它，没有对应的命令行参数。四柱用时不会改变
-`--utc`/`--ut1` 的星盘时刻。
+`--utc`/`--ut1` 的星盘时刻。四柱用时启用时，应用还会用领域桥接 API
+（`shensha_input`/`huayao_input`，见
+[ADR-0559](adr/0559-four-pillars-shensha-huayao-bridge.md)）从已提交四柱与
+命盘命宫支（`chart.life.palace`）生成只读神煞/化曜桥接摘要与列表，经只读
+LAP `state.pillars_shensha_bridge(+_list)` 与
+`state.pillars_huayao_bridge(+_list)` 暴露（未启用四柱用时或桥接失败时为空；
+不改页面布局，也不改动既有按活动规则填充的神煞/化曜面板字段）。
 
 `--latitude`/`--longitude` 的默认 0°/0° 是显式示例值，会在西洋页头显示，
 不是任意城市或隐藏地点；当前只有西洋盘使用地点，七政四余后续的日月升落
