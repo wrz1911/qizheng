@@ -130,6 +130,11 @@ def generate_mansions(source: Path, output: Path) -> None:
             f"{float(palace['degree'])!r}}},"
         )
     lines.extend(["};", "}", ""])
+    eq_header = "inline constexpr double kShoushiEquatorialDu[kShoushiMansionCount] = {"
+    if eq_header not in lines:
+        eq_pos = next(i for i, l in enumerate(lines) if l.startswith("inline constexpr double kShoushiEclipticDu"))
+        eq_block = [eq_header] + ["    " + repr(float(by_id[id_]["equatorial"])) + "," for id_ in MANSION_IDS] + ["};", ""]
+        lines[eq_pos:eq_pos] = eq_block
     output.write_text("\n".join(lines), encoding="utf-8")
 
 

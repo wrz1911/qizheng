@@ -73,3 +73,47 @@ mansion_start_longitudes_deg(double jd_tdb, MansionOptions options) {
 }
 
 }  // namespace qizheng
+
+namespace qizheng {
+namespace {
+[[nodiscard]] bool valid_mansion_enum(Mansion m) noexcept {
+    return static_cast<std::size_t>(m) < kMansionCount;
+}
+}  // namespace
+
+double shoushi_equatorial_circle_du() noexcept {
+    return detail::kShoushiCircleDu;
+}
+
+std::expected<double, std::string> mansion_equatorial_width_du(Mansion mansion) {
+    if (!valid_mansion_enum(mansion)) {
+        return std::unexpected("mansion equatorial: invalid mansion enum");
+    }
+    return detail::kShoushiEquatorialDu[static_cast<std::size_t>(mansion)];
+}
+
+std::expected<double, std::string> mansion_equatorial_width_deg(Mansion mansion) {
+    const auto du = mansion_equatorial_width_du(mansion);
+    if (!du) return std::unexpected(du.error());
+    return *du * 360.0 / detail::kShoushiCircleDu;
+}
+
+std::expected<double, std::string> mansion_equatorial_start_du(Mansion mansion) {
+    if (!valid_mansion_enum(mansion)) {
+        return std::unexpected("mansion equatorial: invalid mansion enum");
+    }
+    double sum = 0.0;
+    const std::size_t idx = static_cast<std::size_t>(mansion);
+    for (std::size_t i = 0; i < idx; ++i) {
+        sum += detail::kShoushiEquatorialDu[i];
+    }
+    return sum;
+}
+
+std::expected<double, std::string> mansion_equatorial_start_deg(Mansion mansion) {
+    const auto du = mansion_equatorial_start_du(mansion);
+    if (!du) return std::unexpected(du.error());
+    return *du * 360.0 / detail::kShoushiCircleDu;
+}
+
+}  // namespace qizheng

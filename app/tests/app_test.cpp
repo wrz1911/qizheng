@@ -21656,6 +21656,15 @@ int main() {
         }
     }
     {
+        if (view->equatorial_mansions_summary != "古赤道宿度 · 28 宿 · 满周 365.2575 古度" ||
+            view->equatorial_mansions_lines.size() != 28 ||
+            view->equatorial_mansions_lines[0].find("角 赤道 12.1000 古度") == std::string::npos ||
+            view->equatorial_mansions_text.empty()) {
+            std::puts("equatorial mansions view mismatch");
+            ++failures;
+        }
+    }
+    {
         std::vector<std::string> expected_bodies;
         bool dian_ok = true;
         for (std::size_t index = 0;

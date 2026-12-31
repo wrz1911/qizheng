@@ -1474,6 +1474,13 @@ ctest --test-dir build-app --output-on-failure
   新增 `house_lords_summary`/`_lines`/`_text` 与只读 LAP `state.house_lords`
   及 `_list`；测试覆盖寅宫十二宫逆布与亥宫边界并做了真实 LAP 验证；不改
   视觉；见 [ADR-0557](docs/adr/0557-qizheng-house-lords.md)；
+- 已实现授时历古赤道宿度表接入与查询：修改 `generate_goodstar_mansions.py`
+  同步生成 `detail::kShoushiEquatorialDu`（保留原署名与数值不变），新增
+  `mansion_equatorial_width_du`/`_deg` 与 `mansion_equatorial_start_du`/`_deg`
+  （古度一周 365.2575，乘 360/365.2575 换算 360° 制）及只读 LAP
+  `state.equatorial_mansions`/`_list`；满周总和/箕宿起点 68.8 古度锚点测试
+  与真实 LAP 通过；不进 `MansionScheme`、不改默认宿制与视觉；见
+  [ADR-0558](docs/adr/0558-shoushi-equatorial-mansion-widths.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

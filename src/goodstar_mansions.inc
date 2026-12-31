@@ -13,6 +13,37 @@ inline constexpr double kShoushiCircleDu = 365.2575;
 inline constexpr double kShoushiEpochJdUt = 2188925.23667;
 inline constexpr double kShoushiSolsticeInJiDu = 9.2217;
 inline constexpr int kShoushiMansionCount = 28;
+inline constexpr double kShoushiEquatorialDu[kShoushiMansionCount] = {
+    12.1,
+    9.2,
+    16.3,
+    5.6,
+    6.5,
+    19.1,
+    10.4,
+    25.2,
+    7.2,
+    11.35,
+    8.9575,
+    15.4,
+    17.1,
+    8.6,
+    16.6,
+    11.8,
+    15.6,
+    11.3,
+    17.4,
+    0.05,
+    11.1,
+    33.3,
+    2.2,
+    13.3,
+    6.3,
+    17.25,
+    18.75,
+    17.3,
+};
+
 inline constexpr double kShoushiEclipticDu[kShoushiMansionCount] = {
     12.87,
     9.56,

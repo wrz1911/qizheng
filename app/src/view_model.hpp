@@ -218,6 +218,11 @@ struct ChartViewModel {
     std::array<std::string, 12> house_lords_lines{};
     /// 十二条 `house_lords_lines` 以 ` · ` 连接；计算失败时为空。
     std::string house_lords_text;
+    /// 赤道宿度摘要（`古赤道宿度 · 28 宿 · 满周 365.2575 古度`）。
+    std::string equatorial_mansions_summary;
+    /// 28 条 `<宿名> 赤道 <古度> 古度 / <360°制>°` 文本；失败为空。
+    std::vector<std::string> equatorial_mansions_lines;
+    std::string equatorial_mansions_text;
     /// 升殿摘要，如 `升殿 2 曜`；无升殿为 `无升殿`；计算失败时为空。
     std::string dian_summary;
     /// 升殿条目（星曜单字名、空格、宿名，如 `金 亢`），按

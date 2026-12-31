@@ -1,4 +1,5 @@
 #include "view_model.hpp"
+#include "qizheng/mansion.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1052,6 +1053,28 @@ make_chart_view_model(const EphemerisProvider& provider,
                 view.mansion_start_longitudes_deg[static_cast<std::size_t>(
                     position.mansion.mansion)] +
                 position.mansion.degree);
+        }
+    }
+    {
+        bool eq_ok = true;
+        std::string eq_lines_text;
+        std::vector<std::string> eq_vec;
+        char eq_buf[128];
+        for (int i = 0; i < static_cast<int>(kMansionCount); ++i) {
+            const Mansion m = static_cast<Mansion>(i);
+            const auto du = mansion_equatorial_width_du(m);
+            const auto deg = mansion_equatorial_width_deg(m);
+            if (!du || !deg) { eq_ok = false; break; }
+            std::snprintf(eq_buf, sizeof eq_buf, "%s 赤道 %.4f 古度 / %.3f°",
+                          std::string{mansion_name(m)}.c_str(), *du, *deg);
+            eq_vec.push_back(eq_buf);
+            if (i != 0) eq_lines_text += " · ";
+            eq_lines_text += eq_buf;
+        }
+        if (eq_ok && eq_vec.size() == 28) {
+            view.equatorial_mansions_lines = std::move(eq_vec);
+            view.equatorial_mansions_text = eq_lines_text;
+            view.equatorial_mansions_summary = "古赤道宿度 · 28 宿 · 满周 365.2575 古度";
         }
     }
     if (const auto lords = house_lords(view.chart)) {

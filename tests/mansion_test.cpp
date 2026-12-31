@@ -139,5 +139,53 @@ int main() {
         return 1;
     }
     std::puts("mansion tests passed");
+    {
+        using namespace qizheng;
+        const double eps = 1e-9;
+        auto w_jiao = mansion_equatorial_width_du(Mansion::Jiao);
+        if (!w_jiao || std::abs(*w_jiao - 12.1) > eps) {
+            std::puts("equatorial Jiao width mismatch");
+            ++failures;
+        }
+        if (!mansion_equatorial_width_deg(Mansion::Jiao) ||
+            std::abs(*mansion_equatorial_width_deg(Mansion::Jiao) - 12.1 * 360.0 / 365.2575) > eps) {
+            std::puts("equatorial Jiao deg width mismatch");
+            ++failures;
+        }
+        double sum_du = 0.0, sum_deg = 0.0;
+        bool all_ok = true;
+        for (int i = 0; i < 28; ++i) {
+            const Mansion m = static_cast<Mansion>(i);
+            const auto wd = mansion_equatorial_width_du(m);
+            const auto ww = mansion_equatorial_width_deg(m);
+            const auto st_du = mansion_equatorial_start_du(m);
+            if (!wd || !ww || !st_du) { all_ok = false; break; }
+            sum_du += *wd;
+            sum_deg += *ww;
+            if (i > 0) {
+                const auto prev_st = mansion_equatorial_start_du(static_cast<Mansion>(i - 1));
+                if (std::abs(*st_du - (*prev_st + *mansion_equatorial_width_du(static_cast<Mansion>(i - 1)))) > eps) all_ok = false;
+            }
+        }
+        if (!all_ok || std::abs(sum_du - shoushi_equatorial_circle_du()) > 1e-9 ||
+            std::abs(sum_du - 365.2575) > 1e-9 || std::abs(sum_deg - 360.0) > 1e-9) {
+            std::puts("equatorial widths sum mismatch");
+            ++failures;
+        }
+        // Cumulative start of Ji (index 6): 12.1+9.2+16.3+5.6+6.5+19.1 = 68.8 du
+        const auto st_ji = mansion_equatorial_start_du(Mansion::Ji);
+        if (!st_ji || std::abs(*st_ji - 68.8) > eps ||
+            std::abs(*mansion_equatorial_start_du(Mansion::Jiao)) > eps) {
+            std::puts("equatorial Ji start du mismatch");
+            ++failures;
+        }
+        if (mansion_equatorial_width_du(static_cast<Mansion>(99)) ||
+            mansion_equatorial_start_deg(static_cast<Mansion>(99)) ||
+            mansion_equatorial_width_deg(static_cast<Mansion>(99))) {
+            std::puts("equatorial accepted invalid mansion");
+            ++failures;
+        }
+
+    }
     return 0;
 }

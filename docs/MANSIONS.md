@@ -86,8 +86,11 @@ J2000 ICRS + 线性年自行 + IAU 2006 岁差 + IAU 2000B 章动，不含周年
 基于距星的定义（如以现代距星赤经定界）仍需先给出定义、数据口径和
 回归样本后再考虑加入。
 
-`shoushi-mansions.json` 的赤道宿度（`equatorial`）尚未生成 C++ 表或接入
-API；十二宫过宫度数（`palaces`）、量天尺、命宫与命度见
+`shoushi-mansions.json` 的赤道宿度（`equatorial`）已生成 C++ 表
+`detail::kShoushiEquatorialDu` 并接入查询 API（`mansion_equatorial_width_du`
+`/_deg` 与 `mansion_equatorial_start_du`/`_deg`，含古度与换算 360° 制两种口径，
+只读查询、不进入 `MansionScheme`；见
+[ADR-0558](adr/0558-shoushi-equatorial-mansion-widths.md)）；十二宫过宫度数（`palaces`）、量天尺、命宫与命度见
 [LIFE.md](LIFE.md)；紫气见 [ZIQI.md](ZIQI.md)。
 
 ## 距星位置

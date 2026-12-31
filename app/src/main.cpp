@@ -5090,6 +5090,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr
                         ? views.qizheng->house_lords_text
                         : std::string{}));
+    add_state("state.equatorial_mansions", "古赤道宿度",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->equatorial_mansions_summary
+                        : std::string{}));
+    add_state("state.equatorial_mansions_list", "古赤道宿度列表",
+              store(views.qizheng != nullptr
+                        ? views.qizheng->equatorial_mansions_text
+                        : std::string{}));
     add_state("state.dian", "七政升殿",
               store(views.qizheng != nullptr
                         ? views.qizheng->dian_summary

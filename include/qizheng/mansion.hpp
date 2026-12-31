@@ -76,4 +76,29 @@ locate_mansion(double apparent_ecliptic_longitude_deg, double jd_tdb,
 [[nodiscard]] std::expected<std::array<double, kMansionCount>, std::string>
 mansion_start_longitudes_deg(double jd_tdb, MansionOptions options = {});
 
+/// 《元史》授时历赤道宿度一周的古度数（365.2575 古度；乘 360/365.2575
+/// 换算现代 360° 制）。数值取自 CC BY 4.0 的 GoodStar `shoushi-mansions.json`
+/// 的 `equatorial` 字段（见 ADR-0558），与黄道宿度 `ecliptic` 相互独立。
+[[nodiscard]] double shoushi_equatorial_circle_du() noexcept;
+
+/// 指定宿的授时历古赤道宿度宽度（单位古度，如角宿 12.1 古度）。
+/// 无效 `Mansion` 枚举返回带 `mansion equatorial` 上下文的错误。
+[[nodiscard]] std::expected<double, std::string>
+mansion_equatorial_width_du(Mansion mansion);
+
+/// 指定宿的古赤道宿度宽度换算为现代 360° 制赤道宽度
+/// （`du × 360 / 365.2575`）。赤道宽度指赤道上的宿度弧长，不是黄道经度。
+[[nodiscard]] std::expected<double, std::string>
+mansion_equatorial_width_deg(Mansion mansion);
+
+/// 指定宿起点从角宿起点（0 起算）沿古赤道顺序累积的赤道宿度古度位置
+/// （角宿为 0，亢宿为 12.1，…，末宿起点 < 365.2575）。
+[[nodiscard]] std::expected<double, std::string>
+mansion_equatorial_start_du(Mansion mansion);
+
+/// 与 `mansion_equatorial_start_du` 对应的现代 360° 制赤道偏移角度
+/// （`start_du × 360 / 365.2575`，角宿为 0°，换算满周为 360°）。
+[[nodiscard]] std::expected<double, std::string>
+mansion_equatorial_start_deg(Mansion mansion);
+
 }  // namespace qizheng
