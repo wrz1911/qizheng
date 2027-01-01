@@ -4,6 +4,8 @@
 独立星表与有出处的传统数表重建排盘链路，**不依赖 Swiss Ephemeris，不移植
 Moira/Java，不把 GPL 代码或整表带入 MIT 工程**。
 
+> **Gitee 代码镜像**：本项目的 Gitee 同名仓库 [wrz1911/qizheng](https://gitee.com/wrz1911/qizheng) 仅为**纯代码镜像与托管备份**，代码自动同步自 [GitHub 主仓](https://github.com/wrz1911/qizheng)，以 GitHub 为准。Gitee 侧**不支持 Pull Request（不合并代码）**；Issues 与 Wiki 可照常使用，维护者会定期查看，但**所有问题处理与代码修改均在 GitHub 主仓进行**，完成后自动同步回本镜像仓库。
+
 > 当前状态（2026-12-26）：已完成最小 `Qizheng::Core` 骨架、
 > `Qizheng::Ephemeris` 的 JPL DE SPK 读取器、地心视黄经归算、月球交点/
 > 远地点，以及 UTC/UT1 到 TT/TDB、UTC 经 ΔT 年表到 UT1 的时间尺度层
