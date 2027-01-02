@@ -53761,6 +53761,133 @@ int main() {
                   "house cusp antiscia error prefixes mismatch");
     }
 
+    // ADR-0568：三体系十曜至扩展中点主限（3420 条）。
+    {
+        using namespace qizheng::western;
+        const auto check_em = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "EMVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest ereq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart ec{
+            ereq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{28.4, 287.3}, HouseCusps{}, {}, {}};
+        const double elons[10] = {12.3, 75.6, 48.9, 130.2, 205.4,
+                                  257.1, 315.8, 163.4, 338.2, 189.7};
+        const double elats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            ec.bodies[i].body = kBodyOrder[i];
+            ec.bodies[i].ecliptic.longitude_deg = elons[i];
+            ec.bodies[i].ecliptic.latitude_deg = elats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            ec.houses.cusp_longitudes_deg[i] = norm_d(28.4 + 30.0 * i);
+        }
+        const auto ems = chart_midpoints_extended(ec);
+        check_em(ems && ems->positions.size() == 171, "extended midpoints 171 pairs baseline");
+        PrimaryDirectionOptions opt;
+        const auto mr = primary_directions_to_extended_midpoints_meridian(ec, opt);
+        const auto tr = primary_directions_to_extended_midpoints_topocentric(ec, opt);
+        const auto kr = primary_directions_to_extended_midpoints_koch(ec, opt);
+        check_em(mr && tr && kr, "three extended midpoint calls must succeed (3420 each)");
+        if (mr && tr && kr && ems) {
+            const double eps = ec.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(ec.orientation.gast_deg + ec.request.location.longitude_deg);
+            const double lat_deg = ec.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            // 预计算各点独立 ra/dec 与极下 W 以加速 10260 次核对。
+            std::vector<double> pra(342), pdec(342), pw_t(342), pw_k(342), ptdec(342);
+            for (std::size_t k = 0; k < 171; ++k) {
+                for (int op = 0; op < 2; ++op) {
+                    const std::size_t idx = k * 2 + op;
+                    const double lon = op == 0 ? ems->positions[k].direct_longitude_deg
+                                               : ems->positions[k].opposite_longitude_deg;
+                    pra[idx] = ra_fn(lon, 0.0);
+                    pdec[idx] = dec_fn(lon, 0.0);
+                }
+            }
+            bool ok = mr->directions.size() == 3420 && tr->directions.size() == 3420 &&
+                      kr->directions.size() == 3420;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(elons[b], elats[b]);
+                const double dec_s = dec_fn(elons[b], elats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                const double ws_t = norm_d(ra_s - std::asin(std::tan(ps_t * pi / 180.0) * std::tan(dec_s * pi / 180.0)) * 180.0 / pi);
+                const double ws_k = norm_d(ra_s - std::asin(std::tan(ps_k * pi / 180.0) * std::tan(dec_s * pi / 180.0)) * 180.0 / pi);
+                for (std::size_t k = 0; k < 342 && ok; ++k, ++idx) {
+                    const std::size_t p = k / 2;
+                    const int op = static_cast<int>(k % 2);
+                    const auto& dm = mr->directions[idx];
+                    const auto& dt = tr->directions[idx];
+                    const auto& dk = kr->directions[idx];
+                    if (dm.body != kBodyOrder[b] || dm.first != ems->positions[p].first ||
+                        dm.second != ems->positions[p].second || dm.opposite != (op != 0) ||
+                        dt.first != dm.first || dk.opposite != dm.opposite) {
+                        ok = false; break;
+                    }
+                    const double ra_p = pra[k], dec_p = pdec[k];
+                    if (std::abs(dm.direct_arc_deg - norm_d(ra_p - ra_s)) > 1e-6 ||
+                        std::abs(dm.converse_arc_deg - norm_d(ra_s - ra_p)) > 1e-6) { ok = false; break; }
+                    const double wp_t = norm_d(ra_p - std::asin(std::tan(ps_t * pi / 180.0) * std::tan(dec_p * pi / 180.0)) * 180.0 / pi);
+                    const double wp_k = norm_d(ra_p - std::asin(std::tan(ps_k * pi / 180.0) * std::tan(dec_p * pi / 180.0)) * 180.0 / pi);
+                    // converse: W 在点的极下（点极按点自身东西侧求）
+                    const double pp_t = pole_of(ra_p, dec_p, 1);
+                    const double pp_k = pole_of(ra_p, dec_p, 2);
+                    const double ws2_t = norm_d(ra_s - std::asin(std::tan(pp_t * pi / 180.0) * std::tan(dec_s * pi / 180.0)) * 180.0 / pi);
+                    const double wl2_t = norm_d(ra_p - std::asin(std::tan(pp_t * pi / 180.0) * std::tan(dec_p * pi / 180.0)) * 180.0 / pi);
+                    const double ws2_k = norm_d(ra_s - std::asin(std::tan(pp_k * pi / 180.0) * std::tan(dec_s * pi / 180.0)) * 180.0 / pi);
+                    const double wl2_k = norm_d(ra_p - std::asin(std::tan(pp_k * pi / 180.0) * std::tan(dec_p * pi / 180.0)) * 180.0 / pi);
+                    if (std::abs(dt.direct_arc_deg - norm_d(wp_t - ws_t)) > 1e-6 ||
+                        std::abs(dt.converse_arc_deg - norm_d(ws2_t - wl2_t)) > 1e-6 ||
+                        std::abs(dk.direct_arc_deg - norm_d(wp_k - ws_k)) > 1e-6 ||
+                        std::abs(dk.converse_arc_deg - norm_d(ws2_k - wl2_k)) > 1e-6) { ok = false; break; }
+                }
+            }
+            check_em(ok, "independent 3420 extended midpoint arcs mismatch");
+        }
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        check_em(!primary_directions_to_extended_midpoints_meridian(ec, zero) &&
+                     !primary_directions_to_extended_midpoints_topocentric(ec, zero) &&
+                     !primary_directions_to_extended_midpoints_koch(ec, zero),
+                 "extended midpoint zero rate should fail");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

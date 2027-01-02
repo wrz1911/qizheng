@@ -1605,6 +1605,14 @@ ctest --test-dir build-app --output-on-failure
   实现的原因（其后半套还有赤纬换黄经、OD/OA 半圆切换与冲相 `+180°` 约定，需原书 pp.71–80 全表
   建立算例基准后再做，勿凭截断片段硬编码）；见
   [ADR-0567](docs/adr/0567-western-meridian-topocentric-koch-house-cusp-antiscia-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至扩展中点主限（ADR-0568）：领域新增
+  `primary_directions_to_extended_midpoints_meridian`/`_topocentric`/`_koch`（19 锚点 171 对 direct/opposite
+  共 342 方向点、固定 3420 条，取 `chart_midpoints_extended` 黄经黄纬 0，复用共享求值器）。应用新增三组
+  视图与 6 个只读 LAP `state.meridian_extended_midpoint_directions` 等（及 `_list`，摘要
+  `十曜 · 171 对扩展中点 · 3420 条 <方法> 主限弧`）。至此三体系**纯黄道方向点族已全部覆盖**
+  （星体间/十二宫头/七赫点/四辅助点/十曜映点/宫头映点/本命中点/扩展中点），后续主限方向点只剩需星历
+  provider 的月球虚点与固定恒星（跨 `ephemeris` 层）或非方向点类世俗相位角；见
+  [ADR-0568](docs/adr/0568-western-meridian-topocentric-koch-extended-midpoint-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

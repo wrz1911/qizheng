@@ -27229,6 +27229,53 @@ std::expected<std::vector<HCAntiscionArcRaw>, std::string> compute_to_hc_antisci
     return out;
 }
 
+
+struct ExtMidArcRaw {
+    Body body = Body::Sun;
+    ExtendedMidpointAnchor first = ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second = ExtendedMidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+std::expected<std::vector<ExtMidArcRaw>, std::string> compute_to_extended_midpoint_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto mids = chart_midpoints_extended(chart);
+    if (!mids) {
+        return std::unexpected(std::string(feature) + " extended midpoints: " +
+                               mids.error());
+    }
+    std::vector<double> target_lons;
+    std::vector<std::tuple<ExtendedMidpointAnchor, ExtendedMidpointAnchor, bool>> meta;
+    target_lons.reserve(mids->positions.size() * 2);
+    meta.reserve(mids->positions.size() * 2);
+    for (const auto& m : mids->positions) {
+        target_lons.push_back(m.direct_longitude_deg);
+        meta.emplace_back(m.first, m.second, false);
+        target_lons.push_back(m.opposite_longitude_deg);
+        meta.emplace_back(m.first, m.second, true);
+    }
+    const auto rows = compute_to_target_longitudes(
+        chart, options, kind, feature, target_lons, "extended midpoint");
+    if (!rows) return std::unexpected(rows.error());
+    std::vector<ExtMidArcRaw> out;
+    out.reserve(rows->size());
+    for (const auto& r : *rows) {
+        const auto& m = meta[r.target_index];
+        out.push_back(ExtMidArcRaw{
+            r.body, std::get<0>(m), std::get<1>(m), std::get<2>(m),
+            r.direct_arc, r.converse_arc, r.direct_years, r.converse_years,
+            r.direct_jd, r.converse_jd});
+    }
+    return out;
+}
+
 }  // namespace
 
 std::expected<PrimaryDirectionMeridianCuspSet, std::string>
@@ -27632,6 +27679,76 @@ primary_directions_to_house_cusp_antiscia_koch(
                                            PrimaryDirectionKochHouseCuspAntiscionSet>(
         *rows, chart, options);
 }
+
+namespace {
+
+template <typename Item, typename Set>
+Set fill_ext_midpoint_direction_set(const std::vector<ExtMidArcRaw>& rows,
+                                    const Chart& chart,
+                                    const PrimaryDirectionOptions& options) {
+    Set r;
+    r.natal_jd_tdb = chart.request.jd_tdb;
+    r.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    r.arc_deg_per_year = options.arc_deg_per_year;
+    r.year_days = options.year_days;
+    r.frame = options.frame;
+    r.directions.reserve(rows.size());
+    for (const auto& x : rows) {
+        Item item;
+        item.body = x.body;
+        item.first = x.first;
+        item.second = x.second;
+        item.opposite = x.opposite;
+        item.direct_arc_deg = x.direct_arc;
+        item.converse_arc_deg = x.converse_arc;
+        item.direct_years = x.direct_years;
+        item.converse_years = x.converse_years;
+        item.direct_jd_tdb = x.direct_jd;
+        item.converse_jd_tdb = x.converse_jd;
+        r.directions.push_back(item);
+    }
+    return r;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_meridian(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_extended_midpoint_variant(
+        chart, options, CuspVariantKind::Meridian,
+        "Meridian primary directions to extended midpoints");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_ext_midpoint_direction_set<PrimaryDirectionMeridianExtendedMidpoint,
+                                           PrimaryDirectionMeridianExtendedMidpointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionTopocentricExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_topocentric(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_extended_midpoint_variant(
+        chart, options, CuspVariantKind::Topocentric,
+        "Topocentric primary directions to extended midpoints");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_ext_midpoint_direction_set<PrimaryDirectionTopocentricExtendedMidpoint,
+                                           PrimaryDirectionTopocentricExtendedMidpointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionKochExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_koch(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_extended_midpoint_variant(
+        chart, options, CuspVariantKind::Koch,
+        "Koch primary directions to extended midpoints");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_ext_midpoint_direction_set<PrimaryDirectionKochExtendedMidpoint,
+                                           PrimaryDirectionKochExtendedMidpointSet>(
+        *rows, chart, options);
+}
+
 
 
 

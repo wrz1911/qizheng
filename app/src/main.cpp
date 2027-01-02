@@ -3221,6 +3221,30 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.western != nullptr && views.western->koch_house_cusp_antiscion_directions
                         ? views.western->koch_house_cusp_antiscion_directions->entries_text
                         : std::string{}));
+    add_state("state.meridian_extended_midpoint_directions", "Meridian 扩展中点主限",
+              store(views.western != nullptr && views.western->meridian_extended_midpoint_directions
+                        ? views.western->meridian_extended_midpoint_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_extended_midpoint_directions_list", "Meridian 扩展中点主限列表",
+              store(views.western != nullptr && views.western->meridian_extended_midpoint_directions
+                        ? views.western->meridian_extended_midpoint_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_extended_midpoint_directions", "Topocentric 扩展中点主限",
+              store(views.western != nullptr && views.western->topocentric_extended_midpoint_directions
+                        ? views.western->topocentric_extended_midpoint_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_extended_midpoint_directions_list", "Topocentric 扩展中点主限列表",
+              store(views.western != nullptr && views.western->topocentric_extended_midpoint_directions
+                        ? views.western->topocentric_extended_midpoint_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_extended_midpoint_directions", "Koch 扩展中点主限",
+              store(views.western != nullptr && views.western->koch_extended_midpoint_directions
+                        ? views.western->koch_extended_midpoint_directions->summary
+                        : std::string{}));
+    add_state("state.koch_extended_midpoint_directions_list", "Koch 扩展中点主限列表",
+              store(views.western != nullptr && views.western->koch_extended_midpoint_directions
+                        ? views.western->koch_extended_midpoint_directions->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6662,6 +6686,42 @@ int main(int argc, char** argv) {
             western_result->koch_house_cusp_antiscion_directions =
                 std::move(*koch_hca_view);
         }
+        const auto meridian_em_view =
+            qizheng::app::make_western_meridian_extended_midpoint_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!meridian_em_view) {
+            std::fprintf(stderr, "Meridian 扩展中点主限视图失败: %s\n",
+                         meridian_em_view.error().c_str());
+        } else {
+            western_result->meridian_extended_midpoint_directions =
+                std::move(*meridian_em_view);
+        }
+        const auto topocentric_em_view =
+            qizheng::app::make_western_topocentric_extended_midpoint_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!topocentric_em_view) {
+            std::fprintf(stderr, "Topocentric 扩展中点主限视图失败: %s\n",
+                         topocentric_em_view.error().c_str());
+        } else {
+            western_result->topocentric_extended_midpoint_directions =
+                std::move(*topocentric_em_view);
+        }
+        const auto koch_em_view =
+            qizheng::app::make_western_koch_extended_midpoint_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!koch_em_view) {
+            std::fprintf(stderr, "Koch 扩展中点主限视图失败: %s\n",
+                         koch_em_view.error().c_str());
+        } else {
+            western_result->koch_extended_midpoint_directions =
+                std::move(*koch_em_view);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -9216,6 +9276,42 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->koch_house_cusp_antiscion_directions =
                     std::move(*koch_hca_view);
+            }
+            const auto meridian_em_view =
+                qizheng::app::make_western_meridian_extended_midpoint_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!meridian_em_view) {
+                std::fprintf(stderr, "Meridian 扩展中点主限视图失败: %s\n",
+                             meridian_em_view.error().c_str());
+            } else {
+                next_western_result->meridian_extended_midpoint_directions =
+                    std::move(*meridian_em_view);
+            }
+            const auto topocentric_em_view =
+                qizheng::app::make_western_topocentric_extended_midpoint_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!topocentric_em_view) {
+                std::fprintf(stderr, "Topocentric 扩展中点主限视图失败: %s\n",
+                             topocentric_em_view.error().c_str());
+            } else {
+                next_western_result->topocentric_extended_midpoint_directions =
+                    std::move(*topocentric_em_view);
+            }
+            const auto koch_em_view =
+                qizheng::app::make_western_koch_extended_midpoint_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!koch_em_view) {
+                std::fprintf(stderr, "Koch 扩展中点主限视图失败: %s\n",
+                             koch_em_view.error().c_str());
+            } else {
+                next_western_result->koch_extended_midpoint_directions =
+                    std::move(*koch_em_view);
             }
             const auto aspect_patterns =
                 qizheng::app::

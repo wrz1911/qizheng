@@ -1952,6 +1952,12 @@ start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
 `--primary-direction-time-key` 构建并写入 `meridian_house_cusp_antiscion_directions`
 等三个可选字段（失败打印日志并留空），不改页面/盘种/布局；见
 [ADR-0567](adr/0567-western-meridian-topocentric-koch-house-cusp-antiscia-directions.md)；
+`make_western_meridian_extended_midpoint_directions_view_model` 等三函数调用
+三体系十曜至扩展中点主限领域 API，各生成 3420 条（含 ` 对点` 标记）文本与摘要
+`十曜 · 171 对扩展中点 · 3420 条 <方法> 主限弧`；主程序初始与重建按
+`--primary-direction-time-key` 构建并写入 `meridian_extended_midpoint_directions`
+等三个可选字段（失败打印日志并留空），不改页面/盘种/布局；见
+[ADR-0568](adr/0568-western-meridian-topocentric-koch-extended-midpoint-directions.md)；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）

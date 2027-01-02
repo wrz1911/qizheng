@@ -3583,6 +3583,16 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 错误前缀含 `to house cusp antiscia`。见
 [ADR-0567](adr/0567-western-meridian-topocentric-koch-house-cusp-antiscia-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至扩展中点
+
+`western::primary_directions_to_extended_midpoints_meridian`、`_topocentric` 与
+`_koch`（`western.hpp`，`qizheng_core`）求十曜至 171 对扩展中点（含七赫尔墨斯点的
+19 锚点，direct/opposite 共 342 个方向点，黄纬 0）共固定 3420 条主限；排序
+`body` → `chart_midpoints_extended` 顺序 → direct/opposite；返回含 `body`、
+`first`、`second`、`opposite` 的 `PrimaryDirection*ExtendedMidpoint` 与各自 `Set`，
+错误前缀含 `to extended midpoints`。见
+[ADR-0568](adr/0568-western-meridian-topocentric-koch-extended-midpoint-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

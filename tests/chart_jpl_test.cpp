@@ -47261,6 +47261,38 @@ int main() {
         }
     }
 
+    // ADR-0568：真实 DE440s 三体系扩展中点主限（3420 条）。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("ext midpoint directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_extended_midpoints_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_extended_midpoints_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_extended_midpoints_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 3420 &&
+                      t->directions.size() == 3420 && k->directions.size() == 3420;
+            if (ok) {
+                for (std::size_t i = 0; i < 3420; ++i) {
+                    if (m->directions[i].body != t->directions[i].body ||
+                        m->directions[i].first != k->directions[i].first ||
+                        m->directions[i].second != k->directions[i].second ||
+                        m->directions[i].opposite != t->directions[i].opposite) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("ext midpoint directions JPL mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

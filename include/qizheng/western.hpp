@@ -7587,6 +7587,91 @@ primary_directions_to_house_cusp_antiscia_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至扩展中点主限（含七赫尔墨斯点的 19 锚点 171 对，
+/// direct/opposite 共 342 个方向点，固定 3420 条）。见 ADR-0568。
+struct PrimaryDirectionMeridianExtendedMidpoint {
+    Body body = Body::Sun;
+    ExtendedMidpointAnchor first = ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second = ExtendedMidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianExtendedMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianExtendedMidpoint> directions;
+};
+
+struct PrimaryDirectionTopocentricExtendedMidpoint {
+    Body body = Body::Sun;
+    ExtendedMidpointAnchor first = ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second = ExtendedMidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricExtendedMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricExtendedMidpoint> directions;
+};
+
+struct PrimaryDirectionKochExtendedMidpoint {
+    Body body = Body::Sun;
+    ExtendedMidpointAnchor first = ExtendedMidpointAnchor::Sun;
+    ExtendedMidpointAnchor second = ExtendedMidpointAnchor::Moon;
+    bool opposite = false;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochExtendedMidpointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochExtendedMidpoint> directions;
+};
+
+/// 方向点取 `chart_midpoints_extended` 的 direct/opposite 黄经（黄纬恒 0），排序
+/// `body` → 中点对顺序 → direct/opposite；几何与三体系宫头版一致。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionKochExtendedMidpointSet, std::string>
+primary_directions_to_extended_midpoints_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。
