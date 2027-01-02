@@ -361,6 +361,8 @@ host 的 grant 提供：
 | `state.four_pillars_basis_list` | 四柱基准 4 条文本（`年柱 … · 月柱 … · 日柱 … · 时柱 …`）；视图不可用时为空 |
 | `state.ten_gods` | 四柱十神摘要（`十神 · 日主戊(土) · 年月时干 劫财/偏印/偏财`）；视图不可用时为空（ADR-0577） |
 | `state.ten_gods_list` | 20 条十神与藏干列表（天干、地支本气与 12 支藏干，以 ` · ` 连接）；视图不可用时为空 |
+| `state.ganzhi_relations` | 四柱纳音汇总摘要（`干支关系 · 纳音 …/…/…/…`）；视图不可用时为空（ADR-0578） |
+| `state.ganzhi_relations_list` | 10 条干支纳音与柱间地支关系文本（以 ` · ` 连接）；视图不可用时为空 |
 | `state.solar_terms` | 当前节气表年份的区间摘要（`节气 · <year> 年 · 上一节 … · 下一节 … · 节气月支 … · 时区 …`）；视图不可用时为空（ADR-0573） |
 | `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dayun` | 八字大运起运与顺逆摘要（`大运 · 顺行|逆行 · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …`）；视图不可用时为空（ADR-0574） |
@@ -1030,6 +1032,10 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `state.ten_gods` 与 `state.ten_gods_list` 对应 `make_ten_gods_view_model` 的十神与藏干十神视图（复用与
 `four_pillars_basis` 相同的 `--pillar-basis` 基准四柱，固定 20 条；条目内不嵌 ` · ` 以保证列表切分准确），见
 [ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.ganzhi_relations` 与 `state.ganzhi_relations_list` 对应 `make_ganzhi_relations_view_model`
+（复用 `--pillar-basis` 基准四柱，前 4 条纳音、后 6 条地支两两关系），见
+[ADR-0578](adr/0578-ganzhi-relations-and-nayin-names.md)。只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.solar_terms` 与 `state.solar_terms_list` 对应 `make_solar_terms_view_model` 的二十四节气精确
 时刻表（星历地心视黄经驱动，显示时区由 `--solar-term-zone` 指定，默认 `Asia/Shanghai`，见

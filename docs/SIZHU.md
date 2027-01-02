@@ -218,6 +218,26 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 干支十神条目用括号格式不含列表分隔符 ` · `），见
 [ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。
 
+## 干支关系与纳音专名（ADR-0578）
+
+`include/qizheng/ganzhi_relations.hpp`（`qizheng_core`）提供基础干支配对关系与纳音名称：
+
+- 纳音：在既有 `nayin_element`（纳音五行）之外提供 `nayin_name`（现代通行名，如路旁土、白蜡金、
+  泉中水、沙中金、佛灯火、沙中土）与 `nayin_sanming_name`（《三命通会》原书字形，如路傍土、白镴金、
+  井泉水、砂中金、覆灯火、砂中土）；非六十甲子合法配对返回空串；
+- 配对关系：天干五合 `heavenly_stem_combine_partner`、地支六合 `earthly_branch_liu_he_partner`、
+  六冲 `earthly_branch_clash_partner`、六害 `earthly_branch_harm_partner`（子未、丑午、寅巳、卯辰、
+  申亥、酉戌）；
+- 三合与三会：`SanHeGroup`（水/火/金/木四局）与 `SanHuiGroup`（北水/东木/南火/西金四方）提供局名、
+  五行、三支成员与单支所属局查询；不判半合强弱；
+- 相刑：`branches_punish` 做无方向相刑判定（寅巳申互刑、丑戌未互刑、子卯相刑、辰午酉亥自刑），
+  不贴《三命通会》正文与引注互异的“恃势/无恩”名；`branch_relations`/`branch_relation_labels`
+  汇总两关系标签。
+
+应用 `make_ganzhi_relations_view_model` 与只读 LAP `state.ganzhi_relations`/`_list` 复用
+`--pillar-basis` 基准四柱给出四柱纳音与柱间六对地支关系（见
+[ADR-0578](adr/0578-ganzhi-relations-and-nayin-names.md)）。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份

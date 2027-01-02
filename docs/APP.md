@@ -3309,6 +3309,11 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 `--pillar-basis`/`--pillar-zone`/`--pillar-late-zi`），只读展示不改页面视觉；见
 [ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。
 
+`make_ganzhi_relations_view_model(pillars)` 生成四柱纳音（通行名）与四柱地支六对关系（六合/相冲/六害/相刑/
+同三合局/同三会方）共 10 条条目，条目内不含 ` · `；`ChartViewModel` 新增可选字段 `ganzhi_relations`，复用
+`four_pillars_basis` 的基准四柱在初始与两处重建共 3 处填充，只读展示不改视觉；见
+[ADR-0578](adr/0578-ganzhi-relations-and-nayin-names.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

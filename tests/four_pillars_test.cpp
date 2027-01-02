@@ -14,6 +14,7 @@
 #include "qizheng/dayun.hpp"
 #include "qizheng/topocentric.hpp"
 #include "qizheng/ten_gods.hpp"
+#include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
 
@@ -1123,6 +1124,121 @@ int main() {
                *gz1 == TenGod::ZhengYin && *gz2 == TenGod::PianYin &&
                *gz3 == TenGod::ShangGuan && *gz4 == TenGod::JieCai,
                "branch main-qi ten gods for Jia master");
+    }
+
+    // ADR-0578：六十甲子纳音双版本名、干支五合/六合/六冲/三合/三会/六害/相刑核对。
+    {
+        using namespace qizheng;
+        const auto rcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "ganzhi relations test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        // 30 纳音的五行后缀必须与既有 nayin_element 完全一致；同一对相邻 60 甲子共享同一名称。
+        const WuXing nayin_wx_expected[30] = {
+            WuXing::Metal, WuXing::Fire, WuXing::Wood, WuXing::Earth, WuXing::Metal,  // 0..4
+            WuXing::Fire, WuXing::Water, WuXing::Earth, WuXing::Metal, WuXing::Wood,  // 5..9
+            WuXing::Water, WuXing::Earth, WuXing::Fire, WuXing::Wood, WuXing::Water,  // 10..14
+            WuXing::Metal, WuXing::Fire, WuXing::Wood, WuXing::Earth, WuXing::Metal,  // 15..19
+            WuXing::Fire, WuXing::Water, WuXing::Earth, WuXing::Metal, WuXing::Wood,  // 20..24
+            WuXing::Water, WuXing::Earth, WuXing::Fire, WuXing::Wood, WuXing::Water,  // 25..29
+        };
+        bool nayin_ok = true;
+        for (std::size_t c = 0; c < 60; ++c) {
+            const auto stem = static_cast<HeavenlyStem>(c % 10);
+            const auto branch = static_cast<EarthlyBranch>(c % 12);
+            const auto n_common = nayin_name(stem, branch);
+            const auto n_smt = nayin_sanming_name(stem, branch);
+            const auto n_even = nayin_name(static_cast<HeavenlyStem>((c & ~1U) % 10),
+                                           static_cast<EarthlyBranch>((c & ~1U) % 12));
+            if (n_common.empty() || n_smt.empty() || n_common != n_even) {
+                nayin_ok = false;
+                break;
+            }
+            const WuXing want_wx = nayin_wx_expected[c / 2];
+            const auto elem = nayin_element(stem, branch);
+            if (!elem || *elem != want_wx) {
+                nayin_ok = false;
+                break;
+            }
+            // 检查名称末尾字与五行相符（金木水火土后缀字）。
+            const std::string suffix = n_common.substr(n_common.size() - 3);  // UTF-8 中文三字字符
+            const char* want_chars = (want_wx == WuXing::Metal) ? "金" :
+                                     (want_wx == WuXing::Wood) ? "木" :
+                                     (want_wx == WuXing::Water) ? "水" :
+                                     (want_wx == WuXing::Fire) ? "火" : "土";
+            if (suffix != want_chars) nayin_ok = false;
+        }
+        rcheck(nayin_ok, "all 60 cycle nayin names share pairs and match nayin_element wuxing");
+        // 抽查双版本差异项原文一致性。
+        rcheck(nayin_sanming_name(HeavenlyStem::Jia, EarthlyBranch::Chen) == "覆灯火" &&
+               nayin_name(HeavenlyStem::Jia, EarthlyBranch::Chen) == "佛灯火" &&
+               nayin_sanming_name(HeavenlyStem::Jia, EarthlyBranch::Shen) == "井泉水" &&
+               nayin_name(HeavenlyStem::Jia, EarthlyBranch::Shen) == "泉中水" &&
+               nayin_name(HeavenlyStem::Jia, EarthlyBranch::Chou).empty(),
+               "versioned nayin names and invalid pair rejection");
+
+        // 天干五合对称与六组/六冲对称。
+        bool combine_sym = true;
+        for (int s = 0; s < 10; ++s) {
+            const auto p = heavenly_stem_combine_partner(static_cast<HeavenlyStem>(s));
+            if (!p || (s % 5) != (static_cast<int>(*p) % 5) || *p == static_cast<HeavenlyStem>(s)) {
+                combine_sym = false;
+            }
+        }
+        rcheck(combine_sym && heavenly_stem_combine_partner(HeavenlyStem::Jia) == HeavenlyStem::Ji,
+               "stem wu-he partner symmetric +5 mod 10");
+
+        // 六合公式验证：(13 - b) % 12 对全部 6 对配对正确（子丑、寅亥、卯戌、辰酉、巳申、午未）。
+        const std::array<std::pair<int, int>, 6> liuhe_pairs{{
+            {0, 1}, {2, 11}, {3, 10}, {4, 9}, {5, 8}, {6, 7}}};
+        bool liuhe_ok = true;
+        for (const auto& pr : liuhe_pairs) {
+            if (earthly_branch_liu_he_partner(static_cast<EarthlyBranch>(pr.first)) !=
+                static_cast<EarthlyBranch>(pr.second)) liuhe_ok = false;
+        }
+        rcheck(liuhe_ok, "liu-he partner formula matches six published pairs");
+
+        // 三合 4 组覆盖 12 支且不重叠，三会 4 组同样覆盖 12 支。
+        bool groups_cover_ok = true;
+        int count_sh[12] = {};
+        int count_hui[12] = {};
+        for (int b = 0; b < 12; ++b) {
+            const auto br = static_cast<EarthlyBranch>(b);
+            const auto gs = earthly_branch_san_he_group(br);
+            const auto gh2 = earthly_branch_san_hui_group(br);
+            if (!gs || !gh2) { groups_cover_ok = false; continue; }
+            count_sh[static_cast<int>(*gs)]++;
+            count_hui[static_cast<int>(*gh2)]++;
+        }
+        for (int g = 0; g < 4; ++g) {
+            if (count_sh[g] != 3 || count_hui[g] != 3) groups_cover_ok = false;
+        }
+        rcheck(groups_cover_ok, "san-he and san-hui groups each partition 12 branches into 4 groups of 3");
+
+        // 相刑规则与两两关系汇总核对（不含六破干扰）。
+        rcheck(branches_punish(EarthlyBranch::Yin, EarthlyBranch::Si) &&
+               branches_punish(EarthlyBranch::Si, EarthlyBranch::Shen) &&
+               branches_punish(EarthlyBranch::Yin, EarthlyBranch::Shen) &&
+               branches_punish(EarthlyBranch::Chou, EarthlyBranch::Xu) &&
+               branches_punish(EarthlyBranch::Zi, EarthlyBranch::Mao) &&
+               branches_punish(EarthlyBranch::Mao, EarthlyBranch::Zi) &&
+               branches_punish(EarthlyBranch::Chen, EarthlyBranch::Chen) &&
+               branches_punish(EarthlyBranch::Hai, EarthlyBranch::Hai) &&
+               !branches_punish(EarthlyBranch::Zi, EarthlyBranch::Zi) &&
+               !branches_punish(EarthlyBranch::Mao, EarthlyBranch::Mao) &&
+               !branches_punish(EarthlyBranch::Wu, EarthlyBranch::Zi) &&
+               !branches_punish(EarthlyBranch::Chen, EarthlyBranch::Xu),
+               "punishment pairs vs self-punish vs clash boundaries");
+
+        // 子未仅六害（不含六合六冲相刑）；卯戌为六合；子午为相冲；午戌同三合火局。
+        const auto f1 = branch_relations(EarthlyBranch::Zi, EarthlyBranch::Wei);
+        const auto f2 = branch_relations(EarthlyBranch::Mao, EarthlyBranch::Xu);
+        const auto f3 = branch_relations(EarthlyBranch::Wu, EarthlyBranch::Xu);
+        rcheck(f1.harm && !f1.liu_he && !f1.clash && !f1.punish &&
+               f2.liu_he && !f2.harm && f3.same_san_he,
+               "representative two-branch relation flags");
     }
 
     if (failures != 0) {

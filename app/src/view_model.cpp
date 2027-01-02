@@ -1625,4 +1625,59 @@ make_ten_gods_view_model(const FourPillars& pillars) {
     return view;
 }
 
+
+std::expected<GanZhiRelationsViewModel, std::string>
+make_ganzhi_relations_view_model(const FourPillars& pillars) {
+    // 校验四柱干支均为合法六十甲子配对（保证纳音非空且配对有意义）。
+    const std::array<qizheng::Pillar, 4> ps{{
+        pillars.year, pillars.month, pillars.day, pillars.hour}};
+    const std::array<std::string_view, 4> pnames{{"年柱", "月柱", "日柱", "时柱"}};
+    const std::array<std::string_view, 4> short_p{{"年", "月", "日", "时"}};
+    for (const auto& p : ps) {
+        if (!qizheng::sixty_cycle_index(p.stem, p.branch)) {
+            return std::unexpected("ganzhi relations view: pillar is not a valid sexagenary pair");
+        }
+    }
+
+    GanZhiRelationsViewModel view;
+    view.entries.reserve(10);
+    std::string nayin_summary;
+    for (std::size_t i = 0; i < 4; ++i) {
+        const std::string ny = qizheng::nayin_name(ps[i].stem, ps[i].branch);
+        view.entries.push_back(std::string(pnames[i]) + " " +
+                               qizheng::pillar_name(ps[i]) + "纳音 " + ny);
+        if (i != 0) nayin_summary += "/";
+        nayin_summary += ny;
+    }
+
+    for (std::size_t i = 0; i < 4; ++i) {
+        for (std::size_t j = i + 1; j < 4; ++j) {
+            const auto labels = qizheng::branch_relation_labels(
+                ps[i].branch, ps[j].branch);
+            std::string text = std::string(short_p[i]) + "支" +
+                               std::string(qizheng::branch_name(ps[i].branch)) +
+                               "与" + std::string(short_p[j]) + "支" +
+                               std::string(qizheng::branch_name(ps[j].branch)) + "：";
+            if (labels.empty()) {
+                text += "无合冲害刑关系";
+            } else {
+                for (std::size_t k = 0; k < labels.size(); ++k) {
+                    if (k != 0) text += "、";
+                    text += labels[k];
+                }
+            }
+            view.entries.push_back(std::move(text));
+        }
+    }
+
+    view.summary = "干支关系 · 纳音 " + nayin_summary;
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

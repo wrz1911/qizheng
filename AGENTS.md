@@ -7860,6 +7860,16 @@ ctest --test-dir build-app --output-on-failure
   导致客户端 `split(" · ")` 切出多余段——本轮冒烟实测 20 条被切出 28 段才发现！统一用括号内嵌格式，并在测试中
   断言每条不含 `" · "`）；见 [ADR-0577](docs/adr/0577-four-pillars-ten-gods-and-hidden-stems.md)；
 
+- 已实现干支基础关系与纳音专名（ADR-0578，`qizheng_core` `ganzhi_relations.hpp/.cpp`）：
+  **原典异名/异说核对（重要）**：① 纳音名在《三命通会》（艺术典卷 595）原书作「路傍土/白镴金/井泉水/砂中金/覆灯火/
+  砂中土」，现代通行名常作「路旁土/白蜡金/泉中水/沙中金/佛灯火/沙中土」——提供 `nayin_name`（通行）与
+  `nayin_sanming_name`（原书）两个函数，用 `cycle_index/2` 索引且测试核对后缀五行字与 `nayin_element` 100% 一致。
+  ② 《三命通会》论三刑正文中寅巳申/丑戌未的「无恩/恃势」称号与所引《三车一览》注文互相对调，且天干戊己冲有
+  「一云戊己无冲」异说、地支六破有版本异说、午未合原注「午日未月」——故只做无争议配对与**无方向相刑** `branches_punish`
+  （寅巳申两两异支、丑戌未两两异支、子卯互刑（子子卯卯不算）、辰午酉亥同支自刑），不实现六破、天干冲或刑名别名。
+  六合对称公式 `b' = (13 - b) % 12` 可一行核对六对（子丑、寅亥、卯戌、辰酉、巳申、午未）。应用复用基准四柱生成
+  10 条视图与只读 LAP `state.ganzhi_relations`/`_list`；见 [ADR-0578](docs/adr/0578-ganzhi-relations-and-nayin-names.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

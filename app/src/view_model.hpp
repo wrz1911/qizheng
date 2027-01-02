@@ -21,6 +21,7 @@
 #include "qizheng/dayun.hpp"
 #include "qizheng/topocentric.hpp"
 #include "qizheng/ten_gods.hpp"
+#include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -81,6 +82,20 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 四柱纳音与柱间干支合冲害刑关系视图（只读文本，不改视觉）。
+struct GanZhiRelationsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由四柱结构构建干支关系视图：固定 10 条（前 4 条为四柱干支纳音专名，后 6 条为
+/// 四柱地支两两组合 C(4,2)=6 的六合/六冲/六害/相刑/同三合/同三会关系标签）；
+/// 所有条目内部均不含列表连接符 `" · "`。失败前缀 `ganzhi relations view`。
+/// 见 ADR-0578。
+[[nodiscard]] std::expected<GanZhiRelationsViewModel, std::string>
+make_ganzhi_relations_view_model(const FourPillars& pillars);
 
 /// 四柱十神与十二地支藏干十神语义视图（只读文本，不改视觉）。
 struct TenGodsViewModel {
@@ -390,6 +405,7 @@ struct ChartViewModel {
     std::optional<TopocentricPositionsViewModel> topocentric_positions;
     std::optional<ObservedPositionsViewModel> observed_positions;
     std::optional<TenGodsViewModel> ten_gods;
+    std::optional<GanZhiRelationsViewModel> ganzhi_relations;
     std::string pillars_huayao_text;
 };
 

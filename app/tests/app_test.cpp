@@ -26307,6 +26307,44 @@ int main() {
         }
     }
 
+    // ADR-0578：干支纳音与柱间关系视图核对。
+    {
+        using namespace qizheng;
+        // 己卯 丙子 戊午 壬戌：城头土/涧下水/天上火/大海水；
+        // 卯-子相刑，卯-午无，卯-戌六合，子-午相冲，子-戌无，午-戌同三合局。
+        const FourPillars fp{
+            {HeavenlyStem::Ji, EarthlyBranch::Mao},
+            {HeavenlyStem::Bing, EarthlyBranch::Zi},
+            {HeavenlyStem::Wu, EarthlyBranch::Wu},
+            {HeavenlyStem::Ren, EarthlyBranch::Xu},
+        };
+        const auto vm = qizheng::app::make_ganzhi_relations_view_model(fp);
+        bool ok = vm && vm->entries.size() == 10 &&
+                  vm->entries[0] == "年柱 己卯纳音 城头土" &&
+                  vm->entries[1] == "月柱 丙子纳音 涧下水" &&
+                  vm->entries[2] == "日柱 戊午纳音 天上火" &&
+                  vm->entries[3] == "时柱 壬戌纳音 大海水" &&
+                  vm->entries[4] == "年支卯与月支子：相刑" &&
+                  vm->entries[5] == "年支卯与日支午：无合冲害刑关系" &&
+                  vm->entries[6] == "年支卯与时支戌：六合" &&
+                  vm->entries[7] == "月支子与日支午：相冲" &&
+                  vm->entries[8] == "月支子与时支戌：无合冲害刑关系" &&
+                  vm->entries[9] == "日支午与时支戌：同三合局(火局)";
+        if (vm) {
+            for (const auto& e : vm->entries) {
+                if (e.find(" · ") != std::string::npos) ok = false;
+            }
+        }
+        FourPillars bad = fp;
+        bad.year.branch = EarthlyBranch::Chou;  // 己丑? 己丑是合法六十甲子！改甲丑非法
+        bad.year.stem = HeavenlyStem::Jia;
+        if (qizheng::app::make_ganzhi_relations_view_model(bad).has_value()) ok = false;
+        if (!ok) {
+            std::puts("ganzhi relations view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;
