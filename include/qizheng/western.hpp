@@ -7245,6 +7245,91 @@ primary_directions_to_hermetic_lots_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至四辅助点主限条目：方向点取
+/// `auxiliary_points(chart)`（宿命点、反宿命点、东升点=赤道上升点、西降点，
+/// 黄纬一律视为 0），几何规则与 ADR-0555 宫头版及 ADR-0563 七点版一致。
+struct PrimaryDirectionMeridianAuxiliaryPoint {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianAuxiliaryPoint> directions;
+};
+
+struct PrimaryDirectionTopocentricAuxiliaryPoint {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricAuxiliaryPoint> directions;
+};
+
+struct PrimaryDirectionKochAuxiliaryPoint {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochAuxiliaryPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochAuxiliaryPoint> directions;
+};
+
+/// 十曜至四辅助点的 Meridian 主限：固定 40 条（`kBodyOrder` 外循环、
+/// `AuxiliaryPointKind` 顺序内循环）；错误前缀
+/// `Meridian primary directions to auxiliary points`。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至四辅助点的 Topocentric 主限；错误前缀
+/// `Topocentric primary directions to auxiliary points`。
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至四辅助点的 Koch 主限；错误前缀
+/// `Koch primary directions to auxiliary points`。
+[[nodiscard]] std::expected<PrimaryDirectionKochAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

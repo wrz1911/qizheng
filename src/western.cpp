@@ -26868,9 +26868,33 @@ struct LotArcRaw {
     double converse_jd = 0.0;
 };
 
-std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
+struct AuxArcRaw {
+    Body body = Body::Sun;
+    AuxiliaryPointKind point = AuxiliaryPointKind::Vertex;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+struct TargetArcRaw {
+    Body body = Body::Sun;
+    std::size_t target_index = 0;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+// Meridian/Topocentric/Koch 十曜至任意黄道目标点（黄纬恒 0）的共享求值器。
+std::expected<std::vector<TargetArcRaw>, std::string> compute_to_target_longitudes(
     const Chart& chart, const PrimaryDirectionOptions& options,
-    CuspVariantKind kind, std::string_view feature) {
+    CuspVariantKind kind, std::string_view feature,
+    const std::vector<double>& target_lons, std::string_view target_label) {
     const auto message = [&](const std::string& detail) {
         return std::string(feature) + " " + detail;
     };
@@ -26948,7 +26972,7 @@ std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
         return regiomontanus_w_deg(target.ra, target.dec, owner.pole);
     };
 
-    std::array<PInfo, kBodyCount> bodies{};
+    std::vector<PInfo> bodies(kBodyCount);
     for (std::size_t i = 0; i < kBodyCount; ++i) {
         const Body body = kBodyOrder[i];
         const BodyPosition* pos = find_chart_body(chart, body);
@@ -26969,28 +26993,25 @@ std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
         bodies[i] = *info;
     }
 
-    const auto lots = hermetic_lots(chart);
-    if (!lots) {
-        return std::unexpected(message("hermetic lots: " + lots.error()));
-    }
-    std::array<PInfo, 7> points{};
-    for (std::size_t l = 0; l < 7; ++l) {
-        const double lon = lots->positions[l].longitude_deg;
+    std::vector<PInfo> points(target_lons.size());
+    for (std::size_t l = 0; l < target_lons.size(); ++l) {
+        const double lon = target_lons[l];
         if (!std::isfinite(lon)) {
-            return std::unexpected(message("hermetic lot longitude must be finite"));
+            return std::unexpected(message(std::string(target_label) +
+                                           " longitude must be finite"));
         }
         const auto eq = equatorial_from_ecliptic(lon, 0.0,
                                                  chart.orientation.true_obliquity_deg);
         const auto info = make_info(eq.right_ascension_deg, eq.declination_deg,
-                                    "hermetic lot " + std::to_string(l + 1));
+                                    std::string(target_label) + " " + std::to_string(l + 1));
         if (!info) return std::unexpected(info.error());
         points[l] = *info;
     }
 
-    std::vector<LotArcRaw> out;
-    out.reserve(kBodyCount * 7);
+    std::vector<TargetArcRaw> out;
+    out.reserve(kBodyCount * target_lons.size());
     for (std::size_t b = 0; b < kBodyCount; ++b) {
-        for (std::size_t l = 0; l < 7; ++l) {
+        for (std::size_t l = 0; l < target_lons.size(); ++l) {
             double da = 0.0, ca = 0.0;
             if (kind == CuspVariantKind::Meridian) {
                 da = normalize_degrees(points[l].ra - bodies[b].ra);
@@ -27001,7 +27022,7 @@ std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
                 const auto ws2 = w_at(points[l], bodies[b]);
                 const auto wl2 = w_at(points[l], points[l]);
                 if (!wl1 || !ws1 || !ws2 || !wl2) {
-                    return std::unexpected(message("oblique coordinate undefined between body and hermetic lot"));
+                    return std::unexpected(message("oblique coordinate undefined between body and " + std::string(target_label)));
                 }
                 da = normalize_degrees(*wl1 - *ws1);
                 ca = normalize_degrees(*ws2 - *wl2);
@@ -27016,9 +27037,56 @@ std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
                 !std::isfinite(cy) || !std::isfinite(dj) || !std::isfinite(cj)) {
                 return std::unexpected(message("non-finite direction or date"));
             }
-            out.push_back(LotArcRaw{kBodyOrder[b], lots->positions[l].kind,
-                                    da, ca, dy, cy, dj, cj});
+            out.push_back(TargetArcRaw{kBodyOrder[b], l, da, ca, dy, cy, dj, cj});
         }
+    }
+    return out;
+}
+
+std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(std::string(feature) + " hermetic lots: " +
+                               lots.error());
+    }
+    std::vector<double> target_lons;
+    target_lons.reserve(7);
+    for (const auto& p : lots->positions) target_lons.push_back(p.longitude_deg);
+    const auto rows = compute_to_target_longitudes(
+        chart, options, kind, feature, target_lons, "hermetic lot");
+    if (!rows) return std::unexpected(rows.error());
+    std::vector<LotArcRaw> out;
+    out.reserve(rows->size());
+    for (const auto& r : *rows) {
+        out.push_back(LotArcRaw{r.body, lots->positions[r.target_index].kind,
+                                r.direct_arc, r.converse_arc, r.direct_years,
+                                r.converse_years, r.direct_jd, r.converse_jd});
+    }
+    return out;
+}
+
+std::expected<std::vector<AuxArcRaw>, std::string> compute_to_aux_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto pts = auxiliary_points(chart);
+    if (!pts) {
+        return std::unexpected(std::string(feature) + " auxiliary points: " +
+                               pts.error());
+    }
+    std::vector<double> target_lons;
+    target_lons.reserve(4);
+    for (const auto& p : pts->positions) target_lons.push_back(p.longitude_deg);
+    const auto rows = compute_to_target_longitudes(
+        chart, options, kind, feature, target_lons, "auxiliary point");
+    if (!rows) return std::unexpected(rows.error());
+    std::vector<AuxArcRaw> out;
+    out.reserve(rows->size());
+    for (const auto& r : *rows) {
+        out.push_back(AuxArcRaw{r.body, pts->positions[r.target_index].kind,
+                                r.direct_arc, r.converse_arc, r.direct_years,
+                                r.converse_years, r.direct_jd, r.converse_jd});
     }
     return out;
 }
@@ -27152,6 +27220,73 @@ primary_directions_to_hermetic_lots_koch(
     if (!rows) return std::unexpected(rows.error());
     return fill_lot_direction_set<PrimaryDirectionKochLot,
                                   PrimaryDirectionKochLotSet>(
+        *rows, chart, options);
+}
+
+namespace {
+
+template <typename Item, typename Set>
+Set fill_aux_direction_set(const std::vector<AuxArcRaw>& rows,
+                           const Chart& chart,
+                           const PrimaryDirectionOptions& options) {
+    Set r;
+    r.natal_jd_tdb = chart.request.jd_tdb;
+    r.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    r.arc_deg_per_year = options.arc_deg_per_year;
+    r.year_days = options.year_days;
+    r.frame = options.frame;
+    r.directions.reserve(rows.size());
+    for (const auto& x : rows) {
+        Item item;
+        item.body = x.body;
+        item.point = x.point;
+        item.direct_arc_deg = x.direct_arc;
+        item.converse_arc_deg = x.converse_arc;
+        item.direct_years = x.direct_years;
+        item.converse_years = x.converse_years;
+        item.direct_jd_tdb = x.direct_jd;
+        item.converse_jd_tdb = x.converse_jd;
+        r.directions.push_back(item);
+    }
+    return r;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_meridian(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_aux_variant(
+        chart, options, CuspVariantKind::Meridian,
+        "Meridian primary directions to auxiliary points");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_aux_direction_set<PrimaryDirectionMeridianAuxiliaryPoint,
+                                  PrimaryDirectionMeridianAuxiliaryPointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionTopocentricAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_topocentric(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_aux_variant(
+        chart, options, CuspVariantKind::Topocentric,
+        "Topocentric primary directions to auxiliary points");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_aux_direction_set<PrimaryDirectionTopocentricAuxiliaryPoint,
+                                  PrimaryDirectionTopocentricAuxiliaryPointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionKochAuxiliaryPointSet, std::string>
+primary_directions_to_auxiliary_points_koch(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_aux_variant(
+        chart, options, CuspVariantKind::Koch,
+        "Koch primary directions to auxiliary points");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_aux_direction_set<PrimaryDirectionKochAuxiliaryPoint,
+                                  PrimaryDirectionKochAuxiliaryPointSet>(
         *rows, chart, options);
 }
 

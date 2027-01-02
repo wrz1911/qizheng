@@ -412,6 +412,23 @@ struct WesternKochLotDirectionsViewModel {
     std::string entries_text;
 };
 
+/// Meridian / Topocentric / Koch 十曜至四辅助点主限语义视图（ADR-0564）。
+struct WesternMeridianAuxiliaryPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternTopocentricAuxiliaryPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternKochAuxiliaryPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2289,6 +2306,13 @@ struct WesternViewModel {
         topocentric_lot_directions;
     std::optional<WesternKochLotDirectionsViewModel>
         koch_lot_directions;
+    /// 三体系十曜至四辅助点主限语义视图（ADR-0564）；仅本命视图填充。
+    std::optional<WesternMeridianAuxiliaryPointDirectionsViewModel>
+        meridian_auxiliary_point_directions;
+    std::optional<WesternTopocentricAuxiliaryPointDirectionsViewModel>
+        topocentric_auxiliary_point_directions;
+    std::optional<WesternKochAuxiliaryPointDirectionsViewModel>
+        koch_auxiliary_point_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -2976,6 +3000,19 @@ make_western_topocentric_lot_directions_view_model(
     const western::PrimaryDirectionOptions& options = {});
 [[nodiscard]] std::expected<WesternKochLotDirectionsViewModel, std::string>
 make_western_koch_lot_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<WesternMeridianAuxiliaryPointDirectionsViewModel, std::string>
+make_western_meridian_auxiliary_point_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternTopocentricAuxiliaryPointDirectionsViewModel, std::string>
+make_western_topocentric_auxiliary_point_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternKochAuxiliaryPointDirectionsViewModel, std::string>
+make_western_koch_auxiliary_point_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 

@@ -6910,6 +6910,38 @@ int main() {
             qizheng::app::make_western_koch_lot_directions_view_model(chart, zero_rate)) {
             std::puts("lot variant view accepted zero rate"); ++failures;
         }
+
+        // ADR-0564：三体系十曜至四辅助点主限视图。
+        struct AuxRow { qizheng::Body body; qizheng::western::AuxiliaryPointKind point; double da, ca, dy, cy; };
+        for (int kind = 0; kind < 3; ++kind) {
+            std::vector<AuxRow> rows;
+            if (kind == 0) { if (auto s = qizheng::western::primary_directions_to_auxiliary_points_meridian(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.point, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            else if (kind == 1) { if (auto s = qizheng::western::primary_directions_to_auxiliary_points_topocentric(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.point, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            else { if (auto s = qizheng::western::primary_directions_to_auxiliary_points_koch(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.point, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            std::vector<std::string> v_entries; std::string v_summary, v_text;
+            if (kind == 0) { auto v = qizheng::app::make_western_meridian_auxiliary_point_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else if (kind == 1) { auto v = qizheng::app::make_western_topocentric_auxiliary_point_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else { auto v = qizheng::app::make_western_koch_auxiliary_point_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            if (rows.size() != 40 || v_entries.size() != 40) { std::puts("aux variant view count failed"); ++failures; continue; }
+            std::string exp_text;
+            bool ok = true;
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                const auto& d = rows[i];
+                std::string e{std::string(bname(d.body)) + "→" + std::string(qizheng::western::auxiliary_point_name(d.point)) + " 直接 " + fixed3(d.da) + "° " + fixed3(d.dy) + " 年 逆向 " + fixed3(d.ca) + "° " + fixed3(std::abs(d.cy)) + " 年"};
+                if (v_entries[i] != e) { ok = false; break; }
+                if (i != 0) exp_text += " · ";
+                exp_text += e;
+            }
+            const std::string tail = kind == 0 ? "Meridian 主限弧" : (kind == 1 ? "Topocentric 主限弧" : "Koch 主限弧");
+            if (!ok || v_text != exp_text || v_summary != "十曜 · 4 辅助点 · 40 条 " + tail) {
+                std::puts("aux variant view content mismatch"); ++failures;
+            }
+        }
+        if (qizheng::app::make_western_meridian_auxiliary_point_directions_view_model(chart, zero_rate) ||
+            qizheng::app::make_western_topocentric_auxiliary_point_directions_view_model(chart, zero_rate) ||
+            qizheng::app::make_western_koch_auxiliary_point_directions_view_model(chart, zero_rate)) {
+            std::puts("aux variant view accepted zero rate"); ++failures;
+        }
     }
     {
         const auto& chart = western_view->chart;

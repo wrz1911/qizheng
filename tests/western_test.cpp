@@ -53221,6 +53221,136 @@ int main() {
                  "error prefixes mismatch");
     }
 
+    // ADR-0564：Meridian/Topocentric/Koch 十曜至四辅助点主限。
+    {
+        using namespace qizheng::western;
+        const auto check_ax = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "AUXVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest areq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart ac{
+            areq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{30.0, 290.0}, HouseCusps{}, {}, {}};
+        const double alons[10] = {10.0, 80.0, 45.0, 120.0, 200.0,
+                                  250.0, 310.0, 150.0, 330.0, 180.0};
+        const double alats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            ac.bodies[i].body = kBodyOrder[i];
+            ac.bodies[i].ecliptic.longitude_deg = alons[i];
+            ac.bodies[i].ecliptic.latitude_deg = alats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            ac.houses.cusp_longitudes_deg[i] = norm_d(30.0 + 30.0 * i);
+        }
+        const auto aps = auxiliary_points(ac);
+        check_ax(aps && aps->positions.size() == 4, "baseline auxiliary_points must succeed");
+
+        PrimaryDirectionOptions opt;
+        opt.arc_deg_per_year = 1.0;
+        const auto mr = primary_directions_to_auxiliary_points_meridian(ac, opt);
+        const auto tr = primary_directions_to_auxiliary_points_topocentric(ac, opt);
+        const auto kr = primary_directions_to_auxiliary_points_koch(ac, opt);
+        check_ax(mr && tr && kr, "three auxiliary variant calls must succeed");
+        if (mr && tr && kr && aps) {
+            const double eps = ac.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(ac.orientation.gast_deg + ac.request.location.longitude_deg);
+            const double lat_deg = ac.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            const auto w_fn = [&](double ra, double dec, double pole_deg) {
+                return norm_d(ra - std::asin(std::tan(pole_deg * pi / 180.0) *
+                                             std::tan(dec * pi / 180.0)) * 180.0 / pi);
+            };
+            bool ok = mr->directions.size() == 40 && tr->directions.size() == 40 &&
+                      kr->directions.size() == 40;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(alons[b], alats[b]);
+                const double dec_s = dec_fn(alons[b], alats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                for (int a = 0; a < 4; ++a, ++idx) {
+                    const auto& dm = mr->directions[idx];
+                    const auto& dt = tr->directions[idx];
+                    const auto& dk = kr->directions[idx];
+                    if (dm.body != kBodyOrder[b] ||
+                        dm.point != static_cast<AuxiliaryPointKind>(a) ||
+                        dt.point != static_cast<AuxiliaryPointKind>(a) ||
+                        dk.point != static_cast<AuxiliaryPointKind>(a)) {
+                        ok = false; break;
+                    }
+                    const double lon_a = aps->positions[a].longitude_deg;
+                    const double ra_a = ra_fn(lon_a, 0.0), dec_a = dec_fn(lon_a, 0.0);
+                    const double da_m = norm_d(ra_a - ra_s), ca_m = norm_d(ra_s - ra_a);
+                    if (std::abs(dm.direct_arc_deg - da_m) > 1e-6 ||
+                        std::abs(dm.converse_arc_deg - ca_m) > 1e-6) { ok = false; break; }
+                    const double pa_t = pole_of(ra_a, dec_a, 1);
+                    const double pa_k = pole_of(ra_a, dec_a, 2);
+                    const double da_t = norm_d(w_fn(ra_a, dec_a, ps_t) - w_fn(ra_s, dec_s, ps_t));
+                    const double ca_t = norm_d(w_fn(ra_s, dec_s, pa_t) - w_fn(ra_a, dec_a, pa_t));
+                    if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 ||
+                        std::abs(dt.converse_arc_deg - ca_t) > 1e-6) { ok = false; break; }
+                    const double da_k = norm_d(w_fn(ra_a, dec_a, ps_k) - w_fn(ra_s, dec_s, ps_k));
+                    const double ca_k = norm_d(w_fn(ra_s, dec_s, pa_k) - w_fn(ra_a, dec_a, pa_k));
+                    if (std::abs(dk.direct_arc_deg - da_k) > 1e-6 ||
+                        std::abs(dk.converse_arc_deg - ca_k) > 1e-6) { ok = false; break; }
+                }
+            }
+            check_ax(ok, "independent trig 40 aux arcs mismatch");
+        }
+
+        // 错误前缀与零速率、NaN 宫头。
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        const auto em = primary_directions_to_auxiliary_points_meridian(ac, zero);
+        const auto et = primary_directions_to_auxiliary_points_topocentric(ac, zero);
+        const auto ek = primary_directions_to_auxiliary_points_koch(ac, zero);
+        check_ax(!em && !et && !ek &&
+                     em.error().find("Meridian primary directions to auxiliary points") != std::string::npos &&
+                     et.error().find("Topocentric primary directions to auxiliary points") != std::string::npos &&
+                     ek.error().find("Koch primary directions to auxiliary points") != std::string::npos,
+                 "aux error prefixes mismatch");
+        Chart badc = ac;
+        badc.houses.cusp_longitudes_deg[2] = std::nan("");
+        check_ax(!primary_directions_to_auxiliary_points_meridian(badc, opt) &&
+                     !primary_directions_to_auxiliary_points_topocentric(badc, opt) &&
+                     !primary_directions_to_auxiliary_points_koch(badc, opt),
+                 "NaN cusp must fail auxiliary points");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

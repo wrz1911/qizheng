@@ -47117,6 +47117,44 @@ int main() {
         }
     }
 
+    // ADR-0564：真实 DE440s 盘三体系十曜至四辅助点主限。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("aux directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_auxiliary_points_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_auxiliary_points_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_auxiliary_points_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 40 &&
+                      t->directions.size() == 40 && k->directions.size() == 40;
+            if (ok) {
+                for (int b = 0; b < 10; ++b) {
+                    for (int a = 0; a < 4; ++a) {
+                        const std::size_t idx = static_cast<std::size_t>(b * 4 + a);
+                        const auto expected_k = static_cast<qizheng::western::AuxiliaryPointKind>(a);
+                        if (m->directions[idx].body != qizheng::western::kBodyOrder[b] ||
+                            m->directions[idx].point != expected_k ||
+                            t->directions[idx].point != expected_k ||
+                            k->directions[idx].point != expected_k ||
+                            !(m->directions[idx].direct_arc_deg >= 0.0 &&
+                              m->directions[idx].direct_arc_deg < 360.0)) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("aux directions JPL content mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

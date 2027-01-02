@@ -313,6 +313,12 @@ host 的 grant 提供：
 | `state.topocentric_lot_directions_list` | 上述 Topocentric 70 条文本；视图不可用时为空 |
 | `state.koch_lot_directions` | Koch 十曜至七赫尔墨斯点主限摘要（`… 70 条 Koch 主限弧`）；视图不可用时为空（ADR-0563） |
 | `state.koch_lot_directions_list` | 上述 Koch 70 条文本；视图不可用时为空 |
+| `state.meridian_auxiliary_point_directions` | Meridian 十曜至四辅助点主限摘要（`十曜 · 4 辅助点 · 40 条 Meridian 主限弧`）；视图不可用时为空（ADR-0564） |
+| `state.meridian_auxiliary_point_directions_list` | 上述 40 条文本（`太阳→宿命点 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.topocentric_auxiliary_point_directions` | Topocentric 十曜至四辅助点主限摘要（`… 40 条 Topocentric 主限弧`）；视图不可用时为空（ADR-0564） |
+| `state.topocentric_auxiliary_point_directions_list` | 上述 Topocentric 40 条文本；视图不可用时为空 |
+| `state.koch_auxiliary_point_directions` | Koch 十曜至四辅助点主限摘要（`… 40 条 Koch 主限弧`）；视图不可用时为空（ADR-0564） |
+| `state.koch_auxiliary_point_directions_list` | 上述 Koch 40 条文本；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -907,6 +913,14 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 构建，各 70 条、摘要 `十曜 · 7 赫尔墨斯点 · 70 条 <方法> 主限弧`，条目如
 `太阳→福点 直接 …° … 年 逆向 …° … 年`（见
 [ADR-0563](adr/0563-western-meridian-topocentric-koch-lot-directions.md)）。
+只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.meridian_auxiliary_point_directions`、`state.topocentric_auxiliary_point_directions`
+与 `state.koch_auxiliary_point_directions`（及各自 `_list`）对应三体系的十曜至四
+辅助点主限视图：方向点取 `auxiliary_points` 黄经（黄纬 0，其中东升点为 ADR-0215
+定义的赤道上升点），按 `--primary-direction-time-key` 构建，各 40 条、摘要
+`十曜 · 4 辅助点 · 40 条 <方法> 主限弧`（见
+[ADR-0564](adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)）。
 只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认

@@ -3536,6 +3536,22 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   及各自 `Set`，错误前缀含各自方法与 `to hermetic lots`。见
   [ADR-0563](adr/0563-western-meridian-topocentric-koch-lot-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至四辅助点
+
+`western::primary_directions_to_auxiliary_points_meridian`、`_topocentric` 与
+`_koch`（`western.hpp`，`qizheng_core`）求十曜（`kBodyOrder`）至四辅助点
+（`AuxiliaryPointKind`：宿命点、反宿命点、东升点、西降点）共固定 40 条主限：
+
+- 方向点黄经取自 `auxiliary_points(chart)` 四点（**其中 `EastPoint` 按本仓库
+  ADR-0215 定义为赤道上升点 Equatorial Ascendant，不是地平正东几何点**；
+  四点黄纬一律为 0，继承 `auxiliary_points` 全部前提）；
+- 几何规则与对应宫头版/七赫点版完全一致：Meridian 赤经差，Topocentric 与
+  Koch 用位置圈极 `W`（converse 在目标点自身极下反推），正逆弧在 `[0,360)`
+  一般不必互补，年数与 TDB 映射沿用 `PrimaryDirectionOptions`；
+- 返回 `PrimaryDirection*AuxiliaryPoint`（`body`、`point` 字段）及各自 `Set`，
+  错误前缀含 `to auxiliary points`。见
+  [ADR-0564](adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

@@ -1564,6 +1564,18 @@ ctest --test-dir build-app --output-on-failure
   黄道无黄纬方向点按 `(RA, δ(β=0))` 求位置圈坐标而 `InMundo` 星体保留自身黄纬——
   对应本项目星体与点分别求极并复用 `regiomontanus_w_deg`；见
   [ADR-0563](docs/adr/0563-western-meridian-topocentric-koch-lot-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至四辅助点主限（ADR-0564）：领域新增
+  `primary_directions_to_auxiliary_points_meridian`/`_topocentric`/`_koch`（固定 40 条，
+  `kBodyOrder` × `AuxiliaryPointKind` 顺序），内部把七点求值抽取为共享
+  `compute_to_target_longitudes` 求值器（七点薄包装 + 四点薄包装，上轮测试回归通过）。
+  方向点取 `auxiliary_points` 黄经且黄纬 0。应用新增三组视图模型与 6 个只读 LAP
+  `state.meridian_auxiliary_point_directions`/`topocentric_auxiliary_point_directions`/
+  `koch_auxiliary_point_directions`（及 `_list`，摘要 `十曜 · 4 辅助点 · 40 条 <方法> 主限弧`）。
+  **术语陷阱调研**：公开资料（[pyswisseph 文档](https://github.com/astrorigin/pyswisseph/blob/778903d59bed84b8da020cee77f1995b0df5106b/docs/sidereal_time_ascendant_mc_houses_vertex/astrological_house_systems.rst)）指出
+  “East Point”有两种混淆定义——地平正东几何点（黄纬非 0）与赤道上升点 Equatorial Ascendant；
+  本仓库 ADR-0215 的 `auxiliary_points` 明确采用**赤道上升点**（纬度 0 的上升点），本轮直接取
+  其黄经作黄纬 0 的方向点（与 ADR-0315 一致），绝不误用地平正东点；见
+  [ADR-0564](docs/adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与
