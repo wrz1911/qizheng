@@ -193,6 +193,31 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 `--dayun-gender`、`--dayun-year-days`、`--dayun-steps` 指定），见
 [ADR-0574](adr/0574-dayun-onset-and-cycles.md)。
 
+## 十神与地支本气/藏干查询（ADR-0577）
+
+`include/qizheng/ten_gods.hpp`（`qizheng_core`）提供以日干为中心的生克阴阳十神与地支
+藏干/本气查询：
+
+- 十神：同我同阴阳比肩、异阴阳劫财；我生同阴阳食神、异阴阳伤官；我克同阴阳偏财、
+  异阴阳正财；克我同阴阳七杀（偏官）、异阴阳正官；生我同阴阳偏印（枭神）、异阴阳正印。
+  接口 `ten_god_for_stems(day_master, target)` 复用 `wuxing_generates`/`wuxing_overcomes`
+  判定，名称由 `ten_god_name` 给出；
+- 地支本气与本气十神：`earthly_branch_main_qi_stem` 给出各派一致的主气干（子癸、丑己、
+  寅甲、卯乙、辰戊、巳丙、午丁、未己、申庚、酉辛、戌戊、亥壬）；`earthly_branch_ten_god`
+  按**本气天干**求地支十神（如甲日主见子藏癸为正印、见亥藏壬为偏印，不可直接拿地支阴阳
+  支性当本气干阴阳）；
+- 藏干集合：`earthly_branch_hidden_stems` 采用《渊海子平》通行歌诀（“子宫癸水在其中，
+  丑宫辛癸己土同……”）逐字对应的天干集合，首项恒为本气、其余按天干稳定序排列（不赋予
+  未统一的中/余气权重，不混入《三命通会》人元司事异文）；`earthly_branch_hidden_ten_gods`
+  返回对应十神列表；
+- 四柱汇总：`four_pillars_ten_gods(pillars)` 以 `pillars.day.stem` 为日主求年月时干十神
+  与四柱地支本气十神。
+
+应用提供 `make_ten_gods_view_model(pillars)`（固定 20 条：4 天干 + 4 地支本气 + 12 藏干）
+与只读 LAP `state.ten_gods`/`state.ten_gods_list`（自动采用 `--pillar-basis` 对应的基准四柱，
+干支十神条目用括号格式不含列表分隔符 ` · `），见
+[ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份

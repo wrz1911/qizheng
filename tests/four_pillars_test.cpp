@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -12,6 +13,8 @@
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/dayun.hpp"
 #include "qizheng/topocentric.hpp"
+#include "qizheng/ten_gods.hpp"
+#include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
 
 namespace {
@@ -1021,6 +1024,105 @@ int main() {
                std::abs((r_rf->stage.altitude_deg - r_rf->stage_after_parallax.altitude_deg) -
                         r_rf->refraction_lift_arcmin / 60.0) < 1e-10,
                "refraction changes altitude by exact lift and preserves azimuth");
+    }
+
+    // ADR-0577：十神规则与《渊海子平》藏干歌诀集合测试（纯 Core）。
+    {
+        using namespace qizheng;
+        const auto gcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "ten gods test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        // 公开标准十神全表：甲日主与乙日主分别见十干的十神（两表独立硬编码核对）。
+        const TenGod jia_table[10] = {
+            TenGod::BiJian, TenGod::JieCai, TenGod::ShiShen, TenGod::ShangGuan,
+            TenGod::PianCai, TenGod::ZhengCai, TenGod::QiSha, TenGod::ZhengGuan,
+            TenGod::PianYin, TenGod::ZhengYin};
+        const TenGod yi_table[10] = {
+            TenGod::JieCai, TenGod::BiJian, TenGod::ShangGuan, TenGod::ShiShen,
+            TenGod::ZhengCai, TenGod::PianCai, TenGod::ZhengGuan, TenGod::QiSha,
+            TenGod::ZhengYin, TenGod::PianYin};
+        bool table_ok = true;
+        for (int t = 0; t < 10; ++t) {
+            const auto st = static_cast<HeavenlyStem>(t);
+            const auto g1 = ten_god_for_stems(HeavenlyStem::Jia, st);
+            const auto g2 = ten_god_for_stems(HeavenlyStem::Yi, st);
+            if (!g1 || !g2 || *g1 != jia_table[t] || *g2 != yi_table[t] ||
+                ten_god_name(*g1).empty()) {
+                table_ok = false;
+            }
+        }
+        gcheck(table_ok, "Jia and Yi day master published ten-god tables match");
+
+        // 全部 100 对天干独立五行生克公式核对。
+        bool all100_ok = true;
+        const WuXing stems_wx[10] = {
+            WuXing::Wood, WuXing::Wood, WuXing::Fire, WuXing::Fire, WuXing::Earth,
+            WuXing::Earth, WuXing::Metal, WuXing::Metal, WuXing::Water, WuXing::Water};
+        for (int d = 0; d < 10; ++d) {
+            for (int t = 0; t < 10; ++t) {
+                const bool same_yy = (d % 2) == (t % 2);
+                TenGod expect = TenGod::BiJian;
+                if (d == t || (stems_wx[d] == stems_wx[t])) {
+                    expect = same_yy ? TenGod::BiJian : TenGod::JieCai;
+                } else if (wuxing_generates(stems_wx[d], stems_wx[t])) {
+                    expect = same_yy ? TenGod::ShiShen : TenGod::ShangGuan;
+                } else if (wuxing_overcomes(stems_wx[d], stems_wx[t])) {
+                    expect = same_yy ? TenGod::PianCai : TenGod::ZhengCai;
+                } else if (wuxing_overcomes(stems_wx[t], stems_wx[d])) {
+                    expect = same_yy ? TenGod::QiSha : TenGod::ZhengGuan;
+                } else {
+                    expect = same_yy ? TenGod::PianYin : TenGod::ZhengYin;
+                }
+                const auto got = ten_god_for_stems(
+                    static_cast<HeavenlyStem>(d), static_cast<HeavenlyStem>(t));
+                if (!got || *got != expect) all100_ok = false;
+            }
+        }
+        gcheck(all100_ok, "all 100 stem pairs match independent wuxing formula");
+        gcheck(ten_god_name(static_cast<TenGod>(99)).empty() &&
+               !ten_god_for_stems(static_cast<HeavenlyStem>(12), HeavenlyStem::Jia).has_value(),
+               "invalid ten god inputs handled");
+
+        // 藏干歌诀集合（《渊海子平》原文 12 句逐字对应集合）核对。
+        const std::vector<std::vector<HeavenlyStem>> verse_sets = {
+            {HeavenlyStem::Gui},                                                       // 子宫癸水在其中
+            {HeavenlyStem::Xin, HeavenlyStem::Gui, HeavenlyStem::Ji},                  // 丑宫辛癸己土同
+            {HeavenlyStem::Jia, HeavenlyStem::Bing, HeavenlyStem::Wu},                 // 寅宫甲木兼丙戊
+            {HeavenlyStem::Yi},                                                        // 卯宫乙木独相逢
+            {HeavenlyStem::Yi, HeavenlyStem::Wu, HeavenlyStem::Gui},                   // 辰藏乙戊三分癸
+            {HeavenlyStem::Geng, HeavenlyStem::Bing, HeavenlyStem::Wu},                // 巳中庚金丙戊丛
+            {HeavenlyStem::Ding, HeavenlyStem::Ji},                                    // 午宫丁火并己土
+            {HeavenlyStem::Yi, HeavenlyStem::Ji, HeavenlyStem::Ding},                  // 未宫乙己丁其宗
+            {HeavenlyStem::Geng, HeavenlyStem::Ren, HeavenlyStem::Wu},                 // 申位庚金壬水戊
+            {HeavenlyStem::Xin},                                                       // 酉宫辛字独丰隆
+            {HeavenlyStem::Xin, HeavenlyStem::Ding, HeavenlyStem::Wu},                 // 戌宫辛金及丁戊
+            {HeavenlyStem::Ren, HeavenlyStem::Jia},                                    // 亥中壬甲是真踪
+        };
+        bool sets_ok = true;
+        for (int b = 0; b < 12; ++b) {
+            const auto branch = static_cast<EarthlyBranch>(b);
+            const auto got = earthly_branch_hidden_stems(branch);
+            const auto main_s = earthly_branch_main_qi_stem(branch);
+            if (!main_s || got.empty() || got[0] != *main_s ||
+                got.size() != verse_sets[b].size()) { sets_ok = false; break; }
+            for (const auto want_s : verse_sets[b]) {
+                if (std::find(got.begin(), got.end(), want_s) == got.end()) sets_ok = false;
+            }
+        }
+        gcheck(sets_ok, "hidden stems sets match YuanHai ZiPing 12 verse lines and main-qi first");
+
+        // 地支本气十神（甲日主）：子癸正印、亥壬偏印、午丁伤官、卯乙劫财。
+        const auto gz1 = earthly_branch_ten_god(HeavenlyStem::Jia, EarthlyBranch::Zi);
+        const auto gz2 = earthly_branch_ten_god(HeavenlyStem::Jia, EarthlyBranch::Hai);
+        const auto gz3 = earthly_branch_ten_god(HeavenlyStem::Jia, EarthlyBranch::Wu);
+        const auto gz4 = earthly_branch_ten_god(HeavenlyStem::Jia, EarthlyBranch::Mao);
+        gcheck(gz1 && gz2 && gz3 && gz4 &&
+               *gz1 == TenGod::ZhengYin && *gz2 == TenGod::PianYin &&
+               *gz3 == TenGod::ShangGuan && *gz4 == TenGod::JieCai,
+               "branch main-qi ten gods for Jia master");
     }
 
     if (failures != 0) {

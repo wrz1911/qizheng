@@ -26271,6 +26271,42 @@ int main() {
         }
     }
 
+    // ADR-0577：十神应用视图模型核对。
+    {
+        using namespace qizheng;
+        // 构造甲日主四柱：甲子 丙寅 甲午 乙丑 —— 年干甲比肩、月干丙食神、时干乙劫财。
+        const FourPillars fp{
+            {HeavenlyStem::Jia, EarthlyBranch::Zi},
+            {HeavenlyStem::Bing, EarthlyBranch::Yin},
+            {HeavenlyStem::Jia, EarthlyBranch::Wu},
+            {HeavenlyStem::Yi, EarthlyBranch::Chou},
+        };
+        const auto vm = qizheng::app::make_ten_gods_view_model(fp);
+        bool ok = vm && vm->entries.size() == 20 &&
+                  vm->entries[0] == "年干 甲(比肩)" &&
+                  vm->entries[1] == "月干 丙(食神)" &&
+                  vm->entries[2] == "日干 甲(日主)" &&
+                  vm->entries[3] == "时干 乙(劫财)" &&
+                  vm->entries[4] == "年支 子藏癸(本气正印)" &&
+                  vm->summary.find("日主甲") != std::string::npos;
+        if (vm && vm->entries.size() == 20) {
+            std::string joined;
+            for (std::size_t i = 0; i < vm->entries.size(); ++i) {
+                if (i != 0) joined += " · ";
+                joined += vm->entries[i];
+            }
+            if (joined != vm->entries_text) ok = false;
+        }
+        if (vm) { for (const auto& e : vm->entries) { if (e.find(" · ") != std::string::npos) ok = false; } }
+        FourPillars bad = fp;
+        bad.day.stem = static_cast<HeavenlyStem>(20);
+        if (qizheng::app::make_ten_gods_view_model(bad).has_value()) ok = false;
+        if (!ok) {
+            std::puts("ten gods view model mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

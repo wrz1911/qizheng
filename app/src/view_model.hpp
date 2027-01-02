@@ -20,6 +20,7 @@
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/dayun.hpp"
 #include "qizheng/topocentric.hpp"
+#include "qizheng/ten_gods.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -80,6 +81,20 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 四柱十神与十二地支藏干十神语义视图（只读文本，不改视觉）。
+struct TenGodsViewModel {
+    HeavenlyStem day_master = HeavenlyStem::Jia;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由四柱结构构建十神视图：前 4 条为年/月/日/时天干十神（日干位标“日主”），
+/// 次 4 条为四柱地支本气藏干与十神，后 12 条为子至亥十二地支藏干及对应日主十神
+/// （固定 20 条）。失败前缀 `ten gods view`。见 ADR-0577。
+[[nodiscard]] std::expected<TenGodsViewModel, std::string>
+make_ten_gods_view_model(const FourPillars& pillars);
 
 /// 地面完整观测位置（视差 + 周日光行差 + 可选折射）十曜视图（只读对照，不改地心盘与视觉）。
 struct ObservedPositionsViewModel {
@@ -374,6 +389,7 @@ struct ChartViewModel {
     std::optional<DayunViewModel> dayun;
     std::optional<TopocentricPositionsViewModel> topocentric_positions;
     std::optional<ObservedPositionsViewModel> observed_positions;
+    std::optional<TenGodsViewModel> ten_gods;
     std::string pillars_huayao_text;
 };
 

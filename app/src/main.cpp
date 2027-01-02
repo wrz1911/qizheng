@@ -1731,6 +1731,22 @@ void fill_solar_terms_view(
     target.solar_terms = *vm;
 }
 
+void fill_ten_gods_view(
+    qizheng::app::ChartViewModel& target) {
+    if (!target.four_pillars_basis.has_value()) {
+        target.ten_gods.reset();
+        return;
+    }
+    const auto vm = qizheng::app::make_ten_gods_view_model(
+        target.four_pillars_basis->pillars);
+    if (!vm) {
+        std::fprintf(stderr, "十神视图失败: %s\n", vm.error().c_str());
+        target.ten_gods.reset();
+        return;
+    }
+    target.ten_gods = *vm;
+}
+
 void fill_four_pillars_basis_view(
     qizheng::app::ChartViewModel& target,
     qizheng::FourPillarsTimeBasis basis, qizheng::LateZiRule late_zi,
@@ -4759,6 +4775,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.qizheng->four_pillars_basis
                         ? views.qizheng->four_pillars_basis->entries_text
                         : std::string{}));
+    add_state("state.ten_gods", "四柱十神",
+              store(views.qizheng != nullptr && views.qizheng->ten_gods
+                        ? views.qizheng->ten_gods->summary
+                        : std::string{}));
+    add_state("state.ten_gods_list", "四柱十神与藏干列表",
+              store(views.qizheng != nullptr && views.qizheng->ten_gods
+                        ? views.qizheng->ten_gods->entries_text
+                        : std::string{}));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6519,6 +6543,7 @@ int main(int argc, char** argv) {
         *view, input_current.four_pillars);
     fill_time_zone_astro_view(*view, options.time_zones);
     fill_four_pillars_basis_view(*view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
+    fill_ten_gods_view(*view);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9126,6 +9151,7 @@ int main(int argc, char** argv) {
             *next, input_current.four_pillars);
         fill_time_zone_astro_view(*next, options.time_zones);
         fill_four_pillars_basis_view(*next, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
+        fill_ten_gods_view(*next);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -11747,6 +11773,7 @@ int main(int argc, char** argv) {
         footer_prefix = std::move(next_footer_prefix);
         fill_time_zone_astro_view(*next_view, options.time_zones);
         fill_four_pillars_basis_view(*next_view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
+        fill_ten_gods_view(*next_view);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

@@ -24,6 +24,7 @@ add_library(qizheng_core STATIC
     src/solar_terms.cpp
     src/dayun.cpp
     src/topocentric.cpp
+    src/ten_gods.cpp
     src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp

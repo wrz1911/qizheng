@@ -7850,6 +7850,16 @@ ctest --test-dir build-app --output-on-failure
   折射在观测链中默认关闭，应用新增 `--obs-aberration`/`--obs-refraction`/`--obs-pressure`/`--obs-temp` 与只读 LAP
   `state.observed_positions`/`_list`；见 [ADR-0576](docs/adr/0576-refraction-and-diurnal-aberration-chain.md)；
 
+- 已实现八字十神与地支藏干/本气十神（ADR-0577，`qizheng_core` `ten_gods.hpp/.cpp`）：十神用 `wuxing_generates`/
+  `wuxing_overcomes` + 天干索引奇偶判阴阳（甲=0 偶为阳，`stem/2` 映射 `WuXing`）。藏干各书存在司事天数与中/余气
+  标签异说（《三命通会》司事篇甚至含亥藏戊 5 日说），故**严格采用《渊海子平》歌诀天干集合**（子癸、丑辛癸己、
+  寅甲丙戊、卯乙、辰乙戊癸、巳庚丙戊、午丁己、未乙己丁、申庚壬戊、酉辛、戌辛丁戊、亥壬甲），**首项恒为本气**，
+  其余项按天干序仅作稳定排列（文档声明不表示中/余气权重）；地支十神按本气干算（如甲见子=癸正印，不能按子支
+  阳支当阳水算成偏印！）。应用直接复用 `four_pillars_basis->pillars` 生成 20 条视图与只读 LAP `state.ten_gods`/`_list`。
+  **⚠️ LAP 列表格式经验（必守）**：所有 `entries` 条目内部**严禁出现 `" · "`**（会与 `entries_text` 列表连接符冲突，
+  导致客户端 `split(" · ")` 切出多余段——本轮冒烟实测 20 条被切出 28 段才发现！统一用括号内嵌格式，并在测试中
+  断言每条不含 `" · "`）；见 [ADR-0577](docs/adr/0577-four-pillars-ten-gods-and-hidden-stems.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

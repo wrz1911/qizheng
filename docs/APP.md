@@ -3303,6 +3303,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 与 `--obs-temp`（默认 10）控制，在初始与两处重建共 3 处填充；不改地心 `Chart` 与页面视觉；见
 [ADR-0576](adr/0576-refraction-and-diurnal-aberration-chain.md)。
 
+`make_ten_gods_view_model(pillars)`（`view_model.hpp`）由给定四柱生成十神与藏干语义视图（20 条：`年干 己(劫财)`、
+`日干 戊(日主)`、地支本气与 12 支藏干十神，条目内部不含 ` · ` 分隔符）；`ChartViewModel` 新增可选字段 `ten_gods`，
+主程序直接复用 `four_pillars_basis` 已算好的基准四柱在初始与两处重建共 3 处填充（无需新参数，自动跟随
+`--pillar-basis`/`--pillar-zone`/`--pillar-late-zi`），只读展示不改页面视觉；见
+[ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

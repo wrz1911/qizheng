@@ -1552,4 +1552,77 @@ make_observed_positions_view_model(
     return view;
 }
 
+
+std::expected<TenGodsViewModel, std::string>
+make_ten_gods_view_model(const FourPillars& pillars) {
+    const auto summary_gods = qizheng::four_pillars_ten_gods(pillars);
+    if (!summary_gods) {
+        return std::unexpected("ten gods view: " + summary_gods.error());
+    }
+    TenGodsViewModel view;
+    view.day_master = pillars.day.stem;
+    view.entries.reserve(20);
+
+    const std::array<std::string_view, 4> pos_names{{"年干", "月干", "日干", "时干"}};
+    const std::array<HeavenlyStem, 4> stems{{
+        pillars.year.stem, pillars.month.stem, pillars.day.stem, pillars.hour.stem}};
+    const std::array<qizheng::TenGod, 4> stem_gods{{
+        summary_gods->year_stem_god, summary_gods->month_stem_god,
+        qizheng::TenGod::BiJian, summary_gods->hour_stem_god}};
+    for (std::size_t i = 0; i < 4; ++i) {
+        std::string text = std::string(pos_names[i]) + " " +
+                           std::string(qizheng::heavenly_stem_name(stems[i])) + "(";
+        text += (i == 2) ? "日主)" : (std::string(qizheng::ten_god_name(stem_gods[i])) + ")");
+        view.entries.push_back(std::move(text));
+    }
+
+    const std::array<std::string_view, 4> bpos_names{{"年支", "月支", "日支", "时支"}};
+    const std::array<EarthlyBranch, 4> branches{{
+        pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour.branch}};
+    const std::array<qizheng::TenGod, 4> b_gods{{
+        summary_gods->year_branch_main_god, summary_gods->month_branch_main_god,
+        summary_gods->day_branch_main_god, summary_gods->hour_branch_main_god}};
+    for (std::size_t i = 0; i < 4; ++i) {
+        const auto main_s = qizheng::earthly_branch_main_qi_stem(branches[i]);
+        std::string text = std::string(bpos_names[i]) + " " +
+                           std::string(qizheng::branch_name(branches[i])) +
+                           "藏" + std::string(qizheng::heavenly_stem_name(*main_s)) +
+                           "(本气" + std::string(qizheng::ten_god_name(b_gods[i])) + ")";
+        view.entries.push_back(std::move(text));
+    }
+
+    for (int b = 0; b < 12; ++b) {
+        const auto branch = static_cast<EarthlyBranch>(b);
+        const auto stems_b = qizheng::earthly_branch_hidden_stems(branch);
+        const auto gods_b = qizheng::earthly_branch_hidden_ten_gods(pillars.day.stem, branch);
+        if (!gods_b) {
+            return std::unexpected("ten gods view: " + gods_b.error());
+        }
+        std::string text = std::string(qizheng::branch_name(branch)) + "藏";
+        for (std::size_t k = 0; k < stems_b.size(); ++k) {
+            if (k != 0) text += "、";
+            text += qizheng::heavenly_stem_name(stems_b[k]);
+            text += "(";
+            text += qizheng::ten_god_name((*gods_b)[k]);
+            text += ")";
+        }
+        view.entries.push_back(std::move(text));
+    }
+
+    WuXing dm_wx = WuXing::Wood;
+    (void)qizheng::heavenly_stem_wuxing(pillars.day.stem, dm_wx);
+    view.summary = "十神 · 日主" + std::string(qizheng::heavenly_stem_name(pillars.day.stem)) +
+                   "(" + std::string(qizheng::wuxing_name(dm_wx)) + ") · 年月时干 " +
+                   std::string(qizheng::ten_god_name(summary_gods->year_stem_god)) + "/" +
+                   std::string(qizheng::ten_god_name(summary_gods->month_stem_god)) + "/" +
+                   std::string(qizheng::ten_god_name(summary_gods->hour_stem_god));
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
