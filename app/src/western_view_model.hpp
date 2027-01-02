@@ -497,6 +497,23 @@ struct WesternKochExtendedMidpointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// Meridian / Topocentric / Koch 十曜至月球虚点主限语义视图（ADR-0569）。
+struct WesternMeridianLunarPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternTopocentricLunarPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternKochLunarPointDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2405,6 +2422,12 @@ struct WesternViewModel {
         topocentric_extended_midpoint_directions;
     std::optional<WesternKochExtendedMidpointDirectionsViewModel>
         koch_extended_midpoint_directions;
+    std::optional<WesternMeridianLunarPointDirectionsViewModel>
+        meridian_lunar_point_directions;
+    std::optional<WesternTopocentricLunarPointDirectionsViewModel>
+        topocentric_lunar_point_directions;
+    std::optional<WesternKochLunarPointDirectionsViewModel>
+        koch_lunar_point_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -3154,6 +3177,21 @@ make_western_topocentric_extended_midpoint_directions_view_model(
     const western::PrimaryDirectionOptions& options = {});
 [[nodiscard]] std::expected<WesternKochExtendedMidpointDirectionsViewModel, std::string>
 make_western_koch_extended_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternMeridianLunarPointDirectionsViewModel, std::string>
+make_western_meridian_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternTopocentricLunarPointDirectionsViewModel, std::string>
+make_western_topocentric_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternKochLunarPointDirectionsViewModel, std::string>
+make_western_koch_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 

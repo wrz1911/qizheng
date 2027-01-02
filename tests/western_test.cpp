@@ -53888,6 +53888,130 @@ int main() {
                  "extended midpoint zero rate should fail");
     }
 
+    // ADR-0569：三体系十曜至六月球虚点主限（60 条，StubProvider）。
+    {
+        using namespace qizheng::western;
+        const auto check_lp = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "LPVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        StubProvider lprov;
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest lpreq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart lpc{
+            lpreq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{31.0, 288.0}, HouseCusps{}, {}, {}};
+        const double lplons[10] = {11.0, 78.0, 52.0, 115.0, 198.0,
+                                   246.0, 312.0, 167.0, 332.0, 191.0};
+        const double lplats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                   -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            lpc.bodies[i].body = kBodyOrder[i];
+            lpc.bodies[i].ecliptic.longitude_deg = lplons[i];
+            lpc.bodies[i].ecliptic.latitude_deg = lplats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            lpc.houses.cusp_longitudes_deg[i] = norm_d(31.0 + 30.0 * i);
+        }
+        const auto lps = lunar_point_positions(lprov, lpc.request.jd_tdb,
+                                               lpc.houses, NodeModel::TrueNode);
+        check_lp(lps.has_value(), "lunar_point_positions stub baseline");
+        const auto mr = primary_directions_to_lunar_points_meridian(lprov, lpc, NodeModel::TrueNode, {});
+        const auto tr = primary_directions_to_lunar_points_topocentric(lprov, lpc, NodeModel::TrueNode, {});
+        const auto kr = primary_directions_to_lunar_points_koch(lprov, lpc, NodeModel::TrueNode, {});
+        check_lp(mr && tr && kr, "three lunar point variant calls must succeed");
+        if (mr && tr && kr && lps) {
+            const double eps = lpc.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(lpc.orientation.gast_deg + lpc.request.location.longitude_deg);
+            const double lat_deg = lpc.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            bool ok = mr->directions.size() == 60 && tr->directions.size() == 60 &&
+                      kr->directions.size() == 60 &&
+                      mr->node_model == NodeModel::TrueNode &&
+                      tr->node_model == NodeModel::TrueNode &&
+                      kr->node_model == NodeModel::TrueNode;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(lplons[b], lplats[b]);
+                const double dec_s = dec_fn(lplons[b], lplats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                for (int p = 0; p < 6; ++p, ++idx) {
+                    const auto& dm = mr->directions[idx];
+                    const auto& dt = tr->directions[idx];
+                    const auto& dk = kr->directions[idx];
+                    if (dm.body != kBodyOrder[b] || dm.point != static_cast<LunarPointKind>(p) ||
+                        dt.point != static_cast<LunarPointKind>(p) || dk.point != static_cast<LunarPointKind>(p)) {
+                        ok = false; break;
+                    }
+                    const double lon_p = lps->positions[p].longitude_deg;
+                    const double ra_p = ra_fn(lon_p, 0.0), dec_p = dec_fn(lon_p, 0.0);
+                    if (std::abs(dm.direct_arc_deg - norm_d(ra_p - ra_s)) > 1e-6 ||
+                        std::abs(dm.converse_arc_deg - norm_d(ra_s - ra_p)) > 1e-6) { ok = false; break; }
+                    const auto wf = [&](double ra, double dec, double pole) {
+                        return norm_d(ra - std::asin(std::tan(pole * pi / 180.0) * std::tan(dec * pi / 180.0)) * 180.0 / pi);
+                    };
+                    const double da_t = norm_d(wf(ra_p, dec_p, ps_t) - wf(ra_s, dec_s, ps_t));
+                    const double ca_t = norm_d(wf(ra_s, dec_s, pole_of(ra_p, dec_p, 1)) - wf(ra_p, dec_p, pole_of(ra_p, dec_p, 1)));
+                    const double da_k = norm_d(wf(ra_p, dec_p, ps_k) - wf(ra_s, dec_s, ps_k));
+                    const double ca_k = norm_d(wf(ra_s, dec_s, pole_of(ra_p, dec_p, 2)) - wf(ra_p, dec_p, pole_of(ra_p, dec_p, 2)));
+                    if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 || std::abs(dt.converse_arc_deg - ca_t) > 1e-6 ||
+                        std::abs(dk.direct_arc_deg - da_k) > 1e-6 || std::abs(dk.converse_arc_deg - ca_k) > 1e-6) {
+                        ok = false; break;
+                    }
+                }
+            }
+            check_lp(ok, "independent 60 lunar point arcs mismatch");
+        }
+        // MeanNode 回显与交点模型差异。
+        const auto m_mean = primary_directions_to_lunar_points_meridian(lprov, lpc, NodeModel::MeanNode, {});
+        check_lp(m_mean && m_mean->node_model == NodeModel::MeanNode && mr &&
+                     std::abs(m_mean->directions[0].direct_arc_deg - mr->directions[0].direct_arc_deg) > 1e-4,
+                 "MeanNode model should be echoed and shift node longitude");
+        // provider 失败与零速率错误前缀。
+        StubProvider fail_prov;
+        fail_prov.fail_lunar_points = true;
+        const auto em = primary_directions_to_lunar_points_meridian(fail_prov, lpc, NodeModel::TrueNode, {});
+        const auto et = primary_directions_to_lunar_points_topocentric(fail_prov, lpc, NodeModel::TrueNode, {});
+        const auto ek = primary_directions_to_lunar_points_koch(fail_prov, lpc, NodeModel::TrueNode, {});
+        check_lp(!em && !et && !ek &&
+                     em.error().find("Meridian primary directions to lunar points") != std::string::npos &&
+                     et.error().find("Topocentric primary directions to lunar points") != std::string::npos &&
+                     ek.error().find("Koch primary directions to lunar points") != std::string::npos,
+                 "provider failure prefixes mismatch");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

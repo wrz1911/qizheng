@@ -3593,6 +3593,15 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 错误前缀含 `to extended midpoints`。见
 [ADR-0568](adr/0568-western-meridian-topocentric-koch-extended-midpoint-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至六月球虚点
+
+`western::primary_directions_to_lunar_points_meridian`、`_topocentric` 与 `_koch`
+（`western.hpp`，`qizheng_core`）按 `(provider, chart, node_model, options)` 求十曜
+至六个虚点（北交点、南交点、平莉莉丝、真莉莉丝、平近地点、真近地点）的固定
+60 条主限；方向点取 `lunar_point_positions` 黄经（黄纬 0），返回含 `point` 字段与
+`node_model` 回显的 `PrimaryDirection*LunarPointSet`，错误前缀含 `to lunar points`。
+见 [ADR-0569](adr/0569-western-meridian-topocentric-koch-lunar-point-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

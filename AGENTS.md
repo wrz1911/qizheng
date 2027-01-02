@@ -1613,6 +1613,13 @@ ctest --test-dir build-app --output-on-failure
   （星体间/十二宫头/七赫点/四辅助点/十曜映点/宫头映点/本命中点/扩展中点），后续主限方向点只剩需星历
   provider 的月球虚点与固定恒星（跨 `ephemeris` 层）或非方向点类世俗相位角；见
   [ADR-0568](docs/adr/0568-western-meridian-topocentric-koch-extended-midpoint-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至六月球虚点主限（ADR-0569）：领域新增
+  `primary_directions_to_lunar_points_meridian`/`_topocentric`/`_koch(provider, chart, node_model, options)`
+  （均在 `qizheng_core` 经 `EphemerisProvider` 抽象接口调 `lunar_point_positions` 取六虚点黄经，黄纬 0，
+  固定 60 条，回显 `node_model`）。应用视图与 ADR-0529 一致默认传 `TrueNode`，新增三组视图与 6 个只读
+  LAP `state.meridian_lunar_point_directions` 等（及 `_list`，摘要 `十曜 · 6 月球虚点 · 60 条 <方法> 主限弧`）；
+  三体系主限方向点现仅剩跨 `qizheng_ephemeris` 层的固定恒星；见
+  [ADR-0569](docs/adr/0569-western-meridian-topocentric-koch-lunar-point-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

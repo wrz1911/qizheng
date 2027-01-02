@@ -47293,6 +47293,44 @@ int main() {
         }
     }
 
+    // ADR-0569：真实 DE440s 三体系月球虚点主限（60 条）。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("lunar point directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_lunar_points_meridian(*ephemeris, *wc, qizheng::western::NodeModel::TrueNode);
+            const auto t = qizheng::western::primary_directions_to_lunar_points_topocentric(*ephemeris, *wc, qizheng::western::NodeModel::TrueNode);
+            const auto k = qizheng::western::primary_directions_to_lunar_points_koch(*ephemeris, *wc, qizheng::western::NodeModel::TrueNode);
+            const auto mm = qizheng::western::primary_directions_to_lunar_points_meridian(*ephemeris, *wc, qizheng::western::NodeModel::MeanNode);
+            bool ok = m && t && k && mm && m->directions.size() == 60 &&
+                      t->directions.size() == 60 && k->directions.size() == 60 &&
+                      m->node_model == qizheng::western::NodeModel::TrueNode &&
+                      mm->node_model == qizheng::western::NodeModel::MeanNode;
+            if (ok) {
+                for (int b = 0; b < 10; ++b) {
+                    for (int p = 0; p < 6; ++p) {
+                        const std::size_t idx = static_cast<std::size_t>(b * 6 + p);
+                        if (m->directions[idx].body != qizheng::western::kBodyOrder[b] ||
+                            m->directions[idx].point != static_cast<qizheng::western::LunarPointKind>(p) ||
+                            t->directions[idx].point != m->directions[idx].point ||
+                            k->directions[idx].point != m->directions[idx].point) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("lunar point directions JPL mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

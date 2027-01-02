@@ -3245,6 +3245,30 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.western != nullptr && views.western->koch_extended_midpoint_directions
                         ? views.western->koch_extended_midpoint_directions->entries_text
                         : std::string{}));
+    add_state("state.meridian_lunar_point_directions", "Meridian 月球虚点主限",
+              store(views.western != nullptr && views.western->meridian_lunar_point_directions
+                        ? views.western->meridian_lunar_point_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_lunar_point_directions_list", "Meridian 月球虚点主限列表",
+              store(views.western != nullptr && views.western->meridian_lunar_point_directions
+                        ? views.western->meridian_lunar_point_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_lunar_point_directions", "Topocentric 月球虚点主限",
+              store(views.western != nullptr && views.western->topocentric_lunar_point_directions
+                        ? views.western->topocentric_lunar_point_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_lunar_point_directions_list", "Topocentric 月球虚点主限列表",
+              store(views.western != nullptr && views.western->topocentric_lunar_point_directions
+                        ? views.western->topocentric_lunar_point_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_lunar_point_directions", "Koch 月球虚点主限",
+              store(views.western != nullptr && views.western->koch_lunar_point_directions
+                        ? views.western->koch_lunar_point_directions->summary
+                        : std::string{}));
+    add_state("state.koch_lunar_point_directions_list", "Koch 月球虚点主限列表",
+              store(views.western != nullptr && views.western->koch_lunar_point_directions
+                        ? views.western->koch_lunar_point_directions->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6722,6 +6746,42 @@ int main(int argc, char** argv) {
             western_result->koch_extended_midpoint_directions =
                 std::move(*koch_em_view);
         }
+        const auto meridian_lp_view =
+            qizheng::app::make_western_meridian_lunar_point_directions_view_model(
+                *ephemeris, western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!meridian_lp_view) {
+            std::fprintf(stderr, "Meridian 月球虚点主限视图失败: %s\n",
+                         meridian_lp_view.error().c_str());
+        } else {
+            western_result->meridian_lunar_point_directions =
+                std::move(*meridian_lp_view);
+        }
+        const auto topocentric_lp_view =
+            qizheng::app::make_western_topocentric_lunar_point_directions_view_model(
+                *ephemeris, western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!topocentric_lp_view) {
+            std::fprintf(stderr, "Topocentric 月球虚点主限视图失败: %s\n",
+                         topocentric_lp_view.error().c_str());
+        } else {
+            western_result->topocentric_lunar_point_directions =
+                std::move(*topocentric_lp_view);
+        }
+        const auto koch_lp_view =
+            qizheng::app::make_western_koch_lunar_point_directions_view_model(
+                *ephemeris, western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!koch_lp_view) {
+            std::fprintf(stderr, "Koch 月球虚点主限视图失败: %s\n",
+                         koch_lp_view.error().c_str());
+        } else {
+            western_result->koch_lunar_point_directions =
+                std::move(*koch_lp_view);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -9312,6 +9372,42 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->koch_extended_midpoint_directions =
                     std::move(*koch_em_view);
+            }
+            const auto meridian_lp_view =
+                qizheng::app::make_western_meridian_lunar_point_directions_view_model(
+                    *ephemeris, next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!meridian_lp_view) {
+                std::fprintf(stderr, "Meridian 月球虚点主限视图失败: %s\n",
+                             meridian_lp_view.error().c_str());
+            } else {
+                next_western_result->meridian_lunar_point_directions =
+                    std::move(*meridian_lp_view);
+            }
+            const auto topocentric_lp_view =
+                qizheng::app::make_western_topocentric_lunar_point_directions_view_model(
+                    *ephemeris, next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!topocentric_lp_view) {
+                std::fprintf(stderr, "Topocentric 月球虚点主限视图失败: %s\n",
+                             topocentric_lp_view.error().c_str());
+            } else {
+                next_western_result->topocentric_lunar_point_directions =
+                    std::move(*topocentric_lp_view);
+            }
+            const auto koch_lp_view =
+                qizheng::app::make_western_koch_lunar_point_directions_view_model(
+                    *ephemeris, next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!koch_lp_view) {
+                std::fprintf(stderr, "Koch 月球虚点主限视图失败: %s\n",
+                             koch_lp_view.error().c_str());
+            } else {
+                next_western_result->koch_lunar_point_directions =
+                    std::move(*koch_lp_view);
             }
             const auto aspect_patterns =
                 qizheng::app::

@@ -3235,6 +3235,69 @@ make_western_koch_extended_midpoint_directions_view_model(
         *set, "Koch 主限弧");
 }
 
+namespace {
+template <typename View, typename Set>
+View build_lunar_point_variant_view(const Set& set, std::string_view tail) {
+    View view;
+    view.entries.reserve(set.directions.size());
+    for (const auto& d : set.directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→";
+        text += western::lunar_point_name(d.point);
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 6 月球虚点 · " +
+                   std::to_string(view.entries.size()) + " 条 " +
+                   std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianLunarPointDirectionsViewModel, std::string>
+make_western_meridian_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_lunar_points_meridian(
+        provider, chart, western::NodeModel::TrueNode, options);
+    if (!set) return std::unexpected("Meridian lunar point direction view: " + set.error());
+    return build_lunar_point_variant_view<WesternMeridianLunarPointDirectionsViewModel>(
+        *set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricLunarPointDirectionsViewModel, std::string>
+make_western_topocentric_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_lunar_points_topocentric(
+        provider, chart, western::NodeModel::TrueNode, options);
+    if (!set) return std::unexpected("Topocentric lunar point direction view: " + set.error());
+    return build_lunar_point_variant_view<WesternTopocentricLunarPointDirectionsViewModel>(
+        *set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochLunarPointDirectionsViewModel, std::string>
+make_western_koch_lunar_point_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_lunar_points_koch(
+        provider, chart, western::NodeModel::TrueNode, options);
+    if (!set) return std::unexpected("Koch lunar point direction view: " + set.error());
+    return build_lunar_point_variant_view<WesternKochLunarPointDirectionsViewModel>(
+        *set, "Koch 主限弧");
+}
+
+
 
 
 

@@ -7672,6 +7672,94 @@ primary_directions_to_extended_midpoints_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至六月球虚点主限（方向点取 `lunar_point_positions`
+/// 六点黄经且黄纬 0，固定 60 条，回显 `node_model`）。见 ADR-0569。
+struct PrimaryDirectionMeridianLunarPoint {
+    Body body = Body::Sun;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionMeridianLunarPoint> directions;
+};
+
+struct PrimaryDirectionTopocentricLunarPoint {
+    Body body = Body::Sun;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionTopocentricLunarPoint> directions;
+};
+
+struct PrimaryDirectionKochLunarPoint {
+    Body body = Body::Sun;
+    LunarPointKind point = LunarPointKind::NorthNode;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochLunarPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    NodeModel node_model = NodeModel::TrueNode;
+    std::vector<PrimaryDirectionKochLunarPoint> directions;
+};
+
+/// 方向点取 `lunar_point_positions(provider, jd_tdb, houses, node_model)` 六点黄经（北交点、
+/// 南交点、平莉莉丝、真莉莉丝、平近地点、真近地点），黄纬恒为 0；仅求虚点时调用 provider。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianLunarPointSet, std::string>
+primary_directions_to_lunar_points_meridian(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricLunarPointSet, std::string>
+primary_directions_to_lunar_points_topocentric(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionKochLunarPointSet, std::string>
+primary_directions_to_lunar_points_koch(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    NodeModel node_model,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。
