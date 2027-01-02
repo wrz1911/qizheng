@@ -1518,6 +1518,18 @@ ctest --test-dir build-app --output-on-failure
   对正切值多做 `tan(atan(x)*π/180)`；领域实现无误未改）。以后给已有测试文件
   追加断言必须放在 `if (failures != 0)` 检查**之前**；见
   [ADR-0560](docs/adr/0560-western-circumambulations-through-bounds.md)；
+- 已适配上游 libliui 大改（ADR-0561）：libliui 源码推进至 `4f08b77d`（“景”拆离至独立仓、
+  日志总线独立成 `liblibliui_log.so` 并被 `core`/`ui`/`canvas_agency` 依赖、`libliui_agency`
+  SOVERSION 升 3、`libliui_agency_host` SOVERSION 为 1、线协议 `libliui-agency/0.3`
+  强校验、`scripts/lap` Agent First 重构）；`tyme4cpp` 与 `qizheng` 远端各 1 个
+  README Gitee 镜像提交已快进（`a453289`、`e63d563`）。重建 `libliui/build`（`clang`/
+  `clang++` Release，不再沿用旧 Debug 库避免新旧 ABI 混链），`app/CMakeLists.txt` 增导
+  `libliui::log` 并由 `libliui::core` 传播；`main.cpp` 的 `lap_command_result` 按新版
+  `agency.h` 补第 5 参 `char** out_error_message`。LAP 0.3 下 `act`/`command` 返回内嵌
+  变更对象（`command` 的 `kind` 在 `result.result.kind`），单客户端无租约持有者时不带
+  凭证默认自由写。真实 LAP 0.3 冒烟（含 `command chart.set_kind`、`act`/`input.inject`
+  驱动四柱桥接与绕行状态）通过；见
+  [ADR-0561](docs/adr/0561-upstream-libliui-lap03-adaptation.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

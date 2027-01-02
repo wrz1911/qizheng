@@ -1308,7 +1308,7 @@ LAP 的 `state.flow_child_limit`/`state.flow_small_limit`/
 前置条件：
 
 - 本机已构建 libliui，存在 `liblibliui_core.so`、`liblibliui_ui.so`、
-  `liblibliui_agency.so`、`liblibliui_agency_host.so`、
+  `liblibliui_log.so`、`liblibliui_agency.so`、`liblibliui_agency_host.so`、
   `liblibliui_canvas_agency.so`；
 - tyme4cpp 已按仓库构建说明安装；
 - libpng 开发包（首版用于窗口快照 PNG）；
@@ -1331,9 +1331,13 @@ ctest --test-dir build-app --output-on-failure
 并把 libliui 构建目录写入 RPATH。
 
 应用构建与 libliui 构建不使用同一编译器：本机 libliui 预构建库由
-Clang 23.1.7 构建，qizheng 当前构建使用 GCC 16.2.1；两者都使用
-libstdc++ ABI，真实窗口已验证。libliui 当前公共 ABI 是实验性的，
-本应用只按当前签出的头文件与预构建库链接，没有固定版本承诺。
+Clang 23.1.7（`clang`/`clang++`，Release）构建，qizheng 当前构建使用 GCC
+16.2.1；两者都使用 libstdc++ ABI，真实窗口与 LAP 已验证。当前适配的 libliui
+基线为提交 `4f08b77d`（线协议 `libliui-agency/0.3`，`libliui_agency`
+SOVERSION 3，含独立 `liblibliui_log.so` 与 LAP 0.3 内嵌变更响应），适配细节
+见 [ADR-0561](adr/0561-upstream-libliui-lap03-adaptation.md)。libliui 当前公共
+ABI 是实验性的，本应用只按当前签出的头文件与预构建库链接，没有固定版本承诺；
+更新 libliui 源码后务必先在 `libliui/build` 重建共享库再重编本应用。
 
 ## 运行
 

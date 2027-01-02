@@ -1479,7 +1479,10 @@ ctest --test-dir build-app --output-on-failure
 
 应用默认在仓库同级的 `../libliui` 查找源码树与 `build/` 下共享库，
 需要先构建 libliui；可用 `QIZHENG_LIBLIUI_ROOT`、`QIZHENG_LIBLIUI_BUILD`
-覆盖。应用构建还会查找 libliui 的 agency/agency_host/canvas_agency 库、
+覆盖。应用构建还会查找 libliui 的 agency/agency_host/canvas_agency 库与
+log 库（`liblibliui_log.so`，上游下沉日志总线后由 core/ui/canvas_agency
+公开依赖；当前适配基线为 libliui `4f08b77d`、LAP `libliui-agency/0.3`，见
+[ADR-0561](docs/adr/0561-upstream-libliui-lap03-adaptation.md)）、
 `nlohmann_json` 与 `xkbcommon`；民用日期时间输入复用 libliui
 `ui/civil_datetime.h/.hpp`（libliui 提交 `b4031e2` 起），缩放绘制辅助复用
 `ui/scaled_surface.hpp`（libliui 提交 `f095687` 起），需使用包含这些模块

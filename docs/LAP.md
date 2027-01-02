@@ -17,8 +17,12 @@ host、World、定时 tick 或额外线程，正常界面与领域计算不受�
 
 启用 `QIZHENG_BUILD_APP` 后额外需要：
 
-- libliui 的 `liblibliui_agency.so`、`liblibliui_agency_host.so`、
-  `liblibliui_canvas_agency.so`；
+- libliui 的 `liblibliui_core.so`、`liblibliui_ui.so`、
+  `liblibliui_agency.so`、`liblibliui_agency_host.so`、
+  `liblibliui_canvas_agency.so` 与 `liblibliui_log.so`（libliui 上游在
+  `4f08b77d` 基线起把日志总线下沉为独立共享库，`core`/`ui`/`canvas_agency`
+  均公开依赖 `libliui_log`；见
+  [ADR-0561](adr/0561-upstream-libliui-lap03-adaptation.md)）；
 - `nlohmann_json`（LAP JSON 解析/输出）；
 - `xkbcommon`（把 LAP 的 `key` 名称解析成 keysym）。
 
@@ -2118,8 +2122,19 @@ UT1 … · 地点一 北纬 … · 东经 … · 地点二 北纬 … · 东经 
 缩放和变换信息。状态节点使用零尺寸 bounds；它们用于观察，不是点击目标。
 LAP 客户端应使用 `observe.snapshot` 得到的 bounds，而不是假设固定坐标。
 
-应用在当前帧绘制后更新 World；执行 `act`/`command` 后请重新
-`observe.snapshot` 或 `render.snapshot`，不要只依赖动作返回时的旧节点。
+应用在当前帧绘制后更新 World。当前上游基线为 **LAP 0.3**
+（`libliui-agency/0.3`，`liblibliui_agency.so` SOVERSION 3、
+`liblibliui_agency_host.so` SOVERSION 1）：`session.hello` 强校验 0.3；
+`act`/`command` 成功响应自带内嵌变更对象（含 `result`、`seq`、
+`semantic_changed`、`changes`、`visual_pending`），因此 `command
+chart.set_kind` 的盘种标识在响应 `result.result.kind`（经 `scripts/lap call`
+包装后完整外层为 `{"method":"command","ok":true,"result":{"result":{"kind":…},…}}`）。
+单客户端在无他人持有写租约且不带租约凭证键时默认自由写，无需先取租约；多
+客户端并发写入时才用 `session.lease_acquire` 取 `lease_token`/`lease_epoch`。
+若需确认整棵语义树或新帧画面，再 `observe.snapshot` 或 `render.snapshot`；
+不要只凭动作返回前的旧节点文本判断已变更。另注意 libliui 公共 ABI 为实验性
+（见 libliui `docs/ABI-POLICY.md`）：每次更新 `libliui` 源码后必须先在
+`libliui/build` 重新构建共享库，再重编 qizheng，禁止新头文件配旧 `.so`。
 
 ## 命令
 
@@ -2376,7 +2391,7 @@ artifact，由客户端通过 `blob.read` 读取；应用本身不做 PNG 编码
   `state.menu_open=true`，并出现七政四余、西洋占星、太阳返照、太阴返照、
   流年、推运、组合盘、关系盘八个菜单项对象；
 - `act` 点击 `chart_menu.western` 后盘种变为 `western`、菜单关闭；
-- `command chart.set_kind` 切回七政四余，命令结果返回新盘种；
+- `command chart.set_kind` 切回七政四余，命令结果（0.3 内嵌 `result.result.kind`）返回新盘种；
 - `input.inject` 的 pointer 按下打开菜单，随后 key `Escape` 关闭菜单；
 - `act` 打开 `topbar.time_location` 后面板展开，`input.time`/`local_time`/
   `latitude`/`longitude`/`flow_age`/`return_target`/`target_time`、UTC/UT1、

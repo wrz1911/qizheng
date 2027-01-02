@@ -5852,7 +5852,10 @@ libliui_result LIBLIUI_CALL lap_world_input(void* userdata,
 
 libliui_result LIBLIUI_CALL lap_command_result(
     void* userdata, const char* name, const char* args_json,
-    char** out_result_json) {
+    char** out_result_json, char** out_error_message) {
+    if (out_error_message != nullptr) {
+        *out_error_message = nullptr;
+    }
     auto* runtime = static_cast<LapRuntime*>(userdata);
     if (runtime == nullptr || runtime->shell == nullptr ||
         runtime->window == nullptr || !runtime->window->has_value() ||

@@ -5,7 +5,7 @@ set(QIZHENG_LIBLIUI_BUILD
     "${QIZHENG_LIBLIUI_ROOT}/build"
     CACHE PATH "libliui 构建目录（含 liblibliui_*.so）")
 
-foreach(_qizheng_libliui_lib core ui)
+foreach(_qizheng_libliui_lib core ui log)
     if(NOT EXISTS
        "${QIZHENG_LIBLIUI_BUILD}/liblibliui_${_qizheng_libliui_lib}.so")
         message(FATAL_ERROR
@@ -22,10 +22,16 @@ foreach(_qizheng_libliui_lib agency agency_host canvas_agency)
     endif()
 endforeach()
 
+add_library(libliui::log SHARED IMPORTED)
+set_target_properties(libliui::log PROPERTIES
+    IMPORTED_LOCATION "${QIZHENG_LIBLIUI_BUILD}/liblibliui_log.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include")
+
 add_library(libliui::core SHARED IMPORTED)
 set_target_properties(libliui::core PROPERTIES
     IMPORTED_LOCATION "${QIZHENG_LIBLIUI_BUILD}/liblibliui_core.so"
-    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include")
+    INTERFACE_INCLUDE_DIRECTORIES "${QIZHENG_LIBLIUI_ROOT}/include"
+    INTERFACE_LINK_LIBRARIES libliui::log)
 
 add_library(libliui::ui SHARED IMPORTED)
 set_target_properties(libliui::ui PROPERTIES
