@@ -325,6 +325,12 @@ host 的 grant 提供：
 | `state.topocentric_antiscion_directions_list` | 上述 Topocentric 200 条文本；视图不可用时为空 |
 | `state.koch_antiscion_directions` | Koch 十曜至映点与对映点主限摘要（`… 200 条 Koch 主限弧`）；视图不可用时为空（ADR-0565） |
 | `state.koch_antiscion_directions_list` | 上述 Koch 200 条文本；视图不可用时为空 |
+| `state.meridian_midpoint_directions` | Meridian 十曜至本命中点主限摘要（`十曜 · 66 对中点 · 1320 条 Meridian 主限弧`）；视图不可用时为空（ADR-0566） |
+| `state.meridian_midpoint_directions_list` | 上述 1320 条文本（`太阳→太阳/月亮 直接 …° … 年 逆向 …° … 年`，对点含 ` 对点`），以 ` · ` 连接；视图不可用时为空 |
+| `state.topocentric_midpoint_directions` | Topocentric 十曜至本命中点主限摘要（`… 1320 条 Topocentric 主限弧`）；视图不可用时为空（ADR-0566） |
+| `state.topocentric_midpoint_directions_list` | 上述 Topocentric 1320 条文本；视图不可用时为空 |
+| `state.koch_midpoint_directions` | Koch 十曜至本命中点主限摘要（`… 1320 条 Koch 主限弧`）；视图不可用时为空（ADR-0566） |
+| `state.koch_midpoint_directions_list` | 上述 Koch 1320 条文本；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -935,6 +941,14 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 按 `--primary-direction-time-key` 构建，各 200 条、摘要 `十曜 · 20 映点 · 200 条
 <方法> 主限弧`（见
 [ADR-0565](adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)）。
+只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.meridian_midpoint_directions`、`state.topocentric_midpoint_directions` 与
+`state.koch_midpoint_directions`（及各自 `_list`）对应三体系的十曜至本命中点主限
+视图：方向点取 `chart_midpoints` 的 direct/opposite 黄经（黄纬 0），按
+`--primary-direction-time-key` 构建，各 1320 条（含 ` 对点` 标记）、摘要
+`十曜 · 66 对中点 · 1320 条 <方法> 主限弧`（见
+[ADR-0566](adr/0566-western-meridian-topocentric-koch-midpoint-directions.md)）。
 只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认

@@ -3059,6 +3059,66 @@ make_western_koch_antiscion_directions_view_model(
         *set, "Koch 主限弧");
 }
 
+namespace {
+template <typename View, typename Set>
+View build_midpoint_variant_view(const Set& set, std::string_view tail) {
+    View view;
+    view.entries.reserve(set.directions.size());
+    for (const auto& d : set.directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→";
+        text += western::midpoint_anchor_name(d.first);
+        text += "/";
+        text += western::midpoint_anchor_name(d.second);
+        if (d.opposite) text += " 对点";
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 66 对中点 · " +
+                   std::to_string(view.entries.size()) + " 条 " +
+                   std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianMidpointDirectionsViewModel, std::string>
+make_western_meridian_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_midpoints_meridian(chart, options);
+    if (!set) return std::unexpected("Meridian midpoint direction view: " + set.error());
+    return build_midpoint_variant_view<WesternMeridianMidpointDirectionsViewModel>(
+        *set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricMidpointDirectionsViewModel, std::string>
+make_western_topocentric_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_midpoints_topocentric(chart, options);
+    if (!set) return std::unexpected("Topocentric midpoint direction view: " + set.error());
+    return build_midpoint_variant_view<WesternTopocentricMidpointDirectionsViewModel>(
+        *set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochMidpointDirectionsViewModel, std::string>
+make_western_koch_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_midpoints_koch(chart, options);
+    if (!set) return std::unexpected("Koch midpoint direction view: " + set.error());
+    return build_midpoint_variant_view<WesternKochMidpointDirectionsViewModel>(
+        *set, "Koch 主限弧");
+}
+
+
 
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(

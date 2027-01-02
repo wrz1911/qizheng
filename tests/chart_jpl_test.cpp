@@ -47193,6 +47193,40 @@ int main() {
         }
     }
 
+    // ADR-0566：真实 DE440s 三体系本命中点主限（1320 条）。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("midpoint directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_midpoints_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_midpoints_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_midpoints_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 1320 &&
+                      t->directions.size() == 1320 && k->directions.size() == 1320;
+            if (ok) {
+                for (std::size_t i = 0; i < 1320; ++i) {
+                    if (m->directions[i].body != t->directions[i].body ||
+                        m->directions[i].first != k->directions[i].first ||
+                        m->directions[i].second != k->directions[i].second ||
+                        m->directions[i].opposite != t->directions[i].opposite ||
+                        !(m->directions[i].direct_arc_deg >= 0.0 &&
+                          m->directions[i].direct_arc_deg < 360.0)) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("midpoint directions JPL mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

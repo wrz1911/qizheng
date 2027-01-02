@@ -53502,6 +53502,145 @@ int main() {
                  "NaN cusp should fail antiscion_positions inside variants");
     }
 
+    // ADR-0566：Meridian/Topocentric/Koch 十曜至本命中点主限（1320 条）。
+    {
+        using namespace qizheng::western;
+        const auto check_mp = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "MPVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest mreq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart mc{
+            mreq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{28.4, 287.3}, HouseCusps{}, {}, {}};
+        const double mlons[10] = {12.3, 75.6, 48.9, 130.2, 205.4,
+                                  257.1, 315.8, 163.4, 338.2, 189.7};
+        const double mlats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            mc.bodies[i].body = kBodyOrder[i];
+            mc.bodies[i].ecliptic.longitude_deg = mlons[i];
+            mc.bodies[i].ecliptic.latitude_deg = mlats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            mc.houses.cusp_longitudes_deg[i] = norm_d(28.4 + 30.0 * i);
+        }
+        const auto cms = chart_midpoints(mc);
+        check_mp(cms && cms->positions.size() == 66, "chart_midpoints 66 pairs baseline");
+
+        PrimaryDirectionOptions opt;
+        opt.arc_deg_per_year = 1.0;
+        const auto mr = primary_directions_to_midpoints_meridian(mc, opt);
+        const auto tr = primary_directions_to_midpoints_topocentric(mc, opt);
+        const auto kr = primary_directions_to_midpoints_koch(mc, opt);
+        check_mp(mr && tr && kr, "three midpoint variant calls must succeed (1320 each)");
+        if (mr && tr && kr && cms) {
+            const double eps = mc.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(mc.orientation.gast_deg + mc.request.location.longitude_deg);
+            const double lat_deg = mc.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            const auto w_fn = [&](double ra, double dec, double pole_deg) {
+                return norm_d(ra - std::asin(std::tan(pole_deg * pi / 180.0) *
+                                             std::tan(dec * pi / 180.0)) * 180.0 / pi);
+            };
+            bool ok = mr->directions.size() == 1320 && tr->directions.size() == 1320 &&
+                      kr->directions.size() == 1320;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(mlons[b], mlats[b]);
+                const double dec_s = dec_fn(mlons[b], mlats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                for (std::size_t p = 0; p < 66 && ok; ++p) {
+                    for (int op = 0; op < 2; ++op, ++idx) {
+                        const auto& dm = mr->directions[idx];
+                        const auto& dt = tr->directions[idx];
+                        const auto& dk = kr->directions[idx];
+                        if (dm.body != kBodyOrder[b] || dm.first != cms->positions[p].first ||
+                            dm.second != cms->positions[p].second || dm.opposite != (op != 0) ||
+                            dt.first != dm.first || dk.opposite != dm.opposite) {
+                            ok = false; break;
+                        }
+                        const double lon_p = op == 0 ? cms->positions[p].direct_longitude_deg
+                                                    : cms->positions[p].opposite_longitude_deg;
+                        const double ra_p = ra_fn(lon_p, 0.0), dec_p = dec_fn(lon_p, 0.0);
+                        const double da_m = norm_d(ra_p - ra_s), ca_m = norm_d(ra_s - ra_p);
+                        if (std::abs(dm.direct_arc_deg - da_m) > 1e-6 ||
+                            std::abs(dm.converse_arc_deg - ca_m) > 1e-6) { ok = false; break; }
+                        const double pp_t = pole_of(ra_p, dec_p, 1);
+                        const double pp_k = pole_of(ra_p, dec_p, 2);
+                        const double da_t = norm_d(w_fn(ra_p, dec_p, ps_t) - w_fn(ra_s, dec_s, ps_t));
+                        const double ca_t = norm_d(w_fn(ra_s, dec_s, pp_t) - w_fn(ra_p, dec_p, pp_t));
+                        if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 ||
+                            std::abs(dt.converse_arc_deg - ca_t) > 1e-6) { ok = false; break; }
+                        const double da_k = norm_d(w_fn(ra_p, dec_p, ps_k) - w_fn(ra_s, dec_s, ps_k));
+                        const double ca_k = norm_d(w_fn(ra_s, dec_s, pp_k) - w_fn(ra_p, dec_p, pp_k));
+                        if (std::abs(dk.direct_arc_deg - da_k) > 1e-6 ||
+                            std::abs(dk.converse_arc_deg - ca_k) > 1e-6) { ok = false; break; }
+                    }
+                }
+            }
+            check_mp(ok, "independent 1320 midpoint arcs mismatch");
+            // 首对太阳/月亮中点独立算术平均锚点。
+            const double raw_mid = 0.5 * (mlons[0] + mlons[1]);
+            check_mp(std::abs(cms->positions[0].direct_longitude_deg - raw_mid) < 1e-9 &&
+                         std::abs(mr->directions[0].first != MidpointAnchor::Sun ? 1.0 : 0.0) < 1e-9,
+                     "first midpoint direct longitude mismatch");
+        }
+
+        // InZodiaco 忽略非太阳黄纬 NaN；错误前缀。
+        Chart zn = mc;
+        zn.bodies[3].ecliptic.latitude_deg = std::nan("");
+        PrimaryDirectionOptions zo = opt;
+        zo.frame = PrimaryDirectionFrame::InZodiaco;
+        check_mp(primary_directions_to_midpoints_meridian(zn, zo).has_value() &&
+                     primary_directions_to_midpoints_topocentric(zn, zo).has_value() &&
+                     primary_directions_to_midpoints_koch(zn, zo).has_value(),
+                 "InZodiaco should ignore NaN Venus latitude for midpoints");
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        const auto em = primary_directions_to_midpoints_meridian(mc, zero);
+        const auto et = primary_directions_to_midpoints_topocentric(mc, zero);
+        const auto ek = primary_directions_to_midpoints_koch(mc, zero);
+        check_mp(!em && !et && !ek &&
+                     em.error().find("Meridian primary directions to midpoints") != std::string::npos &&
+                     et.error().find("Topocentric primary directions to midpoints") != std::string::npos &&
+                     ek.error().find("Koch primary directions to midpoints") != std::string::npos,
+                 "midpoint error prefixes mismatch");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

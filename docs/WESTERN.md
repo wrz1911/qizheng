@@ -3564,6 +3564,15 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   Meridian 为赤经差，Topocentric/Koch 为位置圈 `W` 差（正逆不互补），错误前缀含
   `to antiscia`。见 [ADR-0565](adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至本命中点
+
+`western::primary_directions_to_midpoints_meridian`、`_topocentric` 与 `_koch`
+（`western.hpp`，`qizheng_core`）求十曜至 66 对本命中点（direct 与对点共 132 个
+方向极点，黄纬 0）的固定 1320 条主限，排序为 `body` → `chart_midpoints` 中点对
+顺序 → direct/opposite；返回 `PrimaryDirection*Midpoint`（`body`、`first`、
+`second`、`opposite` 字段）及各自 `Set`，几何与三体系宫头/映点版一致，错误前缀
+含 `to midpoints`。见 [ADR-0566](adr/0566-western-meridian-topocentric-koch-midpoint-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

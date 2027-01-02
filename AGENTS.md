@@ -1587,6 +1587,15 @@ ctest --test-dir build-app --output-on-failure
   非零黄纬星体因映点黄纬取 0 不满足该抵消条件，三法分化**——该测试同时验证了“β≠0 时不能
   滥用同赤纬假设”的边界；见
   [ADR-0565](docs/adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至本命中点主限（ADR-0566）：领域新增
+  `primary_directions_to_midpoints_meridian`/`_topocentric`/`_koch`（66 对 direct/opposite 共 132
+  个方向点、固定 1320 条，取 `chart_midpoints` 黄经黄纬 0，复用共享求值器）。应用新增三组视图与
+  6 个只读 LAP `state.meridian_midpoint_directions`/`topocentric_midpoint_directions`/
+  `koch_midpoint_directions`（及 `_list`，摘要 `十曜 · 66 对中点 · 1320 条 <方法> 主限弧`）。
+  几何特点：Meridian 仅看赤经，故一对中点的 direct 与对点 direct 弧严格互补（和为 360°）；而
+  Topocentric/Koch 用位置圈 `W`（含 `tan P·tan δ` 赤纬项），对点赤纬相反使该对点的两点 direct 弧
+  不再互补——测试已按独立三角重算 3960 条弧验证；见
+  [ADR-0566](docs/adr/0566-western-meridian-topocentric-koch-midpoint-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与
