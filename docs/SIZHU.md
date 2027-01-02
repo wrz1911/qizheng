@@ -139,6 +139,33 @@ const auto late_zi = qizheng::four_pillars(
 `--pillar-late-zi` 控制（默认 `beijing`/`Asia/Shanghai`/`next-day`；太阳时经度取 `--longitude`），
 详见 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)。
 
+## 通用节气精确时刻与节气区间查询（ADR-0573）
+
+`include/qizheng/solar_terms.hpp`（`qizheng_core`，与 `four_pillars` 并列）按国家标准
+GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数倍的时刻）与香港天文台
+公开节气表提供独立的节气查询 API：
+
+- `SolarTermKind`：24 项按公历年内顺序排列（`XiaoHan` 小寒 285° 至 `DongZhi` 冬至 270°，
+  立春 `LiChun` 为 315°、春分 `ChunFen` 为 0°）；
+- 元数据函数：`solar_term_name`（中文名）、`solar_term_longitude_deg`（目标视黄经）、
+  `solar_term_is_jie`（是否十二“节”之一，与十二“中气”区分；注意英文资料常把中气称
+  `major solar terms`）、`solar_term_jie_month_branch`（十二节对应月支，立春寅……小寒丑）；
+- `solar_term_moment(provider, year, kind)` / `year_solar_terms(provider, year)`：用
+  `provider.apparent_geocentric_ecliptic(Body::Sun, jd_tdb)`（日期真黄道地心视黄经，与
+  星盘太阳同源）在公历近似日期 ±6 天单调窗口内二分/割线保护求根，公开年份范围
+  1583..3000（实际受 provider 星历年代覆盖限制，超出报错）；`year_solar_terms` 按
+  小寒→冬至顺序返回严格递增的 24 项；
+- `solar_term_interval_at(provider, jd_tdb)`：返回左闭右开区间内的 `previous_term`/
+  `next_term`（含中气）、`previous_jie`/`next_jie`（十二节）、当前 `jie_month_branch`
+  与间隔天数；正确处理小寒前（上一节大雪、上一中气冬至）与冬至后（下一节/下一气均为
+  次年小寒）跨年边界。
+
+真实 DE440s 下 2025 年 24 节气最大黄经残差约 `7.33e-10` 度，立春/春分/冬至北京时间分别
+为 `2025-02-03 22:10:28`、`2025-03-20 17:01:28`、`2025-12-21 23:03:05`，与 NAOJ、香港
+天文台官方公布的分钟级时刻一致。应用新增 `make_solar_terms_view_model` 与只读 LAP
+`state.solar_terms`/`state.solar_terms_list`（显示时区由 `--solar-term-zone` 指定，默认
+`Asia/Shanghai`），见 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份
@@ -235,6 +262,7 @@ lunar_month_number(const CivilDateTime& civil) noexcept;
   `four_pillars_from_zone_local` 以及按星盘同刻的只读 LAP 对照已由 ADR-0571
   与 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)
   提供；面板原“四柱用时”字段仍保持 ADR-0020 的北京时口径不变）。
-- 单独的通用节气查询 API、大运/流年等其他历法功能；本文件只覆盖
-  四柱、节气月与农历日期换算。
+- 大运/流年等其他历法功能；本文件聚焦四柱、节气月与农历日期换算，
+  而独立的通用节气精确时刻与节气区间查询已由 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)
+  提供（见下节）。
 - 公元 1 年的时间边界；见“年份边界”。

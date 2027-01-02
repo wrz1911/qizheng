@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/solar_terms.hpp"
+#include "qizheng/iana_time.hpp"
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/chart.hpp"
 #include "qizheng/davison.hpp"
@@ -47546,6 +47548,109 @@ int main() {
                 ++failures;
             }
         }
+    }
+
+    // ADR-0573：真实 DE440s 二十四节气精确时刻、HKO/NAOJ 公开锚点与区间边界。
+    {
+        using namespace qizheng;
+        const auto jcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "solar terms JPL test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        const auto terms25 = year_solar_terms(*ephemeris, 2025);
+        jcheck(terms25.has_value(), "DE440s year_solar_terms 2025 succeeds");
+        if (terms25) {
+            double max_resid_deg = 0.0;
+            for (const auto& m : *terms25) {
+                const auto p = ephemeris->apparent_geocentric_ecliptic(Body::Sun, m.jd_tdb);
+                if (!p) { max_resid_deg = 999.0; break; }
+                double d = std::fmod(p->longitude_deg - m.target_longitude_deg + 540.0, 360.0) - 180.0;
+                max_resid_deg = std::max(max_resid_deg, std::abs(d));
+            }
+            std::printf("SOLAR_TERM_2025 max longitude residual deg = %.3e\n", max_resid_deg);
+            jcheck(max_resid_deg < 1e-7, "all 24 terms satisfy target longitude < 1e-7 deg");
+        }
+
+        // 公开参考锚点（UTC+8 东八区时间，直接由 UT/UTC JD 转公历日期；1972 后 UTC 与 UT1 差 <1 秒，
+        // 这里统一通过 UTC 基准换算辅助：以 local_time_to_utc 的逆或用 IanaTimeZone UTC+8 直接看本地时）。
+        const auto sh = IanaTimeZone::load_named("Asia/Shanghai");
+        jcheck(sh.has_value(), "load Asia/Shanghai for JPL solar terms");
+
+        const auto shanghai_time_of = [&](double jd_tdb) -> std::string {
+            const auto loc = iana_astro_time_from_tdb(jd_tdb, *sh);
+            if (!loc) return std::string{"error"};
+            char buf[40];
+            std::snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d:%02d",
+                          loc->local.year, loc->local.month, loc->local.day,
+                          loc->local.hour, loc->local.minute,
+                          static_cast<int>(std::floor(loc->local.second)));
+            return buf;
+        };
+        const auto seconds_of_day_civil = [](const CivilDateTime& c) {
+            return c.hour * 3600.0 + c.minute * 60.0 + c.second;
+        };
+
+        // 1) NAOJ 2025 立春：UT+9 23:10（即北京 22:10，分钟精度）。
+        const auto lc25 = solar_term_moment(*ephemeris, 2025, SolarTermKind::LiChun);
+        jcheck(lc25.has_value(), "2025 Lichun computed");
+        if (lc25 && sh) {
+            std::printf("SOLAR_TERM_2025 Lichun Asia/Shanghai = %s\n", shanghai_time_of(lc25->jd_tdb).c_str());
+            const auto loc = iana_astro_time_from_tdb(lc25->jd_tdb, *sh);
+            // 官方 NAOJ 发布 23:10 (UTC+9) = 北京 22:10（四舍五入到分钟），允许误差在 ±120 秒内。
+            jcheck(loc && loc->local.month == 2 && loc->local.day == 3 &&
+                   loc->local.hour == 22 &&
+                   std::abs(seconds_of_day_civil(loc->local) - (22.0 * 3600 + 10.0 * 60.0)) < 120.0,
+                   "2025 Lichun matches NAOJ/HKO published 22:10 CST within 120s");
+        }
+
+        // 2) HKO 2025 春分：3月20日 17:01（北京时间）；冬至：12月21日 23:03（北京时间）。
+        const auto cf25 = solar_term_moment(*ephemeris, 2025, SolarTermKind::ChunFen);
+        const auto dz25 = solar_term_moment(*ephemeris, 2025, SolarTermKind::DongZhi);
+        jcheck(cf25 && dz25, "2025 equinox/solstice computed");
+        if (cf25 && sh) {
+            std::printf("SOLAR_TERM_2025 ChunFen Asia/Shanghai = %s\n", shanghai_time_of(cf25->jd_tdb).c_str());
+            const auto loc = iana_astro_time_from_tdb(cf25->jd_tdb, *sh);
+            jcheck(loc && loc->local.month == 3 && loc->local.day == 20 &&
+                   loc->local.hour == 17 &&
+                   std::abs(seconds_of_day_civil(loc->local) - (17.0 * 3600 + 1.0 * 60.0)) < 120.0,
+                   "2025 ChunFen matches HKO published 17:01 CST within 120s");
+        }
+        if (dz25 && sh) {
+            std::printf("SOLAR_TERM_2025 DongZhi Asia/Shanghai = %s\n", shanghai_time_of(dz25->jd_tdb).c_str());
+            const auto loc = iana_astro_time_from_tdb(dz25->jd_tdb, *sh);
+            jcheck(loc && loc->local.month == 12 && loc->local.day == 21 &&
+                   loc->local.hour == 23 &&
+                   std::abs(seconds_of_day_civil(loc->local) - (23.0 * 3600 + 3.0 * 60.0)) < 120.0,
+                   "2025 DongZhi matches HKO published 23:03 CST within 120s");
+        }
+
+        // 3) 真实 DE440s 区间左闭右开边界（立春瞬间 ±0.5 秒）与跨年区间。
+        if (lc25) {
+            const auto b = solar_term_interval_at(*ephemeris, lc25->jd_tdb - 0.5 / 86400.0);
+            const auto a = solar_term_interval_at(*ephemeris, lc25->jd_tdb + 0.5 / 86400.0);
+            jcheck(b && a &&
+                   b->next_jie.kind == SolarTermKind::LiChun &&
+                   b->previous_jie.kind == SolarTermKind::XiaoHan &&
+                   a->previous_jie.kind == SolarTermKind::LiChun &&
+                   a->next_jie.kind == SolarTermKind::JingZhe &&
+                   a->jie_month_branch == EarthlyBranch::Yin,
+                   "DE440s Lichun +/-0.5s interval switch correct");
+        }
+        if (dz25) {
+            const auto after_dz = solar_term_interval_at(*ephemeris, dz25->jd_tdb + 2.0);
+            jcheck(after_dz &&
+                   after_dz->previous_jie.kind == SolarTermKind::DaXue &&
+                   after_dz->next_jie.kind == SolarTermKind::XiaoHan &&
+                   after_dz->next_term.kind == SolarTermKind::XiaoHan &&
+                   after_dz->jie_month_branch == EarthlyBranch::Zi,
+                   "DE440s after DongZhi next jie is next-year XiaoHan");
+        }
+
+        // 4) 星历覆盖年份之外的日期应显式报错而不崩溃。
+        jcheck(!year_solar_terms(*ephemeris, 1600).has_value(),
+               "out-of-ephemeris-range years return error");
     }
 
     if (failures != 0) {

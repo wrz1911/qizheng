@@ -9,6 +9,7 @@
 
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
+#include "qizheng/solar_terms.hpp"
 #include "qizheng/iana_time.hpp"
 
 namespace {
@@ -525,6 +526,140 @@ int main() {
             fcheck(!four_pillars_for_epoch(2451545.0, FourPillarsTimeBasis::ApparentSolar, 190.0).has_value(),
                    "longitude out of range rejected");
         }
+    }
+
+    // ADR-0573：通用节气 API 元数据与纯 Core 解析 Mock 求根/区间测试。
+    {
+        using namespace qizheng;
+        struct SolarMockProvider final : qizheng::EphemerisProvider {
+            std::expected<StateVector, std::string>
+            barycentric_state(Body, double) const override {
+                return StateVector{};
+            }
+            std::expected<EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(Body body, double jd_tdb) const override {
+                if (body != Body::Sun) {
+                    return std::unexpected("mock only models Sun");
+                }
+                const double days = jd_tdb - 2451544.5;
+                const double pi = 3.14159265358979323846;
+                // 平太阳运动 + 椭圆不均项（±1.9°），模拟真实非匀速视黄经。
+                double lon = std::fmod(280.46 + 0.98564736 * days +
+                                       1.9 * std::sin(2.0 * pi * days / 365.25), 360.0);
+                if (lon < 0) lon += 360.0;
+                EclipticPosition p;
+                p.longitude_deg = lon;
+                return p;
+            }
+            std::expected<LunarPoints, std::string>
+            lunar_points(double) const override {
+                return LunarPoints{};
+            }
+            static double mock_lon(double jd) {
+                const double pi = 3.14159265358979323846;
+                const double days = jd - 2451544.5;
+                double lon = std::fmod(280.46 + 0.98564736 * days +
+                                       1.9 * std::sin(2.0 * pi * days / 365.25), 360.0);
+                return lon < 0 ? lon + 360.0 : lon;
+            }
+        } mock;
+
+        const auto scheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "solar terms mock test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        scheck(kSolarTermCount == 24, "24 count");
+        scheck(solar_term_longitude_deg(SolarTermKind::LiChun) == 315.0 &&
+               solar_term_longitude_deg(SolarTermKind::ChunFen) == 0.0 &&
+               solar_term_longitude_deg(SolarTermKind::DongZhi) == 270.0 &&
+               solar_term_longitude_deg(SolarTermKind::XiaoHan) == 285.0,
+               "longitude anchors match HKO table");
+        int jie_count = 0, zhong_count = 0;
+        for (int i = 0; i < 24; ++i) {
+            const auto k = static_cast<SolarTermKind>(i);
+            if (solar_term_is_jie(k)) ++jie_count; else ++zhong_count;
+            if (!solar_term_name(k).empty()) {
+                // 名字非空检查
+            } else {
+                scheck(false, "name non-empty");
+            }
+        }
+        scheck(jie_count == 12 && zhong_count == 12, "12 jie + 12 zhongqi");
+        scheck(solar_term_is_jie(SolarTermKind::LiChun) && !solar_term_is_jie(SolarTermKind::YuShui) &&
+               solar_term_is_jie(SolarTermKind::XiaoHan) && !solar_term_is_jie(SolarTermKind::DaHan) &&
+               solar_term_is_jie(SolarTermKind::DongZhi) == false,
+               "jie vs zhongqi classification");
+        scheck(solar_term_jie_month_branch(SolarTermKind::LiChun) == EarthlyBranch::Yin &&
+               solar_term_jie_month_branch(SolarTermKind::DaXue) == EarthlyBranch::Zi &&
+               solar_term_jie_month_branch(SolarTermKind::XiaoHan) == EarthlyBranch::Chou &&
+               !solar_term_jie_month_branch(SolarTermKind::DongZhi).has_value(),
+               "jie month branches");
+
+        // 求根残差与全年顺序、间隔。
+        for (int y : {1583, 1900, 2025, 2100, 3000}) {
+            const auto terms = year_solar_terms(mock, y);
+            scheck(terms.has_value(), "mock year_solar_terms succeeds");
+            if (terms) {
+                bool res_ok = true;
+                for (const auto& m : *terms) {
+                    double err = std::fmod(SolarMockProvider::mock_lon(m.jd_tdb) -
+                                           m.target_longitude_deg + 540.0, 360.0) - 180.0;
+                    if (std::abs(err) > 1e-6) res_ok = false;
+                }
+                scheck(res_ok, "mock roots satisfy solar longitude target < 1e-6 deg");
+            }
+        }
+
+        // 立春左闭右开边界 + 跨年区间（小寒前 / 冬至后）。
+        const auto lc = solar_term_moment(mock, 2025, SolarTermKind::LiChun);
+        scheck(lc.has_value(), "mock Lichun moment");
+        if (lc) {
+            const auto before = solar_term_interval_at(mock, lc->jd_tdb - 0.5 / 86400.0);
+            const auto after = solar_term_interval_at(mock, lc->jd_tdb + 0.5 / 86400.0);
+            const auto exact = solar_term_interval_at(mock, lc->jd_tdb);
+            scheck(before && after && exact, "interval around Lichun computed");
+            if (before && after && exact) {
+                scheck(before->next_jie.kind == SolarTermKind::LiChun &&
+                       before->previous_jie.kind == SolarTermKind::XiaoHan &&
+                       before->jie_month_branch == EarthlyBranch::Chou,
+                       "just before Lichun still DaHan jie (Chou month)");
+                scheck(after->previous_jie.kind == SolarTermKind::LiChun &&
+                       after->next_jie.kind == SolarTermKind::JingZhe &&
+                       after->jie_month_branch == EarthlyBranch::Yin &&
+                       exact->previous_jie.kind == SolarTermKind::LiChun,
+                       "at/after Lichun instant enters Yin month (left-closed)");
+            }
+        }
+        // 1 月 2 日（小寒前）：上一“节”是上年大雪，上一“气”为上年冬至（若 1 月 2 日在冬至后）。
+        const auto xh25 = solar_term_moment(mock, 2025, SolarTermKind::XiaoHan);
+        const auto jan = xh25 ? solar_term_interval_at(mock, xh25->jd_tdb - 2.0) : std::expected<SolarTermInterval, std::string>(std::unexpected("xh"));
+        scheck(jan.has_value(), "jan interval computed");
+        if (jan) {
+            scheck(jan->previous_jie.kind == SolarTermKind::DaXue &&
+                   jan->next_jie.kind == SolarTermKind::XiaoHan &&
+                   jan->jie_month_branch == EarthlyBranch::Zi &&
+                   jan->previous_term.kind == SolarTermKind::DongZhi,
+                   "Jan 2 cross-year: prev jie DaXue, prev term DongZhi, next jie XiaoHan");
+        }
+        // 12 月 25 日（冬至后）：上一“节”仍是大雪，下一“节”是次年小寒，下一“气”也是次年小寒。
+        const auto dec25 = solar_term_moment(mock, 2025, SolarTermKind::DongZhi);
+        if (dec25) {
+            const auto winter = solar_term_interval_at(mock, dec25->jd_tdb + 3.0);
+            scheck(winter && winter->previous_jie.kind == SolarTermKind::DaXue &&
+                   winter->next_jie.kind == SolarTermKind::XiaoHan &&
+                   winter->previous_term.kind == SolarTermKind::DongZhi &&
+                   winter->next_term.kind == SolarTermKind::XiaoHan &&
+                   winter->jie_month_branch == EarthlyBranch::Zi,
+                   "after winter solstice: prev jie DaXue, next jie/term XiaoHan");
+        }
+
+        // 错误路径。
+        scheck(!solar_term_moment(mock, 1500, SolarTermKind::LiChun).has_value() &&
+               !solar_term_moment(mock, 2025, static_cast<SolarTermKind>(99)).has_value() &&
+               !solar_term_interval_at(mock, std::numeric_limits<double>::quiet_NaN()).has_value(),
+               "invalid inputs rejected");
     }
 
     if (failures != 0) {

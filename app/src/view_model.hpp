@@ -17,6 +17,7 @@
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
 #include "qizheng/shensha.hpp"
+#include "qizheng/solar_terms.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -77,6 +78,24 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 二十四节气精确时刻表语义视图（星历视黄经驱动，只读文本不改视觉）。
+struct SolarTermsViewModel {
+    int year = 0;
+    std::string zone_name;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由星历 provider 与当前 TDB 时刻构建 `zone_name`（IANA 时区名，默认
+/// `Asia/Shanghai`）本地年份的 24 节气表与当前上一节/下一节摘要。
+/// 条目为 `<名称> YYYY-MM-DD HH:MM:SS <节|中气>`（共 24 条）；错误前缀
+/// `solar terms view`。见 ADR-0573。
+[[nodiscard]] std::expected<SolarTermsViewModel, std::string>
+make_solar_terms_view_model(const EphemerisProvider& provider,
+                            double jd_tdb,
+                            std::string_view zone_name = "Asia/Shanghai");
 
 /// 默认 IANA 时区对照列表（常用公开时区名）。
 [[nodiscard]] std::vector<std::string>
@@ -286,6 +305,7 @@ struct ChartViewModel {
     /// `pillars_huayao_lines` 以 ` · ` 连接；未启用或失败时为空。
     std::optional<TimeZoneAstroViewModel> time_zone_astro;
     std::optional<FourPillarsBasisViewModel> four_pillars_basis;
+    std::optional<SolarTermsViewModel> solar_terms;
     std::string pillars_huayao_text;
 };
 

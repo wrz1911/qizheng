@@ -7801,6 +7801,22 @@ ctest --test-dir build-app --output-on-failure
   reference 的隐患——现 `iana_time.cpp` 直接调 `tyme::time`；凡在 `qizheng_core` 写代码均须注意 `time.hpp` 属于
   `qizheng_ephemeris`；见 [ADR-0572](docs/adr/0572-four-pillars-time-zone-and-solar-time-basis.md)；
 
+- 已实现通用二十四节气精确时刻与节气区间查询（ADR-0573，`qizheng_core` `solar_terms.hpp/.cpp`）：
+  口径依据 GB/T 33661-2017 定气法与香港天文台公开说明（<https://www.hko.gov.hk/sc/gts/time/24solarterms.htm>）：
+  太阳地心视黄经每 15° 一个（春分 0°、立春 315°、冬至 270°），直接用 `provider.apparent_geocentric_ecliptic`
+  求根（与星盘太阳同一归约）。`SolarTermKind` 按公历年内顺序 `XiaoHan`(285°)…`DongZhi`(270°)；`is_jie` 严格指
+  十二“节”（立春…小寒），中气非节（注意 HKO 英文把中气叫 `major solar terms`）。求根用公历典型日初值 ±6 天
+  单调窗口 + 割线保护二分，收敛到残差 `< 1e-9` 度（实测 DE440s 2025 最大残差 `7.33e-10` 度；立春北京
+  `22:10:28`、春分 `17:01:28`、冬至 `23:03:05` 与 NAOJ/HKO 官方分钟吻合）。`solar_term_interval_at` 左闭右开，
+  注意立春前上一“节”是小寒（不是中气大寒！）。应用新增 `--solar-term-zone` 与只读 LAP `state.solar_terms`/`_list`；
+  见 [ADR-0573](docs/adr/0573-solar-term-moments-and-intervals.md)；
+  **⚠️ LAP 大响应过滤必读（ADR-0573 实测）**：本应用已发布大量只读列表状态，`observe.snapshot` **不带 `include`
+  的全量快照已超过 libliui LAP 的 4 MiB 单响应上限**（`kSingleResponseLimit = 4u << 20`，错误码 `-32002`
+  `response exceeds single response limit`）。后续所有冒烟脚本务必用按需过滤参数拉取：
+  `lap call observe.snapshot --socket <sock> --params '{"include": {"node_ids": ["qizheng:object:state.xxx"]}}'`
+  （`include` 支持 `node_ids`/`prefixes`/`fields` 等键，源码 `libliui/src/core/detail/agency/protocol.cpp`），
+  过滤后响应仅数百字节。
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

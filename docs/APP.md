@@ -3275,6 +3275,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 与 `--longitude` 填充；只读对照不改原“四柱用时”输入开关与页面视觉；见
 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)。
 
+`make_solar_terms_view_model(provider, jd_tdb, zone_name)`（`view_model.hpp`）按指定 IANA 时区当地年份生成
+24 节气交接时刻表（每项经 `iana_astro_time_from_tdb` 转为当地民用时，条目 `<名称> YYYY-MM-DD HH:MM:SS 节|中气`），
+摘要 `节气 · <year> 年 · 上一节 <名> · 下一节 <名> · 节气月支 <支> · 时区 <zone>`；`ChartViewModel` 新增可选字段
+`solar_terms`（构造函数零 IO），主程序在初始与两处重建共 3 处按 `--solar-term-zone`（默认 `Asia/Shanghai`）与当前
+`jd_tdb` 填充（失败打印 stderr 留空），不改页面/盘种/布局；见
+[ADR-0573](adr/0573-solar-term-moments-and-intervals.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

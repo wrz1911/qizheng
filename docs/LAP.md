@@ -359,6 +359,8 @@ host 的 grant 提供：
 | `state.time_zone_astro_list` | 各时区本地民用时/偏移/DST/基准列表文本（以 ` · ` 连接）；视图不可用时为空 |
 | `state.four_pillars_basis` | 星盘同一 TDB 瞬间按选定基准折算的四柱摘要（`四柱 · <基准名> · 年 月 日 时`）；视图不可用时为空（ADR-0572） |
 | `state.four_pillars_basis_list` | 四柱基准 4 条文本（`年柱 … · 月柱 … · 日柱 … · 时柱 …`）；视图不可用时为空 |
+| `state.solar_terms` | 当前节气表年份的区间摘要（`节气 · <year> 年 · 上一节 … · 下一节 … · 节气月支 … · 时区 …`）；视图不可用时为空（ADR-0573） |
+| `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -1016,6 +1018,12 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 （`beijing`/`zone`/`mean-solar`/`apparent-solar`）、`--pillar-zone`、`--pillar-late-zi` 与 `--longitude` 确定，
 不影响原“四柱用时”字段（见 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)）。
 只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.solar_terms` 与 `state.solar_terms_list` 对应 `make_solar_terms_view_model` 的二十四节气精确
+时刻表（星历地心视黄经驱动，显示时区由 `--solar-term-zone` 指定，默认 `Asia/Shanghai`，见
+[ADR-0573](adr/0573-solar-term-moments-and-intervals.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+客户端调用 `observe.snapshot` 时，若只需少量状态节点，应传 `include` 过滤参数（例如 `--params '{"include": {"node_ids": ["qizheng:object:state.solar_terms", "qizheng:object:state.solar_terms_list"]}}'` 或 `prefixes`）按需拉取：libliui LAP 对单次响应有 4 MiB 上限（超过返回错误码 `-32002`），本应用发布大量只读列表后全量快照已会超过该上限。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认
 `AspectPatternOptions` 调用 `aspect_patterns` 得到；格式为

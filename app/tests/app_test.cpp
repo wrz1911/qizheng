@@ -26085,6 +26085,64 @@ int main() {
         }
     }
 
+    // ADR-0573：二十四节气视图模型核对（用解析太阳 Mock 提供随时间单调变化的视黄经）。
+    {
+        struct AppSolarMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override {
+                return qizheng::StateVector{};
+            }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double jd_tdb) const override {
+                if (b != qizheng::Body::Sun) {
+                    return std::unexpected("mock sun only");
+                }
+                const double pi = 3.14159265358979323846;
+                const double days = jd_tdb - 2451544.5;
+                double lon = std::fmod(280.46 + 0.98564736 * days +
+                                       1.9 * std::sin(2.0 * pi * days / 365.25), 360.0);
+                if (lon < 0) lon += 360.0;
+                qizheng::EclipticPosition p;
+                p.longitude_deg = lon;
+                return p;
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override {
+                return qizheng::LunarPoints{};
+            }
+        } sun_mock;
+        const double jd = western_view->chart.request.jd_tdb;
+        const auto v_sh = qizheng::app::make_solar_terms_view_model(sun_mock, jd, "Asia/Shanghai");
+        const auto v_utc = qizheng::app::make_solar_terms_view_model(sun_mock, jd, "UTC");
+        bool ok = v_sh && v_utc && v_sh->entries.size() == 24 && v_utc->entries.size() == 24 &&
+                  v_sh->summary.find("节气 · ") == 0 &&
+                  v_sh->summary.find("上一节 ") != std::string::npos &&
+                  v_sh->summary.find("下一节 ") != std::string::npos;
+        if (ok) {
+            std::string joined;
+            for (std::size_t i = 0; i < v_sh->entries.size(); ++i) {
+                const auto& e = v_sh->entries[i];
+                if (e.find(" ") == std::string::npos ||
+                    (e.find(" 节") == std::string::npos && e.find(" 中气") == std::string::npos)) {
+                    ok = false;
+                    break;
+                }
+                if (i != 0) joined += " · ";
+                joined += e;
+            }
+            if (joined != v_sh->entries_text) ok = false;
+            if (v_sh->entries_text == v_utc->entries_text) ok = false;
+        }
+        if (qizheng::app::make_solar_terms_view_model(sun_mock, jd, "../etc").has_value() ||
+            qizheng::app::make_solar_terms_view_model(sun_mock, jd, "NoSuch/Zone").has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("solar terms view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

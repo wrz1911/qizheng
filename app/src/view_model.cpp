@@ -1323,4 +1323,62 @@ make_four_pillars_basis_view_model(
     return view;
 }
 
+
+std::expected<SolarTermsViewModel, std::string>
+make_solar_terms_view_model(const EphemerisProvider& provider,
+                            double jd_tdb,
+                            std::string_view zone_name) {
+    const auto zone = qizheng::IanaTimeZone::load_named(std::string(zone_name));
+    if (!zone) {
+        return std::unexpected("solar terms view zone: " + zone.error());
+    }
+    const auto now_local = qizheng::iana_astro_time_from_tdb(jd_tdb, *zone);
+    if (!now_local) {
+        return std::unexpected("solar terms view: " + now_local.error());
+    }
+    const int year = now_local->local.year;
+    const auto terms = qizheng::year_solar_terms(provider, year);
+    if (!terms) {
+        return std::unexpected("solar terms view: " + terms.error());
+    }
+    const auto interval = qizheng::solar_term_interval_at(provider, jd_tdb);
+    if (!interval) {
+        return std::unexpected("solar terms view: " + interval.error());
+    }
+
+    SolarTermsViewModel view;
+    view.year = year;
+    view.zone_name = std::string(zone_name);
+    view.entries.reserve(qizheng::kSolarTermCount);
+    for (const auto& moment : *terms) {
+        const auto loc = qizheng::iana_astro_time_from_tdb(moment.jd_tdb, *zone);
+        if (!loc) {
+            return std::unexpected("solar terms view: " + loc.error());
+        }
+        char buf[48];
+        std::snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d:%02d",
+                      loc->local.year, loc->local.month, loc->local.day,
+                      loc->local.hour, loc->local.minute,
+                      static_cast<int>(std::floor(loc->local.second)));
+        std::string text = std::string(qizheng::solar_term_name(moment.kind)) +
+                           " " + buf + " " +
+                           (qizheng::solar_term_is_jie(moment.kind) ? "节" : "中气");
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "节气 · " + std::to_string(year) + " 年 · 上一节 " +
+                   std::string(qizheng::solar_term_name(interval->previous_jie.kind)) +
+                   " · 下一节 " +
+                   std::string(qizheng::solar_term_name(interval->next_jie.kind)) +
+                   " · 节气月支 " +
+                   std::string(qizheng::branch_name(interval->jie_month_branch)) +
+                   " · 时区 " + std::string(zone_name);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app
