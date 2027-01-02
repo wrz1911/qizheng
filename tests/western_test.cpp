@@ -53066,6 +53066,161 @@ int main() {
                  "NaN house cusp should fail with context");
     }
 
+    // ADR-0563：Meridian/Topocentric/Koch 十曜至七赫尔墨斯点主限。
+    {
+        using namespace qizheng::western;
+        const auto check_lt = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "LOTVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest lreq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart lc{
+            lreq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{30.0, 290.0}, HouseCusps{}, {}, {}};
+        const double llons[10] = {10.0, 80.0, 45.0, 120.0, 200.0,
+                                  250.0, 310.0, 150.0, 330.0, 180.0};
+        const double llats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            lc.bodies[i].body = kBodyOrder[i];
+            lc.bodies[i].ecliptic.longitude_deg = llons[i];
+            lc.bodies[i].ecliptic.latitude_deg = llats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            lc.houses.cusp_longitudes_deg[i] = norm_d(30.0 + 30.0 * i);
+        }
+        const auto hl = hermetic_lots(lc);
+        check_lt(hl && hl->positions.size() == 7, "baseline hermetic_lots must succeed");
+
+        PrimaryDirectionOptions opt;
+        opt.arc_deg_per_year = 0.9856473;
+        const auto mr = primary_directions_to_hermetic_lots_meridian(lc, opt);
+        const auto tr = primary_directions_to_hermetic_lots_topocentric(lc, opt);
+        const auto kr = primary_directions_to_hermetic_lots_koch(lc, opt);
+        check_lt(mr && tr && kr, "three lot variant calls must succeed");
+        if (mr && tr && kr && hl) {
+            check_lt(mr->directions.size() == 70 && tr->directions.size() == 70 &&
+                         kr->directions.size() == 70 &&
+                         mr->arc_deg_per_year == opt.arc_deg_per_year &&
+                         mr->frame == PrimaryDirectionFrame::InMundo,
+                     "counts must be 70 and metadata echoed");
+            const double eps = lc.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(lc.orientation.gast_deg + lc.request.location.longitude_deg);
+            const double lat_deg = lc.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            const auto w_fn = [&](double ra, double dec, double pole_deg) {
+                return norm_d(ra - std::asin(std::tan(pole_deg * pi / 180.0) *
+                                             std::tan(dec * pi / 180.0)) * 180.0 / pi);
+            };
+            bool order_ok = true, m_ok = true, t_ok = true, k_ok = true;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10; ++b) {
+                const double ra_s = ra_fn(llons[b], llats[b]);
+                const double dec_s = dec_fn(llons[b], llats[b]);
+                const double p_s_m = pole_of(ra_s, dec_s, 1);
+                const double p_s_k = pole_of(ra_s, dec_s, 2);
+                for (int l = 0; l < 7; ++l, ++idx) {
+                    const auto& dm = mr->directions[idx];
+                    const auto& dt = tr->directions[idx];
+                    const auto& dk = kr->directions[idx];
+                    const auto expected_kind = static_cast<LotKind>(l);
+                    if (dm.body != kBodyOrder[b] || dm.lot != expected_kind ||
+                        dt.lot != expected_kind || dk.lot != expected_kind) {
+                        order_ok = false;
+                    }
+                    const double lon_l = hl->positions[l].longitude_deg;
+                    const double ra_l = ra_fn(lon_l, 0.0), dec_l = dec_fn(lon_l, 0.0);
+                    const double md_exp = norm_d(ra_l - ra_s), mc_exp = norm_d(ra_s - ra_l);
+                    if (std::abs(dm.direct_arc_deg - md_exp) > 1e-6 ||
+                        std::abs(dm.converse_arc_deg - mc_exp) > 1e-6 ||
+                        std::abs(dm.direct_years - md_exp / opt.arc_deg_per_year) > 1e-9) {
+                        m_ok = false;
+                    }
+                    const double pl = pole_of(ra_l, dec_l, 1);
+                    const double plk = pole_of(ra_l, dec_l, 2);
+                    const double da_t = norm_d(w_fn(ra_l, dec_l, p_s_m) - w_fn(ra_s, dec_s, p_s_m));
+                    const double ca_t = norm_d(w_fn(ra_s, dec_s, pl) - w_fn(ra_l, dec_l, pl));
+                    if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 ||
+                        std::abs(dt.converse_arc_deg - ca_t) > 1e-6 ||
+                        std::abs(dt.converse_years - (ca_t == 0 ? 0.0 : -ca_t / opt.arc_deg_per_year)) > 1e-9) {
+                        t_ok = false;
+                    }
+                    const double da_k = norm_d(w_fn(ra_l, dec_l, p_s_k) - w_fn(ra_s, dec_s, p_s_k));
+                    const double ca_k = norm_d(w_fn(ra_s, dec_s, plk) - w_fn(ra_l, dec_l, plk));
+                    if (std::abs(dk.direct_arc_deg - da_k) > 1e-6 ||
+                        std::abs(dk.converse_arc_deg - ca_k) > 1e-6) {
+                        k_ok = false;
+                    }
+                }
+            }
+            check_lt(order_ok && m_ok && t_ok && k_ok, "independent trig arc check failed");
+            bool distinct = false;
+            for (std::size_t i = 0; i < 70; ++i) {
+                if (std::abs(mr->directions[i].direct_arc_deg - tr->directions[i].direct_arc_deg) > 1e-3 &&
+                    std::abs(tr->directions[i].direct_arc_deg - kr->directions[i].direct_arc_deg) > 1e-3) {
+                    distinct = true;
+                    break;
+                }
+            }
+            check_lt(distinct, "three methods should not all be identical at 39.9N");
+        }
+
+        // InZodiaco 忽略非太阳黄纬 NaN；InMundo 拒绝 NaN 黄纬。
+        Chart znan = lc;
+        znan.bodies[3].ecliptic.latitude_deg = std::nan("");
+        PrimaryDirectionOptions zo;
+        zo.frame = PrimaryDirectionFrame::InZodiaco;
+        check_lt(primary_directions_to_hermetic_lots_meridian(znan, zo).has_value() &&
+                     primary_directions_to_hermetic_lots_topocentric(znan, zo).has_value() &&
+                     primary_directions_to_hermetic_lots_koch(znan, zo).has_value() &&
+                     !primary_directions_to_hermetic_lots_meridian(znan, PrimaryDirectionOptions{}).has_value(),
+                 "InZodiaco vs InMundo NaN latitude behavior mismatch");
+
+        // 错误路径前缀。
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        const auto em = primary_directions_to_hermetic_lots_meridian(lc, zero);
+        const auto et = primary_directions_to_hermetic_lots_topocentric(lc, zero);
+        const auto ek = primary_directions_to_hermetic_lots_koch(lc, zero);
+        check_lt(!em && !et && !ek &&
+                     em.error().find("Meridian primary directions to hermetic lots") != std::string::npos &&
+                     et.error().find("Topocentric primary directions to hermetic lots") != std::string::npos &&
+                     ek.error().find("Koch primary directions to hermetic lots") != std::string::npos,
+                 "error prefixes mismatch");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

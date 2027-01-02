@@ -1550,6 +1550,20 @@ ctest --test-dir build-app --output-on-failure
   ③ 硬合规红线：未采用 Moira（含同名衍生仓 `TheDaniel166/moira` 的 lots 表）或 GPL/AGPL 表
   （如 `libephemeris` 代码，仅借其公开方法论文档得知原典链接），不追 177 项全表；见
   [ADR-0562](docs/adr/0562-western-traditional-lots-biruni.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至七赫尔墨斯点主限（ADR-0563）：
+  `western.hpp/.cpp`（`qizheng_core`）新增 `PrimaryDirectionMeridianLot`/`TopocentricLot`/
+  `KochLot` 及各自 `Set` 与 `primary_directions_to_hermetic_lots_meridian`/`_topocentric`/
+  `_koch`（内部 `compute_to_lot_variant` 实现，未动既有宫头 `compute_to_cusp_variant`）：
+  方向点取 `hermetic_lots` 黄经（黄纬 0），几何与 ADR-0555 宫头版完全一致（Meridian
+  赤经差，Topocentric/Koch 用 `W` 且 converse 在点自身极下反推），固定 70 条
+  （`kBodyOrder` × `LotKind` 顺序）。应用新增三组视图与只读 LAP
+  `state.meridian_lot_directions`/`topocentric_lot_directions`/`koch_lot_directions`（及 `_list`，
+  摘要 `十曜 · 7 赫尔墨斯点 · 70 条 <方法> 主限弧`），按 `--primary-direction-time-key`
+  构建，不改页面/视觉。公开口径核对（[Considerations 公开主限文本](http://archive.org/download/considerations-21-1/considerations-08-4_text.pdf#11)、
+  [Makransky 公开算例表摘录](https://ising.my1.ru/news/pervichnye_direkcii/2013-02-23-86#1)）：
+  黄道无黄纬方向点按 `(RA, δ(β=0))` 求位置圈坐标而 `InMundo` 星体保留自身黄纬——
+  对应本项目星体与点分别求极并复用 `regiomontanus_w_deg`；见
+  [ADR-0563](docs/adr/0563-western-meridian-topocentric-koch-lot-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

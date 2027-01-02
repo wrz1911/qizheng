@@ -47077,6 +47077,46 @@ int main() {
         }
     }
 
+    // ADR-0563：真实 DE440s 盘 Meridian/Topocentric/Koch 至七赫尔墨斯点主限。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("lot directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_hermetic_lots_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_hermetic_lots_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_hermetic_lots_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 70 &&
+                      t->directions.size() == 70 && k->directions.size() == 70;
+            if (ok) {
+                for (int b = 0; b < 10; ++b) {
+                    for (int l = 0; l < 7; ++l) {
+                        const std::size_t idx = static_cast<std::size_t>(b * 7 + l);
+                        const auto expected_k = static_cast<qizheng::western::LotKind>(l);
+                        if (m->directions[idx].body != qizheng::western::kBodyOrder[b] ||
+                            m->directions[idx].lot != expected_k ||
+                            t->directions[idx].lot != expected_k ||
+                            k->directions[idx].lot != expected_k ||
+                            !(m->directions[idx].direct_arc_deg >= 0.0 &&
+                              m->directions[idx].direct_arc_deg < 360.0) ||
+                            !(t->directions[idx].converse_arc_deg >= 0.0 &&
+                              t->directions[idx].converse_arc_deg < 360.0)) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("lot directions JPL content mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

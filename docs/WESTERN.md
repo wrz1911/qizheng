@@ -3520,6 +3520,22 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   前缀含各自方法名。见
   [ADR-0555](adr/0555-western-meridian-topocentric-koch-cusp-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至七赫尔墨斯点
+
+`western::primary_directions_to_hermetic_lots_meridian`、`_topocentric` 与
+`_koch`（`western.hpp`，`qizheng_core`）求十曜（`kBodyOrder` 外循环）至七
+赫尔墨斯点（`LotKind` 福/精神/爱欲/必然/勇气/胜利/复仇内循环）共固定 70 条主限：
+
+- 方向点黄经取自 `hermetic_lots(chart)` 的七点（黄纬一律视为 0，不设特例，
+  继承 `hermetic_lots` 全部前提）；星体为 significator（`InMundo` 用视黄经黄纬，
+  `InZodiaco` 黄纬置 0）；
+- 几何规则与对应的三体系十二宫头版完全一致：Meridian 取赤经差；Topocentric
+  用 significator 极 `P_s` 求 `direct`、点自身极 `P_lot` 求 `converse`；Koch
+  按各点东西侧取 `±φ` 求 `OA`/`OD`；年数与时间映射沿用 `PrimaryDirectionOptions`；
+- 返回 `PrimaryDirectionMeridianLot`/`Topocentric`/`Koch`（`body`、`lot` 字段）
+  及各自 `Set`，错误前缀含各自方法与 `to hermetic lots`。见
+  [ADR-0563](adr/0563-western-meridian-topocentric-koch-lot-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

@@ -2889,6 +2889,62 @@ make_western_koch_cusp_directions_view_model(
     return build_cusp_variant_view<WesternKochCuspDirectionsViewModel>(set, "Koch 主限弧");
 }
 
+namespace {
+template <typename View, typename Set>
+View build_lot_variant_view(const Set& set, std::string_view tail) {
+    View view;
+    view.entries.reserve(set.directions.size());
+    for (const auto& d : set.directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→";
+        text += western::lot_name(d.lot);
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 7 赫尔墨斯点 · " +
+                   std::to_string(view.entries.size()) + " 条 " +
+                   std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianLotDirectionsViewModel, std::string>
+make_western_meridian_lot_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_hermetic_lots_meridian(chart, options);
+    if (!set) return std::unexpected("Meridian lot direction view: " + set.error());
+    return build_lot_variant_view<WesternMeridianLotDirectionsViewModel>(
+        *set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricLotDirectionsViewModel, std::string>
+make_western_topocentric_lot_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_hermetic_lots_topocentric(chart, options);
+    if (!set) return std::unexpected("Topocentric lot direction view: " + set.error());
+    return build_lot_variant_view<WesternTopocentricLotDirectionsViewModel>(
+        *set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochLotDirectionsViewModel, std::string>
+make_western_koch_lot_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_hermetic_lots_koch(chart, options);
+    if (!set) return std::unexpected("Koch lot direction view: " + set.error());
+    return build_lot_variant_view<WesternKochLotDirectionsViewModel>(
+        *set, "Koch 主限弧");
+}
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,

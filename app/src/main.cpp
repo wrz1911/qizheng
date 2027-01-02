@@ -3101,6 +3101,30 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->koch_cusp_directions
                         ? views.western->koch_cusp_directions->entries_text
                         : std::string{}));
+    add_state("state.meridian_lot_directions", "Meridian 赫尔墨斯点主限",
+              store(views.western != nullptr && views.western->meridian_lot_directions
+                        ? views.western->meridian_lot_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_lot_directions_list", "Meridian 赫尔墨斯点主限列表",
+              store(views.western != nullptr && views.western->meridian_lot_directions
+                        ? views.western->meridian_lot_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_lot_directions", "Topocentric 赫尔墨斯点主限",
+              store(views.western != nullptr && views.western->topocentric_lot_directions
+                        ? views.western->topocentric_lot_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_lot_directions_list", "Topocentric 赫尔墨斯点主限列表",
+              store(views.western != nullptr && views.western->topocentric_lot_directions
+                        ? views.western->topocentric_lot_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_lot_directions", "Koch 赫尔墨斯点主限",
+              store(views.western != nullptr && views.western->koch_lot_directions
+                        ? views.western->koch_lot_directions->summary
+                        : std::string{}));
+    add_state("state.koch_lot_directions_list", "Koch 赫尔墨斯点主限列表",
+              store(views.western != nullptr && views.western->koch_lot_directions
+                        ? views.western->koch_lot_directions->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6362,6 +6386,42 @@ int main(int argc, char** argv) {
             western_result->koch_cusp_directions =
                 std::move(*koch_cusp_directions);
         }
+        const auto meridian_lot_directions =
+            qizheng::app::make_western_meridian_lot_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!meridian_lot_directions) {
+            std::fprintf(stderr, "Meridian 赫尔墨斯点主限视图失败: %s\n",
+                         meridian_lot_directions.error().c_str());
+        } else {
+            western_result->meridian_lot_directions =
+                std::move(*meridian_lot_directions);
+        }
+        const auto topocentric_lot_directions =
+            qizheng::app::make_western_topocentric_lot_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!topocentric_lot_directions) {
+            std::fprintf(stderr, "Topocentric 赫尔墨斯点主限视图失败: %s\n",
+                         topocentric_lot_directions.error().c_str());
+        } else {
+            western_result->topocentric_lot_directions =
+                std::move(*topocentric_lot_directions);
+        }
+        const auto koch_lot_directions =
+            qizheng::app::make_western_koch_lot_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!koch_lot_directions) {
+            std::fprintf(stderr, "Koch 赫尔墨斯点主限视图失败: %s\n",
+                         koch_lot_directions.error().c_str());
+        } else {
+            western_result->koch_lot_directions =
+                std::move(*koch_lot_directions);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8736,6 +8796,42 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->koch_cusp_directions =
                     std::move(*koch_cusp_directions);
+            }
+            const auto meridian_lot_directions =
+                qizheng::app::make_western_meridian_lot_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!meridian_lot_directions) {
+                std::fprintf(stderr, "Meridian 赫尔墨斯点主限视图失败: %s\n",
+                             meridian_lot_directions.error().c_str());
+            } else {
+                next_western_result->meridian_lot_directions =
+                    std::move(*meridian_lot_directions);
+            }
+            const auto topocentric_lot_directions =
+                qizheng::app::make_western_topocentric_lot_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!topocentric_lot_directions) {
+                std::fprintf(stderr, "Topocentric 赫尔墨斯点主限视图失败: %s\n",
+                             topocentric_lot_directions.error().c_str());
+            } else {
+                next_western_result->topocentric_lot_directions =
+                    std::move(*topocentric_lot_directions);
+            }
+            const auto koch_lot_directions =
+                qizheng::app::make_western_koch_lot_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!koch_lot_directions) {
+                std::fprintf(stderr, "Koch 赫尔墨斯点主限视图失败: %s\n",
+                             koch_lot_directions.error().c_str());
+            } else {
+                next_western_result->koch_lot_directions =
+                    std::move(*koch_lot_directions);
             }
             const auto aspect_patterns =
                 qizheng::app::

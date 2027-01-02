@@ -26857,6 +26857,172 @@ std::expected<std::vector<CuspArcRaw>, std::string> compute_to_cusp_variant(
     return out;
 }
 
+struct LotArcRaw {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+std::expected<std::vector<LotArcRaw>, std::string> compute_to_lot_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto message = [&](const std::string& detail) {
+        return std::string(feature) + " " + detail;
+    };
+    if (!std::isfinite(options.arc_deg_per_year) ||
+        !(options.arc_deg_per_year > 0.0)) {
+        return std::unexpected(message("arc_deg_per_year must be positive and finite"));
+    }
+    if (!std::isfinite(options.year_days) || !(options.year_days > 0.0)) {
+        return std::unexpected(message("year_days must be positive and finite"));
+    }
+    switch (options.frame) {
+        case PrimaryDirectionFrame::InMundo:
+        case PrimaryDirectionFrame::InZodiaco:
+            break;
+        default:
+            return std::unexpected(message("requires a valid frame"));
+    }
+    if (!std::isfinite(chart.request.jd_tdb)) {
+        return std::unexpected(message("requires a finite natal TDB"));
+    }
+    if (!std::isfinite(chart.orientation.gast_deg)) {
+        return std::unexpected(message("requires finite GAST"));
+    }
+    if (!valid_obliquity(chart.orientation.true_obliquity_deg)) {
+        return std::unexpected(message("requires true obliquity in (0, 90) degrees"));
+    }
+    if (!valid_latitude(chart.request.location.latitude_deg) ||
+        !std::isfinite(chart.request.location.longitude_deg)) {
+        return std::unexpected(message("requires a valid geographic location"));
+    }
+
+    const double ramc = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    const double lat_deg = chart.request.location.latitude_deg;
+    const double tan_lat = std::tan(lat_deg * kPi / 180.0);
+    const bool in_zodiaco = options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    struct PInfo {
+        double ra = 0.0;
+        double dec = 0.0;
+        double pole = 0.0;
+    };
+    const auto make_info = [&](double ra, double dec, const std::string& who)
+        -> std::expected<PInfo, std::string> {
+        if (!std::isfinite(ra) || !std::isfinite(dec) ||
+            std::abs(dec) >= 90.0 - 1e-12) {
+            return std::unexpected(message("cannot compute equatorial point for " + who));
+        }
+        double pole = 0.0;
+        if (kind == CuspVariantKind::Topocentric) {
+            const double ad_arg = tan_lat * std::tan(dec * kPi / 180.0);
+            if (!std::isfinite(ad_arg) || ad_arg < -1.0 - 1e-12 || ad_arg > 1.0 + 1e-12) {
+                return std::unexpected(message("point cannot rise and set at natal latitude: " + who));
+            }
+            const double ad = std::asin(std::clamp(ad_arg, -1.0, 1.0)) * 180.0 / kPi;
+            const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+            double ha = std::remainder(ramc - ra, 360.0);
+            if (ha <= -180.0) ha += 360.0;
+            const double sa = std::abs(ha) < dsa ? dsa : nsa;
+            const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+            if (!std::isfinite(sa) || sa <= 1e-9 || md > sa + 1e-9) {
+                return std::unexpected(message("degenerate semi-arc for " + who));
+            }
+            const double ratio = std::clamp(md / sa, 0.0, 1.0);
+            const double east_s = std::sin((ra - ramc) * kPi / 180.0) >= 0.0 ? 1.0 : -1.0;
+            pole = std::atan(east_s * tan_lat * ratio) * 180.0 / kPi;
+        } else if (kind == CuspVariantKind::Koch) {
+            pole = std::sin((ra - ramc) * kPi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+        }
+        return PInfo{ra, dec, pole};
+    };
+
+    const auto w_at = [&](const PInfo& owner, const PInfo& target)
+        -> std::optional<double> {
+        return regiomontanus_w_deg(target.ra, target.dec, owner.pole);
+    };
+
+    std::array<PInfo, kBodyCount> bodies{};
+    for (std::size_t i = 0; i < kBodyCount; ++i) {
+        const Body body = kBodyOrder[i];
+        const BodyPosition* pos = find_chart_body(chart, body);
+        if (!pos) return std::unexpected(message("requires all ten body positions"));
+        const double lon = pos->ecliptic.longitude_deg;
+        const double lat = pos->ecliptic.latitude_deg;
+        if (!std::isfinite(lon)) {
+            return std::unexpected(message("requires finite longitude for all ten bodies"));
+        }
+        if (!in_zodiaco && (!std::isfinite(lat) || lat < -90.0 || lat > 90.0)) {
+            return std::unexpected(message("ecliptic latitude must be finite in [-90, 90]"));
+        }
+        const auto eq = equatorial_from_ecliptic(lon, in_zodiaco ? 0.0 : lat,
+                                                 chart.orientation.true_obliquity_deg);
+        const auto info = make_info(eq.right_ascension_deg, eq.declination_deg,
+                                    std::string(qizheng::body_name(body)));
+        if (!info) return std::unexpected(info.error());
+        bodies[i] = *info;
+    }
+
+    const auto lots = hermetic_lots(chart);
+    if (!lots) {
+        return std::unexpected(message("hermetic lots: " + lots.error()));
+    }
+    std::array<PInfo, 7> points{};
+    for (std::size_t l = 0; l < 7; ++l) {
+        const double lon = lots->positions[l].longitude_deg;
+        if (!std::isfinite(lon)) {
+            return std::unexpected(message("hermetic lot longitude must be finite"));
+        }
+        const auto eq = equatorial_from_ecliptic(lon, 0.0,
+                                                 chart.orientation.true_obliquity_deg);
+        const auto info = make_info(eq.right_ascension_deg, eq.declination_deg,
+                                    "hermetic lot " + std::to_string(l + 1));
+        if (!info) return std::unexpected(info.error());
+        points[l] = *info;
+    }
+
+    std::vector<LotArcRaw> out;
+    out.reserve(kBodyCount * 7);
+    for (std::size_t b = 0; b < kBodyCount; ++b) {
+        for (std::size_t l = 0; l < 7; ++l) {
+            double da = 0.0, ca = 0.0;
+            if (kind == CuspVariantKind::Meridian) {
+                da = normalize_degrees(points[l].ra - bodies[b].ra);
+                ca = normalize_degrees(bodies[b].ra - points[l].ra);
+            } else {
+                const auto wl1 = w_at(bodies[b], points[l]);
+                const auto ws1 = w_at(bodies[b], bodies[b]);
+                const auto ws2 = w_at(points[l], bodies[b]);
+                const auto wl2 = w_at(points[l], points[l]);
+                if (!wl1 || !ws1 || !ws2 || !wl2) {
+                    return std::unexpected(message("oblique coordinate undefined between body and hermetic lot"));
+                }
+                da = normalize_degrees(*wl1 - *ws1);
+                ca = normalize_degrees(*ws2 - *wl2);
+            }
+            if (da < kPrimaryDirectionArcEpsilon || da > 360.0 - kPrimaryDirectionArcEpsilon) da = 0.0;
+            if (ca < kPrimaryDirectionArcEpsilon || ca > 360.0 - kPrimaryDirectionArcEpsilon) ca = 0.0;
+            const double dy = da / options.arc_deg_per_year;
+            const double cy = ca == 0.0 ? 0.0 : -ca / options.arc_deg_per_year;
+            const double dj = chart.request.jd_tdb + dy * options.year_days;
+            const double cj = chart.request.jd_tdb + cy * options.year_days;
+            if (!std::isfinite(da) || !std::isfinite(ca) || !std::isfinite(dy) ||
+                !std::isfinite(cy) || !std::isfinite(dj) || !std::isfinite(cj)) {
+                return std::unexpected(message("non-finite direction or date"));
+            }
+            out.push_back(LotArcRaw{kBodyOrder[b], lots->positions[l].kind,
+                                    da, ca, dy, cy, dj, cj});
+        }
+    }
+    return out;
+}
+
 }  // namespace
 
 std::expected<PrimaryDirectionMeridianCuspSet, std::string>
@@ -26920,6 +27086,73 @@ primary_directions_to_house_cusps_koch(
                                 x.direct_years, x.converse_years, x.direct_jd, x.converse_jd});
     }
     return r;
+}
+
+namespace {
+
+template <typename Item, typename Set>
+Set fill_lot_direction_set(const std::vector<LotArcRaw>& rows,
+                           const Chart& chart,
+                           const PrimaryDirectionOptions& options) {
+    Set r;
+    r.natal_jd_tdb = chart.request.jd_tdb;
+    r.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    r.arc_deg_per_year = options.arc_deg_per_year;
+    r.year_days = options.year_days;
+    r.frame = options.frame;
+    r.directions.reserve(rows.size());
+    for (const auto& x : rows) {
+        Item item;
+        item.body = x.body;
+        item.lot = x.lot;
+        item.direct_arc_deg = x.direct_arc;
+        item.converse_arc_deg = x.converse_arc;
+        item.direct_years = x.direct_years;
+        item.converse_years = x.converse_years;
+        item.direct_jd_tdb = x.direct_jd;
+        item.converse_jd_tdb = x.converse_jd;
+        r.directions.push_back(item);
+    }
+    return r;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianLotSet, std::string>
+primary_directions_to_hermetic_lots_meridian(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_lot_variant(
+        chart, options, CuspVariantKind::Meridian,
+        "Meridian primary directions to hermetic lots");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_lot_direction_set<PrimaryDirectionMeridianLot,
+                                  PrimaryDirectionMeridianLotSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionTopocentricLotSet, std::string>
+primary_directions_to_hermetic_lots_topocentric(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_lot_variant(
+        chart, options, CuspVariantKind::Topocentric,
+        "Topocentric primary directions to hermetic lots");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_lot_direction_set<PrimaryDirectionTopocentricLot,
+                                  PrimaryDirectionTopocentricLotSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionKochLotSet, std::string>
+primary_directions_to_hermetic_lots_koch(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_lot_variant(
+        chart, options, CuspVariantKind::Koch,
+        "Koch primary directions to hermetic lots");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_lot_direction_set<PrimaryDirectionKochLot,
+                                  PrimaryDirectionKochLotSet>(
+        *rows, chart, options);
 }
 
 }  // namespace qizheng::western

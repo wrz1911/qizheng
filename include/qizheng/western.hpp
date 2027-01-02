@@ -7155,6 +7155,96 @@ primary_directions_to_house_cusps_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至七赫尔墨斯点主限条目：星体为 significator、
+/// 七赫尔墨斯点为方向点（黄经取 `hermetic_lots`，黄纬一律视为 0，不设特例）。
+/// 几何规则与 `primary_directions_to_house_cusps_meridian`/`_topocentric`/`_koch`
+/// 完全一致，仅把 12 个宫头目标换成 7 个赫尔墨斯点。见 ADR-0563。
+struct PrimaryDirectionMeridianLot {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianLot> directions;
+};
+
+struct PrimaryDirectionTopocentricLot {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricLot> directions;
+};
+
+struct PrimaryDirectionKochLot {
+    Body body = Body::Sun;
+    LotKind lot = LotKind::Fortune;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochLotSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochLot> directions;
+};
+
+/// 十曜至七赫尔墨斯点的 Meridian 主限：direct = normalize(RA_lot − RA_s)、
+/// converse = normalize(RA_s − RA_lot)，固定 70 条（`kBodyOrder` 外循环、
+/// `LotKind` 福/精神/爱欲/必然/勇气/胜利/复仇内循环）；错误前缀
+/// `Meridian primary directions to hermetic lots`。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianLotSet, std::string>
+primary_directions_to_hermetic_lots_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至七赫尔墨斯点的 Topocentric 主限：direct 在 significator 极 `P_s` 下
+/// 取 `normalize(W_{P_s}(lot) − W_{P_s}(s))`，converse 在点自身极 `P_lot` 下取
+/// `normalize(W_{P_lot}(s) − W_{P_lot}(lot))`；错误前缀
+/// `Topocentric primary directions to hermetic lots`。
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricLotSet, std::string>
+primary_directions_to_hermetic_lots_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至七赫尔墨斯点的 Koch 主限：星体与方向点位置圈极均按各自东西侧取
+/// `±φ`，对应 `OA`/`OD` 求正逆弧，规则与宫头版同源；错误前缀
+/// `Koch primary directions to hermetic lots`。
+[[nodiscard]] std::expected<PrimaryDirectionKochLotSet, std::string>
+primary_directions_to_hermetic_lots_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。
