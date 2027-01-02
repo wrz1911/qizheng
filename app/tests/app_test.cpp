@@ -22,6 +22,7 @@
 #include "qizheng/suyao.hpp"
 #include "qizheng/planetary_sun.hpp"
 #include "qizheng/planetary_phase.hpp"
+#include "qizheng/ziping_shensha.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
@@ -26594,6 +26595,54 @@ int main() {
         }
         if (!ok) {
             std::puts("planetary phase view mismatch");
+            ++failures;
+        }
+    }
+
+    // ADR-0584：子平神煞视图模型测试
+    {
+        qizheng::FourPillars p{};
+        p.year = {qizheng::HeavenlyStem(0), qizheng::EarthlyBranch(0)};    // 甲子
+        p.month = {qizheng::HeavenlyStem(2), qizheng::EarthlyBranch(2)};   // 丙寅
+        p.day = {qizheng::HeavenlyStem(3), qizheng::EarthlyBranch(3)};     // 丁卯
+        p.hour = {qizheng::HeavenlyStem(6), qizheng::EarthlyBranch(10)};   // 庚戌
+        const auto vm = qizheng::app::make_ziping_shensha_view_model(p);
+        bool ok = vm.has_value() && vm->entries.size() == 16 &&
+                  vm->entries[0] == "年干天乙：丑、未（命中：无）" &&
+                  vm->entries[4] == "天德(月支查干)：丁（命中：日）" &&
+                  vm->entries[5] == "月德(月支查干)：丙（命中：月）" &&
+                  vm->entries[6] == "驿马(年支起)：寅（命中：月）" &&
+                  vm->entries[12] == "红鸾(年支)：卯（命中：日）" &&
+                  vm->summary.find("子平神煞 · 三合年支起 · 天乙昼夜通查") == 0;
+
+        qizheng::app::ZipingShenshaViewOptions od;
+        od.shensha.sanhe_ref_by_day_branch = true;
+        const auto vm_d = qizheng::app::make_ziping_shensha_view_model(p, od);
+        qizheng::app::ZipingShenshaViewOptions oty;
+        oty.shensha.tian_yi_mode = qizheng::TianYiDayNight::Day;
+        const auto vm_day = qizheng::app::make_ziping_shensha_view_model(p, oty);
+
+        qizheng::FourPillars badp = p;
+        badp.year.stem = static_cast<qizheng::HeavenlyStem>(99);
+        const auto bad = qizheng::app::make_ziping_shensha_view_model(badp);
+        qizheng::app::ZipingShenshaViewOptions bad_o;
+        bad_o.shensha.tiande_rule = static_cast<qizheng::TiandeRule>(9);
+        const auto bad2 = qizheng::app::make_ziping_shensha_view_model(p, bad_o);
+
+        if (!vm_d || vm_d->entries[6] != "驿马(日支起)：巳（命中：无）" ||
+            !vm_day || vm_day->entries[1] != "日干天乙：亥（命中：无）" ||  // 日干丁昼贵亥(11)
+            bad.has_value() || bad2.has_value() ||
+            bad.error().rfind("ziping shensha view: ", 0) != 0 ||
+            bad2.error().rfind("ziping shensha view: ", 0) != 0) {
+            ok = false;
+        }
+        if (vm) {
+            for (const auto& e : vm->entries) {
+                if (e.find(" · ") != std::string::npos) ok = false;
+            }
+        }
+        if (!ok) {
+            std::puts("ziping shensha view mismatch");
             ++failures;
         }
     }

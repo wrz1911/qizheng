@@ -259,6 +259,14 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 `--pillar-basis` 基准四柱，规则由 `--long-life-rule yin-yang|wuxing` 指定（见
 [ADR-0580](adr/0580-ganzhi-nature-and-stem-longevity.md)）。
 
+## 子平四柱神煞（ADR-0584）
+
+与 `shensha.hpp` 的七政四余 99 神煞表（`ShenshaInput` 只有年干/年支/月支/时支、按宫位序列查表）不同，子平神煞按日干/年干、节气月支、三合局参考支或年支三会方查干支配对。领域接口位于 `include/qizheng/ziping_shensha.hpp`（`qizheng_core`）：
+
+- **基础查询函数**：`tian_yi_branches`（`BranchTargets` 最多 2 支，支持 `TianYiVariant` 经典甲戊庚/兼牛羊与 `TianYiDayNight` 通查/昼贵/夜贵）、`wenchang_branch`、`lu_shen_branch`、`yuede_stem`、`tiande_point`（`TiandePoint::is_stem` 标明查天干还是地支，规则 `TiandeRule` 区分渊海申亥寅巳与考原墓库）、三合系 6 神煞（`yima_branch` 驿马、`xianchi_branch` 咸池、`huagai_branch` 华盖、`jiangxing_branch` 将星、`jiesha_branch` 劫煞、`wangshen_branch` 亡神，均显式接收参考支）、年支系 4 神煞（`hongluan_branch` 红鸾、`tianxi_branch` 天喜、`guchen_branch` 孤辰、`guasu_branch` 寡宿，按三会方前/后一辰）。
+- **四柱汇总报告**：`ziping_shensha_report(pillars, options)` 返回 `ZipingShenshaReport`：每个神煞的目标位置与 4 位命中掩码（`kShenshaHitYear/Month/Day/Hour`，`shensha_hit_labels` 转为“年、月”文字，无命中为“无”）。地支神煞查四支、月德查四干、天德按 `is_stem` 自动查四干或四支。三合系命中掩码按 `options.sanhe_ref_by_day_branch`（默认 `false` 传统年支起，`true` 今法日支起）计算，同时报告附带 `year_ref_*` 与 `day_ref_*` 两套目标支供对照。所有结果只做位置事实，不做吉凶断语。
+- **应用与只读 LAP**：视图 `make_ziping_shensha_view_model`（固定 16 条）复用 `--pillar-basis` 基准四柱；参数 `--shensha-tianyi-rule classic|jian`、`--shensha-tianyi-daynight both|day|night`、`--shensha-tiande-rule yuanhai|kaoyuan`、`--shensha-ref year|day`；只读 LAP `state.ziping_shensha`/`_list`。详见 [ADR-0584](adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份

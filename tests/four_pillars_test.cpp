@@ -17,6 +17,8 @@
 #include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/suyao.hpp"
+#include "qizheng/ziping_shensha.hpp"
+#include "qizheng/life.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
 
@@ -1489,6 +1491,184 @@ int main() {
         bad_c.year = 1; bad_c.month = 2; bad_c.day = 10;
         scheck(!qizheng::suyao_birth_mansion_from_civil(bad_c).has_value(),
                "out-of-range civil year rejected");
+    }
+
+    // ADR-0584：子平四柱神煞测试（与七政 99 神煞区分，纯 Core）
+    {
+        auto zcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "ziping shensha test failed: %s\n", what);
+                ++failures;
+            }
+        };
+        auto B = [](int v) { return static_cast<EarthlyBranch>(v); };
+        auto S = [](int v) { return static_cast<HeavenlyStem>(v); };
+        auto names_of = [](const qizheng::BranchTargets& t) {
+            std::string s;
+            for (std::size_t i = 0; i < t.count; ++i) {
+                if (i) s += "、";
+                s += qizheng::branch_name(t.branches[i]);
+            }
+            return s;
+        };
+
+        // 1. 天乙贵人：经典版通查口诀 + 《命理探源》阳贵/阴贵原书序列逐字核对
+        const std::array<const char*, 10> classic_both{{"丑、未", "子、申", "亥、酉", "亥、酉", "丑、未", "子、申", "丑、未", "寅、午", "卯、巳", "卯、巳"}};
+        // 注意壬癸口诀“壬癸兔蛇藏”兔=卯、蛇=巳 → “卯、巳”（索引 8 和 9 均为卯巳，上面已正确写出）
+        const std::array<const char*, 10> day_b{{"未", "申", "酉", "亥", "未", "子", "丑", "寅", "卯", "巳"}};
+        const std::array<const char*, 10> night_b{{"丑", "子", "亥", "酉", "丑", "申", "未", "午", "巳", "卯"}};
+        bool ty_ok = true;
+        for (int i = 0; i < 10; ++i) {
+            using namespace qizheng;
+            if (names_of(tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Both)) != classic_both[i] ||
+                names_of(tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Day)) != day_b[i] ||
+                names_of(tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Night)) != night_b[i]) {
+                ty_ok = false;
+            }
+            // 通查结果必须恰好等于 {阳贵, 阴贵} 的集合（无序）
+            const auto both = tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Both);
+            const auto dy = tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Day).branches[0];
+            const auto nt = tian_yi_branches(S(i), TianYiVariant::ClassicJiaWuGeng, TianYiDayNight::Night).branches[0];
+            if (!targets_contain(both, dy) || !targets_contain(both, nt) || both.count != 2) ty_ok = false;
+        }
+        // 兼牛羊变体：庚改为寅午（Day 寅、Night 午）
+        using namespace qizheng;
+        ty_ok = ty_ok &&
+                names_of(tian_yi_branches(HeavenlyStem::Geng, TianYiVariant::JiaWuJian)) == "寅、午" &&
+                names_of(tian_yi_branches(HeavenlyStem::Geng, TianYiVariant::JiaWuJian, TianYiDayNight::Day)) == "寅" &&
+                names_of(tian_yi_branches(HeavenlyStem::Jia, TianYiVariant::JiaWuJian)) == "丑、未" &&
+                tian_yi_branches(static_cast<HeavenlyStem>(99)).count == 0 &&
+                tian_yi_branches(HeavenlyStem::Jia, static_cast<TianYiVariant>(9)).count == 0;
+        zcheck(ty_ok, "TianYi Both/Day/Night canonical 10-stem sequences and JiaWuJian variant");
+
+        // 2. 文昌、禄神、月德全 10 干/12 支核对；禄神与临官黄金恒等
+        const std::array<int, 10> exp_wc{{5, 6, 8, 9, 8, 9, 11, 0, 2, 3}};
+        const std::array<int, 10> exp_lu{{2, 3, 5, 6, 5, 6, 8, 9, 11, 0}};
+        bool wc_lu_ok = true;
+        for (int i = 0; i < 10; ++i) {
+            if (wenchang_branch(S(i)).value_or(B(99)) != B(exp_wc[i]) ||
+                lu_shen_branch(S(i)).value_or(B(99)) != B(exp_lu[i])) wc_lu_ok = false;
+            const auto ling = qizheng::stem_long_life_stage_branch(
+                S(i), qizheng::LongLifeStage::LinGuan, qizheng::LongLifeRule::YinYangSeparate);
+            if (!ling || *ling != lu_shen_branch(S(i))) wc_lu_ok = false;  // 禄神恒等于临官支
+        }
+        zcheck(wc_lu_ok && !wenchang_branch(S(10)) && !lu_shen_branch(S(10)), "Wenchang and LuShen tables and Lu==LinGuan invariant");
+
+        // 3. 天德（两种规则）与月德全 12 支核对
+        bool td_yd_ok = true;
+        // 子0…亥11 对应期望：is_stem 与 干/支序号
+        const std::array<bool, 12> yh_stem{{false, true, true, false, true, true, false, true, true, false, true, true}};
+        // 子→巳(5)、丑→庚(6干)、寅→丁(3干)、卯→申(8支)、辰→壬(8干)、巳→辛(7干)、午→亥(11支)、未→甲(0干)、申→癸(9干)、酉→寅(2支)、戌→丙(2干)、亥→乙(1干)
+        const std::array<int, 12> yh_val{{5, 6, 3, 8, 8, 7, 11, 0, 9, 2, 2, 1}};
+        for (int b = 0; b < 12; ++b) {
+            const auto yh = tiande_point(B(b), TiandeRule::YuanHaiZiping);
+            const auto ky = tiande_point(B(b), TiandeRule::KaoYuanTombs);
+            if (!yh || !ky || yh->is_stem != yh_stem[b]) { td_yd_ok = false; continue; }
+            const int actual = yh->is_stem ? static_cast<int>(yh->stem) : static_cast<int>(yh->branch);
+            if (actual != yh_val[b]) td_yd_ok = false;
+            // 考原仅改子卯午酉四仲月（支值变为辰未戌丑），其余同渊海
+            const bool is_mid = (b == 0 || b == 3 || b == 6 || b == 9);
+            if (ky->is_stem != yh->is_stem || (!is_mid && (ky->is_stem ? (int)ky->stem : (int)ky->branch) != actual)) td_yd_ok = false;
+
+        }
+        // 显式核对考原四仲月值（杜绝上段数组初始化兼容问题，直接逐项比对）
+        td_yd_ok = td_yd_ok &&
+                   tiande_point(EarthlyBranch::Zi, TiandeRule::KaoYuanTombs)->branch == EarthlyBranch::Chen &&
+                   tiande_point(EarthlyBranch::Mao, TiandeRule::KaoYuanTombs)->branch == EarthlyBranch::Wei &&
+                   tiande_point(EarthlyBranch::Wu, TiandeRule::KaoYuanTombs)->branch == EarthlyBranch::Xu &&
+                   tiande_point(EarthlyBranch::You, TiandeRule::KaoYuanTombs)->branch == EarthlyBranch::Chou;
+        // 月德：寅午戌丙(2)、申子辰壬(8)、巳酉丑庚(6)、亥卯未甲(0)
+        for (int b = 0; b < 12; ++b) {
+            const auto g = qizheng::earthly_branch_san_he_group(B(b)).value();
+            HeavenlyStem want = HeavenlyStem::Jia;
+            if (g == qizheng::SanHeGroup::YinWuXuFire) want = HeavenlyStem::Bing;
+            else if (g == qizheng::SanHeGroup::ShenZiChenWater) want = HeavenlyStem::Ren;
+            else if (g == qizheng::SanHeGroup::SiYouChouMetal) want = HeavenlyStem::Geng;
+            if (yuede_stem(B(b)).value_or(HeavenlyStem(99)) != want) td_yd_ok = false;
+        }
+        zcheck(td_yd_ok && !tiande_point(B(12)) && !yuede_stem(B(12)), "Tiande both rules and Yuede stem tables");
+
+        // 4. 三合系 6 神煞原书表 + 与十二长生/六冲的交叉黄金不变量（全 12 参考支）
+        // 组序：0 申子辰水(生申8, 禄/临官壬)、1 寅午戌火(生寅2)、2 巳酉丑金(生巳5)、3 亥卯未木(生亥11)
+        const std::array<int, 4> want_yima{{2, 8, 11, 5}};
+        const std::array<int, 4> want_xc{{9, 3, 6, 0}};
+        const std::array<int, 4> want_hg{{4, 10, 1, 7}};
+        const std::array<int, 4> want_jx{{0, 6, 9, 3}};
+        const std::array<int, 4> want_js{{5, 11, 2, 8}};
+        const std::array<int, 4> want_ws{{11, 5, 8, 2}};
+        bool sh_ok = true;
+        for (int b = 0; b < 12; ++b) {
+            const auto grp = static_cast<int>(*qizheng::earthly_branch_san_he_group(B(b)));
+            auto val = [](std::optional<EarthlyBranch> o) { return o ? (int)*o : -1; };
+            if (val(yima_branch(B(b))) != want_yima[grp] ||
+                val(xianchi_branch(B(b))) != want_xc[grp] ||
+                val(huagai_branch(B(b))) != want_hg[grp] ||
+                val(jiangxing_branch(B(b))) != want_jx[grp] ||
+                val(jiesha_branch(B(b))) != want_js[grp] ||
+                val(wangshen_branch(B(b))) != want_ws[grp]) {
+                sh_ok = false;
+            }
+            // 交叉验证：月德阳干 m（水壬/火丙/金庚/木甲）在 WuXingShared 下的长生冲=驿马、沐浴=咸池、墓=华盖、帝旺=将星、绝=劫煞、临官=亡神
+            const auto m = yuede_stem(B(b)).value();
+            using LL = qizheng::LongLifeStage;
+            auto st_br = [&](LL stage) {
+                return qizheng::stem_long_life_stage_branch(m, stage, qizheng::LongLifeRule::WuXingShared).value();
+            };
+            const auto cs_clash = qizheng::earthly_branch_clash_partner(st_br(LL::ChangSheng)).value();
+            if (cs_clash != yima_branch(B(b)).value() ||
+                st_br(LL::MuYu) != xianchi_branch(B(b)).value() ||
+                st_br(LL::Mu) != huagai_branch(B(b)).value() ||
+                st_br(LL::DiWang) != jiangxing_branch(B(b)).value() ||
+                st_br(LL::Jue) != jiesha_branch(B(b)).value() ||
+                st_br(LL::LinGuan) != wangshen_branch(B(b)).value()) {
+                sh_ok = false;
+            }
+        }
+        zcheck(sh_ok, "six SanHe shensha tables match and satisfy 6 stage/clash invariants across all 12 branches");
+
+        // 5. 红鸾、天喜、孤辰、寡宿全 12 年支核对（子0…亥11）
+        const std::array<int, 12> want_hl{{3, 2, 1, 0, 11, 10, 9, 8, 7, 6, 5, 4}};
+        const std::array<int, 12> want_tx{{9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 10}};
+        const std::array<int, 12> want_gc{{2, 2, 5, 5, 5, 8, 8, 8, 11, 11, 11, 2}};
+        const std::array<int, 12> want_gs{{10, 10, 1, 1, 1, 4, 4, 4, 7, 7, 7, 10}};
+        bool yr_ok = true;
+        for (int b = 0; b < 12; ++b) {
+            if (hongluan_branch(B(b)) != B(want_hl[b]) || tianxi_branch(B(b)) != B(want_tx[b]) ||
+                guchen_branch(B(b)) != B(want_gc[b]) || guasu_branch(B(b)) != B(want_gs[b])) yr_ok = false;
+        }
+        zcheck(yr_ok && !hongluan_branch(B(12)), "HongLuan/TianXi/GuChen/GuaSu full 12-branch tables");
+
+        // 6. 四柱汇总报告命中掩码：用《命理探源》例“甲子年 丙寅月 丁卯日 庚戌时”
+        // 日干丁：文昌在酉(9)、禄在午(6)，四柱支子/寅/卯/戌均不含 → 命中 0；
+        // 月支寅天德在丁（干），四柱天干有丁（日干）→ 命中日柱（kShenshaHitDay）；
+        // 月支寅月德在丙（干），四柱天干有丙（月干）→ 命中月柱（kShenshaHitMonth）；
+        // 年支子红鸾卯(3) → 日支卯命中（日柱）！子年天喜在酉(9) → 无命中；子年孤辰寅(2) → 月支寅命中！
+        // 年支子（申子辰水局）驿马在寅 → 按年支起命中月支寅；若改按日支卯（亥卯未木局）起驿马在巳(5)，四支无巳 → 无命中！
+        qizheng::FourPillars p{};
+        p.year = {S(0), B(0)};    // 甲子
+        p.month = {S(2), B(2)};   // 丙寅
+        p.day = {S(3), B(3)};     // 丁卯
+        p.hour = {S(6), B(10)};   // 庚戌
+        const auto rep_y = qizheng::ziping_shensha_report(p);
+        qizheng::ZipingShenshaOptions opt_d;
+        opt_d.sanhe_ref_by_day_branch = true;
+        const auto rep_d = qizheng::ziping_shensha_report(p, opt_d);
+        zcheck(rep_y && rep_d &&
+               rep_y->wenchang == B(9) && rep_y->wenchang_hits == 0 &&
+               rep_y->lu_shen == B(6) && rep_y->lu_shen_hits == 0 &&
+               rep_y->tiande.is_stem && rep_y->tiande.stem == S(3) && rep_y->tiande_hits == qizheng::kShenshaHitDay &&
+               rep_y->yuede == S(2) && rep_y->yuede_hits == qizheng::kShenshaHitMonth &&
+               rep_y->hongluan == B(3) && rep_y->hongluan_hits == qizheng::kShenshaHitDay &&
+               rep_y->tianxi_hits == 0 &&
+               rep_y->guchen == B(2) && rep_y->guchen_hits == qizheng::kShenshaHitMonth &&
+               rep_y->sanhe_ref_branch == B(0) && rep_y->yima == B(2) && rep_y->yima_hits == qizheng::kShenshaHitMonth &&
+               rep_d->sanhe_ref_branch == B(3) && rep_d->yima == B(5) && rep_d->yima_hits == 0 &&
+               rep_d->year_ref_yima == B(2) && rep_d->day_ref_yima == B(5) &&
+               qizheng::shensha_hit_labels(rep_y->tiande_hits) == "日" &&
+               qizheng::shensha_hit_labels(0) == "无" &&
+               !qizheng::ziping_shensha_report(p, qizheng::ZipingShenshaOptions{TianYiVariant(9)}).has_value() &&
+               qizheng::ziping_shensha_report(p).has_value(),
+               "ziping_shensha_report hit masks and year/day ref branch toggle");
     }
 
     if (failures != 0) {

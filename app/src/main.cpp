@@ -234,6 +234,10 @@ struct Options {
     qizheng::SunElongationFrame sun_elongation_frame = qizheng::SunElongationFrame::EclipticLongitude;
     qizheng::ElongationMeasure elongation_measure = qizheng::ElongationMeasure::LongitudeDifference;
     double greatest_elongation_half_days = 120.0;
+    qizheng::TianYiVariant ziping_ty_variant = qizheng::TianYiVariant::ClassicJiaWuGeng;
+    qizheng::TianYiDayNight ziping_ty_mode = qizheng::TianYiDayNight::Both;
+    qizheng::TiandeRule ziping_td_rule = qizheng::TiandeRule::YuanHaiZiping;
+    bool ziping_sanhe_by_day = false;
     qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
@@ -303,6 +307,10 @@ void print_usage(const char* program) {
         "  --sun-elongation-frame F 行星合冲口径：ecliptic（默认黄经）或 ra（赤道赤经）\n"
         "  --elongation-measure M 内行星大距极值口径：lon（默认黄经距角）或 ang（球面角距）\n"
         "  --greatest-elongation-days N 内行星大距搜索半窗宽天数：(0,500]，默认 120（即前后各 120 天）\n"
+        "  --shensha-tianyi-rule R 子平天乙口诀：classic（默认甲戊庚牛羊）或 jian（甲戊兼牛羊）\n"
+        "  --shensha-tianyi-daynight M 子平天乙昼夜：both（默认通查两支）/day（昼贵）/night（夜贵）\n"
+        "  --shensha-tiande-rule R 天德卦位口径：yuanhai（默认渊海子平申亥寅巳）或 kaoyuan（考原墓库）\n"
+        "  --shensha-ref R 三合系神煞命中起查参考支：year（默认传统年支）或 day（今法日支）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1317,6 +1325,31 @@ void print_usage(const char* program) {
             else if (lower == "neptune" || raw == "海王星") options.sun_elongation_body = Body::Neptune;
             else if (lower == "pluto" || raw == "冥王星") options.sun_elongation_body = Body::Pluto;
             else return false;
+        } else if (argument == "--shensha-tianyi-rule") {
+            if (++index >= argc) return false;
+            const std::string lower = lower_ascii(argv[index]);
+            if (lower == "classic") options.ziping_ty_variant = qizheng::TianYiVariant::ClassicJiaWuGeng;
+            else if (lower == "jian") options.ziping_ty_variant = qizheng::TianYiVariant::JiaWuJian;
+            else return false;
+        } else if (argument == "--shensha-tianyi-daynight") {
+            if (++index >= argc) return false;
+            const std::string lower = lower_ascii(argv[index]);
+            if (lower == "both") options.ziping_ty_mode = qizheng::TianYiDayNight::Both;
+            else if (lower == "day") options.ziping_ty_mode = qizheng::TianYiDayNight::Day;
+            else if (lower == "night") options.ziping_ty_mode = qizheng::TianYiDayNight::Night;
+            else return false;
+        } else if (argument == "--shensha-tiande-rule") {
+            if (++index >= argc) return false;
+            const std::string lower = lower_ascii(argv[index]);
+            if (lower == "yuanhai") options.ziping_td_rule = qizheng::TiandeRule::YuanHaiZiping;
+            else if (lower == "kaoyuan") options.ziping_td_rule = qizheng::TiandeRule::KaoYuanTombs;
+            else return false;
+        } else if (argument == "--shensha-ref") {
+            if (++index >= argc) return false;
+            const std::string lower = lower_ascii(argv[index]);
+            if (lower == "year") options.ziping_sanhe_by_day = false;
+            else if (lower == "day") options.ziping_sanhe_by_day = true;
+            else return false;
         } else if (argument == "--elongation-measure") {
             if (++index >= argc) {
                 return false;
@@ -1833,6 +1866,28 @@ void fill_stem_longevity_view(
         return;
     }
     target.stem_longevity = *vm;
+}
+
+void fill_ziping_shensha_view(
+    qizheng::app::ChartViewModel& target,
+    const Options& options) {
+    if (!target.four_pillars_basis.has_value()) {
+        target.ziping_shensha.reset();
+        return;
+    }
+    qizheng::app::ZipingShenshaViewOptions sopts;
+    sopts.shensha.tian_yi_variant = options.ziping_ty_variant;
+    sopts.shensha.tian_yi_mode = options.ziping_ty_mode;
+    sopts.shensha.tiande_rule = options.ziping_td_rule;
+    sopts.shensha.sanhe_ref_by_day_branch = options.ziping_sanhe_by_day;
+    const auto vm = qizheng::app::make_ziping_shensha_view_model(
+        target.four_pillars_basis->pillars, sopts);
+    if (!vm) {
+        std::fprintf(stderr, "子平神煞视图失败: %s\n", vm.error().c_str());
+        target.ziping_shensha.reset();
+        return;
+    }
+    target.ziping_shensha = *vm;
 }
 
 void fill_planetary_phase_view(
@@ -5018,6 +5073,15 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->planet_disk_phase
                         ? views.qizheng->planet_disk_phase->elongation_events_text
                         : ""));
+
+    add_state("state.ziping_shensha", "子平神煞",
+              store(views.qizheng != nullptr && views.qizheng->ziping_shensha
+                        ? views.qizheng->ziping_shensha->summary
+                        : ""));
+    add_state("state.ziping_shensha_list", "子平神煞列表",
+              store(views.qizheng != nullptr && views.qizheng->ziping_shensha
+                        ? views.qizheng->ziping_shensha->entries_text
+                        : ""));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6792,6 +6856,7 @@ int main(int argc, char** argv) {
     fill_suyao_view(*view, options.suyao_natal_mansion);
     fill_sun_elongation_view(*view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
     fill_planetary_phase_view(*view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
+    fill_ziping_shensha_view(*view, options);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9415,6 +9480,7 @@ int main(int argc, char** argv) {
         fill_suyao_view(*next, options.suyao_natal_mansion);
         fill_sun_elongation_view(*next, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
         fill_planetary_phase_view(*next, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
+        fill_ziping_shensha_view(*next, options);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -12052,6 +12118,7 @@ int main(int argc, char** argv) {
         fill_suyao_view(*next_view, options.suyao_natal_mansion);
         fill_sun_elongation_view(*next_view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
         fill_planetary_phase_view(*next_view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
+        fill_ziping_shensha_view(*next_view, options);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

@@ -26,6 +26,7 @@
 #include "qizheng/suyao.hpp"
 #include "qizheng/planetary_sun.hpp"
 #include "qizheng/planetary_phase.hpp"
+#include "qizheng/ziping_shensha.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -86,6 +87,26 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 子平神煞视图选项（只读文本，不改视觉；与七政 99 神煞表区分）。
+struct ZipingShenshaViewOptions {
+    ZipingShenshaOptions shensha{};  ///< 起例规则与天乙/天德版本、三合系参考支选项
+};
+
+/// 子平神煞汇总视图（固定 16 条，条目内不含 `" · "`）。
+struct ZipingShenshaViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由四柱（通常取 `four_pillars_basis->pillars`）构建子平神煞视图：固定 16 条
+/// （年干天乙、日干天乙、文昌、禄神、天德、月德、驿马、咸池、华盖、将星、劫煞、亡神、
+/// 红鸾、天喜、孤辰、寡宿），每条列出目标干支与命中柱位，不含吉凶断语。
+/// 失败前缀 `ziping shensha view`。见 ADR-0584。
+[[nodiscard]] std::expected<ZipingShenshaViewModel, std::string>
+make_ziping_shensha_view_model(const FourPillars& pillars,
+                               const ZipingShenshaViewOptions& options = {});
 
 /// 行星距角/相位与内行星大距视图选项（只读文本，不改视觉）。
 struct PlanetaryPhaseViewOptions {
@@ -500,6 +521,7 @@ struct ChartViewModel {
     std::optional<SuyaoViewModel> suyao;
     std::optional<SunElongationViewModel> sun_elongation;
     std::optional<PlanetaryPhaseViewModel> planet_disk_phase;
+    std::optional<ZipingShenshaViewModel> ziping_shensha;
     std::string pillars_huayao_text;
 };
 

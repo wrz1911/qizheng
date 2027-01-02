@@ -749,6 +749,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 
 - [x] 《宿曜经》二十七宿（不含牛）三九关系与农历本命宿/值日宿：领域新增 `suyao.hpp/.cpp`（`qizheng_core`）提供 27 宿环序、11 类 `SuyaoRelation` 押宿/三九表、月望宿与农历值日宿（逆顺数与加十三略算恒等）、公历民用日转农历本命宿接口（闰月显式拒绝、不混含牛《大唐月建图》、不断吉凶），应用新增 `--suyao-natal` 参数、11 条三九视图与只读 LAP `state.suyao`/`_list`；不改视觉；见 [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)；
 
+- [x] 子平四柱神煞查询（独立于七政 99 神煞表）：领域新增 `ziping_shensha.hpp/.cpp`（`qizheng_core`）提供天乙贵人（昼/夜贵与兼牛羊显式版本）、文昌、禄神、天德（渊海/考原显式规则，自动按干或支查）、月德、三合系 6 神煞（驿马/咸池/华盖/将星/劫煞/亡神，支持年支/日支参考起法并列）、年支红鸾天喜与孤辰寡宿及四柱命中掩码汇总；应用新增 `--shensha-*` 参数、16 条神煞视图与只读 LAP `state.ziping_shensha`/`_list`；不改视觉；见 [ADR-0584](docs/adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)；
+
 - [x] 行星合日/冲日、内行星上合/下合与日月朔望精确搜索：领域新增 `planetary_sun.hpp/.cpp`（`qizheng_core`）提供黄经/赤经双口径连续展开二分求根、物理黄经相对角速度上/下合分类与球面角距/地心距参数，应用新增 `--sun-elongation-body`、`--sun-elongation-frame` 参数、合冲事件视图与只读 LAP `state.sun_elongation`/`_list`；不改视觉；见 [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)；
 
 - [x] 行星距角/圆面相位/视直径与内行星东西大距搜索：领域新增 `planetary_phase.hpp/.cpp`（`qizheng_core`）提供九颗非太阳星体瞬时黄经距角/角距/相位角/照亮比例/赤道视直径与水星/金星东/西大距搜索（黄经距角/球面角距双口径，局部峰邻域中心差分导数二分），应用新增 `--elongation-measure`、`--greatest-elongation-days` 参数、9 星相位与大距视图及只读 LAP `state.planet_disk_phase`/`_list`、`state.greatest_elongation`/`_list`（区别于 ADR-0222 黄经相位）；不改视觉；见 [ADR-0583](docs/adr/0583-planetary-phase-and-greatest-elongation.md)；
@@ -2068,6 +2070,7 @@ log 库（`liblibliui_log.so`，上游下沉日志总线后由 core/ui/canvas_ag
 - [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)：《宿曜经》二十七宿（除牛）三九关系与农历本命宿/值日宿
 - [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)：行星合日/冲日、内行星上合/下合与日月朔望精确搜索（黄经/赤经双口径）
 - [ADR-0583](docs/adr/0583-planetary-phase-and-greatest-elongation.md)：行星距角/圆面相位/视直径与内行星东西大距双口径搜索
+- [ADR-0584](docs/adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)：子平四柱神煞（与七政 99 神煞分离）及双口径起查汇总
 - [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)：西洋流年宫头相位范围搜索
 - [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)：应用流年宫头相位语义视图及只读 LAP 状态
 - [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)：西洋流年星体之间相位范围搜索

@@ -2041,4 +2041,64 @@ make_planetary_phase_view_model(const EphemerisProvider& provider, double jd_tdb
     return view;
 }
 
+
+std::expected<ZipingShenshaViewModel, std::string>
+make_ziping_shensha_view_model(const FourPillars& pillars,
+                               const ZipingShenshaViewOptions& options) {
+    const auto r = qizheng::ziping_shensha_report(pillars, options.shensha);
+    if (!r) return std::unexpected("ziping shensha view: " + r.error());
+
+    const auto br_str = [](EarthlyBranch b) -> std::string {
+        return std::string(qizheng::branch_name(b));
+    };
+    const auto st_str = [](HeavenlyStem s) -> std::string {
+        return std::string(qizheng::heavenly_stem_name(s));
+    };
+    const auto targets_str = [](const BranchTargets& t) {
+        std::string s;
+        for (std::size_t i = 0; i < t.count; ++i) {
+            if (i) s += "、";
+            s += qizheng::branch_name(t.branches[i]);
+        }
+        return s;
+    };
+
+    const std::string ref_tag = options.shensha.sanhe_ref_by_day_branch ? "日支起" : "年支起";
+    ZipingShenshaViewModel v;
+    v.entries.reserve(16);
+    auto push_branch = [&](const std::string& label, const std::string& target, unsigned mask) {
+        v.entries.push_back(label + "：" + target + "（命中：" + qizheng::shensha_hit_labels(mask) + "）");
+    };
+    push_branch("年干天乙", targets_str(r->year_tian_yi_targets), r->year_tian_yi_hits);
+    push_branch("日干天乙", targets_str(r->day_tian_yi_targets), r->day_tian_yi_hits);
+    push_branch("文昌(日干)", br_str(r->wenchang), r->wenchang_hits);
+    push_branch("禄神(日干)", br_str(r->lu_shen), r->lu_shen_hits);
+    push_branch(r->tiande.is_stem ? "天德(月支查干)" : "天德(月支查支)",
+                r->tiande.is_stem ? st_str(r->tiande.stem) : br_str(r->tiande.branch), r->tiande_hits);
+    push_branch("月德(月支查干)", st_str(r->yuede), r->yuede_hits);
+    push_branch("驿马(" + ref_tag + ")", br_str(r->yima), r->yima_hits);
+    push_branch("咸池(" + ref_tag + ")", br_str(r->xianchi), r->xianchi_hits);
+    push_branch("华盖(" + ref_tag + ")", br_str(r->huagai), r->huagai_hits);
+    push_branch("将星(" + ref_tag + ")", br_str(r->jiangxing), r->jiangxing_hits);
+    push_branch("劫煞(" + ref_tag + ")", br_str(r->jiesha), r->jiesha_hits);
+    push_branch("亡神(" + ref_tag + ")", br_str(r->wangshen), r->wangshen_hits);
+    push_branch("红鸾(年支)", br_str(r->hongluan), r->hongluan_hits);
+    push_branch("天喜(年支)", br_str(r->tianxi), r->tianxi_hits);
+    push_branch("孤辰(年支)", br_str(r->guchen), r->guchen_hits);
+    push_branch("寡宿(年支)", br_str(r->guasu), r->guasu_hits);
+
+    const std::string ty_mode = options.shensha.tian_yi_mode == TianYiDayNight::Both
+                                    ? "昼夜通查"
+                                    : (options.shensha.tian_yi_mode == TianYiDayNight::Day ? "昼贵" : "夜贵");
+    v.summary = "子平神煞 · 三合" + ref_tag + " · 天乙" + ty_mode +
+                " · 日干天乙" + targets_str(r->day_tian_yi_targets) +
+                "命中" + qizheng::shensha_hit_labels(r->day_tian_yi_hits) +
+                " · 月德" + st_str(r->yuede) + "命中" + qizheng::shensha_hit_labels(r->yuede_hits);
+    for (std::size_t i = 0; i < v.entries.size(); ++i) {
+        if (i != 0) v.entries_text += " · ";
+        v.entries_text += v.entries[i];
+    }
+    return v;
+}
+
 }  // namespace qizheng::app
