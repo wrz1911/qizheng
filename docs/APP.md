@@ -3329,6 +3329,8 @@ provider，纯几何），并发布只读 LAP `state.acg_crossings`/`_list`；�
 
 行星合日/冲日、内行星上合/下合视图（[ADR-0582](adr/0582-planetary-sun-conjunctions-elongation-events.md)）：`make_sun_elongation_view_model(provider, jd_tdb, options)` 在盘时刻前后各 `half_window_days`（默认 90 天）内调用 `find_sun_elongation_events`，生成按时间升序的事件列表（如 `水星 下合 2025-03-24 19:48 UT1 经度 4.42° 角距 3.18° 地心距 0.606 AU`，条目内不含 ` · `）与按类别计数的摘要。启动参数 `--sun-elongation-body` 选择星体（`mercury` 默认、`venus`、`moon`/`月亮`、`mars`、`jupiter`、`saturn`、`uranus`、`neptune`、`pluto` 或对应中文名，拒绝 `sun`/`earth`），`--sun-elongation-frame` 选择 `ecliptic`（默认黄经）或 `ra`（赤道赤经）口径，非法值退出码 2。`ChartViewModel` 新增可选字段 `sun_elongation`，初始与两处重建共 3 处填充，只读 LAP `state.sun_elongation`/`_list` 同步发布；不改视觉。
 
+行星距角/圆面相位与内行星大距视图（[ADR-0583](adr/0583-planetary-phase-and-greatest-elongation.md)）：`make_planetary_phase_view_model(provider, jd_tdb, options)` 生成固定 9 条非太阳星体瞬时状态（如 `金：黄经距角 +47.17° 角距 47.17° 相位角 89.0° 照亮 50.9% 视径 24.48角秒 地心距 0.682AU`）以及盘时刻前后各 `half_window_days`（默认 120 天）内水星与金星的大距合并列表（含东/西大距、UT1 时刻、黄经距角、角距、照亮比例与视直径）。参数 `--elongation-measure` 选大距极值口径（`lon` 默认黄经距角或 `ang` 球面角距），`--greatest-elongation-days` 设半窗宽天数（`(0, 500]`，默认 120），非法值退出码 2。`ChartViewModel` 新增可选字段 `planet_disk_phase`，初始与两处重建共 3 处填充；只读 LAP `state.planet_disk_phase`/`_list` 与 `state.greatest_elongation`/`_list` 同步发布（与 ADR-0222 黄经相位 `state.planetary_phases` 明确区分）；不改视觉。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

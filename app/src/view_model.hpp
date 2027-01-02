@@ -25,6 +25,7 @@
 #include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/suyao.hpp"
 #include "qizheng/planetary_sun.hpp"
+#include "qizheng/planetary_phase.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -85,6 +86,29 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 行星距角/相位与内行星大距视图选项（只读文本，不改视觉）。
+struct PlanetaryPhaseViewOptions {
+    ElongationMeasure measure = ElongationMeasure::LongitudeDifference;  ///< 大距极值口径
+    double half_window_days = 120.0;  ///< 大距搜索半窗宽（天），默认盘时刻前后各 120 天
+};
+
+/// 行星距角/相位与大距视图。
+struct PlanetaryPhaseViewModel {
+    std::string summary;                          ///< 总体摘要
+    std::vector<std::string> entries;             ///< 固定 9 条：九颗非太阳星体瞬时相位/距角/照亮/视径
+    std::string entries_text;
+    std::vector<std::string> elongation_events;   ///< 水星与金星窗口内大距事件（时间升序）
+    std::string elongation_events_text;           ///< 大距条目以 ` · ` 连接
+    std::string elongation_summary;               ///< 大距小计摘要
+};
+
+/// 构建行星距角/相位与大距视图：瞬时部分对月、水、金、火、木、土、天、海、冥依次调用
+/// `planetary_phase_at`（固定 9 条）；大距部分在 `jd_tdb` 前后各 `half_window_days` 内分别搜索
+/// 水星与金星大距并按时间合并排序。失败前缀 `planetary phase view`。见 ADR-0583。
+[[nodiscard]] std::expected<PlanetaryPhaseViewModel, std::string>
+make_planetary_phase_view_model(const EphemerisProvider& provider, double jd_tdb,
+                                const PlanetaryPhaseViewOptions& options = {});
 
 /// 行星合日/冲日与内行星上合/下合视图选项（只读文本，不改视觉）。
 struct SunElongationViewOptions {
@@ -475,6 +499,7 @@ struct ChartViewModel {
     std::optional<StemLongevityViewModel> stem_longevity;
     std::optional<SuyaoViewModel> suyao;
     std::optional<SunElongationViewModel> sun_elongation;
+    std::optional<PlanetaryPhaseViewModel> planet_disk_phase;
     std::string pillars_huayao_text;
 };
 

@@ -21,6 +21,7 @@
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/suyao.hpp"
 #include "qizheng/planetary_sun.hpp"
+#include "qizheng/planetary_phase.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
@@ -26530,6 +26531,69 @@ int main() {
         }
         if (!ok) {
             std::puts("sun elongation view mismatch");
+            ++failures;
+        }
+    }
+
+    // ADR-0583：行星距角/相位与大距视图模型测试
+    {
+        struct PhaseViewMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string> barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double t) const override {
+                const double pi = 3.14159265358979323846;
+                const double tr = t - 2451545.0;
+                const double s_lon = 100.0 + 0.98564736 * tr;
+                if (b == qizheng::Body::Sun) return qizheng::EclipticPosition{s_lon, 0.0, 149597870.7};
+                double lon = s_lon, lat = 0.0, dist = au();
+                switch (b) {
+                    case qizheng::Body::Mercury: lon = s_lon + 24.0 * std::sin(2.0 * pi * tr / 30.0); dist = 0.8 * au(); break;
+                    case qizheng::Body::Venus: lon = s_lon + 46.0 * std::sin(2.0 * pi * tr / 120.0); dist = 1.0 * au(); break;
+                    default: lon = s_lon + 120.0 + static_cast<double>(static_cast<int>(b)) * 10.0; break;
+                }
+                return qizheng::EclipticPosition{lon, lat, dist};
+            }
+            static double au() { return 149597870.7; }
+            std::expected<qizheng::LunarPoints, std::string> lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } pm;
+        const double jd0 = 2451545.0;
+        const auto vm = qizheng::app::make_planetary_phase_view_model(pm, jd0);
+        bool ok = vm.has_value() && vm->entries.size() == 9 &&
+                  vm->entries[1].find("水：黄经距角 ") == 0 &&
+                  vm->entries[2].find("金：黄经距角 ") == 0 &&
+                  !vm->elongation_events.empty() &&
+                  vm->summary.find("行星圆面相位 · 9星瞬时状态 · 内行星大距 · 黄经距角口径") == 0 &&
+                  vm->elongation_summary.find("内行星大距 · 黄经距角口径") == 0;
+        std::string j1, j2;
+        if (vm) {
+            for (std::size_t i = 0; i < vm->entries.size(); ++i) {
+                if (vm->entries[i].find(" · ") != std::string::npos) ok = false;
+                if (i != 0) j1 += " · ";
+                j1 += vm->entries[i];
+            }
+            for (std::size_t i = 0; i < vm->elongation_events.size(); ++i) {
+                if (vm->elongation_events[i].find(" · ") != std::string::npos ||
+                    vm->elongation_events[i].find("UT1") == std::string::npos) ok = false;
+                if (i != 0) j2 += " · ";
+                j2 += vm->elongation_events[i];
+            }
+            if (j1 != vm->entries_text || j2 != vm->elongation_events_text) ok = false;
+        }
+        qizheng::app::PlanetaryPhaseViewOptions o_ang;
+        o_ang.measure = qizheng::ElongationMeasure::AngularSeparation;
+        const auto vm_ang = qizheng::app::make_planetary_phase_view_model(pm, jd0, o_ang);
+        qizheng::app::PlanetaryPhaseViewOptions bad_w; bad_w.half_window_days = 0.0;
+        qizheng::app::PlanetaryPhaseViewOptions bad_m; bad_m.measure = static_cast<qizheng::ElongationMeasure>(9);
+        const auto b1 = qizheng::app::make_planetary_phase_view_model(pm, jd0, bad_w);
+        const auto b2 = qizheng::app::make_planetary_phase_view_model(pm, jd0, bad_m);
+        if (!vm_ang || vm_ang->summary.find("球面角距口径") == std::string::npos ||
+            b1.has_value() || b2.has_value() ||
+            b1.error().rfind("planetary phase view: ", 0) != 0 ||
+            b2.error().rfind("planetary phase view: ", 0) != 0) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("planetary phase view mismatch");
             ++failures;
         }
     }

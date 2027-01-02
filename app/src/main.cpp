@@ -232,6 +232,8 @@ struct Options {
     int suyao_natal_mansion = -1;  // -1 未显式指定，0..26 指定本命宿
     qizheng::Body sun_elongation_body = qizheng::Body::Mercury;
     qizheng::SunElongationFrame sun_elongation_frame = qizheng::SunElongationFrame::EclipticLongitude;
+    qizheng::ElongationMeasure elongation_measure = qizheng::ElongationMeasure::LongitudeDifference;
+    double greatest_elongation_half_days = 120.0;
     qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
@@ -299,6 +301,8 @@ void print_usage(const char* program) {
         "  --suyao-natal M     宿曜三九本命宿：27 宿名汉字（如氐、毕）或 1..27 序号（默认按农历生日）\n"
         "  --sun-elongation-body B 行星合冲星体：mercury(默认)/venus/moon/mars/jupiter/saturn/uranus/neptune/pluto 或中文名\n"
         "  --sun-elongation-frame F 行星合冲口径：ecliptic（默认黄经）或 ra（赤道赤经）\n"
+        "  --elongation-measure M 内行星大距极值口径：lon（默认黄经距角）或 ang（球面角距）\n"
+        "  --greatest-elongation-days N 内行星大距搜索半窗宽天数：(0,500]，默认 120（即前后各 120 天）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1313,6 +1317,24 @@ void print_usage(const char* program) {
             else if (lower == "neptune" || raw == "海王星") options.sun_elongation_body = Body::Neptune;
             else if (lower == "pluto" || raw == "冥王星") options.sun_elongation_body = Body::Pluto;
             else return false;
+        } else if (argument == "--elongation-measure") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string lower = lower_ascii(argv[index]);
+            if (lower == "lon") options.elongation_measure = qizheng::ElongationMeasure::LongitudeDifference;
+            else if (lower == "ang") options.elongation_measure = qizheng::ElongationMeasure::AngularSeparation;
+            else return false;
+        } else if (argument == "--greatest-elongation-days") {
+            if (++index >= argc) {
+                return false;
+            }
+            double days = 0.0;
+            if (!parse_double(argv[index], days) || !std::isfinite(days) ||
+                days <= 0.0 || days > 500.0) {
+                return false;
+            }
+            options.greatest_elongation_half_days = days;
         } else if (argument == "--sun-elongation-frame") {
             if (++index >= argc) {
                 return false;
@@ -1811,6 +1833,24 @@ void fill_stem_longevity_view(
         return;
     }
     target.stem_longevity = *vm;
+}
+
+void fill_planetary_phase_view(
+    qizheng::app::ChartViewModel& target,
+    const qizheng::EphemerisProvider& provider,
+    qizheng::ElongationMeasure measure,
+    double half_days) {
+    qizheng::app::PlanetaryPhaseViewOptions popts;
+    popts.measure = measure;
+    popts.half_window_days = half_days;
+    const auto vm = qizheng::app::make_planetary_phase_view_model(
+        provider, target.chart.request.jd_tdb, popts);
+    if (!vm) {
+        std::fprintf(stderr, "行星距角相位视图失败: %s\n", vm.error().c_str());
+        target.planet_disk_phase.reset();
+        return;
+    }
+    target.planet_disk_phase = *vm;
 }
 
 void fill_sun_elongation_view(
@@ -4961,6 +5001,23 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->sun_elongation
                         ? views.qizheng->sun_elongation->entries_text
                         : ""));
+
+    add_state("state.planet_disk_phase", "行星圆面相位",
+              store(views.qizheng != nullptr && views.qizheng->planet_disk_phase
+                        ? views.qizheng->planet_disk_phase->summary
+                        : ""));
+    add_state("state.planet_disk_phase_list", "行星圆面相位列表",
+              store(views.qizheng != nullptr && views.qizheng->planet_disk_phase
+                        ? views.qizheng->planet_disk_phase->entries_text
+                        : ""));
+    add_state("state.greatest_elongation", "内行星大距",
+              store(views.qizheng != nullptr && views.qizheng->planet_disk_phase
+                        ? views.qizheng->planet_disk_phase->elongation_summary
+                        : ""));
+    add_state("state.greatest_elongation_list", "内行星大距列表",
+              store(views.qizheng != nullptr && views.qizheng->planet_disk_phase
+                        ? views.qizheng->planet_disk_phase->elongation_events_text
+                        : ""));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6734,6 +6791,7 @@ int main(int argc, char** argv) {
     fill_stem_longevity_view(*view, options.long_life_rule);
     fill_suyao_view(*view, options.suyao_natal_mansion);
     fill_sun_elongation_view(*view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
+    fill_planetary_phase_view(*view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9356,6 +9414,7 @@ int main(int argc, char** argv) {
         fill_stem_longevity_view(*next, options.long_life_rule);
         fill_suyao_view(*next, options.suyao_natal_mansion);
         fill_sun_elongation_view(*next, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
+        fill_planetary_phase_view(*next, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -11992,6 +12051,7 @@ int main(int argc, char** argv) {
         fill_stem_longevity_view(*next_view, options.long_life_rule);
         fill_suyao_view(*next_view, options.suyao_natal_mansion);
         fill_sun_elongation_view(*next_view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
+        fill_planetary_phase_view(*next_view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

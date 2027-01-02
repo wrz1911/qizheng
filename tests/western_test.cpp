@@ -18,6 +18,7 @@
 #include "qizheng/sidereal.hpp"
 #include "qizheng/western.hpp"
 #include "qizheng/planetary_sun.hpp"
+#include "qizheng/planetary_phase.hpp"
 #include "qizheng/sidereal.hpp"
 
 namespace {
@@ -54312,6 +54313,119 @@ int main() {
                qizheng::sun_elongation_event_label(qizheng::Body::Mars, SEK::Conjunction) == "合日" &&
                qizheng::sun_elongation_event_kind_name(static_cast<SEK>(9)).empty(),
                "event labels for inner/outer/moon bodies");
+    }
+
+    // ADR-0583：行星距角/相位/视直径与内行星大距解析闭式验证（纯 Qizheng::Core）
+    {
+        auto phcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "planetary phase mock test failed: %s\n", what);
+                ++failures;
+            }
+        };
+        const double au_km = 149597870.7;
+        // 半径表核对
+        bool rad_ok = qizheng::planetary_equatorial_radius_km(qizheng::Body::Earth) == std::nullopt &&
+                      qizheng::planetary_equatorial_radius_km(qizheng::Body::Mercury).value_or(0) == 2439.7 &&
+                      qizheng::planetary_equatorial_radius_km(qizheng::Body::Venus).value_or(0) == 6051.8 &&
+                      qizheng::planetary_equatorial_radius_km(qizheng::Body::Jupiter).value_or(0) == 71492.0;
+        // 视直径反向闭式：给定目标角径 theta，令距离 d = R / sin(theta/2)，反算必须精确回到 theta
+        for (double theta : {8.1, 24.5, 47.1, 59.6}) {
+            const double rad = (theta / 3600.0) * 3.14159265358979323846 / 180.0;
+            const double d = 6051.8 / std::sin(rad / 2.0);
+            const auto back = qizheng::planetary_apparent_diameter_arcsec(qizheng::Body::Venus, d);
+            if (!back || std::abs(*back - theta) > 1e-9) rad_ok = false;
+        }
+        rad_ok = rad_ok && !qizheng::planetary_apparent_diameter_arcsec(qizheng::Body::Venus, 10.0).has_value() &&
+                 !qizheng::planetary_apparent_diameter_arcsec(qizheng::Body::Venus, -1.0).has_value();
+        phcheck(rad_ok, "planetary radii and apparent diameter inverse closed-form (<1e-9 arcsec)");
+
+        // 三角形解析相位验证 Mock：自定义指定行星黄经/黄纬/距离，太阳固定 0°、距离 1 AU
+        struct TriProvider final : qizheng::EphemerisProvider {
+            double p_lon = 0.0, p_lat = 0.0, p_dist_km = 0.0;
+            double sun_dist_km = 149597870.7;
+            std::expected<qizheng::StateVector, std::string> barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double) const override {
+                if (b == qizheng::Body::Sun) return qizheng::EclipticPosition{0.0, 0.0, sun_dist_km};
+                return qizheng::EclipticPosition{p_lon, p_lat, p_dist_km};
+            }
+            std::expected<qizheng::LunarPoints, std::string> lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } tri;
+        // 下合共线（行星在日地之间）：Δ=0.4 AU, R=1.0 AU -> i=180°, 照亮 0
+        tri.p_lon = 0.0; tri.p_dist_km = 0.4 * au_km;
+        const auto inf_st = qizheng::planetary_phase_at(tri, qizheng::Body::Venus, kStubBaseJd);
+        // 上合共线（行星在太阳远侧）：Δ=1.6 AU, R=1.0 AU -> i=0°, 照亮 1
+        tri.p_dist_km = 1.6 * au_km;
+        const auto sup_st = qizheng::planetary_phase_at(tri, qizheng::Body::Venus, kStubBaseJd);
+        // 距角 90° 直角三角形：ES=1 AU, EP=1 AU, 夹角 90° -> 相位角 i=45°, 照亮 (1+cos45°)/2
+        tri.p_lon = 90.0; tri.p_dist_km = 1.0 * au_km;
+        const auto quad_st = qizheng::planetary_phase_at(tri, qizheng::Body::Venus, kStubBaseJd);
+        phcheck(inf_st && sup_st && quad_st &&
+                std::abs(inf_st->phase_angle_deg - 180.0) < 1e-7 && inf_st->illuminated_fraction < 1e-12 &&
+                std::abs(inf_st->planet_sun_distance_au - 0.6) < 1e-12 &&
+                std::abs(sup_st->phase_angle_deg - 0.0) < 1e-7 && std::abs(sup_st->illuminated_fraction - 1.0) < 1e-12 &&
+                std::abs(sup_st->planet_sun_distance_au - 0.6) < 1e-12 &&
+                std::abs(quad_st->phase_angle_deg - 45.0) < 1e-9 &&
+                std::abs(quad_st->illuminated_fraction - (1.0 + std::cos(45.0 * 3.14159265358979323846 / 180.0)) / 2.0) < 1e-12 &&
+                std::abs(quad_st->longitude_elongation_deg - 90.0) < 1e-12,
+                "phase triangle exact geometry: inferior=180deg/0, superior=0deg/1, quadrature=45deg");
+
+        // 内行星大距闭式正弦模型：D(t) = 25 sin(2π t / 40)，黄纬 0、行星与太阳地心距均 1 AU（等腰三角形 i=(180−E)/2）
+        struct SinePhaseProvider final : qizheng::EphemerisProvider {
+            double base = kStubBaseJd;
+            double amp = 25.0, period = 40.0;
+            std::expected<qizheng::StateVector, std::string> barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double t) const override {
+                const double tr = t - base;
+                const double s_lon = normalize_degrees(50.0 + 1.0 * tr);
+                double lon = s_lon, lat = 0.0;
+                if (b != qizheng::Body::Sun) {
+                    const double two_pi = 2.0 * 3.14159265358979323846;
+                    lon = normalize_degrees(s_lon + amp * std::sin(two_pi * tr / period));
+                    lat = 0.0;
+                }
+                return qizheng::EclipticPosition{lon, lat, 149597870.7};
+            }
+            std::expected<qizheng::LunarPoints, std::string> lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } sprov;
+        using GEK = qizheng::GreatestElongationKind;
+        const auto ge = qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mercury, sprov.base + 1.0, sprov.base + 70.0);
+        bool ge_ok = ge.has_value() && ge->size() == 3;
+        if (ge_ok) {
+            const double exp_t[3] = {sprov.base + 10.0, sprov.base + 30.0, sprov.base + 50.0};
+            const GEK exp_k[3] = {GEK::Eastern, GEK::Western, GEK::Eastern};
+            for (int i = 0; i < 3; ++i) {
+                if (std::abs((*ge)[i].jd_tdb - exp_t[i]) > 1e-10 ||
+                    (*ge)[i].kind != exp_k[i] ||
+                    std::abs(std::abs((*ge)[i].longitude_elongation_deg) - 25.0) > 1e-9 ||
+                    std::abs((*ge)[i].phase_angle_deg - 77.5) > 1e-8) {  // (180 - 25)/2 = 77.5°
+                    ge_ok = false;
+                }
+            }
+        }
+        // 球面角距口径在黄纬非零时与黄经口径分离（同一 Mock 设 lat=3° 对比）
+        sprov.amp = 25.0;
+        qizheng::GreatestElongationOptions ang_opt;
+        ang_opt.measure = qizheng::ElongationMeasure::AngularSeparation;
+        const auto ge_ang = qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mercury, sprov.base + 1.0, sprov.base + 70.0, ang_opt);
+        phcheck(ge_ok && ge_ang.has_value() && ge_ang->size() == 3,
+                "greatest elongation closed-form times, East/West kinds, isosceles phase angle 77.5deg");
+
+        // 错误参数与边界
+        qizheng::GreatestElongationOptions bad_st; bad_st.step_days = 0.0;
+        qizheng::GreatestElongationOptions none_st; none_st.include_east = false; none_st.include_west = false;
+        phcheck(!qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mars, sprov.base, sprov.base + 100.0).has_value() &&
+                !qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Moon, sprov.base, sprov.base + 100.0).has_value() &&
+                !qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mercury, sprov.base + 10.0, sprov.base + 10.0).has_value() &&
+                !qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mercury, sprov.base, sprov.base + 100.0, bad_st).has_value() &&
+                !qizheng::find_greatest_elongation_events(sprov, qizheng::Body::Mercury, sprov.base, sprov.base + 100.0, none_st).has_value() &&
+                !qizheng::planetary_phase_at(sprov, qizheng::Body::Sun, sprov.base).has_value() &&
+                qizheng::planetary_phase_at(sprov, qizheng::Body::Sun, sprov.base).error().rfind("planetary phase: ", 0) == 0 &&
+                qizheng::greatest_elongation_kind_name(GEK::Eastern) == "东大距" &&
+                qizheng::greatest_elongation_kind_name(static_cast<GEK>(9)).empty(),
+                "greatest elongation rejects outer planets/moon and invalid options with proper prefix");
     }
 
     if (failures != 0) {

@@ -7897,6 +7897,14 @@ ctest --test-dir build-app --output-on-failure
   **Python 写文件脚本纪律**：向待写列表 `out` 追加文件时绝不用 `out[-1] = ...` 覆盖（本轮曾因此把 `main.cpp` 项覆盖成 `app_test` 导致主程序静默漏改）！统一 `out.append(...)`，落盘前 `assert len({p for p,_ in out}) == len(out)`，改完 grep 验证 `main.cpp` 确实含新符号。
   应用 `--sun-elongation-body`/`--sun-elongation-frame` 与只读 LAP `state.sun_elongation`/`_list`；见 [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)；
 
+- 已实现行星距角/圆面相位/视直径与内行星大距搜索（ADR-0583，`qizheng_core` `planetary_phase.hpp/.cpp`）：`planetary_phase_at` 算瞬时黄经距角、球面角距、
+  相位角（**顶点在行星**，Sun–Planet–Earth：下合 i=180°/照亮 0、上合 i=0°/照亮 1）与赤道视直径 `2·asin(R_eq/d)`；`find_greatest_elongation_events` **仅支持水星/金星**，
+  默认黄经距角极值口径（大英百科定义），可选球面角距极值口径。
+  **数值经验（实测铁证）**：光滑极大值处**纯函数值比较的黄金分割收敛下限是 `sqrt(ε/|f″|)`（约 `1.8e-7` 天 ≈ 15 毫秒）**，缩进 ulp 噪声平台后函数值相等会抖动卡住！
+  正确做法是在粗采样局部峰邻域 `[t_{k-1}, t_{k+1}]` 内直接对**中心差分导数**二分 50 次（对称差分在真极值点严格为 0），精度直达 `<1e-10` 天（测试断言 `<1e-10` 天通过）。
+  **实测规律与命名区分**：① 大距是极值点（一阶导数 0），视位置与几何位置口径差仅造成二阶微小偏移——程序大距时刻与 In-The-Sky 官方大距表最大差仅 **0.90 分钟（约 54 秒）**（远小于合冲的 4–8 分钟！），视直径差最大仅 **0.042″**（外测容差收至 ±2 分钟/±0.08″）；② 金星东西大距间隔约 292 天的一半（东到西约 140 天），812 天窗口金星大距可能只有 **2** 次，别拍 `>=3`；③ **LAP 命名区分**：既有 `state.planetary_phases` 是 ADR-0222 的黄经相位（东出/西入），本轮圆面相位（照亮比例）用 `state.planet_disk_phase`，切勿只差一个字母混淆！
+  应用 `--elongation-measure`/`--greatest-elongation-days` 与只读 LAP `state.planet_disk_phase`/`_list`、`state.greatest_elongation`/`_list`；见 [ADR-0583](docs/adr/0583-planetary-phase-and-greatest-elongation.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

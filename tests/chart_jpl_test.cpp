@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "qizheng/planetary_sun.hpp"
+#include "qizheng/planetary_phase.hpp"
 #include "qizheng/topocentric.hpp"
 #include "qizheng/dayun.hpp"
 #include "qizheng/solar_terms.hpp"
@@ -48057,6 +48058,119 @@ int main() {
         }
         std::printf("SUN_ELONGATION DE440s total_ecl_events=%zu moon_max_dt_sec=%.6f max_ref_diff_min=%.4f\n",
                     total_ecl_events, max_dt * 86400.0, worst_minutes);
+    }
+
+    // ADR-0583：行星相位与内行星大距（真实 DE440s 物理包络 + In-The-Sky 官方大距表时刻与视直径核对）
+    {
+        auto ppcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "DE440s planetary phase/elongation failed: %s\n", what);
+                ++failures;
+            }
+        };
+        const double jd_lo = 2460310.5, jd_hi = 2461122.5;
+        const std::array<qizheng::Body, 9> nine{{
+            qizheng::Body::Moon, qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars, qizheng::Body::Jupiter, qizheng::Body::Saturn,
+            qizheng::Body::Uranus, qizheng::Body::Neptune, qizheng::Body::Pluto,
+        }};
+        bool state_ok = true;
+        for (qizheng::Body b : nine) {
+            const auto st = qizheng::planetary_phase_at(*ephemeris, b, jd_lo);
+            if (!st || st->angular_separation_deg < 0.0 || st->angular_separation_deg > 180.0 ||
+                st->phase_angle_deg < 0.0 || st->phase_angle_deg > 180.0 ||
+                st->illuminated_fraction < 0.0 || st->illuminated_fraction > 1.0 ||
+                st->apparent_diameter_arcsec <= 0.0) {
+                state_ok = false;
+                continue;
+            }
+            // 外行星相位角应恒小于约 19°（冲日 0°，方照最大约 12°–19°），内行星可达 180°
+            if (b == qizheng::Body::Mars || b == qizheng::Body::Jupiter || b == qizheng::Body::Saturn) {
+                if (st->phase_angle_deg > 50.0 || st->illuminated_fraction < 0.8) state_ok = false;
+            }
+        }
+        ppcheck(state_ok, "DE440s instantaneous phase states in physical bounds (outer planets nearly full)");
+
+        // 内行星大距：水星 15°–29°、金星 44°–48.5°，东/西严格交替
+        bool ge_range_ok = true;
+        for (qizheng::Body b : {qizheng::Body::Mercury, qizheng::Body::Venus}) {
+            const auto ev = qizheng::find_greatest_elongation_events(*ephemeris, b, jd_lo, jd_hi);
+            if (!ev || ev->size() < 2) { ge_range_ok = false; continue; }
+            for (std::size_t i = 0; i < ev->size(); ++i) {
+                const double mag = std::abs((*ev)[i].longitude_elongation_deg);
+                if (b == qizheng::Body::Mercury && (mag < 15.0 || mag > 29.0)) ge_range_ok = false;
+                if (b == qizheng::Body::Venus && (mag < 44.0 || mag > 48.5)) ge_range_ok = false;
+                if (i > 0 && (*ev)[i].kind == (*ev)[i - 1].kind) ge_range_ok = false;  // 东西严格交替
+            }
+        }
+        ppcheck(ge_range_ok, "DE440s greatest elongation amplitudes within physical envelopes and alternating East/West");
+
+        // 公开官方天体页大距表核对（时刻容差 ±15 分钟 + 视直径容差 ±0.2″ 双维度）
+        const auto jd_utc = [](int y, int m, int d, int hh, int mm) {
+            int yy = y, mo = m;
+            if (mo <= 2) { yy -= 1; mo += 12; }
+            const int A = yy / 100, B = 2 - A + A / 4;
+            const double jd0 = std::floor(365.25 * (yy + 4716)) + std::floor(30.6001 * (mo + 1)) + d + B - 1524.5;
+            return jd0 + (hh + mm / 60.0) / 24.0 + 69.184 / 86400.0;
+        };
+        using GEK = qizheng::GreatestElongationKind;
+        struct GERef {
+            qizheng::Body body;
+            GEK kind;
+            double jd_tdb;
+            double diameter_arcsec;
+        };
+        // 来源：In-The-Sky 水星专页（JST=UTC+9）与金星专页（CST=UTC+8）的 Apparitions 表
+        const std::array<GERef, 7> refs{{
+            {qizheng::Body::Mercury, GEK::Eastern, jd_utc(2025, 7, 4, 4, 37), 8.1},      // 04 Jul 2025 13:37 JST, 8.1"
+            {qizheng::Body::Mercury, GEK::Western, jd_utc(2025, 8, 19, 12, 25), 7.4},    // 19 Aug 2025 21:25 JST, 7.4"
+            {qizheng::Body::Mercury, GEK::Eastern, jd_utc(2025, 10, 29, 20, 28), 6.6},   // 30 Oct 2025 05:28 JST, 6.6"
+            {qizheng::Body::Mercury, GEK::Western, jd_utc(2025, 12, 8, 0, 14), 6.6},     // 08 Dec 2025 09:14 JST, 6.6"
+            {qizheng::Body::Mercury, GEK::Eastern, jd_utc(2026, 2, 19, 14, 35), 7.1},    // 19 Feb 2026 23:35 JST, 7.1"
+            {qizheng::Body::Venus, GEK::Eastern, jd_utc(2025, 1, 10, 8, 31), 24.5},      // 10 Jan 2025 16:31 CST, 24.5"
+            {qizheng::Body::Venus, GEK::Western, jd_utc(2025, 5, 31, 20, 57), 23.9},     // 01 Jun 2025 04:57 CST, 23.9"
+        }};
+        double max_dt_min = 0.0, max_dia_diff = 0.0;
+        bool ref_ok = true;
+        for (const auto& rc : refs) {
+            const auto ev = qizheng::find_greatest_elongation_events(*ephemeris, rc.body, rc.jd_tdb - 10.0, rc.jd_tdb + 10.0);
+            double best_t = 1e9, best_dia = 1e9;
+            bool found = false;
+            if (ev) {
+                for (const auto& e : *ev) {
+                    if (e.kind != rc.kind) continue;
+                    const double dt = std::abs(e.jd_tdb - rc.jd_tdb);
+                    if (dt < best_t) { best_t = dt; best_dia = std::abs(e.apparent_diameter_arcsec - rc.diameter_arcsec); }
+                }
+            }
+            found = best_t < 1e8;
+            if (!found) ref_ok = false;
+            else {
+                max_dt_min = std::max(max_dt_min, best_t * 1440.0);
+                max_dia_diff = std::max(max_dia_diff, best_dia);
+                if (best_t * 1440.0 > 2.0 || best_dia > 0.08) ref_ok = false;
+            }
+        }
+        ppcheck(ref_ok, "published DE440 greatest elongation times (<2 min) and angular diameters (<0.08 arcsec) match");
+
+        // 两种极值口径确实产生不同结果（水星/金星有黄纬，结果时刻不完全一致）
+        qizheng::GreatestElongationOptions ao;
+        ao.measure = qizheng::ElongationMeasure::AngularSeparation;
+        const auto ecl_ge = qizheng::find_greatest_elongation_events(*ephemeris, qizheng::Body::Mercury, jd_lo, jd_hi);
+        const auto ang_ge = qizheng::find_greatest_elongation_events(*ephemeris, qizheng::Body::Mercury, jd_lo, jd_hi, ao);
+        bool diff_ok = ecl_ge && ang_ge && ecl_ge->size() == ang_ge->size() && !ecl_ge->empty();
+        double min_shift = 1e9;
+        if (diff_ok) {
+            for (std::size_t i = 0; i < ecl_ge->size(); ++i) {
+                if ((*ecl_ge)[i].kind != (*ang_ge)[i].kind) diff_ok = false;
+                min_shift = std::min(min_shift, std::abs((*ecl_ge)[i].jd_tdb - (*ang_ge)[i].jd_tdb) * 1440.0);
+            }
+            diff_ok = diff_ok && min_shift > 1.0;  // 各次极值均有时刻差，最小也 > 1 分钟（典型为几十分钟）
+        }
+        ppcheck(diff_ok, "longitude-difference and angular-separation measures produce distinct epochs");
+
+        std::printf("PLANETARY_PHASE DE440s max_ref_dt_min=%.4f max_ref_dia_diff=%.4f arcsec ge_min_shift_min=%.3f\n",
+                    max_dt_min, max_dia_diff, min_shift);
     }
 
     if (failures != 0) {

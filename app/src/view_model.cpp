@@ -1916,4 +1916,129 @@ make_sun_elongation_view_model(const EphemerisProvider& provider, double jd_tdb,
     return view;
 }
 
+
+std::expected<PlanetaryPhaseViewModel, std::string>
+make_planetary_phase_view_model(const EphemerisProvider& provider, double jd_tdb,
+                                const PlanetaryPhaseViewOptions& options) {
+    if (!std::isfinite(jd_tdb) || !std::isfinite(options.half_window_days) ||
+        options.half_window_days <= 0.0 || options.half_window_days > 500.0) {
+        return std::unexpected("planetary phase view: 基准时刻或大距搜索半窗宽非法（须在 (0, 500] 天）");
+    }
+    if (static_cast<unsigned>(options.measure) > 1u) {
+        return std::unexpected("planetary phase view: measure 枚举非法");
+    }
+
+    const auto body_zh = [](Body b) -> std::string {
+        switch (b) {
+            case Body::Moon: return "月";
+            case Body::Mercury: return "水";
+            case Body::Venus: return "金";
+            case Body::Mars: return "火";
+            case Body::Jupiter: return "木";
+            case Body::Saturn: return "土";
+            case Body::Uranus: return "天";
+            case Body::Neptune: return "海";
+            case Body::Pluto: return "冥";
+            default: return "?";
+        }
+    };
+    const auto body_full_zh = [](Body b) -> std::string {
+        switch (b) {
+            case Body::Moon: return "月亮";
+            case Body::Mercury: return "水星";
+            case Body::Venus: return "金星";
+            default: return "星体";
+        }
+    };
+
+    PlanetaryPhaseViewModel view;
+    const std::array<Body, 9> bodies{{
+        Body::Moon, Body::Mercury, Body::Venus, Body::Mars, Body::Jupiter,
+        Body::Saturn, Body::Uranus, Body::Neptune, Body::Pluto,
+    }};
+    view.entries.reserve(9);
+    std::string east_west_summary;
+    for (Body b : bodies) {
+        const auto st = qizheng::planetary_phase_at(provider, b, jd_tdb);
+        if (!st) return std::unexpected("planetary phase view: " + st.error());
+        std::ostringstream line;
+        line << body_zh(b) << "：" << "黄经距角 "
+             << std::showpos << std::fixed << std::setprecision(2) << st->longitude_elongation_deg
+             << std::noshowpos << "° 角距 " << st->angular_separation_deg << "°"
+             << " 相位角 " << std::setprecision(1) << st->phase_angle_deg << "°"
+             << " 照亮 " << std::setprecision(1) << (st->illuminated_fraction * 100.0) << "%"
+             << " 视径 " << std::setprecision(2) << st->apparent_diameter_arcsec << "角秒"
+             << " 地心距 " << std::setprecision(3) << st->distance_au << "AU";
+        view.entries.push_back(line.str());
+    }
+
+    // 大距搜索（水星与金星分别搜索后合并排序）
+    qizheng::GreatestElongationOptions ge_opts;
+    ge_opts.measure = options.measure;
+    const double lo = jd_tdb - options.half_window_days, hi = jd_tdb + options.half_window_days;
+    const auto merc_ge = qizheng::find_greatest_elongation_events(provider, Body::Mercury, lo, hi, ge_opts);
+    if (!merc_ge) return std::unexpected("planetary phase view: " + merc_ge.error());
+    const auto ven_ge = qizheng::find_greatest_elongation_events(provider, Body::Venus, lo, hi, ge_opts);
+    if (!ven_ge) return std::unexpected("planetary phase view: " + ven_ge.error());
+
+    std::vector<qizheng::GreatestElongationEvent> merged = *merc_ge;
+    merged.insert(merged.end(), ven_ge->begin(), ven_ge->end());
+    std::sort(merged.begin(), merged.end(),
+              [](const qizheng::GreatestElongationEvent& a, const qizheng::GreatestElongationEvent& b) {
+                  return a.jd_tdb < b.jd_tdb;
+              });
+
+    const auto ut1_str = [](double tdb) -> std::string {
+        const auto ut1 = qizheng::ut1_jd_from_tdb(tdb);
+        if (!ut1) return {};
+        const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+        if (!civil) return {};
+        char buf[40];
+        std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d",
+                      civil->year, civil->month, civil->day, civil->hour, civil->minute);
+        return std::string(buf);
+    };
+
+    const std::string measure_name =
+        options.measure == ElongationMeasure::LongitudeDifference ? "黄经距角" : "球面角距";
+    view.elongation_events.reserve(merged.size());
+    std::size_t n_east = 0, n_west = 0;
+    for (const auto& e : merged) {
+        if (e.kind == qizheng::GreatestElongationKind::Eastern) ++n_east;
+        else ++n_west;
+        const std::string ts = ut1_str(e.jd_tdb);
+        if (ts.empty()) return std::unexpected("planetary phase view: 大距时刻 UT1 格式化失败");
+        std::ostringstream line;
+        line << body_full_zh(e.body) << " " << qizheng::greatest_elongation_kind_name(e.kind)
+             << " " << ts << " UT1"
+             << " 黄经距角 " << std::showpos << std::fixed << std::setprecision(2)
+             << e.longitude_elongation_deg << std::noshowpos << "°"
+             << " 角距 " << e.angular_separation_deg << "°"
+             << " 照亮 " << std::setprecision(1) << (e.illuminated_fraction * 100.0) << "%"
+             << " 视径 " << std::setprecision(2) << e.apparent_diameter_arcsec << "角秒";
+        view.elongation_events.push_back(line.str());
+    }
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    for (std::size_t i = 0; i < view.elongation_events.size(); ++i) {
+        if (i != 0) view.elongation_events_text += " · ";
+        view.elongation_events_text += view.elongation_events[i];
+    }
+
+    view.elongation_summary = "内行星大距 · " + measure_name + "口径 · ±" +
+        std::to_string(static_cast<int>(options.half_window_days)) + "天 共 " +
+        std::to_string(merged.size()) + " 次(东大距" + std::to_string(n_east) +
+        " 西大距" + std::to_string(n_west) + ")";
+
+    const auto short_elong = [](const std::string& full) -> std::string {
+        const auto pos = full.find(" 角距");
+        return pos == std::string::npos ? full : full.substr(0, pos);
+    };
+    view.summary = "行星圆面相位 · 9星瞬时状态 · " + view.elongation_summary +
+                   " · " + short_elong(view.entries[1]);
+    return view;
+}
+
 }  // namespace qizheng::app

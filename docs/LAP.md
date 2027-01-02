@@ -369,6 +369,10 @@ host 的 grant 提供：
 | `state.suyao_list` | 11 条宿曜三九各关系类别对应的星宿列表（`命宿：…` 等，以 ` · ` 连接）；视图不可用时为空 |
 | `state.sun_elongation` | 行星合冲摘要（星体、黄经/赤经口径、事件数与分类计数）；视图不可用时为空（ADR-0582） |
 | `state.sun_elongation_list` | 窗口内行星合日/冲日、上合/下合或朔望事件列表（含 UT1 时刻、经度、角距与地心距 AU，以 ` · ` 连接）；视图不可用时为空 |
+| `state.planet_disk_phase` | 行星圆面相位与大距总体摘要；视图不可用时为空（ADR-0583，区别于 `state.planetary_phases` 黄经相位） |
+| `state.planet_disk_phase_list` | 固定 9 条非太阳星体瞬时黄经距角/角距/相位角/照亮比例/视直径/地心距文本（以 ` · ` 连接）；视图不可用时为空 |
+| `state.greatest_elongation` | 内行星大距摘要（口径、窗口与大距次数、东西大距计数）；视图不可用时为空（ADR-0583） |
+| `state.greatest_elongation_list` | 水星与金星大距合并列表（含东/西大距、UT1 时刻、黄经距角、角距、照亮比例、视直径，以 ` · ` 连接）；视图不可用时为空 |
 | `state.solar_terms` | 当前节气表年份的区间摘要（`节气 · <year> 年 · 上一节 … · 下一节 … · 节气月支 … · 时区 …`）；视图不可用时为空（ADR-0573） |
 | `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dayun` | 八字大运起运与顺逆摘要（`大运 · 顺行|逆行 · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …`）；视图不可用时为空（ADR-0574） |
@@ -1052,6 +1056,8 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `state.suyao` 与 `state.suyao_list` 对应 `make_suyao_view_model`（默认按星盘 `jd_tdb` 推导 UT1 后换算的农历生日求本命宿，可用 `--suyao-natal` 指定 27 宿单字名或 1..27 序号覆盖本命宿，见 [ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)）。只读；视图缺失（如闰月未指定本命宿）或失败为空；不改页面、盘种或视觉。
 
 `state.sun_elongation` 与 `state.sun_elongation_list` 对应 `make_sun_elongation_view_model`（由 `--sun-elongation-body` 与 `--sun-elongation-frame ecliptic|ra` 控制，见 [ADR-0582](adr/0582-planetary-sun-conjunctions-elongation-events.md)）。只读；视图不可用时为空；不改页面、盘种或视觉。
+
+`state.planet_disk_phase`/`_list` 与 `state.greatest_elongation`/`_list` 对应 `make_planetary_phase_view_model`（大距口径由 `--elongation-measure lon|ang`、半窗宽由 `--greatest-elongation-days` 控制，见 [ADR-0583](adr/0583-planetary-phase-and-greatest-elongation.md)）。只读；视图不可用时为空；不改页面、盘种或视觉。
 
 `state.solar_terms` 与 `state.solar_terms_list` 对应 `make_solar_terms_view_model` 的二十四节气精确
 时刻表（星历地心视黄经驱动，显示时区由 `--solar-term-zone` 指定，默认 `Asia/Shanghai`，见
