@@ -3552,6 +3552,18 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
   错误前缀含 `to auxiliary points`。见
   [ADR-0564](adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至十曜映点
+
+`western::primary_directions_to_antiscia_meridian`、`_topocentric` 与 `_koch`
+（`western.hpp`，`qizheng_core`）求十曜至十曜映点与对映点共固定 200 条主限：
+
+- 方向点取 `antiscion_positions(chart)` 十曜（`positions[0..9]`，不含 Asc/MC）的
+  映点（`normalize(180° − λ)`）与对映点（`normalize(−λ)`）黄经，黄纬恒为 0；
+  排序为 `body`（`kBodyOrder`）× `source`（`kBodyOrder`）× `kind`（映点、对映点）；
+- 返回 `PrimaryDirection*AntiscionPoint`（`body`、`source`、`kind` 字段）与各自 `Set`；
+  Meridian 为赤经差，Topocentric/Koch 为位置圈 `W` 差（正逆不互补），错误前缀含
+  `to antiscia`。见 [ADR-0565](adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

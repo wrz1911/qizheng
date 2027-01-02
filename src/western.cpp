@@ -27091,6 +27091,52 @@ std::expected<std::vector<AuxArcRaw>, std::string> compute_to_aux_variant(
     return out;
 }
 
+
+struct AntiscionArcRaw {
+    Body body = Body::Sun;
+    Body source = Body::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+std::expected<std::vector<AntiscionArcRaw>, std::string> compute_to_antiscion_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto ants = antiscion_positions(chart);
+    if (!ants) {
+        return std::unexpected(std::string(feature) + " antiscia: " +
+                               ants.error());
+    }
+    std::vector<double> target_lons;
+    std::vector<std::pair<Body, AntiscionKind>> meta;
+    target_lons.reserve(20);
+    meta.reserve(20);
+    for (std::size_t s = 0; s < kBodyCount; ++s) {
+        const auto& pos = ants->positions[s];
+        target_lons.push_back(pos.antiscion_longitude_deg);
+        meta.emplace_back(kBodyOrder[s], AntiscionKind::Antiscion);
+        target_lons.push_back(pos.contra_antiscion_longitude_deg);
+        meta.emplace_back(kBodyOrder[s], AntiscionKind::ContraAntiscion);
+    }
+    const auto rows = compute_to_target_longitudes(
+        chart, options, kind, feature, target_lons, "antiscion");
+    if (!rows) return std::unexpected(rows.error());
+    std::vector<AntiscionArcRaw> out;
+    out.reserve(rows->size());
+    for (const auto& r : *rows) {
+        out.push_back(AntiscionArcRaw{
+            r.body, meta[r.target_index].first, meta[r.target_index].second,
+            r.direct_arc, r.converse_arc, r.direct_years, r.converse_years,
+            r.direct_jd, r.converse_jd});
+    }
+    return out;
+}
+
 }  // namespace
 
 std::expected<PrimaryDirectionMeridianCuspSet, std::string>
@@ -27287,6 +27333,74 @@ primary_directions_to_auxiliary_points_koch(
     if (!rows) return std::unexpected(rows.error());
     return fill_aux_direction_set<PrimaryDirectionKochAuxiliaryPoint,
                                   PrimaryDirectionKochAuxiliaryPointSet>(
+        *rows, chart, options);
+}
+
+namespace {
+
+template <typename Item, typename Set>
+Set fill_antiscion_direction_set(const std::vector<AntiscionArcRaw>& rows,
+                                 const Chart& chart,
+                                 const PrimaryDirectionOptions& options) {
+    Set r;
+    r.natal_jd_tdb = chart.request.jd_tdb;
+    r.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    r.arc_deg_per_year = options.arc_deg_per_year;
+    r.year_days = options.year_days;
+    r.frame = options.frame;
+    r.directions.reserve(rows.size());
+    for (const auto& x : rows) {
+        Item item;
+        item.body = x.body;
+        item.source = x.source;
+        item.kind = x.kind;
+        item.direct_arc_deg = x.direct_arc;
+        item.converse_arc_deg = x.converse_arc;
+        item.direct_years = x.direct_years;
+        item.converse_years = x.converse_years;
+        item.direct_jd_tdb = x.direct_jd;
+        item.converse_jd_tdb = x.converse_jd;
+        r.directions.push_back(item);
+    }
+    return r;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianAntiscionPointSet, std::string>
+primary_directions_to_antiscia_meridian(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_antiscion_variant(
+        chart, options, CuspVariantKind::Meridian,
+        "Meridian primary directions to antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_antiscion_direction_set<PrimaryDirectionMeridianAntiscionPoint,
+                                        PrimaryDirectionMeridianAntiscionPointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionTopocentricAntiscionPointSet, std::string>
+primary_directions_to_antiscia_topocentric(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_antiscion_variant(
+        chart, options, CuspVariantKind::Topocentric,
+        "Topocentric primary directions to antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_antiscion_direction_set<PrimaryDirectionTopocentricAntiscionPoint,
+                                        PrimaryDirectionTopocentricAntiscionPointSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionKochAntiscionPointSet, std::string>
+primary_directions_to_antiscia_koch(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_antiscion_variant(
+        chart, options, CuspVariantKind::Koch,
+        "Koch primary directions to antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_antiscion_direction_set<PrimaryDirectionKochAntiscionPoint,
+                                        PrimaryDirectionKochAntiscionPointSet>(
         *rows, chart, options);
 }
 

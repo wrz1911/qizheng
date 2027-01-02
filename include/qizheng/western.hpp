@@ -7330,6 +7330,95 @@ primary_directions_to_auxiliary_points_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至十曜映点与对映点主限：方向点取
+/// `antiscion_positions(chart)` 前 10 项（十曜来源，不含 Asc/MC）的映点与对映点黄经，
+/// 黄纬恒为 0；固定 200 条（`body` 按 `kBodyOrder`、`source` 按 `kBodyOrder`、
+/// `kind` 按映点/对映点内循环），几何与 ADR-0555/0563/0564 同源。见 ADR-0565。
+struct PrimaryDirectionMeridianAntiscionPoint {
+    Body body = Body::Sun;
+    Body source = Body::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianAntiscionPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianAntiscionPoint> directions;
+};
+
+struct PrimaryDirectionTopocentricAntiscionPoint {
+    Body body = Body::Sun;
+    Body source = Body::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricAntiscionPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricAntiscionPoint> directions;
+};
+
+struct PrimaryDirectionKochAntiscionPoint {
+    Body body = Body::Sun;
+    Body source = Body::Sun;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochAntiscionPointSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochAntiscionPoint> directions;
+};
+
+
+/// 十曜至十曜映点与对映点的 Meridian 主限（赤经差，高纬可算）；固定 200 条，含星体到
+/// 自身映点与对映点的方向；错误前缀 `Meridian primary directions to antiscia`。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianAntiscionPointSet, std::string>
+primary_directions_to_antiscia_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至十曜映点与对映点的 Topocentric 主限（significator 极与点自身极下 `W` 求正逆弧）；固定 200 条，含星体到
+/// 自身映点与对映点的方向；错误前缀 `Topocentric primary directions to antiscia`。
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricAntiscionPointSet, std::string>
+primary_directions_to_antiscia_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+/// 十曜至十曜映点与对映点的 Koch 主限（东西侧 `±φ` 极下 `W` 求正逆弧）；固定 200 条，含星体到
+/// 自身映点与对映点的方向；错误前缀 `Koch primary directions to antiscia`。
+[[nodiscard]] std::expected<PrimaryDirectionKochAntiscionPointSet, std::string>
+primary_directions_to_antiscia_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

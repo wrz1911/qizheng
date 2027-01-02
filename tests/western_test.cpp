@@ -53351,6 +53351,157 @@ int main() {
                  "NaN cusp must fail auxiliary points");
     }
 
+    // ADR-0565：Meridian/Topocentric/Koch 十曜至十曜映点与对映点主限。
+    {
+        using namespace qizheng::western;
+        const auto check_an = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "ANTVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest sreq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart sc{
+            sreq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{30.0, 290.0}, HouseCusps{}, {}, {}};
+        const double slons[10] = {10.0, 80.0, 45.0, 120.0, 200.0,
+                                  250.0, 310.0, 150.0, 330.0, 180.0};
+        const double slats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            sc.bodies[i].body = kBodyOrder[i];
+            sc.bodies[i].ecliptic.longitude_deg = slons[i];
+            sc.bodies[i].ecliptic.latitude_deg = slats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            sc.houses.cusp_longitudes_deg[i] = norm_d(30.0 + 30.0 * i);
+        }
+        PrimaryDirectionOptions opt;
+        opt.arc_deg_per_year = 0.9856473;
+        const auto mr = primary_directions_to_antiscia_meridian(sc, opt);
+        const auto tr = primary_directions_to_antiscia_topocentric(sc, opt);
+        const auto kr = primary_directions_to_antiscia_koch(sc, opt);
+        check_an(mr && tr && kr, "three antiscia variant calls must succeed");
+        if (mr && tr && kr) {
+            const double eps = sc.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(sc.orientation.gast_deg + sc.request.location.longitude_deg);
+            const double lat_deg = sc.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            const auto w_fn = [&](double ra, double dec, double pole_deg) {
+                return norm_d(ra - std::asin(std::tan(pole_deg * pi / 180.0) *
+                                             std::tan(dec * pi / 180.0)) * 180.0 / pi);
+            };
+            bool ok = mr->directions.size() == 200 && tr->directions.size() == 200 &&
+                      kr->directions.size() == 200;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(slons[b], slats[b]);
+                const double dec_s = dec_fn(slons[b], slats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                for (int s = 0; s < 10 && ok; ++s) {
+                    // 独立至点轴镜像公式：映点 = norm(180 - lon)，对映点 = norm(-lon)。
+                    for (int kd = 0; kd < 2; ++kd, ++idx) {
+                        const auto& dm = mr->directions[idx];
+                        const auto& dt = tr->directions[idx];
+                        const auto& dk = kr->directions[idx];
+                        const auto exp_kind = static_cast<AntiscionKind>(kd);
+                        if (dm.body != kBodyOrder[b] || dm.source != kBodyOrder[s] ||
+                            dm.kind != exp_kind || dt.source != kBodyOrder[s] ||
+                            dk.kind != exp_kind) {
+                            ok = false; break;
+                        }
+                        const double lon_p = kd == 0 ? norm_d(180.0 - slons[s]) : norm_d(-slons[s]);
+                        const double ra_p = ra_fn(lon_p, 0.0), dec_p = dec_fn(lon_p, 0.0);
+                        const double da_m = norm_d(ra_p - ra_s), ca_m = norm_d(ra_s - ra_p);
+                        if (std::abs(dm.direct_arc_deg - da_m) > 1e-6 ||
+                            std::abs(dm.converse_arc_deg - ca_m) > 1e-6) { ok = false; break; }
+                        const double pp_t = pole_of(ra_p, dec_p, 1);
+                        const double pp_k = pole_of(ra_p, dec_p, 2);
+                        const double da_t = norm_d(w_fn(ra_p, dec_p, ps_t) - w_fn(ra_s, dec_s, ps_t));
+                        const double ca_t = norm_d(w_fn(ra_s, dec_s, pp_t) - w_fn(ra_p, dec_p, pp_t));
+                        if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 ||
+                            std::abs(dt.converse_arc_deg - ca_t) > 1e-6) { ok = false; break; }
+                        const double da_k = norm_d(w_fn(ra_p, dec_p, ps_k) - w_fn(ra_s, dec_s, ps_k));
+                        const double ca_k = norm_d(w_fn(ra_s, dec_s, pp_k) - w_fn(ra_p, dec_p, pp_k));
+                        if (std::abs(dk.direct_arc_deg - da_k) > 1e-6 ||
+                            std::abs(dk.converse_arc_deg - ca_k) > 1e-6) { ok = false; break; }
+                    }
+                }
+            }
+            check_an(ok, "independent 200 antiscion arcs mismatch");
+            // 球面几何不变量（需 β_s=0，即 InZodiaco）：星体指向“自身映点”（黄经 180−λ 且同黄纬 0，
+            // 赤纬 δ 严格相同）时三法 direct 弧恒等（AD 项抵消）；而 InMundo 下非零黄纬星体的
+            // 自身映点因 β_lot=0 ≠ β_s 赤纬不同，三法应分化。
+            PrimaryDirectionOptions zopt = opt;
+            zopt.frame = PrimaryDirectionFrame::InZodiaco;
+            const auto zmr = primary_directions_to_antiscia_meridian(sc, zopt);
+            const auto ztr = primary_directions_to_antiscia_topocentric(sc, zopt);
+            const auto zkr = primary_directions_to_antiscia_koch(sc, zopt);
+            bool self_antiscion_eq = zmr && ztr && zkr;
+            for (int b = 0; b < 10 && self_antiscion_eq; ++b) {
+                const std::size_t idx = static_cast<std::size_t>((b * 10 + b) * 2);
+                const auto da0 = zmr->directions[idx].direct_arc_deg;
+                if (std::abs(da0 - ztr->directions[idx].direct_arc_deg) > 1e-8 ||
+                    std::abs(da0 - zkr->directions[idx].direct_arc_deg) > 1e-8) {
+                    self_antiscion_eq = false;
+                }
+            }
+            check_an(self_antiscion_eq, "InZodiaco self-antiscion direct arcs must coincide across 3 methods");
+            // InMundo 下黄纬为 -3° 的星体 b=3（索引 3）自身映点三法不应全等。
+            const std::size_t v_idx = static_cast<std::size_t>((3 * 10 + 3) * 2);
+            check_an(!(std::abs(mr->directions[v_idx].direct_arc_deg - tr->directions[v_idx].direct_arc_deg) < 1e-4 &&
+                       std::abs(mr->directions[v_idx].direct_arc_deg - kr->directions[v_idx].direct_arc_deg) < 1e-4),
+                     "InMundo non-zero latitude body self-antiscion should diverge");
+        }
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        const auto em = primary_directions_to_antiscia_meridian(sc, zero);
+        const auto et = primary_directions_to_antiscia_topocentric(sc, zero);
+        const auto ek = primary_directions_to_antiscia_koch(sc, zero);
+        check_an(!em && !et && !ek &&
+                     em.error().find("Meridian primary directions to antiscia") != std::string::npos &&
+                     et.error().find("Topocentric primary directions to antiscia") != std::string::npos &&
+                     ek.error().find("Koch primary directions to antiscia") != std::string::npos,
+                 "antiscia error prefixes mismatch");
+        Chart badc = sc;
+        badc.houses.cusp_longitudes_deg[0] = std::nan("");
+        check_an(!primary_directions_to_antiscia_meridian(badc, opt) &&
+                     !primary_directions_to_antiscia_topocentric(badc, opt) &&
+                     !primary_directions_to_antiscia_koch(badc, opt),
+                 "NaN cusp should fail antiscion_positions inside variants");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

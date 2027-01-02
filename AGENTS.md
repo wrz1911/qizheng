@@ -1576,6 +1576,17 @@ ctest --test-dir build-app --output-on-failure
   本仓库 ADR-0215 的 `auxiliary_points` 明确采用**赤道上升点**（纬度 0 的上升点），本轮直接取
   其黄经作黄纬 0 的方向点（与 ADR-0315 一致），绝不误用地平正东点；见
   [ADR-0564](docs/adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至十曜映点与对映点主限（ADR-0565）：领域新增
+  `primary_directions_to_antiscia_meridian`/`_topocentric`/`_koch`（固定 200 条，`body`/`source`
+  均按 `kBodyOrder`、`kind` 按映点/对映点，含自身映点/对映点；方向点取 `antiscion_positions`
+  前 10 项黄经且黄纬 0，内部复用 `compute_to_target_longitudes`）。应用新增三组视图与只读 LAP
+  `state.meridian_antiscion_directions`/`topocentric_antiscion_directions`/`koch_antiscion_directions`
+  （及 `_list`，摘要 `十曜 · 20 映点 · 200 条 <方法> 主限弧`）。推导并双向测试了一条球面不变量：
+  **当星体黄纬也为 0（如 `InZodiaco`）时，星体与自身映点赤纬严格相同（`sin(180−λ)=sin λ`），
+  位置圈 `W` 中的 `AD` 项在相减时抵消，故三法的自身映点 direct 弧恒等于赤经差；而 `InMundo`
+  非零黄纬星体因映点黄纬取 0 不满足该抵消条件，三法分化**——该测试同时验证了“β≠0 时不能
+  滥用同赤纬假设”的边界；见
+  [ADR-0565](docs/adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

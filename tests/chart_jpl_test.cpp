@@ -47155,6 +47155,44 @@ int main() {
         }
     }
 
+    // ADR-0565：真实 DE440s 三体系十曜至十曜映点主限。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("antiscia directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_antiscia_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_antiscia_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_antiscia_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 200 &&
+                      t->directions.size() == 200 && k->directions.size() == 200;
+            if (ok) {
+                for (int b = 0; b < 10 && ok; ++b) {
+                    for (int s = 0; s < 10 && ok; ++s) {
+                        for (int kd = 0; kd < 2; ++kd) {
+                            const std::size_t idx = static_cast<std::size_t>((b * 10 + s) * 2 + kd);
+                            if (m->directions[idx].body != qizheng::western::kBodyOrder[b] ||
+                                m->directions[idx].source != qizheng::western::kBodyOrder[s] ||
+                                m->directions[idx].kind != static_cast<qizheng::western::AntiscionKind>(kd) ||
+                                t->directions[idx].kind != static_cast<qizheng::western::AntiscionKind>(kd) ||
+                                k->directions[idx].source != qizheng::western::kBodyOrder[s]) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("antiscia directions JPL order/count mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

@@ -429,6 +429,23 @@ struct WesternKochAuxiliaryPointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// Meridian / Topocentric / Koch 十曜至十曜映点主限语义视图（ADR-0565）。
+struct WesternMeridianAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternTopocentricAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternKochAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2313,6 +2330,12 @@ struct WesternViewModel {
         topocentric_auxiliary_point_directions;
     std::optional<WesternKochAuxiliaryPointDirectionsViewModel>
         koch_auxiliary_point_directions;
+    std::optional<WesternMeridianAntiscionDirectionsViewModel>
+        meridian_antiscion_directions;
+    std::optional<WesternTopocentricAntiscionDirectionsViewModel>
+        topocentric_antiscion_directions;
+    std::optional<WesternKochAntiscionDirectionsViewModel>
+        koch_antiscion_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -3013,6 +3036,19 @@ make_western_topocentric_auxiliary_point_directions_view_model(
     const western::PrimaryDirectionOptions& options = {});
 [[nodiscard]] std::expected<WesternKochAuxiliaryPointDirectionsViewModel, std::string>
 make_western_koch_auxiliary_point_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<WesternMeridianAntiscionDirectionsViewModel, std::string>
+make_western_meridian_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternTopocentricAntiscionDirectionsViewModel, std::string>
+make_western_topocentric_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternKochAntiscionDirectionsViewModel, std::string>
+make_western_koch_antiscion_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 

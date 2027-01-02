@@ -1933,6 +1933,13 @@ start_jd_tdb, end_jd_tdb)` 调用 `find_planetary_motion_events` 并转 UT1
 `--primary-direction-time-key` 构建并写入 `meridian_auxiliary_point_directions`
 等三个可选字段（失败打印日志并留空），供只读 LAP 使用，不改页面/盘种/布局；见
 [ADR-0564](adr/0564-western-meridian-topocentric-koch-auxiliary-point-directions.md)；
+`make_western_meridian_antiscion_directions_view_model`、`_topocentric_` 与 `_koch_`
+调用三体系十曜至十曜映点与对映点主限领域 API，各生成 200 条
+`太阳→月亮 映点 直接 …° … 年 逆向 …° … 年` 文本与摘要
+`十曜 · 20 映点 · 200 条 <方法> 主限弧`；主程序初始与重建时按
+`--primary-direction-time-key` 构建并写入 `meridian_antiscion_directions` 等三个可选
+字段（失败打印日志并留空），供只读 LAP 使用，不改页面/盘种/布局；见
+[ADR-0565](adr/0565-western-meridian-topocentric-koch-antiscia-directions.md)；
 `make_western_aspect_pattern_view_model` 以默认 `AspectPatternOptions`
 调用 `aspect_patterns`，按领域顺序生成每条格局文本（`格局名 [（共同
 星座）] 成员1、成员2、…`，如 `大三角 太阳、木星、土星`、`星群（天蝎）

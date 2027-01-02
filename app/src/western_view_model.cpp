@@ -3001,6 +3001,65 @@ make_western_koch_auxiliary_point_directions_view_model(
         *set, "Koch 主限弧");
 }
 
+namespace {
+template <typename View, typename Set>
+View build_antiscion_variant_view(const Set& set, std::string_view tail) {
+    View view;
+    view.entries.reserve(set.directions.size());
+    for (const auto& d : set.directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→";
+        text += body_display_name(d.source);
+        text += ' ';
+        text += western::antiscion_kind_name(d.kind);
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 20 映点 · " +
+                   std::to_string(view.entries.size()) + " 条 " +
+                   std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianAntiscionDirectionsViewModel, std::string>
+make_western_meridian_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_antiscia_meridian(chart, options);
+    if (!set) return std::unexpected("Meridian antiscion direction view: " + set.error());
+    return build_antiscion_variant_view<WesternMeridianAntiscionDirectionsViewModel>(
+        *set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricAntiscionDirectionsViewModel, std::string>
+make_western_topocentric_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_antiscia_topocentric(chart, options);
+    if (!set) return std::unexpected("Topocentric antiscion direction view: " + set.error());
+    return build_antiscion_variant_view<WesternTopocentricAntiscionDirectionsViewModel>(
+        *set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochAntiscionDirectionsViewModel, std::string>
+make_western_koch_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_antiscia_koch(chart, options);
+    if (!set) return std::unexpected("Koch antiscion direction view: " + set.error());
+    return build_antiscion_variant_view<WesternKochAntiscionDirectionsViewModel>(
+        *set, "Koch 主限弧");
+}
+
+
 std::expected<WesternFirdariaViewModel, std::string>
 make_western_firdaria_view_model(
     const western::Chart& chart, double target_jd_tdb,

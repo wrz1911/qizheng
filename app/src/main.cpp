@@ -3149,6 +3149,30 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.western != nullptr && views.western->koch_auxiliary_point_directions
                         ? views.western->koch_auxiliary_point_directions->entries_text
                         : std::string{}));
+    add_state("state.meridian_antiscion_directions", "Meridian 映点主限",
+              store(views.western != nullptr && views.western->meridian_antiscion_directions
+                        ? views.western->meridian_antiscion_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_antiscion_directions_list", "Meridian 映点主限列表",
+              store(views.western != nullptr && views.western->meridian_antiscion_directions
+                        ? views.western->meridian_antiscion_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_antiscion_directions", "Topocentric 映点主限",
+              store(views.western != nullptr && views.western->topocentric_antiscion_directions
+                        ? views.western->topocentric_antiscion_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_antiscion_directions_list", "Topocentric 映点主限列表",
+              store(views.western != nullptr && views.western->topocentric_antiscion_directions
+                        ? views.western->topocentric_antiscion_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_antiscion_directions", "Koch 映点主限",
+              store(views.western != nullptr && views.western->koch_antiscion_directions
+                        ? views.western->koch_antiscion_directions->summary
+                        : std::string{}));
+    add_state("state.koch_antiscion_directions_list", "Koch 映点主限列表",
+              store(views.western != nullptr && views.western->koch_antiscion_directions
+                        ? views.western->koch_antiscion_directions->entries_text
+                        : std::string{}));
     add_state("state.aspect_patterns", "相位格局",
               store(views.western != nullptr &&
                             views.western->aspect_patterns
@@ -6482,6 +6506,42 @@ int main(int argc, char** argv) {
             western_result->koch_auxiliary_point_directions =
                 std::move(*koch_aux_directions);
         }
+        const auto meridian_antiscion_view =
+            qizheng::app::make_western_meridian_antiscion_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!meridian_antiscion_view) {
+            std::fprintf(stderr, "Meridian 映点主限视图失败: %s\n",
+                         meridian_antiscion_view.error().c_str());
+        } else {
+            western_result->meridian_antiscion_directions =
+                std::move(*meridian_antiscion_view);
+        }
+        const auto topocentric_antiscion_view =
+            qizheng::app::make_western_topocentric_antiscion_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!topocentric_antiscion_view) {
+            std::fprintf(stderr, "Topocentric 映点主限视图失败: %s\n",
+                         topocentric_antiscion_view.error().c_str());
+        } else {
+            western_result->topocentric_antiscion_directions =
+                std::move(*topocentric_antiscion_view);
+        }
+        const auto koch_antiscion_view =
+            qizheng::app::make_western_koch_antiscion_directions_view_model(
+                western_result->chart,
+                qizheng::western::primary_direction_options_for_time_key(
+                    options.primary_direction_time_key));
+        if (!koch_antiscion_view) {
+            std::fprintf(stderr, "Koch 映点主限视图失败: %s\n",
+                         koch_antiscion_view.error().c_str());
+        } else {
+            western_result->koch_antiscion_directions =
+                std::move(*koch_antiscion_view);
+        }
         const auto aspect_patterns =
             qizheng::app::
                 make_western_aspect_pattern_view_model(
@@ -8928,6 +8988,42 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->koch_auxiliary_point_directions =
                     std::move(*koch_aux_directions);
+            }
+            const auto meridian_antiscion_view =
+                qizheng::app::make_western_meridian_antiscion_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!meridian_antiscion_view) {
+                std::fprintf(stderr, "Meridian 映点主限视图失败: %s\n",
+                             meridian_antiscion_view.error().c_str());
+            } else {
+                next_western_result->meridian_antiscion_directions =
+                    std::move(*meridian_antiscion_view);
+            }
+            const auto topocentric_antiscion_view =
+                qizheng::app::make_western_topocentric_antiscion_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!topocentric_antiscion_view) {
+                std::fprintf(stderr, "Topocentric 映点主限视图失败: %s\n",
+                             topocentric_antiscion_view.error().c_str());
+            } else {
+                next_western_result->topocentric_antiscion_directions =
+                    std::move(*topocentric_antiscion_view);
+            }
+            const auto koch_antiscion_view =
+                qizheng::app::make_western_koch_antiscion_directions_view_model(
+                    next_western_result->chart,
+                    qizheng::western::primary_direction_options_for_time_key(
+                        options.primary_direction_time_key));
+            if (!koch_antiscion_view) {
+                std::fprintf(stderr, "Koch 映点主限视图失败: %s\n",
+                             koch_antiscion_view.error().c_str());
+            } else {
+                next_western_result->koch_antiscion_directions =
+                    std::move(*koch_antiscion_view);
             }
             const auto aspect_patterns =
                 qizheng::app::
