@@ -3297,6 +3297,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 `--longitude` 与 `--topo-elevation`（默认 0 米，允许 -2000..100000 米）填充；只读对照不改本命地心
 `Chart`、盘种或视觉；见 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md)。
 
+`make_observed_positions_view_model(provider, jd_tdb, lat, lon, elevation_m, options)` 输出三阶段
+（几何视差 → 周日光行差 → 可选大气折射）后的十曜地面视高度、方位与视黄经对照；`ChartViewModel` 新增可选字段
+`observed_positions`，由 `--obs-aberration`（默认 on）、`--obs-refraction`（默认 off）、`--obs-pressure`（默认 1010）
+与 `--obs-temp`（默认 10）控制，在初始与两处重建共 3 处填充；不改地心 `Chart` 与页面视觉；见
+[ADR-0576](adr/0576-refraction-and-diurnal-aberration-chain.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

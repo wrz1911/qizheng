@@ -81,6 +81,21 @@ make_four_pillars_basis_view_model(
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
 
+/// 地面完整观测位置（视差 + 周日光行差 + 可选折射）十曜视图（只读对照，不改地心盘与视觉）。
+struct ObservedPositionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 构建十曜地面完整观测位置视图：条目含地面视高度、方位角与最终视黄经偏移；
+/// 失败前缀 `observed view`。见 ADR-0576。
+[[nodiscard]] std::expected<ObservedPositionsViewModel, std::string>
+make_observed_positions_view_model(
+    const EphemerisProvider& provider, double jd_tdb, double latitude_deg,
+    double longitude_deg, double elevation_m = 0.0,
+    const ObservedPositionOptions& options = {});
+
 /// 地面测站 Topocentric 十曜视位置与视差偏移视图（只读语义文本，不改本命盘与视觉）。
 struct TopocentricPositionsViewModel {
     double elevation_m = 0.0;
@@ -358,6 +373,7 @@ struct ChartViewModel {
     std::optional<SolarTermsViewModel> solar_terms;
     std::optional<DayunViewModel> dayun;
     std::optional<TopocentricPositionsViewModel> topocentric_positions;
+    std::optional<ObservedPositionsViewModel> observed_positions;
     std::string pillars_huayao_text;
 };
 

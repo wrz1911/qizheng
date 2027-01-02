@@ -26236,6 +26236,41 @@ int main() {
         }
     }
 
+    // ADR-0576：地面完整观测位置视图模型核对。
+    {
+        struct ObsAppMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double) const override {
+                qizheng::EclipticPosition p;
+                p.longitude_deg = 20.0 * static_cast<int>(b);
+                p.latitude_deg = 2.0;
+                p.distance_km = (b == qizheng::Body::Moon) ? 380000.0 : 130000000.0;
+                return p;
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } mock;
+        const double jd = western_view->chart.request.jd_tdb;
+        qizheng::ObservedPositionOptions o1, o2;
+        o1.include_refraction = false;
+        o2.include_refraction = true;
+        const auto v1 = qizheng::app::make_observed_positions_view_model(mock, jd, 39.9, 116.4, 0.0, o1);
+        const auto v2 = qizheng::app::make_observed_positions_view_model(mock, jd, 39.9, 116.4, 0.0, o2);
+        bool ok = v1 && v2 && v1->entries.size() == 10 &&
+                  v1->summary.find("无折射") != std::string::npos &&
+                  v2->summary.find("折射") != std::string::npos &&
+                  v1->entries[0].find("太阳 高度 ") == 0;
+        if (qizheng::app::make_observed_positions_view_model(mock, jd, 95.0, 116.4).has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("observed positions view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

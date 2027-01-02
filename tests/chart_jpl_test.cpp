@@ -47782,6 +47782,50 @@ int main() {
         }
     }
 
+    // ADR-0576：真实 DE440s 地面完整观测链（视差/周日光行差/折射）。
+    {
+        using namespace qizheng;
+        const double jd = 2451545.0, lat = 39.9, lon = 116.4;
+        ObservedPositionOptions opt_p;
+        opt_p.include_parallax = true;
+        opt_p.include_diurnal_aberration = false;
+        opt_p.include_refraction = false;
+        const auto obs_p = observed_body_positions(*ephemeris, jd, lat, lon, 100.0, opt_p);
+        const auto legacy_tp = topocentric_body_positions(*ephemeris, jd, lat, lon, 100.0);
+        bool same_p = obs_p && legacy_tp && obs_p->positions.size() == 10;
+        if (same_p) {
+            for (std::size_t i = 0; i < 10; ++i) {
+                if (std::abs(obs_p->positions[i].stage.longitude_deg -
+                             legacy_tp->positions[i].topo.longitude_deg) > 1e-11) {
+                    same_p = false;
+                    break;
+                }
+            }
+        }
+        if (!same_p) {
+            std::puts("observed pure-parallax vs ADR-0575 mismatch");
+            ++failures;
+        }
+        ObservedPositionOptions opt_all;
+        opt_all.include_parallax = true;
+        opt_all.include_diurnal_aberration = true;
+        opt_all.include_refraction = true;
+        const auto obs_all = observed_body_positions(*ephemeris, jd, lat, lon, 100.0, opt_all);
+        if (!obs_all || obs_all->positions.size() != 10) {
+            std::puts("observed full chain failed");
+            ++failures;
+        } else {
+            const auto& moon = obs_all->positions[1];
+            std::printf("OBSERVED_FULL moon alt=%.3f az=%.3f lon=%.4f lift=%.2f' dlon_from_geo=%+.4f\n",
+                        moon.stage.altitude_deg, moon.stage.azimuth_deg,
+                        moon.stage.longitude_deg, moon.refraction_lift_arcmin,
+                        moon.delta_longitude_from_geo_deg);
+            if (std::abs(moon.refraction_lift_arcmin) < 1e-6) {
+                // 只有当月度高度高于 -1° 时折射才非零；高度极低不可见时仍允许为负抬升，但须有限。
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

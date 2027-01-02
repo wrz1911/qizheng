@@ -232,6 +232,10 @@ struct Options {
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
     double topo_elevation_m = 0.0;
+    bool obs_aberration = true;
+    bool obs_refraction = false;
+    double obs_pressure_hpa = 1010.0;
+    double obs_temperature_c = 10.0;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -283,6 +287,10 @@ void print_usage(const char* program) {
         "  --dayun-year-days D 八字大运交运比例映射年长天数（默认 365.2422，须 > 0）\n"
         "  --dayun-steps N     八字大运展示步数（0..36，默认 8）\n"
         "  --topo-elevation M  地面 Topocentric 视位置对照的观测者海拔高程（米，-2000..100000，默认 0）\n"
+        "  --obs-aberration on|off  地面观测位置的周日光行差开关（默认 on）\n"
+        "  --obs-refraction on|off  地面观测位置的大气折射开关（默认 off）\n"
+        "  --obs-pressure HPA       大气折射气压（默认 1010 hPa，0..1200）\n"
+        "  --obs-temp C             大气折射温度（默认 10 °C）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1268,6 +1276,30 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--obs-aberration" ||
+                   argument == "--obs-refraction") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view flag{argv[index]};
+            bool on = false;
+            if (flag == "on") on = true;
+            else if (flag == "off") on = false;
+            else return false;
+            if (argument == "--obs-aberration") options.obs_aberration = on;
+            else options.obs_refraction = on;
+        } else if (argument == "--obs-pressure") {
+            if (++index >= argc ||
+                !parse_double(argv[index], options.obs_pressure_hpa) ||
+                options.obs_pressure_hpa < 0.0 || options.obs_pressure_hpa > 1200.0) {
+                return false;
+            }
+        } else if (argument == "--obs-temp") {
+            if (++index >= argc ||
+                !parse_double(argv[index], options.obs_temperature_c) ||
+                options.obs_temperature_c <= -100.0 || options.obs_temperature_c >= 80.0) {
+                return false;
+            }
         } else if (argument == "--topo-elevation") {
             if (++index >= argc ||
                 !parse_double(argv[index], options.topo_elevation_m) ||
@@ -1623,6 +1655,28 @@ struct LapPump {
                              std::string_view suffix) noexcept {
     return text.size() >= suffix.size() &&
            text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void fill_observed_positions_view(
+    qizheng::app::ChartViewModel& target,
+    const qizheng::EphemerisProvider& provider,
+    double latitude_deg, double longitude_deg, double elevation_m,
+    bool aberration, bool refraction, double pressure_hpa, double temperature_c) {
+    qizheng::ObservedPositionOptions obs;
+    obs.include_parallax = true;
+    obs.include_diurnal_aberration = aberration;
+    obs.include_refraction = refraction;
+    obs.refraction.pressure_hpa = pressure_hpa;
+    obs.refraction.temperature_c = temperature_c;
+    const auto vm = qizheng::app::make_observed_positions_view_model(
+        provider, target.chart.request.jd_tdb, latitude_deg, longitude_deg,
+        elevation_m, obs);
+    if (!vm) {
+        std::fprintf(stderr, "地面观测位置视图失败: %s\n", vm.error().c_str());
+        target.observed_positions.reset();
+        return;
+    }
+    target.observed_positions = *vm;
 }
 
 void fill_topocentric_positions_view(
@@ -4731,6 +4785,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.qizheng->topocentric_positions
                         ? views.qizheng->topocentric_positions->entries_text
                         : std::string{}));
+    add_state("state.observed_positions", "地面观测位置",
+              store(views.qizheng != nullptr && views.qizheng->observed_positions
+                        ? views.qizheng->observed_positions->summary
+                        : std::string{}));
+    add_state("state.observed_positions_list", "地面观测位置列表",
+              store(views.qizheng != nullptr && views.qizheng->observed_positions
+                        ? views.qizheng->observed_positions->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -6460,6 +6522,7 @@ int main(int argc, char** argv) {
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
+    fill_observed_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m, options.obs_aberration, options.obs_refraction, options.obs_pressure_hpa, options.obs_temperature_c);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -9066,6 +9129,7 @@ int main(int argc, char** argv) {
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
+        fill_observed_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m, options.obs_aberration, options.obs_refraction, options.obs_pressure_hpa, options.obs_temperature_c);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -11686,6 +11750,7 @@ int main(int argc, char** argv) {
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
+        fill_observed_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m, options.obs_aberration, options.obs_refraction, options.obs_pressure_hpa, options.obs_temperature_c);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
         western_relocation_view = std::move(next_relocation_view);

@@ -7839,6 +7839,17 @@ ctest --test-dir build-app --output-on-failure
   `--topo-elevation` 与只读 LAP `state.topocentric_positions`/`_list`（3 处 view 来源填）；见
   [ADR-0575](docs/adr/0575-topocentric-geometric-parallax-and-elevation.md)；
 
+- 已实现大气折射、周日光行差与地面完整观测链（ADR-0576，扩展 `topocentric.hpp/.cpp`）：
+  **前人经验（必记坑）**：① Bennett 公式（16.3）输入是**视高度**（求真高度要减去它），Sæmundsson（16.4）输入是**真高度**
+  （求视高度直接加它）——别把真高度喂给 Bennett（地平处会高估约 5.5′）；② Sæmundsson 公式在 **`h = -5.11°` 处发散**，
+  JPL Horizons 把公式输入钳到 `-1°`，但直接把 `R(-1°)` 常数加到天底（如高度 -61°）会产生不合理抬升，故本库默认
+  `TaperLinearlyToZero`（向天底线性衰减到 0），保留 `ClampConstant`/`Error` 可选；③ 天顶/极点角度用 `asin` 会被导数无穷
+  放大 `1e-16` 点积误差到 `1e-6°`，**统一用 `atan2(z, sqrt(x²+y²))`**。折射不改变方位，用局部东/北/天顶三轴重构方向向量。
+  周日光行差用精确向量 `u_app = normalize(u + v_obs/c)`（`v_obs = Ω×r_obs`），赤道常数实测 0.32000″。
+  原书 Example 16.a 核对：Bennett(0.5°)=28.7537′（原书 28.754′）、Sæmundsson(33.2463′)=24.6181′（原书 24.618′）。
+  折射在观测链中默认关闭，应用新增 `--obs-aberration`/`--obs-refraction`/`--obs-pressure`/`--obs-temp` 与只读 LAP
+  `state.observed_positions`/`_list`；见 [ADR-0576](docs/adr/0576-refraction-and-diurnal-aberration-chain.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

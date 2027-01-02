@@ -908,6 +908,121 @@ int main() {
         }
     }
 
+    // ADR-0576：Meeus 第 16 章折射原书算例、地平线下保护、周日光行差与观测链。
+    {
+        using namespace qizheng;
+        const auto ocheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "observed/refraction test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        // Meeus Example 16.a (p.107)：h0=0.5° -> Bennett 28.754' -> 真下缘 1.246' -> +32' = 33.246' -> Sæmundsson 24.618'。
+        const auto b_r = refraction_from_apparent_arcmin(0.5);
+        ocheck(b_r.has_value(), "Bennett(0.5) computed");
+        double true_lower_min = 0.0, true_upper_deg = 0.0;
+        if (b_r) {
+            true_lower_min = 30.0 - *b_r;
+            true_upper_deg = (true_lower_min + 32.0) / 60.0;
+            std::printf("REFR Example 16.a: Bennett(0.5)=%.4f' L=%.4f' U=%.4f'\n", *b_r, true_lower_min, true_upper_deg * 60.0);
+            ocheck(std::abs(*b_r - 28.754) < 0.0005 &&
+                   std::abs(true_lower_min - 1.246) < 0.0005,
+                   "Meeus Example 16.a Bennett 28.754' and L 1.246' exact to 0.001'");
+        }
+        const auto s_r = refraction_lift_from_true_arcmin(true_upper_deg);
+        ocheck(s_r.has_value(), "Saemundsson computed");
+        if (s_r) {
+            std::printf("REFR Example 16.a Saemundsson(%.4f')=%.4f'\n", true_upper_deg * 60.0, *s_r);
+            ocheck(std::abs(*s_r - 24.618) < 0.0005,
+                   "Meeus Example 16.a Saemundsson 24.618' exact to 0.001'");
+        }
+        const auto bc_r = refraction_corrected_from_apparent_arcmin(0.5);
+        ocheck(bc_r && b_r && *bc_r < *b_r && (*b_r - *bc_r) < 0.1,
+               "corrected Bennett applies small negative correction at low altitude");
+
+        // 气压温度修正与 tan z 公式（>15°）。
+        RefractionOptions vacuum = {};
+        vacuum.pressure_hpa = 0.0;
+        const auto rv0 = refraction_lift_from_true_arcmin(30.0, vacuum);
+        RefractionOptions cold_high = {};
+        cold_high.temperature_c = -20.0;
+        cold_high.pressure_hpa = 1050.0;
+        const auto rc_high = refraction_lift_from_true_arcmin(30.0, cold_high);
+        const auto rs_norm = refraction_lift_from_true_arcmin(30.0);
+        ocheck(rv0 && std::abs(*rv0) < 1e-15 && rc_high && rs_norm && *rc_high > *rs_norm,
+               "pressure/temperature scaling monotonic and zero for vacuum");
+        const auto tz = refraction_tan_z_arcsec(45.0, true);
+        const auto tz_bad = refraction_tan_z_arcsec(10.0, true);
+        ocheck(tz && *tz > 50.0 && *tz < 70.0 && !tz_bad.has_value(),
+               "tan-z formula value and >15 deg domain guard");
+
+        // 地平线下处理三种模式：默认线性衰减到天底为 0、Horizons 恒钳制、严格拒绝。
+        RefractionOptions strict_r;
+        strict_r.below_horizon = RefractionBelowHorizonMode::Error;
+        RefractionOptions clamp_r;
+        clamp_r.below_horizon = RefractionBelowHorizonMode::ClampConstant;
+        const auto r_m1 = refraction_lift_from_true_arcmin(-1.0);
+        const auto r_m2 = refraction_lift_from_true_arcmin(-2.0);
+        const auto r_m20 = refraction_lift_from_true_arcmin(-20.0);
+        const auto r_nadir = refraction_lift_from_true_arcmin(-90.0);
+        const auto just_above = refraction_lift_from_true_arcmin(-1.0 - 1e-8);
+        const auto just_below = refraction_lift_from_true_arcmin(-1.0 - 1e-5);
+        const auto r_clamp_nadir = refraction_lift_from_true_arcmin(-90.0, clamp_r);
+        ocheck(r_m1 && r_m2 && r_m20 && r_nadir && std::abs(*r_nadir) < 1e-12 &&
+               *r_m1 > *r_m2 && *r_m2 > *r_m20 && *r_m20 > 0.0 &&
+               just_above && just_below && std::abs(*just_above - *just_below) < 1e-3 &&
+               r_clamp_nadir && std::abs(*r_clamp_nadir - *r_m1) < 1e-9 &&
+               !refraction_lift_from_true_arcmin(-5.0, strict_r).has_value() &&
+               !refraction_lift_from_true_arcmin(-2.0, strict_r).has_value(),
+               "default taper reaches zero at nadir, modes continuous and valid");
+
+        // 赤道↔地平坐标一致性：天顶位置（RA=LAST, Dec=纬度）高度=90°、折射抬升后不改变方位且黄经偏移合理。
+        const double phi0 = 40.0, gast0 = 40.0;  // lon = 60 -> LAST = 100
+        const auto h_zen = equatorial_to_horizontal(100.0, phi0, phi0, 60.0, gast0);
+        ocheck(h_zen && std::abs(h_zen->altitude_deg - 90.0) < 1e-9,
+               "zenith object has altitude 90");
+        // 周日光行差：北极点自转线速度为 0 -> 赤经赤纬变化严格为 0；赤道地平黄经方向光行差接近 0.32"。
+        const auto da_pole = diurnal_aberration_equatorial(0.0, 0.0, 90.0, 0.0, 0.0, 0.0);
+        const auto da_eq = diurnal_aberration_equatorial(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        // 上面 da_pole 传 latitude=90 但 longitude=0, gast=0 -> LAST=0：纬度 90 处 cos(phi)=0，r_cyl 为 0（仅 z_site 非零，速度只依赖 r_cyl！）。
+        ocheck(da_pole && std::abs(da_pole->right_ascension_deg) < 1e-12 &&
+               std::abs(da_pole->declination_deg) < 1e-12, "zero rotational velocity at geographic pole gives zero diurnal aberration");
+        if (da_eq) {
+            const double dra_as = std::abs(da_eq->right_ascension_deg) * 3600.0;
+            std::printf("DIURNAL_ABERRATION equator delta_ra arcsec = %.5f\n", dra_as);
+            ocheck(dra_as > 0.30 && dra_as < 0.34,
+                   "equatorial diurnal aberration RA effect ~0.32 arcsec");
+        }
+
+        // 完整观测链：纯视差档与 ADR-0575 视差函数结果完全一致（回归不变量）；
+        // 开折射后高度恰增 R、方位不变（向量重构法）。
+        ObservedPositionOptions opt_p;
+        opt_p.include_parallax = true;
+        opt_p.include_diurnal_aberration = false;
+        opt_p.include_refraction = false;
+        const auto pure_p = observed_position_from_ecliptic(180.0, 2.0, 384400.0, 40.0, 100.0, 100.0, 30.0, 23.44, opt_p);
+        const auto legacy_p = topocentric_parallax_from_ecliptic(180.0, 2.0, 384400.0, 40.0, 100.0, 100.0, 30.0, 23.44);
+        ocheck(pure_p && legacy_p &&
+               std::abs(pure_p->stage.longitude_deg - legacy_p->longitude_deg) < 1e-11 &&
+               std::abs(pure_p->stage.latitude_deg - legacy_p->latitude_deg) < 1e-11,
+               "pure-parallax stage matches ADR-0575 exactly");
+
+        ObservedPositionOptions opt_ab = opt_p;
+        opt_ab.include_diurnal_aberration = true;
+        const auto r_ab = observed_position_from_ecliptic(180.0, 2.0, 384400.0, 40.0, 100.0, 100.0, 30.0, 23.44, opt_ab);
+        ocheck(r_ab && std::abs(r_ab->stage.longitude_deg - pure_p->stage.longitude_deg) < 0.01 &&
+               std::abs(r_ab->stage.longitude_deg - pure_p->stage.longitude_deg) > 1e-7,
+               "diurnal aberration produces small sub-arcsecond-scale shift");
+
+        ObservedPositionOptions opt_rf = opt_p;
+        opt_rf.include_refraction = true;
+        const auto r_rf = observed_position_from_ecliptic(180.0, 2.0, 384400.0, 40.0, 100.0, 100.0, 30.0, 23.44, opt_rf);
+        ocheck(r_rf && std::abs(r_rf->stage.azimuth_deg - r_rf->stage_after_parallax.azimuth_deg) < 1e-10 &&
+               std::abs((r_rf->stage.altitude_deg - r_rf->stage_after_parallax.altitude_deg) -
+                        r_rf->refraction_lift_arcmin / 60.0) < 1e-10,
+               "refraction changes altitude by exact lift and preserves azimuth");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d four-pillar test(s) failed\n", failures);
         return 1;

@@ -116,10 +116,34 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 `_list`（高程由 `--topo-elevation` 指定），详见
 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md)。
 
+## 大气折射、周日光行差与完整地面观测链（ADR-0576）
+
+在 `topocentric.hpp` 内提供独立于地心 `Chart` 的三阶段地面观测位置链（精确向量法）：
+
+- 阶段开关（`ObservedPositionOptions`）：几何周日视差 `include_parallax`（默认 true）、
+  周日光行差 `include_diurnal_aberration`（默认 true，赤道常数约 `0.320″`）、大气折射
+  `include_refraction`（默认 false 保持星盘无折射惯例）；三阶段各自的地平高度/方位与
+  赤道/黄道坐标均回显在 `ObservedPureResult`/`ObservedBodyPosition`；
+- 折射独立函数（严格区分输入高度类型）：Sæmundsson 真高度抬升
+  `refraction_lift_from_true_arcmin`（16.4，默认折射模型）、Bennett 视高度折射量
+  `refraction_from_apparent_arcmin`（16.3）、修正 Bennett（加 `-0.06 sin(14.7R+13)`）、
+  高度 >15° 的 tan z 公式 `refraction_tan_z_arcsec`（16.1/16.2）；气候因子
+  `(P/1010)·(283/(273+T))`；地平线下默认 `TaperLinearlyToZero`（向天底线性递减至 0，
+  避免公式在 `-5.11°` 发散），可选 `ClampConstant` 或 `Error`；
+- 辅助接口：`equatorial_to_horizontal`（高度 + 自北向东方位角）与
+  `diurnal_aberration_equatorial`（自转速度向量叠加求赤道位置）；
+- 坐标端点稳健性：赤纬/黄纬/高度均用 `atan2(z, sqrt(x²+y²))` 计算，避免 `asin` 在天顶/极点
+  的舍入放大。
+
+应用新增 `make_observed_positions_view_model`（同时给出高度、方位与视黄经）及只读 LAP
+`state.observed_positions`/`_list`（由 `--obs-aberration`、`--obs-refraction`、
+`--obs-pressure`、`--obs-temp` 控制），见
+[ADR-0576](adr/0576-refraction-and-diurnal-aberration-chain.md)。
+
 ## 尚未实现
 
 - IERS EOP/DUT1（离线 ΔT 之外）；随附时区数据库与城市经纬度库（本地时区/DST 规则、IANA 时区名解析与 TZif 已分别由 ADR-0277/0295/0571 提供）；
-- 地面位置的周日光行差、大气折射与极移精细修正（几何周日视差与观测者高程改正已由 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md) 提供为独立对照 API，不进入地心本命 `Chart`）；
+- 地面位置的 IERS 极移与固体潮精细修正（几何周日视差、周日光行差与大气折射观测链已分别由 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md) 与 [ADR-0576](adr/0576-refraction-and-diurnal-aberration-chain.md) 提供为独立对照 API，不进入地心本命 `Chart`）；
 - 外行星中心修正（Jupiter/Saturn 等）与更精细的月球质心归一化；
 - 基于距星另行定义的宿制（如“今宿制”）；
 - 恒星的周年光行差、视差与相对论偏折（距星当前只到自行、岁差、章动的

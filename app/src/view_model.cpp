@@ -1506,4 +1506,50 @@ make_topocentric_positions_view_model(
     return view;
 }
 
+
+std::expected<ObservedPositionsViewModel, std::string>
+make_observed_positions_view_model(
+    const EphemerisProvider& provider, double jd_tdb, double latitude_deg,
+    double longitude_deg, double elevation_m,
+    const ObservedPositionOptions& options) {
+    const auto set = qizheng::observed_body_positions(
+        provider, jd_tdb, latitude_deg, longitude_deg, elevation_m, options);
+    if (!set) {
+        return std::unexpected("observed view: " + set.error());
+    }
+    static const std::array<std::string_view, 10> kNames{{
+        "太阳", "月亮", "水星", "金星", "火星",
+        "木星", "土星", "天王星", "海王星", "冥王星"}};
+    ObservedPositionsViewModel view;
+    view.entries.reserve(set->positions.size());
+    for (std::size_t i = 0; i < set->positions.size() && i < kNames.size(); ++i) {
+        const auto& item = set->positions[i];
+        char h_buf[24], a_buf[24], lon_buf[24], dlon_buf[24];
+        std::snprintf(h_buf, sizeof h_buf, "%.2f", item.stage.altitude_deg);
+        std::snprintf(a_buf, sizeof a_buf, "%.2f", item.stage.azimuth_deg);
+        std::snprintf(lon_buf, sizeof lon_buf, "%.3f", item.stage.longitude_deg);
+        std::snprintf(dlon_buf, sizeof dlon_buf, "%+.3f", item.delta_longitude_from_geo_deg);
+        std::string text = std::string(kNames[i]) + " 高度 " + h_buf +
+                           "° 方位 " + a_buf + "° 视黄经 " + lon_buf +
+                           "°（较地心 " + dlon_buf + "°）";
+        view.entries.push_back(std::move(text));
+    }
+    std::string flags;
+    flags += options.include_parallax ? "视差+" : "无视差 ";
+    flags += options.include_diurnal_aberration ? "周日光行差+" : "无周日光行差 ";
+    flags += options.include_refraction ? "折射" : "无折射";
+    char p_buf[16], t_buf[16];
+    std::snprintf(p_buf, sizeof p_buf, "%.0f", options.refraction.pressure_hpa);
+    std::snprintf(t_buf, sizeof t_buf, "%.1f", options.refraction.temperature_c);
+    view.summary = "地面观测位置 · 十曜 · " + flags + " · P=" +
+                   std::string(p_buf) + "hPa T=" + t_buf + "°C";
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

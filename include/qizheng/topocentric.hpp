@@ -106,4 +106,153 @@ topocentric_body_positions(const EphemerisProvider& provider, double jd_tdb,
                            double latitude_deg, double longitude_deg,
                            double elevation_m);
 
+
+/// 地平线下折射处理模式（吸收 JPL Horizons 公开算法经验：Sæmundsson 公式在
+/// h = -5.11° 处发散，Horizons 对输入公式高度钳制在 -1°）。
+enum class RefractionBelowHorizonMode : std::uint8_t {
+    /// 默认物理延拓：h ∈ [-1°, 90°] 按公式正常计算；h < -1° 时折射量从
+    /// R(-1°) 随深度线性递减，到天底 h = -90° 处严格降为 0（函数值连续、
+    /// 深度单调递减，符合地平线下无大气光通路时折射趋零的物理直觉）。
+    TaperLinearlyToZero = 0,
+    /// JPL Horizons 式恒值钳制：h < -1° 时恒取 h = -1° 处计算的折射量
+    /// （加到原始输入高度上，函数值连续，但天底仍有 R(-1°) 抬升量）。
+    ClampConstant = 1,
+    /// 输入高度低于 -1° 时直接返回错误（严格公式有效域模式）。
+    Error = 2,
+};
+
+/// 大气折射选项（标准大气：气压 1010 hPa、温度 10°C、黄光）。
+struct RefractionOptions {
+    RefractionBelowHorizonMode below_horizon =
+        RefractionBelowHorizonMode::TaperLinearlyToZero;
+    double pressure_hpa = 1010.0;  ///< 气压 hPa（mbar），允许 [0, 1200]；0 表示零折射
+    double temperature_c = 10.0;   ///< 温度 °C，允许 (-100, 80)
+};
+
+/// Sæmundsson 公式（Meeus 16.4）：由**真高度**（不含折射的几何高度）求加到
+/// 高度上的折射抬升（返回值单位角分，恒非负在有效域内）。适用于真高度 >= -1°
+/// （低于 -1° 默认线性递减至天底为 0，也可选 `ClampConstant` 或 `Error`）。错误前缀 `refraction: `。
+[[nodiscard]] std::expected<double, std::string>
+refraction_lift_from_true_arcmin(double true_altitude_deg,
+                                 const RefractionOptions& options = {});
+
+/// Bennett 公式（Meeus 16.3）：由**视高度**（实测含折射高度）求折射量
+/// （返回值单位角分，求**真高度需从视高度减去它**）。
+/// 注意：参数必须是视高度 `apparent_altitude_deg`，不要直接传入真高度！
+[[nodiscard]] std::expected<double, std::string>
+refraction_from_apparent_arcmin(double apparent_altitude_deg,
+                                const RefractionOptions& options = {});
+
+/// 修正 Bennett 公式（Meeus p.107 修正项 `R − 0.06 sin(14.7 R + 13)`，
+/// 输入视高度，返回应减去的角分；Meeus 标称精度约 0.015 角分）。
+[[nodiscard]] std::expected<double, std::string>
+refraction_corrected_from_apparent_arcmin(
+    double apparent_altitude_deg, const RefractionOptions& options = {});
+
+/// 天顶距正切经典公式（Meeus 16.1 视高度输入 / 16.2 真高度输入），仅适用
+/// 于**高度 > 15°**（否则返回错误），返回对应折射角（单位角秒；`is_true_input`
+/// 为 false 时返回从视高度减去的量，true 时返回加到真高度上的量）。
+[[nodiscard]] std::expected<double, std::string>
+refraction_tan_z_arcsec(double altitude_deg, bool is_true_input,
+                        const RefractionOptions& options = {});
+
+/// 赤道坐标到测站地平坐标（高度角 h ∈ [-90, 90]，方位角 A 自正北向东
+/// 顺时针 [0, 360)）。使用大地纬度定义局部东/北/天顶三轴；给定 `ra_deg`、
+/// `dec_deg`、`latitude_deg`、`longitude_deg`（东经正）与 `gast_deg`。
+struct HorizontalCoordinates {
+    double altitude_deg = 0.0;
+    double azimuth_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<HorizontalCoordinates, std::string>
+equatorial_to_horizontal(double right_ascension_deg, double declination_deg,
+                         double latitude_deg, double longitude_deg,
+                         double gast_deg);
+
+/// 周日光行差（地球自转线速度引起的光行差）常数与赤道坐标计算。
+/// 地球恒星自转角速度 `7.2921150e-5 rad/s` 乘赤道半径得赤道线速度约
+/// `0.4651 km/s`，光速取精确值 `299792.458 km/s`（赤道常数约 `0.320″`）。
+struct EquatorialCoordinates {
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+};
+
+[[nodiscard]] std::expected<EquatorialCoordinates, std::string>
+diurnal_aberration_equatorial(double right_ascension_deg,
+                              double declination_deg, double latitude_deg,
+                              double longitude_deg, double elevation_m,
+                              double gast_deg);
+
+/// 地面完整观测链的阶段坐标（均含真黄道经纬度、真赤道经纬度与地平高度/方位）。
+struct ObservedStage {
+    double longitude_deg = 0.0;
+    double latitude_deg = 0.0;
+    double right_ascension_deg = 0.0;
+    double declination_deg = 0.0;
+    double altitude_deg = 0.0;
+    double azimuth_deg = 0.0;
+};
+
+/// 地面观测位置链选项（三阶段各自显式可开关；默认开启几何视差与周日光行差、
+/// 默认关闭大气折射以保持星盘“无折射”惯例）。折射方向由真高度求视高度
+/// （Sæmundsson 公式 16.4）。
+struct ObservedPositionOptions {
+    bool include_parallax = true;
+    bool include_diurnal_aberration = true;
+    bool include_refraction = false;
+    RefractionOptions refraction{};
+};
+
+struct ObservedBodyPosition {
+    Body body = Body::Moon;
+    EclipticPosition geocentric{};  ///< provider 原始地心视位置
+    ObservedStage stage{};          ///< 最终所选各阶段之后的完整位置
+    ObservedStage stage_after_parallax{};      ///< 视差后（未视差则等于地心投影）
+    ObservedStage stage_after_aberration{};    ///< 周日光行差后
+    double refraction_lift_arcmin = 0.0;       ///< 本阶段折射抬升量（未开折射为 0）
+    double delta_longitude_from_geo_deg = 0.0; ///< 最终黄经 − 地心黄经（-180,180]
+};
+
+struct ObservedBodySet {
+    double jd_tdb = 0.0;
+    double latitude_deg = 0.0;
+    double longitude_deg = 0.0;
+    double elevation_m = 0.0;
+    ObservedPositionOptions options{};
+    std::vector<ObservedBodyPosition> positions;  ///< 固定 10 项十曜
+};
+
+/// 单天体地面完整观测链计算（由 provider 取地心视位置）。
+[[nodiscard]] std::expected<ObservedBodyPosition, std::string>
+observed_body_position(const EphemerisProvider& provider, Body body,
+                       double jd_tdb, double latitude_deg,
+                       double longitude_deg, double elevation_m,
+                       const ObservedPositionOptions& options = {});
+
+/// 十曜地面完整观测位置（固定 10 项，任一失败整体报错）。
+[[nodiscard]] std::expected<ObservedBodySet, std::string>
+observed_body_positions(const EphemerisProvider& provider, double jd_tdb,
+                        double latitude_deg, double longitude_deg,
+                        double elevation_m,
+                        const ObservedPositionOptions& options = {});
+
+/// 纯坐标地面完整观测链结果（与 provider 无关的精确几何核）。
+struct ObservedPureResult {
+    ObservedStage stage{};                  ///< 最终位置
+    ObservedStage stage_after_parallax{};   ///< 视差后（未开视差时为地心方向水平投影）
+    ObservedStage stage_after_aberration{}; ///< 周日光行差后
+    double refraction_lift_arcmin = 0.0;    ///< 折射抬升（角分）
+};
+
+/// 纯坐标地面完整观测链（精确向量法：几何视差平移 → 周日光行差叠加 →
+/// 大气折射沿局部天顶抬升且方位不变）。当 `include_parallax=true` 且其余
+/// 两项 false 时，最终黄经/黄纬与 ADR-0575 `topocentric_parallax_from_ecliptic`
+/// 严格一致。错误前缀 `observed position: `。见 ADR-0576。
+[[nodiscard]] std::expected<ObservedPureResult, std::string>
+observed_position_from_ecliptic(
+    double geocentric_longitude_deg, double geocentric_latitude_deg,
+    double geocentric_distance_km, double latitude_deg,
+    double longitude_deg, double elevation_m, double gast_deg,
+    double true_obliquity_deg, const ObservedPositionOptions& options = {});
+
 }  // namespace qizheng
