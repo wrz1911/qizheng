@@ -281,6 +281,24 @@ struct WesternRegiomontanusFixedStarDirectionsViewModel {
     std::string entries_text;
 };
 
+struct WesternMeridianFixedStarDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+struct WesternTopocentricFixedStarDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+struct WesternKochFixedStarDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用 Regiomontanus 极球法固定恒星至七赫尔墨斯点主限语义视图。
 ///
 /// `summary` 为 `60 固定恒星 · 7 赫尔墨斯点 · N 条 Regiomontanus 极球法
@@ -2351,6 +2369,12 @@ struct WesternViewModel {
     /// 主程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusFixedStarDirectionsViewModel>
         regiomontanus_fixed_star_directions;
+    std::optional<WesternMeridianFixedStarDirectionsViewModel>
+        meridian_fixed_star_directions;
+    std::optional<WesternTopocentricFixedStarDirectionsViewModel>
+        topocentric_fixed_star_directions;
+    std::optional<WesternKochFixedStarDirectionsViewModel>
+        koch_fixed_star_directions;
     /// Regiomontanus 极球法固定恒星至七赫尔墨斯点主限语义汇总；仅本命
     /// 视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternRegiomontanusFixedStarLotDirectionsViewModel>
@@ -2984,6 +3008,34 @@ make_western_regiomontanus_extended_midpoint_directions_view_model(
 [[nodiscard]] std::expected<
     WesternRegiomontanusFixedStarDirectionsViewModel, std::string>
 make_western_regiomontanus_fixed_star_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+/// 由星历 provider 与本命盘构建 Meridian、Topocentric 或 Koch 十曜至六十
+/// 固定恒星主限语义视图（ADR-0570）。方向点黄纬在 InMundo 下取视黄纬、
+/// InZodiaco 下取 0；不可升落或位置圈无定义的恒星/星对被跳过；失败前缀
+/// `Meridian/Topocentric/Koch fixed star direction view: `。不改视觉。
+[[nodiscard]] std::expected<
+    WesternMeridianFixedStarDirectionsViewModel, std::string>
+make_western_meridian_fixed_star_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+[[nodiscard]] std::expected<
+    WesternTopocentricFixedStarDirectionsViewModel, std::string>
+make_western_topocentric_fixed_star_directions_view_model(
+    const EphemerisProvider& provider,
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {},
+    const western::FixedStarPositionOptions& star_options = {});
+
+[[nodiscard]] std::expected<
+    WesternKochFixedStarDirectionsViewModel, std::string>
+make_western_koch_fixed_star_directions_view_model(
     const EphemerisProvider& provider,
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {},

@@ -2958,6 +2958,42 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                               ->regiomontanus_fixed_star_directions
                               ->entries_text
                         : std::string{}));
+    add_state("state.meridian_fixed_star_directions",
+              "Meridian 固定恒星主限",
+              store(views.western != nullptr &&
+                            views.western->meridian_fixed_star_directions
+                        ? views.western->meridian_fixed_star_directions->summary
+                        : std::string{}));
+    add_state("state.meridian_fixed_star_directions_list",
+              "Meridian 固定恒星主限列表",
+              store(views.western != nullptr &&
+                            views.western->meridian_fixed_star_directions
+                        ? views.western->meridian_fixed_star_directions->entries_text
+                        : std::string{}));
+    add_state("state.topocentric_fixed_star_directions",
+              "Topocentric 固定恒星主限",
+              store(views.western != nullptr &&
+                            views.western->topocentric_fixed_star_directions
+                        ? views.western->topocentric_fixed_star_directions->summary
+                        : std::string{}));
+    add_state("state.topocentric_fixed_star_directions_list",
+              "Topocentric 固定恒星主限列表",
+              store(views.western != nullptr &&
+                            views.western->topocentric_fixed_star_directions
+                        ? views.western->topocentric_fixed_star_directions->entries_text
+                        : std::string{}));
+    add_state("state.koch_fixed_star_directions",
+              "Koch 固定恒星主限",
+              store(views.western != nullptr &&
+                            views.western->koch_fixed_star_directions
+                        ? views.western->koch_fixed_star_directions->summary
+                        : std::string{}));
+    add_state("state.koch_fixed_star_directions_list",
+              "Koch 固定恒星主限列表",
+              store(views.western != nullptr &&
+                            views.western->koch_fixed_star_directions
+                        ? views.western->koch_fixed_star_directions->entries_text
+                        : std::string{}));
     add_state(
         "state.regiomontanus_fixed_star_lot_directions",
         "Regiomontanus 固定恒星至七点主限",
@@ -6373,6 +6409,54 @@ int main(int argc, char** argv) {
             western_result->regiomontanus_fixed_star_directions =
                 std::move(*regiomontanus_fixed_star_directions);
         }
+        const auto meridian_fixed_star_directions =
+            qizheng::app::
+                make_western_meridian_fixed_star_directions_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!meridian_fixed_star_directions) {
+            std::fprintf(
+                stderr,
+                "Meridian 固定恒星主限视图失败: %s\n",
+                meridian_fixed_star_directions.error().c_str());
+        } else {
+            western_result->meridian_fixed_star_directions =
+                std::move(*meridian_fixed_star_directions);
+        }
+        const auto topocentric_fixed_star_directions =
+            qizheng::app::
+                make_western_topocentric_fixed_star_directions_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!topocentric_fixed_star_directions) {
+            std::fprintf(
+                stderr,
+                "Topocentric 固定恒星主限视图失败: %s\n",
+                topocentric_fixed_star_directions.error().c_str());
+        } else {
+            western_result->topocentric_fixed_star_directions =
+                std::move(*topocentric_fixed_star_directions);
+        }
+        const auto koch_fixed_star_directions =
+            qizheng::app::
+                make_western_koch_fixed_star_directions_view_model(
+                    *ephemeris, western_result->chart,
+                    qizheng::western::
+                        primary_direction_options_for_time_key(
+                            options.primary_direction_time_key));
+        if (!koch_fixed_star_directions) {
+            std::fprintf(
+                stderr,
+                "Koch 固定恒星主限视图失败: %s\n",
+                koch_fixed_star_directions.error().c_str());
+        } else {
+            western_result->koch_fixed_star_directions =
+                std::move(*koch_fixed_star_directions);
+        }
         const auto regiomontanus_fixed_star_lot_directions =
             qizheng::app::
                 make_western_regiomontanus_fixed_star_lot_directions_view_model(
@@ -8996,6 +9080,54 @@ int main(int argc, char** argv) {
                 next_western_result
                     ->regiomontanus_fixed_star_directions =
                     std::move(*regiomontanus_fixed_star_directions);
+            }
+            const auto meridian_fixed_star_directions =
+                qizheng::app::
+                    make_western_meridian_fixed_star_directions_view_model(
+                        *ephemeris, next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!meridian_fixed_star_directions) {
+                std::fprintf(
+                    stderr,
+                    "Meridian 固定恒星主限视图失败: %s\n",
+                    meridian_fixed_star_directions.error().c_str());
+            } else {
+                next_western_result->meridian_fixed_star_directions =
+                    std::move(*meridian_fixed_star_directions);
+            }
+            const auto topocentric_fixed_star_directions =
+                qizheng::app::
+                    make_western_topocentric_fixed_star_directions_view_model(
+                        *ephemeris, next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!topocentric_fixed_star_directions) {
+                std::fprintf(
+                    stderr,
+                    "Topocentric 固定恒星主限视图失败: %s\n",
+                    topocentric_fixed_star_directions.error().c_str());
+            } else {
+                next_western_result->topocentric_fixed_star_directions =
+                    std::move(*topocentric_fixed_star_directions);
+            }
+            const auto koch_fixed_star_directions =
+                qizheng::app::
+                    make_western_koch_fixed_star_directions_view_model(
+                        *ephemeris, next_western_result->chart,
+                        qizheng::western::
+                            primary_direction_options_for_time_key(
+                                options.primary_direction_time_key));
+            if (!koch_fixed_star_directions) {
+                std::fprintf(
+                    stderr,
+                    "Koch 固定恒星主限视图失败: %s\n",
+                    koch_fixed_star_directions.error().c_str());
+            } else {
+                next_western_result->koch_fixed_star_directions =
+                    std::move(*koch_fixed_star_directions);
             }
             const auto regiomontanus_fixed_star_lot_directions =
                 qizheng::app::

@@ -47331,6 +47331,223 @@ int main() {
         }
     }
 
+    // ADR-0570：真实 DE440s 三体系固定恒星主限独立三角核对。
+    {
+        using namespace qizheng::western;
+        const qizheng::GeoLocation loc{39.9042, 116.4074};
+        const ChartRequest req{kJd, kJd, kJd, loc};
+        const auto built = build_chart(*ephemeris, req);
+        if (!built) {
+            std::puts("star variant JPL build failed");
+            ++failures;
+        } else {
+            const double pi = std::numbers::pi;
+            const double ob = built->orientation.true_obliquity_deg;
+            const double ramc = std::fmod(
+                built->orientation.gast_deg + loc.longitude_deg + 360.0,
+                360.0);
+            const auto n360 = [](double v) {
+                double r = std::fmod(v, 360.0);
+                return r < 0.0 ? r + 360.0 : r;
+            };
+            struct P { double ra, dec, pole, w; };
+            const auto calc_p = [&](double lon, double lat, double phi_deg,
+                                    int kind, bool& ok) -> P {
+                // kind: 0=Meridian, 1=Topocentric, 2=Koch
+                const double l = lon * pi / 180.0;
+                const double b = lat * pi / 180.0;
+                const double e = ob * pi / 180.0;
+                const double xr = std::cos(b) * std::cos(l);
+                const double yr = std::cos(b) * std::sin(l) * std::cos(e) -
+                                  std::sin(b) * std::sin(e);
+                const double zr = std::cos(b) * std::sin(l) * std::sin(e) +
+                                  std::sin(b) * std::cos(e);
+                const double ra = n360(std::atan2(yr, xr) * 180.0 / pi);
+                const double dec = std::asin(std::clamp(zr, -1.0, 1.0)) * 180.0 / pi;
+                P p{ra, dec, 0.0, ra};
+                ok = true;
+                if (kind == 0) return p;
+                if (std::abs(dec) >= 90.0 - 1e-12) { ok = false; return p; }
+                if (kind == 2) {
+                    p.pole = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? phi_deg : -phi_deg;
+                } else {
+                    const double ad_arg = std::tan(phi_deg * pi / 180.0) *
+                                          std::tan(dec * pi / 180.0);
+                    if (!std::isfinite(ad_arg) || ad_arg < -1.0 - 1e-12 || ad_arg > 1.0 + 1e-12) {
+                        ok = false; return p;
+                    }
+                    const double ad = std::asin(std::clamp(ad_arg, -1.0, 1.0)) * 180.0 / pi;
+                    const double dsa = 90.0 + ad;
+                    const double nsa = 90.0 - ad;
+                    double h = std::remainder(ramc - ra, 360.0);
+                    if (h <= -180.0) h += 360.0;
+                    double sa = 0.0, md = 0.0;
+                    if (std::abs(h) < dsa) { sa = dsa; md = std::abs(h); }
+                    else { sa = nsa; md = 180.0 - std::abs(h); }
+                    if (sa <= 1e-9 || md > sa + 1e-9) { ok = false; return p; }
+                    const double sgn = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                    p.pole = std::atan(sgn * std::tan(phi_deg * pi / 180.0) *
+                                       std::clamp(md / sa, 0.0, 1.0)) * 180.0 / pi;
+                }
+                const double w_arg = std::tan(p.pole * pi / 180.0) *
+                                     std::tan(dec * pi / 180.0);
+                if (!std::isfinite(w_arg) || w_arg < -1.0 - 1e-12 || w_arg > 1.0 + 1e-12) {
+                    ok = false; return p;
+                }
+                p.w = n360(ra - std::asin(std::clamp(w_arg, -1.0, 1.0)) * 180.0 / pi);
+                return p;
+            };
+            const auto w_under = [&](double ra, double dec, double pole, int kind,
+                                     bool& ok) -> double {
+                if (kind == 0) { ok = true; return ra; }
+                const double a = std::tan(pole * pi / 180.0) *
+                                 std::tan(dec * pi / 180.0);
+                if (!std::isfinite(a) || a < -1.0 - 1e-12 || a > 1.0 + 1e-12) {
+                    ok = false; return 0.0;
+                }
+                ok = true;
+                return n360(ra - std::asin(std::clamp(a, -1.0, 1.0)) * 180.0 / pi);
+            };
+
+            for (int kind = 0; kind < 3; ++kind) {
+                for (int frame_idx = 0; frame_idx < 2; ++frame_idx) {
+                    PrimaryDirectionOptions opts;
+                    opts.frame = frame_idx == 0
+                        ? PrimaryDirectionFrame::InMundo
+                        : PrimaryDirectionFrame::InZodiaco;
+                    opts.arc_deg_per_year = 1.0;
+                    opts.year_days = 365.25;
+                    const bool iz = frame_idx == 1;
+
+                    struct Exp { qizheng::Body body; FixedStar star; double d, c; };
+                    std::vector<Exp> expected;
+                    std::vector<P> bp(10);
+                    bool b_ok_all = true;
+                    for (int b = 0; b < 10; ++b) {
+                        const qizheng::Body body = kBodyOrder[b];
+                        const BodyPosition* pos = nullptr;
+                        for (const auto& cand : built->bodies)
+                            if (cand.body == body) { pos = &cand; break; }
+                        bool okp = false;
+                        if (pos) {
+                            bp[b] = calc_p(pos->ecliptic.longitude_deg,
+                                           iz ? 0.0 : pos->ecliptic.latitude_deg,
+                                           loc.latitude_deg, kind, okp);
+                        }
+                        if (!pos || !okp) b_ok_all = false;
+                    }
+                    struct StarP { FixedStar star; P p; };
+                    std::vector<StarP> sp;
+                    for (std::size_t s = 0; s < kFixedStarCount; ++s) {
+                        const FixedStar star = static_cast<FixedStar>(s);
+                        const auto fpos = fixed_star_position(*ephemeris, star, kJd);
+                        if (!fpos) { b_ok_all = false; break; }
+                        bool okp = false;
+                        P p = calc_p(fpos->ecliptic_longitude_deg,
+                                     iz ? 0.0 : fpos->ecliptic_latitude_deg,
+                                     loc.latitude_deg, kind, okp);
+                        if (!okp) continue;
+                        sp.push_back({star, p});
+                    }
+                    if (b_ok_all) {
+                        for (int b = 0; b < 10; ++b) {
+                            for (const auto& item : sp) {
+                                double d = 0.0, c = 0.0;
+                                if (kind == 0) {
+                                    d = n360(item.p.ra - bp[b].ra);
+                                    c = n360(bp[b].ra - item.p.ra);
+                                } else {
+                                    bool ok1 = false, ok2 = false;
+                                    const double ws = w_under(item.p.ra, item.p.dec, bp[b].pole, kind, ok1);
+                                    const double wb = w_under(bp[b].ra, bp[b].dec, item.p.pole, kind, ok2);
+                                    if (!ok1 || !ok2) continue;
+                                    d = n360(ws - bp[b].w);
+                                    c = n360(wb - item.p.w);
+                                }
+                                if (d < 1e-9 || d > 360.0 - 1e-9) d = 0.0;
+                                if (c < 1e-9 || c > 360.0 - 1e-9) c = 0.0;
+                                expected.push_back({kBodyOrder[b], item.star, d, c});
+                            }
+                        }
+                    }
+
+                    const auto m = primary_directions_to_fixed_stars_meridian(*ephemeris, *built, opts);
+                    const auto t = primary_directions_to_fixed_stars_topocentric(*ephemeris, *built, opts);
+                    const auto k = primary_directions_to_fixed_stars_koch(*ephemeris, *built, opts);
+                    auto check_one = [&](const auto& set, const char* name) -> bool {
+                        if (!set) {
+                            std::fprintf(stderr, "JPL %s error: %s\n", name, set.error().c_str());
+                            return false;
+                        }
+                        if (set->frame != opts.frame ||
+                            set->directions.size() != expected.size() ||
+                            set->directions.size() > kBodyCount * kFixedStarCount ||
+                            std::abs(set->year_days - 365.25) >= 1e-12) {
+                            std::fprintf(stderr, "JPL %s header/count mismatch: got %zu want %zu\n",
+                                         name, set->directions.size(), expected.size());
+                            return false;
+                        }
+                        for (std::size_t i = 0; i < expected.size(); ++i) {
+                            const auto& got = set->directions[i];
+                            const auto& ex = expected[i];
+                            const double cy = ex.c == 0.0 ? 0.0 : -ex.c / opts.arc_deg_per_year;
+                            if (got.body != ex.body || got.star != ex.star ||
+                                std::abs(got.direct_arc_deg - ex.d) > 1e-6 ||
+                                std::abs(got.converse_arc_deg - ex.c) > 1e-6 ||
+                                std::abs(got.direct_years - ex.d / opts.arc_deg_per_year) > 1e-9 ||
+                                std::abs(got.converse_years - cy) > 1e-9 ||
+                                std::abs(got.direct_jd_tdb - (kJd + got.direct_years * 365.25)) > 1e-6 ||
+                                std::abs(got.converse_jd_tdb - (kJd + cy * 365.25)) > 1e-6) {
+                                std::fprintf(stderr, "JPL %s item %zu mismatch\n", name, i);
+                                return false;
+                            }
+                        }
+                        return true;
+                    };
+                    bool pass = b_ok_all;
+                    if (kind == 0) pass = pass && check_one(m, "meridian");
+                    if (kind == 1) pass = pass && check_one(t, "topocentric");
+                    if (kind == 2) pass = pass && check_one(k, "koch");
+                    // InMundo 与 InZodiaco 结果不应完全相同（视黄纬确实参与几何）。
+                    if (frame_idx == 0) {
+                        PrimaryDirectionOptions zo = opts;
+                        zo.frame = PrimaryDirectionFrame::InZodiaco;
+                        const auto mz = primary_directions_to_fixed_stars_meridian(*ephemeris, *built, zo);
+                        if (mz && m && m->directions.size() == mz->directions.size()) {
+                            bool all_same = true;
+                            for (std::size_t i = 0; i < m->directions.size(); ++i) {
+                                if (std::abs(m->directions[i].direct_arc_deg -
+                                             mz->directions[i].direct_arc_deg) > 1e-7) {
+                                    all_same = false;
+                                    break;
+                                }
+                            }
+                            if (all_same && !m->directions.empty()) pass = false;
+                        }
+                    }
+                    if (!pass) {
+                        std::puts("JPL star variant independent mismatch");
+                        ++failures;
+                    }
+                }
+            }
+            // 参数与星体侧错误路径。
+            PrimaryDirectionOptions bad;
+            bad.arc_deg_per_year = 0.0;
+            const auto bm = primary_directions_to_fixed_stars_meridian(*ephemeris, *built, bad);
+            if (bm || bm.error().find("Meridian primary directions to fixed stars") == std::string::npos) {
+                std::puts("JPL star meridian zero rate error prefix mismatch");
+                ++failures;
+            }
+            Chart no_lat = *built;
+            for (auto& b : no_lat.bodies) b.ecliptic.latitude_deg = std::numeric_limits<double>::quiet_NaN();
+            if (primary_directions_to_fixed_stars_meridian(*ephemeris, no_lat)) {
+                std::puts("JPL star meridian accepted NaN lat in InMundo");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

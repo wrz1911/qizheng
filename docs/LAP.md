@@ -349,6 +349,12 @@ host 的 grant 提供：
 | `state.topocentric_lunar_point_directions_list` | 上述 Topocentric 60 条文本；视图不可用时为空 |
 | `state.koch_lunar_point_directions` | Koch 十曜至月球虚点主限摘要（`… 60 条 Koch 主限弧`）；视图不可用时为空（ADR-0569） |
 | `state.koch_lunar_point_directions_list` | 上述 Koch 60 条文本；视图不可用时为空 |
+| `state.meridian_fixed_star_directions` | Meridian 十曜至固定恒星主限摘要（`十曜 · 60 固定恒星 · N 条 Meridian 主限弧`）；视图不可用时为空（ADR-0570） |
+| `state.meridian_fixed_star_directions_list` | 上述文本（`太阳→恒星名 直接 …° … 年 逆向 …° … 年`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.topocentric_fixed_star_directions` | Topocentric 十曜至固定恒星主限摘要（`… 条 Topocentric 主限弧`）；视图不可用时为空（ADR-0570） |
+| `state.topocentric_fixed_star_directions_list` | 上述 Topocentric 列表文本；视图不可用时为空 |
+| `state.koch_fixed_star_directions` | Koch 十曜至固定恒星主限摘要（`… 条 Koch 主限弧`）；视图不可用时为空（ADR-0570） |
+| `state.koch_fixed_star_directions_list` | 上述 Koch 列表文本；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -988,6 +994,12 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 按 `--primary-direction-time-key` 构建，各 60 条、摘要 `十曜 · 6 月球虚点 · 60 条
 <方法> 主限弧`（见
 [ADR-0569](adr/0569-western-meridian-topocentric-koch-lunar-point-directions.md)）。
+只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.meridian_fixed_star_directions` 等三组状态（及各自 `_list`）对应三体系十曜至
+六十固定恒星主限视图：方向点在 `InMundo` 下取恒星视黄经与视黄纬（`InZodiaco` 黄纬 0），不可升落或
+位置圈无定义的恒星/星对跳过（摘要 `N` 为实际条数，最多 600），按 `--primary-direction-time-key` 构建
+（见 [ADR-0570](adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)）。
 只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认

@@ -3602,6 +3602,15 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 `node_model` 回显的 `PrimaryDirection*LunarPointSet`，错误前缀含 `to lunar points`。
 见 [ADR-0569](adr/0569-western-meridian-topocentric-koch-lunar-point-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至固定恒星
+
+`western::primary_directions_to_fixed_stars_meridian`、`_topocentric` 与 `_koch`
+（`western_stars.hpp`，`qizheng_ephemeris`）按 `(provider, chart, options, star_options)`
+求十曜至六十固定恒星的主限：`InMundo` 取恒星视黄经与视黄纬、`InZodiaco` 黄纬置 0，
+位置圈几何与 ADR-0551 星体间一致；不可升落或位置圈无定义的恒星/星对被跳过，
+返回最多 600 条的 `PrimaryDirection*StarSet`。见
+[ADR-0570](adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

@@ -7763,6 +7763,18 @@ ctest --test-dir build-app --output-on-failure
   领域（ADR-0047）与双轮页面（ADR-0048）
   已接入；外行星仍用质心段；GoodStar 其余数表待导入。
 
+- 已实现 Meridian、Topocentric 与 Koch 十曜至固定恒星主限（ADR-0570）：领域在 `western_stars.hpp`/
+  `western_stars.cpp`（`qizheng_ephemeris`，链接 `Qizheng::Ephemeris`）新增
+  `primary_directions_to_fixed_stars_meridian`/`_topocentric`/`_koch(provider, chart, options, star_options)`。
+  调研口径：Skyscript 主限黄纬讨论（<https://old.skyscript.co.uk/forums/viewtopic.php?t=4216>）说明 `in mundo`
+  = cum latitudine 取实际含黄纬位置、`in zodiaco` = sine latitudine 只取黄经；故方向点 `InMundo` 取恒星视黄经
+  与视黄纬、`InZodiaco` 黄纬置 0，位置圈极/斜升公式与 ADR-0551 星体间（Makransky 第 IV、VI、VIII 章公开几何）
+  完全一致；跳过/报错规则沿用 ADR-0317/0539（恒星无定义跳过，`fixed_star_position` 失败报错，不碰
+  Moira/swisseph/libephemeris 代码或表）。应用新增三组视图与 6 个只读 LAP `state.meridian_fixed_star_directions`
+  等（及 `_list`，摘要 `十曜 · 60 固定恒星 · N 条 <方法> 主限弧`，北京纬度下 Meridian 600 条、Topocentric/Koch
+  各 490 条）。至此三体系十曜主限方向点族（含虚点与固定恒星）全部补齐；见
+  [ADR-0570](docs/adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

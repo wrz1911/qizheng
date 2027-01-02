@@ -25938,6 +25938,75 @@ int main() {
         }
     }
 
+    // ADR-0570：三组固定恒星主限应用视图与 LAP 文本全量核对。
+    {
+        const auto& chart = western_view->chart;
+        const auto ms = qizheng::western::primary_directions_to_fixed_stars_meridian(provider, chart);
+        const auto ts = qizheng::western::primary_directions_to_fixed_stars_topocentric(provider, chart);
+        const auto ks = qizheng::western::primary_directions_to_fixed_stars_koch(provider, chart);
+        const auto mv = qizheng::app::make_western_meridian_fixed_star_directions_view_model(provider, chart);
+        const auto tv = qizheng::app::make_western_topocentric_fixed_star_directions_view_model(provider, chart);
+        const auto kv = qizheng::app::make_western_koch_fixed_star_directions_view_model(provider, chart);
+        const auto f3 = [](double v) {
+            char buf[32];
+            std::snprintf(buf, sizeof buf, "%.3f", v);
+            return std::string{buf};
+        };
+        const auto bname = [](qizheng::Body b) -> std::string {
+            switch (b) {
+                case qizheng::Body::Sun: return "太阳";
+                case qizheng::Body::Moon: return "月亮";
+                case qizheng::Body::Mercury: return "水星";
+                case qizheng::Body::Venus: return "金星";
+                case qizheng::Body::Mars: return "火星";
+                case qizheng::Body::Jupiter: return "木星";
+                case qizheng::Body::Saturn: return "土星";
+                case qizheng::Body::Uranus: return "天王星";
+                case qizheng::Body::Neptune: return "海王星";
+                case qizheng::Body::Pluto: return "冥王星";
+                case qizheng::Body::Earth: return "地球";
+            }
+            return {};
+        };
+        bool ok = ms && ts && ks && mv && tv && kv &&
+                  !ms->directions.empty() && ms->directions.size() <= 600 &&
+                  ts->directions.size() <= 600 && ks->directions.size() <= 600;
+        const auto verify = [&](const auto& set, const auto& view, const char* label) {
+            if (!set || !view || view->entries.size() != set->directions.size()) return false;
+            std::string joined;
+            for (std::size_t i = 0; i < set->directions.size(); ++i) {
+                const auto& d = set->directions[i];
+                std::string e = bname(d.body) + "→" +
+                    std::string(qizheng::western::fixed_star_name(d.star)) +
+                    " 直接 " + f3(d.direct_arc_deg) + "° " + f3(d.direct_years) + " 年" +
+                    " 逆向 " + f3(d.converse_arc_deg) + "° " + f3(std::abs(d.converse_years)) + " 年";
+                if (view->entries[i] != e) return false;
+                if (i != 0) joined += " · ";
+                joined += e;
+            }
+            const std::string sum = std::string("十曜 · 60 固定恒星 · ") +
+                std::to_string(set->directions.size()) + " 条 " + label + " 主限弧";
+            return view->entries_text == joined && view->summary == sum;
+        };
+        if (ok) {
+            ok = verify(ms, mv, "Meridian") && verify(ts, tv, "Topocentric") &&
+                 verify(ks, kv, "Koch") &&
+                 mv->entries_text != tv->entries_text &&
+                 tv->entries_text != kv->entries_text;
+        }
+        qizheng::western::PrimaryDirectionOptions bad;
+        bad.arc_deg_per_year = 0.0;
+        if (qizheng::app::make_western_meridian_fixed_star_directions_view_model(provider, chart, bad) ||
+            qizheng::app::make_western_topocentric_fixed_star_directions_view_model(provider, chart, bad) ||
+            qizheng::app::make_western_koch_fixed_star_directions_view_model(provider, chart, bad)) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("three fixed star directions views mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

@@ -8189,4 +8189,369 @@ primary_directions_from_fixed_stars_to_house_cusp_antiscia(
     return result;
 }
 
+
+namespace {
+
+enum class StarVariantMethod : std::uint8_t { Meridian, Topocentric, Koch };
+
+struct StarArcEntry {
+    Body body = Body::Sun;
+    FixedStar star = FixedStar::Sirius;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+std::expected<std::vector<StarArcEntry>, std::string>
+compute_to_fixed_star_variant(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options,
+    StarVariantMethod method,
+    std::string_view feature) {
+    const auto fail = [&](const std::string& detail) {
+        return std::unexpected(std::string(feature) + ": " + detail);
+    };
+    const auto angles = primary_directions(chart, options);
+    if (!angles) {
+        return fail(angles.error());
+    }
+    const double ramc = angles->ramc_deg;
+    const double obliquity = chart.orientation.true_obliquity_deg;
+    const double latitude_deg = chart.request.location.latitude_deg;
+    const double phi_rad = latitude_deg * kPi / 180.0;
+    const double tan_latitude = std::tan(phi_rad);
+    const bool in_zodiaco =
+        options.frame == PrimaryDirectionFrame::InZodiaco;
+
+    struct Coord {
+        double ra = 0.0;
+        double dec = 0.0;
+        double pole = 0.0;
+        double self_w = 0.0;
+    };
+
+    const auto equatorial_of = [&](double longitude_deg,
+                                   double latitude_deg) -> Coord {
+        const double lon = longitude_deg * kPi / 180.0;
+        const double lat = latitude_deg * kPi / 180.0;
+        const double eps = obliquity * kPi / 180.0;
+        const double cos_lat = std::cos(lat);
+        const double sin_lat = std::sin(lat);
+        const double x = cos_lat * std::cos(lon);
+        const double y = cos_lat * std::sin(lon) * std::cos(eps) -
+                         sin_lat * std::sin(eps);
+        const double z = cos_lat * std::sin(lon) * std::sin(eps) +
+                         sin_lat * std::cos(eps);
+        Coord out;
+        out.ra = normalize_degrees(std::atan2(y, x) * 180.0 / kPi);
+        out.dec = std::asin(std::clamp(z, -1.0, 1.0)) * 180.0 / kPi;
+        return out;
+    };
+
+    const auto pole_for = [&](double ra, double dec,
+                              double& pole) -> bool {
+        if (method == StarVariantMethod::Meridian) {
+            pole = 0.0;
+            return true;
+        }
+        if (method == StarVariantMethod::Koch) {
+            pole = std::sin((ra - ramc) * kPi / 180.0) >= 0.0
+                       ? latitude_deg
+                       : -latitude_deg;
+            return true;
+        }
+        const double ad_arg =
+            tan_latitude * std::tan(dec * kPi / 180.0);
+        if (!std::isfinite(ad_arg) || ad_arg < -1.0 - 1e-12 ||
+            ad_arg > 1.0 + 1e-12) {
+            return false;
+        }
+        const double ad = std::asin(std::clamp(ad_arg, -1.0, 1.0)) *
+                          180.0 / kPi;
+        const double dsa = 90.0 + ad;
+        const double nsa = 90.0 - ad;
+        double hour_angle = std::remainder(ramc - ra, 360.0);
+        if (hour_angle <= -180.0) {
+            hour_angle += 360.0;
+        }
+        double sa = 0.0;
+        double md = 0.0;
+        if (std::abs(hour_angle) < dsa) {
+            sa = dsa;
+            md = std::abs(hour_angle);
+        } else {
+            sa = nsa;
+            md = 180.0 - std::abs(hour_angle);
+        }
+        if (!std::isfinite(sa) || !std::isfinite(md) || sa <= 1e-9 ||
+            md > sa + 1e-9) {
+            return false;
+        }
+        const double ratio = std::clamp(md / sa, 0.0, 1.0);
+        const double east_sign =
+            std::sin((ra - ramc) * kPi / 180.0) >= 0.0 ? 1.0 : -1.0;
+        const double tan_pole = east_sign * tan_latitude * ratio;
+        if (!std::isfinite(tan_pole)) {
+            return false;
+        }
+        pole = std::atan(tan_pole) * 180.0 / kPi;
+        return std::isfinite(pole);
+    };
+
+    const auto oblique_w = [&](double ra, double dec, double pole_deg)
+        -> std::optional<double> {
+        if (method == StarVariantMethod::Meridian) {
+            return ra;
+        }
+        const double argument =
+            std::tan(pole_deg * kPi / 180.0) *
+            std::tan(dec * kPi / 180.0);
+        if (!std::isfinite(argument) || argument < -1.0 - 1e-12 ||
+            argument > 1.0 + 1e-12) {
+            return std::nullopt;
+        }
+        const double ad = std::asin(std::clamp(argument, -1.0, 1.0)) *
+                          180.0 / kPi;
+        return normalize_degrees(ra - ad);
+    };
+
+    std::array<Coord, kBodyCount> bodies{};
+    for (std::size_t i = 0; i < kBodyCount; ++i) {
+        const Body body = kBodyOrder[i];
+        const BodyPosition* position = nullptr;
+        for (const BodyPosition& candidate : chart.bodies) {
+            if (candidate.body == body) {
+                position = &candidate;
+                break;
+            }
+        }
+        if (position == nullptr) {
+            return fail("requires all ten body positions");
+        }
+        const double longitude = position->ecliptic.longitude_deg;
+        const double latitude = position->ecliptic.latitude_deg;
+        if (!std::isfinite(longitude)) {
+            return fail(
+                "requires finite ecliptic longitude for all ten bodies");
+        }
+        if (!in_zodiaco &&
+            (!std::isfinite(latitude) || latitude < -90.0 ||
+             latitude > 90.0)) {
+            return fail(
+                "ecliptic latitude must be finite and in [-90, 90] "
+                "degrees for all ten bodies");
+        }
+        Coord point = equatorial_of(
+            longitude, in_zodiaco ? 0.0 : latitude);
+        if (!std::isfinite(point.ra) || !std::isfinite(point.dec) ||
+            std::abs(point.dec) >= 90.0 - 1e-12) {
+            return fail("cannot compute a direction for " +
+                        std::string(qizheng::body_name(body)) +
+                        " at the celestial pole");
+        }
+        if (!pole_for(point.ra, point.dec, point.pole)) {
+            return fail("cannot define a position circle for " +
+                        std::string(qizheng::body_name(body)));
+        }
+        const auto self_w =
+            oblique_w(point.ra, point.dec, point.pole);
+        if (!self_w) {
+            return fail("cannot compute an oblique coordinate for " +
+                        std::string(qizheng::body_name(body)));
+        }
+        point.self_w = *self_w;
+        bodies[i] = point;
+    }
+
+    struct StarItem {
+        FixedStar star = FixedStar::Sirius;
+        Coord coord{};
+    };
+    std::vector<StarItem> stars;
+    stars.reserve(kFixedStarCount);
+    for (std::size_t index = 0; index < kFixedStarCount; ++index) {
+        const FixedStar star = static_cast<FixedStar>(index);
+        const auto position = fixed_star_position(
+            provider, star, chart.request.jd_tdb, star_options);
+        if (!position) {
+            return fail("for " +
+                        std::string(fixed_star_name(star)) + ": " +
+                        position.error());
+        }
+        const double longitude = position->ecliptic_longitude_deg;
+        const double latitude =
+            in_zodiaco ? 0.0 : position->ecliptic_latitude_deg;
+        if (!std::isfinite(longitude) || !std::isfinite(latitude) ||
+            latitude < -90.0 || latitude > 90.0) {
+            return fail("requires finite ecliptic coordinates for " +
+                        std::string(fixed_star_name(star)));
+        }
+        Coord point = equatorial_of(longitude, latitude);
+        if (!std::isfinite(point.ra) || !std::isfinite(point.dec) ||
+            std::abs(point.dec) >= 90.0 - 1e-12) {
+            continue;
+        }
+        if (!pole_for(point.ra, point.dec, point.pole)) {
+            continue;
+        }
+        const auto self_w =
+            oblique_w(point.ra, point.dec, point.pole);
+        if (!self_w) {
+            continue;
+        }
+        point.self_w = *self_w;
+        stars.push_back(StarItem{star, point});
+    }
+
+    std::vector<StarArcEntry> entries;
+    entries.reserve(kBodyCount * stars.size());
+    for (std::size_t b = 0; b < kBodyCount; ++b) {
+        for (const StarItem& item : stars) {
+            double direct_arc = 0.0;
+            double converse_arc = 0.0;
+            if (method == StarVariantMethod::Meridian) {
+                direct_arc =
+                    normalize_degrees(item.coord.ra - bodies[b].ra);
+                converse_arc =
+                    normalize_degrees(bodies[b].ra - item.coord.ra);
+            } else {
+                const auto w_star_under_body = oblique_w(
+                    item.coord.ra, item.coord.dec, bodies[b].pole);
+                const auto w_body_under_star = oblique_w(
+                    bodies[b].ra, bodies[b].dec, item.coord.pole);
+                if (!w_star_under_body || !w_body_under_star) {
+                    continue;
+                }
+                direct_arc = normalize_degrees(
+                    *w_star_under_body - bodies[b].self_w);
+                converse_arc = normalize_degrees(
+                    *w_body_under_star - item.coord.self_w);
+            }
+            if (direct_arc < 1e-9 || direct_arc > 360.0 - 1e-9) {
+                direct_arc = 0.0;
+            }
+            if (converse_arc < 1e-9 || converse_arc > 360.0 - 1e-9) {
+                converse_arc = 0.0;
+            }
+            const double direct_years =
+                direct_arc / options.arc_deg_per_year;
+            const double converse_years =
+                converse_arc == 0.0
+                    ? 0.0
+                    : -converse_arc / options.arc_deg_per_year;
+            const double direct_jd =
+                chart.request.jd_tdb + direct_years * options.year_days;
+            const double converse_jd =
+                chart.request.jd_tdb + converse_years * options.year_days;
+            if (!std::isfinite(direct_arc) ||
+                !std::isfinite(converse_arc) ||
+                !std::isfinite(direct_years) ||
+                !std::isfinite(converse_years) ||
+                !std::isfinite(direct_jd) ||
+                !std::isfinite(converse_jd)) {
+                return fail("produces a non-finite direction or date");
+            }
+            entries.push_back(StarArcEntry{
+                kBodyOrder[b], item.star, direct_arc, converse_arc,
+                direct_years, converse_years, direct_jd, converse_jd});
+        }
+    }
+    return entries;
+}
+
+template <typename SetT, typename EntryT>
+SetT make_star_variant_set(const std::vector<StarArcEntry>& entries,
+                           const Chart& chart,
+                           const PrimaryDirectionOptions& options) {
+    SetT set;
+    set.natal_jd_tdb = chart.request.jd_tdb;
+    set.arc_deg_per_year = options.arc_deg_per_year;
+    set.year_days = options.year_days;
+    set.frame = options.frame;
+    set.directions.reserve(entries.size());
+    for (const StarArcEntry& e : entries) {
+        EntryT entry;
+        entry.body = e.body;
+        entry.star = e.star;
+        entry.direct_arc_deg = e.direct_arc;
+        entry.converse_arc_deg = e.converse_arc;
+        entry.direct_years = e.direct_years;
+        entry.converse_years = e.converse_years;
+        entry.direct_jd_tdb = e.direct_jd;
+        entry.converse_jd_tdb = e.converse_jd;
+        set.directions.push_back(entry);
+    }
+    return set;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianStarSet, std::string>
+primary_directions_to_fixed_stars_meridian(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options) {
+    const auto entries = compute_to_fixed_star_variant(
+        provider, chart, options, star_options,
+        StarVariantMethod::Meridian,
+        "Meridian primary directions to fixed stars");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    auto set = make_star_variant_set<PrimaryDirectionMeridianStarSet,
+                                     PrimaryDirectionMeridianStar>(
+        *entries, chart, options);
+    const auto angles = primary_directions(chart, options);
+    set.ramc_deg = angles ? angles->ramc_deg : 0.0;
+    return set;
+}
+
+std::expected<PrimaryDirectionTopocentricStarSet, std::string>
+primary_directions_to_fixed_stars_topocentric(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options) {
+    const auto entries = compute_to_fixed_star_variant(
+        provider, chart, options, star_options,
+        StarVariantMethod::Topocentric,
+        "Topocentric primary directions to fixed stars");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    auto set = make_star_variant_set<PrimaryDirectionTopocentricStarSet,
+                                     PrimaryDirectionTopocentricStar>(
+        *entries, chart, options);
+    const auto angles = primary_directions(chart, options);
+    set.ramc_deg = angles ? angles->ramc_deg : 0.0;
+    return set;
+}
+
+std::expected<PrimaryDirectionKochStarSet, std::string>
+primary_directions_to_fixed_stars_koch(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options,
+    const FixedStarPositionOptions& star_options) {
+    const auto entries = compute_to_fixed_star_variant(
+        provider, chart, options, star_options,
+        StarVariantMethod::Koch,
+        "Koch primary directions to fixed stars");
+    if (!entries) {
+        return std::unexpected(entries.error());
+    }
+    auto set = make_star_variant_set<PrimaryDirectionKochStarSet,
+                                     PrimaryDirectionKochStar>(
+        *entries, chart, options);
+    const auto angles = primary_directions(chart, options);
+    set.ramc_deg = angles ? angles->ramc_deg : 0.0;
+    return set;
+}
+
 }  // namespace qizheng::western

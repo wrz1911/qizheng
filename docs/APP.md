@@ -3252,6 +3252,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 再重建七政、西洋本命、太阳/太阴返照、流年、推运、太阳弧角、组合盘、关系盘与比较盘视图。领域计算不进入 `app/` 的
 界面代码，界面也不改变领域语义。
 
+`make_western_meridian_fixed_star_directions_view_model(provider, chart, options, star_options)` 等
+三函数调用 `primary_directions_to_fixed_stars_meridian`/`_topocentric`/`_koch`（`InMundo` 用恒星视黄经与视黄纬），
+各生成至多 600 条（跳过不可升落或位置圈无定义恒星）`太阳→恒星名 直接 …° … 年 逆向 …° … 年` 文本与摘要
+`十曜 · 60 固定恒星 · N 条 <方法> 主限弧`；主程序初始与重建按 `*ephemeris` 与
+`--primary-direction-time-key` 构建并写入 `meridian_fixed_star_directions` 等三个可选字段
+（失败打印日志并留空），不改页面/盘种/布局；见
+[ADR-0570](adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

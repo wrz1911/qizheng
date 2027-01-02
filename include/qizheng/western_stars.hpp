@@ -1273,6 +1273,105 @@ primary_directions_to_fixed_stars_regiomontanus(
     const PrimaryDirectionOptions& options = {},
     const FixedStarPositionOptions& star_options = {});
 
+/// 十曜至六十固定恒星的 Meridian 主限弧（方向点黄纬在 InMundo 下取视黄纬、
+/// InZodiaco 下取 0， Mundane Position 为赤经 RA）。见 ADR-0570。
+struct PrimaryDirectionMeridianStar {
+    Body body = Body::Sun;
+    FixedStar star = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianStarSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianStar> directions;
+};
+
+struct PrimaryDirectionTopocentricStar {
+    Body body = Body::Sun;
+    FixedStar star = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricStarSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricStar> directions;
+};
+
+struct PrimaryDirectionKochStar {
+    Body body = Body::Sun;
+    FixedStar star = FixedStar::Sirius;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochStarSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochStar> directions;
+};
+
+/// 由本命盘与星历提供器求十曜至六十固定恒星的 Meridian、Topocentric 或 Koch 主限弧。
+///
+/// 方向点取 `fixed_star_position(provider, star, chart.request.jd_tdb, star_options)`
+/// 的视黄经与视黄纬（`InZodiaco` 黄纬置 0）：与 ADR-0551 星体间主限共用同一套位置圈
+/// 几何——Meridian 直接 `normalize(RA_star − RA_body)`、逆向 `normalize(RA_body − RA_star)`；
+/// Topocentric 极 `tan P = sgn · tan φ · (MD/SA)`（东西侧由 `sin(RA − RAMC) >= 0` 定），
+/// Koch 极 `P = ±φ`（同东西侧），斜升 `W_P(x) = normalize(RA_x − asin(tan P · tan δ_x))`，
+/// `direct = normalize(W_{P_body}(star) − W_{P_body}(body))`、`converse = normalize(W_{P_star}(body) − W_{P_star}(star))`。
+/// 复用 `PrimaryDirectionOptions` 与 `FixedStarPositionOptions`（默认开启太阳引力偏折）。
+/// 星体侧无定义/不可升落/半日弧退化或 `fixed_star_position` 失败时报错（前缀分别为
+/// `Meridian/Topocentric/Koch primary directions to fixed stars`）；单颗恒星位置圈极
+/// 或自身/交叉斜升坐标无定义时跳过该恒星/星对，不产生条目。结果按 `body`（`kBodyOrder`）
+/// → `star`（`FixedStar` 目录顺序）排列，最多 600 条；两弧均在 `[0,360)`（1e-9° 内归零），
+/// 不互补，`direct_years ≥ 0`、`converse_years ≤ 0`。不读取速度、`Chart::aspects` 或 GMST，
+/// 不修改 `Chart`。需要 `Qizheng::Ephemeris`；仅链接 `Qizheng::Core` 时不可用。见
+/// [ADR-0570](../../docs/adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianStarSet, std::string>
+primary_directions_to_fixed_stars_meridian(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricStarSet, std::string>
+primary_directions_to_fixed_stars_topocentric(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionKochStarSet, std::string>
+primary_directions_to_fixed_stars_koch(
+    const EphemerisProvider& provider,
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {},
+    const FixedStarPositionOptions& star_options = {});
+
 /// 一颗固定恒星至四角点之一的主限弧。
 ///
 /// 恒星位置取 `fixed_star_position(provider, star, chart.request.jd_tdb,
