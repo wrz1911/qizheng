@@ -6365,6 +6365,55 @@ astrocartography_proximities(
     const std::vector<GeoLocation>& places,
     const AstrocartographyOptions& options = {});
 
+
+/// ACG 地理线交点（Crossings）选项。
+///
+/// 交点定义遵循 Jim Lewis 占星地理公开概念：出生时刻两颗行星同时处于星盘
+/// 四角之一的精确地理经纬度点（与沿纬度环绕全球的 Parans 纬度带互补）。
+/// 线的几何与 ADR-0201 `astrocartography` 完全一致（地心视位置、MC/IC 常数
+/// 经线、AC/DC 几何地平高度 0 `cos H = -tan φ tan δ`，不修正折射/视差）。
+struct AstrocartographyCrossingOptions {
+    double max_abs_latitude_deg = 89.0;  ///< 纬度绝对值上限 (0, 90)，默认 89°
+    double scan_step_deg = 0.5;          ///< 交点粗扫描纬度步长 (0.05..5] 度
+    double dedup_arc_deg = 1e-5;         ///< 相邻重复交点合并阈值 (0, 0.01] 度
+};
+
+/// 一处 ACG 两线交点；`first_*` 在枚举序上恒小于 `second_*`（按线字典序配对）。
+struct AstrocartographyCrossing {
+    Body first_body = Body::Sun;
+    AstrocartographyLineKind first_kind = AstrocartographyLineKind::Midheaven;
+    Body second_body = Body::Moon;
+    AstrocartographyLineKind second_kind = AstrocartographyLineKind::Midheaven;
+    double latitude_deg = 0.0;   ///< 交点地理纬度（北纬正）
+    double longitude_deg = 0.0;  ///< 交点地理经度（东经正，(-180, 180]）
+};
+
+/// ACG 线交点结果集：按线对字典序、同线对内按纬度升序排列（确定性顺序）。
+struct AstrocartographyCrossingSet {
+    double gast_deg = 0.0;
+    double max_abs_latitude_deg = 0.0;
+    double scan_step_deg = 0.0;
+    std::size_t pair_count_checked = 0;  ///< 检查了共同纬度域非空的线对数
+    std::vector<AstrocartographyCrossing> crossings;
+};
+
+/// 求十曜 40 条 ACG 地理线中**不同星体**线两两之间的全部精确交点（纯解析曲线求根，
+/// 非网格折线求交；同一星体不同角线在极圈边界处的自身相切点不计入 Crossings，
+/// 最多检查 C(40,2) − 10×C(4,2) = 720 对）。
+///
+/// 对每一对线（40 条线 C(40,2)=780 对），在公共可定义纬度域（`[-φmax, φmax]` 与
+/// 两星各自可升落纬域的交集）内：以 `λ(φ)` 精确曲线公式计算经度差（归一到
+/// `(-180, 180]`），按 `scan_step_deg` 粗扫描找出连续变号子区间（排除经度
+/// `±180°` 回绕假变号：要求相邻差值跨度 `< 180°`），再在每个子区间二分求根至
+/// 机器精度并对相邻根按 `dedup_arc_deg` 去重。每条线使用 ADR-0201 已算好的
+/// 日期真赤道 RA/δ 与 GAST，结果不依赖 `latitude_step_deg` 网格。
+/// 前提与 `astrocartography` 相同；不调用星历、不修改 `Chart`。错误前缀
+/// `astrocartography crossings`。见 ADR-0579。
+[[nodiscard]] std::expected<AstrocartographyCrossingSet, std::string>
+astrocartography_crossings(
+    const Chart& chart,
+    const AstrocartographyCrossingOptions& options = {});
+
 /// 地方空间线采样选项。
 ///
 /// `line_length_deg` 是沿大圆从出生地向初始方位角前进的球面弧长，须有限

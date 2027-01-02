@@ -5428,6 +5428,10 @@ location, options)` 位于 `qizheng_ephemeris`：
 `western::astrocartography(chart, options)` 求十曜在给定本命时刻的
 中天/天底/上升/下降地理线：
 
+补充 ACG 交点查询（ADR-0579）：`western::astrocartography_crossings(chart, options)` 返回不同星体两两线对的精确交点
+经纬度列表（解析曲线求根，非网格折线交点），应用视图 `make_western_acg_crossings_view_model` 与只读 LAP
+`state.acg_crossings`/`_list` 同步提供；见 [ADR-0579](adr/0579-western-astrocartography-crossings.md)。
+
 - `AstrocartographyLineKind` 有 `Midheaven`、`ImumCoeli`、`Ascendant`、
   `Descendant` 四项；`astrocartography_line_kind_name` 返回“中天”“天底”
   “上升”“下降”，未知枚举为空；

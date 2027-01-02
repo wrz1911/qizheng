@@ -11029,4 +11029,38 @@ make_western_koch_fixed_star_directions_view_model(
     return view;
 }
 
+
+std::expected<WesternAcgCrossingsViewModel, std::string>
+make_western_acg_crossings_view_model(
+    const western::Chart& chart,
+    const western::AstrocartographyCrossingOptions& options) {
+    const auto set = western::astrocartography_crossings(chart, options);
+    if (!set) {
+        return std::unexpected("ACG crossings view: " + set.error());
+    }
+    WesternAcgCrossingsViewModel view;
+    view.pair_count_checked = set->pair_count_checked;
+    view.entries.reserve(set->crossings.size());
+    for (const auto& c : set->crossings) {
+        std::string text{body_display_name(c.first_body)};
+        text += western::astrocartography_line_kind_name(c.first_kind);
+        text += "×";
+        text += body_display_name(c.second_body);
+        text += western::astrocartography_line_kind_name(c.second_kind);
+        text += " 纬度 " + fixed(c.latitude_deg, 3) + "° 经度 " +
+                fixed(c.longitude_deg, 3) + "°";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "ACG 线交点 · " +
+                   std::to_string(view.entries.size()) + " 处（已查 " +
+                   std::to_string(view.pair_count_checked) + " 对线）";
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

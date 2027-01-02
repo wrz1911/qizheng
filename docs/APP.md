@@ -3309,6 +3309,12 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 `--pillar-basis`/`--pillar-zone`/`--pillar-late-zi`），只读展示不改页面视觉；见
 [ADR-0577](adr/0577-four-pillars-ten-gods-and-hidden-stems.md)。
 
+`make_western_acg_crossings_view_model(chart, options)`（`western_view_model.hpp`）基于 `astrocartography_crossings`
+生成不同星体两两 ACG 线交点视图：条目 `<星A><角点>×<星B><角点> 纬度 …° 经度 …°`，摘要 `ACG 线交点 · N 处（已查 M 对线）`；
+`WesternViewModel` 新增可选字段 `acg_crossings`，主程序在初始与重建两处 ACG 时间窗构建后同步填充（不依赖星历
+provider，纯几何），并发布只读 LAP `state.acg_crossings`/`_list`；不改页面/盘种/视觉；见
+[ADR-0579](adr/0579-western-astrocartography-crossings.md)。
+
 `make_ganzhi_relations_view_model(pillars)` 生成四柱纳音（通行名）与四柱地支六对关系（六合/相冲/六害/相刑/
 同三合局/同三会方）共 10 条条目，条目内不含 ` · `；`ChartViewModel` 新增可选字段 `ganzhi_relations`，复用
 `four_pillars_basis` 的基准四柱在初始与两处重建共 3 处填充，只读展示不改视觉；见

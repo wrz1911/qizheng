@@ -453,6 +453,8 @@ host 的 grant 提供：
 | `state.acg_map_locations` | 地点投影文本（`地点 纬度 … 经度 … 投影 (x, y)`，多个地点以 ` · ` 连接）；视图不可用时为空 |
 | `state.acg_timing` | ACG 本命地点时间窗摘要（`地点 纬度 … 经度 … · 窗口 UT1 起–止 UT1 · 容许度 …° · 扫描步长 … 天 · N 条`）；视图不可用时为空 |
 | `state.acg_timing_windows` | ACG 时间窗列表（`星体 角型 精确 UT1 时刻 窗口 UT1 起–止 UT1`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.acg_crossings` | ACG 不同星体两两线交点摘要（`ACG 线交点 · N 处（已查 M 对线）`）；视图不可用时为空（ADR-0579） |
+| `state.acg_crossings_list` | 交点文本列表（`<星A><角点>×<星B><角点> 纬度 …° 经度 …°`）；视图不可用时为空 |
 | `state.gauquelin` | 高奎林 36 扇区摘要（`高奎林 36 扇区 · 正区 N · 中性区 M`）；视图不可用时为空 |
 | `state.gauquelin_bodies` | 高奎林扇区星体（`星体中文名 扇区 N 正区/中性区 黄经 …°`，10 条以 ` · ` 连接）；视图不可用时为空 |
 | `state.gauquelin_sectors` | 高奎林扇区计数（`扇区 N X 颗`，36 条以 ` · ` 连接）；视图不可用时为空 |
@@ -1055,6 +1057,10 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 （几何视差、周日光行差 `--obs-aberration`、大气折射 `--obs-refraction` 与气压温度 `--obs-pressure`/`--obs-temp`），
 只读；视图缺失或失败为空；不改地心本命盘、页面或视觉（见
 [ADR-0576](adr/0576-refraction-and-diurnal-aberration-chain.md)）。
+
+`state.acg_crossings` 与 `state.acg_crossings_list` 对应 ACG 地理线交点视图 `make_western_acg_crossings_view_model`
+（默认纬度上限 89°、扫描步长 0.5°，纯解析求根；只计不同星体线对，见
+[ADR-0579](adr/0579-western-astrocartography-crossings.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 注：使用 `observe.snapshot` 的 `include` 过滤参数时，LAP 0.3 返回结果的节点列表字段名为 `result.nodes`
 （解析脚本宜写 `res.get("objects") or res.get("nodes") or []` 兼容两种键）。

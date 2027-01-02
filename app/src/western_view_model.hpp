@@ -1579,6 +1579,14 @@ struct WesternAcgTimingViewModel {
     std::string windows_text;
 };
 
+/// ACG 地理线交点（Crossings）语义视图（ADR-0579，纯文本不改视觉）。
+struct WesternAcgCrossingsViewModel {
+    std::size_t pair_count_checked = 0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用太阳出没与 24 行星时语义视图。
 ///
 /// `summary` 含地点、日出/日落/下一次日出/上中天（UT1）、星期与日主、
@@ -2594,6 +2602,7 @@ struct WesternViewModel {
     std::optional<WesternAcgMapViewModel> acg_map;
     /// ACG 本地成角时间窗语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAcgTimingViewModel> acg_timing;
+    std::optional<WesternAcgCrossingsViewModel> acg_crossings;
     /// 太阳出没与行星时语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternPlanetaryHoursViewModel> planetary_hours;
     /// 月相时刻语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
@@ -4001,6 +4010,14 @@ make_western_acg_timing_view_model(
     double start_jd_tdb,
     double end_jd_tdb,
     const western::AstrocartographyTimingOptions& options = {});
+
+/// 由本命盘构建 40 条 ACG 地理线两两交点（Crossings）语义视图。
+/// 条目为 `<星A中文><角点>×<星B中文><角点> 纬度 <±%.3f>° 经度 <±%.3f>°`，
+/// 摘要 `ACG 线交点 · N 处（已查 M 对线）`；失败前缀 `ACG crossings view`。
+[[nodiscard]] std::expected<WesternAcgCrossingsViewModel, std::string>
+make_western_acg_crossings_view_model(
+    const western::Chart& chart,
+    const western::AstrocartographyCrossingOptions& options = {});
 
 /// 由已建本命盘构建高奎林 36 扇区语义视图。
 ///

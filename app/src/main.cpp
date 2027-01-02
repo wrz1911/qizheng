@@ -5213,6 +5213,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->acg_timing
                               ->windows_text
                         : std::string{}));
+    add_state("state.acg_crossings", "ACG 线交点",
+              store(views.western != nullptr && views.western->acg_crossings
+                        ? views.western->acg_crossings->summary
+                        : std::string{}));
+    add_state("state.acg_crossings_list", "ACG 线交点列表",
+              store(views.western != nullptr && views.western->acg_crossings
+                        ? views.western->acg_crossings->entries_text
+                        : std::string{}));
     add_state("state.planetary_hours", "太阳出没与行星时",
               store(views.western != nullptr &&
                             views.western->planetary_hours
@@ -8631,6 +8639,16 @@ int main(int argc, char** argv) {
         } else {
             western_result->acg_timing =
                 std::move(*acg_timing);
+        const auto acg_crossings =
+            qizheng::app::make_western_acg_crossings_view_model(
+                western_result->chart);
+        if (!acg_crossings) {
+            std::fprintf(stderr, "ACG 线交点视图失败: %s\n",
+                         acg_crossings.error().c_str());
+        } else {
+            western_result->acg_crossings =
+                std::move(*acg_crossings);
+        }
         }
         const auto planetary_hours =
             qizheng::app::
@@ -11430,6 +11448,16 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->acg_timing =
                     std::move(*acg_timing);
+                const auto acg_crossings =
+                    qizheng::app::make_western_acg_crossings_view_model(
+                        next_western_result->chart);
+                if (!acg_crossings) {
+                    std::fprintf(stderr, "ACG 线交点视图失败: %s\n",
+                                 acg_crossings.error().c_str());
+                } else {
+                    next_western_result->acg_crossings =
+                        std::move(*acg_crossings);
+                }
             }
             const auto planetary_hours =
                 qizheng::app::

@@ -7870,6 +7870,15 @@ ctest --test-dir build-app --output-on-failure
   六合对称公式 `b' = (13 - b) % 12` 可一行核对六对（子丑、寅亥、卯戌、辰酉、巳申、午未）。应用复用基准四柱生成
   10 条视图与只读 LAP `state.ganzhi_relations`/`_list`；见 [ADR-0578](docs/adr/0578-ganzhi-relations-and-nayin-names.md)；
 
+- 已实现 ACG 地理线交点 Crossings（ADR-0579，`western.hpp/.cpp` `qizheng_core`）：公开概念依据 Hali ACG 指南
+  <https://haliknows.com/wanderlines/guide/astrocartography-line-crossings-and-parans>（Crossings 是两颗**不同**行星
+  线交汇的精确经纬度点，Parans 是纬度带——与 ADR-0261 互补；仅取公开概念，不碰第三方代码/Swiss Ephemeris）。
+  解析曲线 `λ(φ)`（复用 ADR-0201 `astrocartography` 的 RA/δ 与 GAST：ASC 经度 `RA − H − GAST`、DSC 取 `RA + H`）
+  粗扫变号（排除 ±180° 回绕）后二分求根。**只计不同星体**线对（`a.body != b.body`，排除同一星在极圈截止边界 MC=AC
+  的相切点），最多 720 对；经度值域 `(-180,180]`。测试独立验证交点处两星角点方程成立（用 `sin(H)` 判东西半球避免
+  ±180° 归一歧义），闭式算例误差 7e-15°。应用 `make_western_acg_crossings_view_model` + 只读 LAP `state.acg_crossings`/`_list`；
+  见 [ADR-0579](docs/adr/0579-western-astrocartography-crossings.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

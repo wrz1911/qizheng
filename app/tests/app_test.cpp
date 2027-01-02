@@ -26345,6 +26345,35 @@ int main() {
         }
     }
 
+    // ADR-0579：ACG 线交点视图模型核对。
+    {
+        const auto& chart = western_view->chart;
+        const auto set = qizheng::western::astrocartography_crossings(chart);
+        const auto vm = qizheng::app::make_western_acg_crossings_view_model(chart);
+        bool ok = set && vm && vm->entries.size() == set->crossings.size() &&
+                  vm->pair_count_checked == set->pair_count_checked &&
+                  !vm->entries.empty() &&
+                  vm->summary.find("ACG 线交点 · ") == 0;
+        if (vm) {
+            std::string joined;
+            for (std::size_t i = 0; i < vm->entries.size(); ++i) {
+                const auto& e = vm->entries[i];
+                if (e.find("×") == std::string::npos || e.find(" 纬度 ") == std::string::npos ||
+                    e.find(" · ") != std::string::npos) {
+                    ok = false;
+                    break;
+                }
+                if (i != 0) joined += " · ";
+                joined += e;
+            }
+            if (joined != vm->entries_text) ok = false;
+        }
+        if (!ok) {
+            std::puts("ACG crossings view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

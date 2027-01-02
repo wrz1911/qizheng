@@ -54012,6 +54012,151 @@ int main() {
                  "provider failure prefixes mismatch");
     }
 
+    // ADR-0579：ACG 地理线精确交点（物理定义独立核对 + 解析闭式特例）。
+    {
+        using namespace qizheng::western;
+        const auto acheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "ACG crossings test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm180 = [](double v) {
+            double r = std::fmod(v, 360.0);
+            while (r <= -180.0) r += 360.0;
+            while (r > 180.0) r -= 360.0;
+            return r;
+        };
+
+        // 构造合成盘：GAST = 45°，十曜设置不同 RA/δ（经 ecliptic 黄经与黄纬生成）。
+        const qizheng::western::ChartRequest creq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart chart{
+            creq, qizheng::EarthOrientation{}, Angles{20.0, 110.0}, HouseCusps{}, {}, {}};
+        chart.orientation.gmst_deg = 45.0;
+        chart.orientation.gast_deg = 45.0;
+        chart.orientation.true_obliquity_deg = 23.4392911;
+        const double lons[10] = {10, 55, 80, 120, 150, 190, 230, 270, 310, 340};
+        const double lats[10] = {0, 5, -3, 12, -8, 4, 15, -10, 2, -4};
+        for (int i = 0; i < 10; ++i) {
+            chart.bodies[i].body = kBodyOrder[i];
+            chart.bodies[i].ecliptic.longitude_deg = lons[i];
+            chart.bodies[i].ecliptic.latitude_deg = lats[i];
+        }
+        const auto acg = astrocartography_crossings(chart);
+        acheck(acg.has_value(), "synthetic chart crossings computed");
+        if (acg) {
+            bool all_ok = !acg->crossings.empty() &&
+                          acg->pair_count_checked <= 720;
+            // 从 astrocartography 拿各星 RA/δ 独立验证在交点处两颗星确实各在指定角点！
+            const auto base = astrocartography(chart);
+            if (!base) {
+                all_ok = false;
+            } else {
+                for (const auto& c : acg->crossings) {
+                    double ra1 = 0, dec1 = 0, ra2 = 0, dec2 = 0;
+                    for (const auto& b : base->bodies) {
+                        if (b.body == c.first_body) { ra1 = b.right_ascension_deg; dec1 = b.declination_deg; }
+                        if (b.body == c.second_body) { ra2 = b.right_ascension_deg; dec2 = b.declination_deg; }
+                    }
+                    const double lat_r = c.latitude_deg * pi / 180.0;
+                    const auto check_one = [&](double ra, double dec, AstrocartographyLineKind kind) {
+                        const double dec_r = dec * pi / 180.0;
+                        const double lst = acg->gast_deg + c.longitude_deg;
+                        const double h_local = norm180(lst - ra) * pi / 180.0;
+                        const double alt = std::asin(
+                            std::sin(lat_r) * std::sin(dec_r) +
+                            std::cos(lat_r) * std::cos(dec_r) * std::cos(h_local)) * 180.0 / pi;
+                        const double h_deg = h_local * 180.0 / pi;
+                        if (kind == AstrocartographyLineKind::Midheaven) {
+                            return std::abs(h_deg) < 1e-5;
+                        }
+                        if (kind == AstrocartographyLineKind::ImumCoeli) {
+                            return std::abs(180.0 - std::abs(h_deg)) < 1e-5;
+                        }
+                        if (kind == AstrocartographyLineKind::Ascendant) {
+                            return std::abs(alt) < 1e-5 && std::sin(h_local) <= 1e-6; // 东半平面 sin H <= 0，含 H=0/±180 极圈边界相切点
+                        }
+                        return std::abs(alt) < 1e-5 && std::sin(h_local) >= -1e-6; // 西半平面 sin H >= 0
+                    };
+                    if (c.first_body == c.second_body ||
+                        c.longitude_deg <= -180.0 || c.longitude_deg > 180.0 ||
+                        c.latitude_deg < -89.0 || c.latitude_deg > 89.0 ||
+                        !check_one(ra1, dec1, c.first_kind) ||
+                        !check_one(ra2, dec2, c.second_kind)) {
+                        all_ok = false;
+                    }
+                }
+            }
+            acheck(all_ok, "every crossing physically places both bodies on their exact angles");
+            std::printf("ACG_CROSSINGS synthetic count=%zu pairs=%zu\n",
+                        acg->crossings.size(), acg->pair_count_checked);
+        }
+
+        // 解析闭式特例：令星 A（Sun）黄经使 RA=100°、δ_A=0（黄经取满足 RA=100 且黄纬 0 的黄道经度），
+        // 星 B（Moon）δ_B=-30°、RA_B=150°（则 RA_B - RA_A = 50°），求 Sun MC 线与 Moon ASC 线的交点：
+        // RA_B - acos(-tan φ tan δ_B) = RA_A => acos(-tan φ tan δ_B) = 50°
+        // => -tan φ tan(-30°) = cos 50° => tan φ = cos 50° / tan 30°
+        // 纬度精确闭式解 φ_exact = atan(cos 50° / tan 30°)！
+        {
+            const double eps = 23.4392911 * pi / 180.0;
+            // 由目标 RA 与 δ 反求黄道 λ, β（使球面坐标完全精确吻合设定 RA/δ）：
+            // 先给一颗星设 ecliptic lat=0 黄经 λ0，求 RA；这里用反变换直接由 RA/δ 求真黄道经纬：
+            const auto eq_to_ecl_lon_lat = [&](double ra_deg, double dec_deg) {
+                const double ra = ra_deg * pi / 180.0, dec = dec_deg * pi / 180.0;
+                const double ux = std::cos(dec) * std::cos(ra);
+                const double uy = std::cos(dec) * std::sin(ra);
+                const double uz = std::sin(dec);
+                const double y_ecl = std::cos(eps) * uy + std::sin(eps) * uz;
+                const double z_ecl = -std::sin(eps) * uy + std::cos(eps) * uz;
+                return std::array<double, 2>{
+                    std::atan2(y_ecl, ux) * 180.0 / pi,
+                    std::asin(z_ecl) * 180.0 / pi};
+            };
+            const auto a_ecl = eq_to_ecl_lon_lat(100.0, 0.0);
+            const auto b_ecl = eq_to_ecl_lon_lat(150.0, -30.0);
+            Chart c2 = chart;
+            for (auto& bp : c2.bodies) {
+                bp.ecliptic.longitude_deg = 0.0;
+                bp.ecliptic.latitude_deg = 0.0;
+            }
+            c2.bodies[0].ecliptic.longitude_deg = a_ecl[0];  // Sun RA=100 δ=0
+            c2.bodies[0].ecliptic.latitude_deg = a_ecl[1];
+            c2.bodies[1].ecliptic.longitude_deg = b_ecl[0];  // Moon RA=150 δ=-30
+            c2.bodies[1].ecliptic.latitude_deg = b_ecl[1];
+            const auto cs = astrocartography_crossings(c2);
+            const double phi_exact = std::atan(std::cos(50.0 * pi / 180.0) /
+                                               std::tan(30.0 * pi / 180.0)) * 180.0 / pi;
+            const double lon_exact = norm180(100.0 - 45.0);  // Sun MC 常数经度 = RA_A - GAST = 55°
+            bool found_closed = false;
+            double best_lat_err = 999.0;
+            if (cs) {
+                for (const auto& c : cs->crossings) {
+                    if (c.first_body == qizheng::Body::Sun &&
+                        c.first_kind == AstrocartographyLineKind::Midheaven &&
+                        c.second_body == qizheng::Body::Moon &&
+                        c.second_kind == AstrocartographyLineKind::Ascendant) {
+                        best_lat_err = std::min(best_lat_err, std::abs(c.latitude_deg - phi_exact));
+                        if (std::abs(c.latitude_deg - phi_exact) < 1e-6 &&
+                            std::abs(norm180(c.longitude_deg - lon_exact)) < 1e-6) {
+                            found_closed = true;
+                        }
+                    }
+                }
+            }
+            std::printf("ACG_CROSSINGS closed-form expected=(%.9f, %.9f) lat_err=%.3e\n",
+                        phi_exact, lon_exact, best_lat_err);
+            acheck(found_closed, "Sun MC x Moon ASC crossing matches closed-form atan(cos50/tan30)");
+        }
+
+        // 参数错误路径。
+        AstrocartographyCrossingOptions bad_opt;
+        bad_opt.scan_step_deg = 0.0;
+        acheck(!astrocartography_crossings(chart, bad_opt).has_value(),
+               "zero scan step rejected");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

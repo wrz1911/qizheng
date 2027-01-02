@@ -47826,6 +47826,42 @@ int main() {
         }
     }
 
+    // ADR-0579：真实 DE440s ACG 线交点物理核对。
+    {
+        using namespace qizheng::western;
+        const ChartRequest req{2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto built = build_chart(*ephemeris, req);
+        const auto cs = built ? astrocartography_crossings(*built) : std::expected<AstrocartographyCrossingSet, std::string>(std::unexpected("build"));
+        bool ok = cs.has_value() && !cs->crossings.empty() && cs->pair_count_checked <= 720;
+        if (cs) {
+            if (!cs->crossings.empty()) {
+                const auto& c0 = cs->crossings.front();
+                std::printf("ACG_CROSSINGS DE440s count=%zu pairs=%zu first_bodies=(%d,%d) kinds=(%d,%d) lonlat=(%.3f,%.3f)\n",
+                            cs->crossings.size(), cs->pair_count_checked,
+                            (int)c0.first_body, (int)c0.second_body,
+                            (int)c0.first_kind, (int)c0.second_kind,
+                            c0.longitude_deg, c0.latitude_deg);
+            }
+            // 检查交点确定性、范围、首末样本坐标合理
+            const auto cs2 = astrocartography_crossings(*built);
+            ok = ok && cs2 && cs2->crossings.size() == cs->crossings.size();
+            if (cs2) {
+                for (std::size_t i = 0; i < cs->crossings.size(); i += std::max<std::size_t>(1, cs->crossings.size() / 10)) {
+                    if (cs->crossings[i].latitude_deg != cs2->crossings[i].latitude_deg ||
+                        cs->crossings[i].longitude_deg != cs2->crossings[i].longitude_deg) ok = false;
+                }
+                for (const auto& c : cs->crossings) {
+                    if (c.latitude_deg < -89.0 || c.latitude_deg > 89.0 ||
+                        c.longitude_deg <= -180.0 || c.longitude_deg > 180.0) { ok = false; break; }
+                }
+            }
+        }
+        if (!ok) {
+            std::puts("DE440s ACG crossings check failed");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

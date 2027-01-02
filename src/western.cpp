@@ -28396,4 +28396,210 @@ traditional_lots(const Chart& chart) {
     return result;
 }
 
+
+namespace {
+
+double acg_norm180_half_open(double v) noexcept {
+    double r = std::fmod(v, 360.0);
+    if (r <= -180.0) {
+        r += 360.0;
+    } else if (r > 180.0) {
+        r -= 360.0;
+    }
+    return r;  // (-180, 180]
+}
+
+double acg_line_longitude_at(
+    AstrocartographyLineKind kind, double ra_deg, double dec_deg,
+    double latitude_deg, double gast_deg) noexcept {
+    double lon = 0.0;
+    if (kind == AstrocartographyLineKind::Midheaven) {
+        lon = ra_deg - gast_deg;
+    } else if (kind == AstrocartographyLineKind::ImumCoeli) {
+        lon = ra_deg + 180.0 - gast_deg;
+    } else {
+        const double pi = std::numbers::pi;
+        const double phi = latitude_deg * pi / 180.0;
+        const double dec = dec_deg * pi / 180.0;
+        const double arg = std::clamp(-std::tan(phi) * std::tan(dec), -1.0, 1.0);
+        const double h = std::acos(arg) * 180.0 / pi;
+        lon = kind == AstrocartographyLineKind::Ascendant
+                  ? (ra_deg - h - gast_deg)
+                  : (ra_deg + h - gast_deg);
+    }
+    return acg_norm180_half_open(lon);
+}
+
+}  // namespace
+
+std::expected<AstrocartographyCrossingSet, std::string>
+astrocartography_crossings(
+    const Chart& chart, const AstrocartographyCrossingOptions& options) {
+    const auto fail = [](const std::string& detail) {
+        return std::unexpected("astrocartography crossings: " + detail);
+    };
+    if (!std::isfinite(options.max_abs_latitude_deg) ||
+        options.max_abs_latitude_deg <= 0.0 ||
+        options.max_abs_latitude_deg >= 90.0) {
+        return fail("max_abs_latitude_deg must be in (0, 90)");
+    }
+    if (!std::isfinite(options.scan_step_deg) ||
+        options.scan_step_deg < 0.05 || options.scan_step_deg > 5.0) {
+        return fail("scan_step_deg must be in [0.05, 5]");
+    }
+    if (!std::isfinite(options.dedup_arc_deg) ||
+        options.dedup_arc_deg <= 0.0 || options.dedup_arc_deg > 0.01) {
+        return fail("dedup_arc_deg must be in (0, 0.01]");
+    }
+    const auto base = astrocartography(
+        chart, AstrocartographyOptions{options.max_abs_latitude_deg, 1.0});
+    if (!base) {
+        return fail(base.error());
+    }
+
+    // 按 kind（Midheaven, ImumCoeli, Ascendant, Descendant）× kBodyOrder 显式构造 40 条线。
+    struct LineRef {
+        Body body = Body::Sun;
+        AstrocartographyLineKind kind = AstrocartographyLineKind::Midheaven;
+        double ra = 0.0;
+        double dec = 0.0;
+        double lat_bound = 0.0;  // 该线有效纬度绝对值上限
+    };
+    std::array<LineRef, 40> refs{};
+    std::size_t ri = 0;
+    const std::array<AstrocartographyLineKind, 4> kinds{{
+        AstrocartographyLineKind::Midheaven,
+        AstrocartographyLineKind::ImumCoeli,
+        AstrocartographyLineKind::Ascendant,
+        AstrocartographyLineKind::Descendant}};
+    const double max_lat = options.max_abs_latitude_deg;
+    for (const auto kind : kinds) {
+        for (const Body body : kBodyOrder) {
+            double ra = 0.0, dec = 0.0;
+            bool found = false;
+            for (const auto& b : base->bodies) {
+                if (b.body == body) {
+                    ra = b.right_ascension_deg;
+                    dec = b.declination_deg;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return fail("missing body in astrocartography base result");
+            }
+            double bound = max_lat;
+            if (kind == AstrocartographyLineKind::Ascendant ||
+                kind == AstrocartographyLineKind::Descendant) {
+                bound = std::min(max_lat, std::max(0.0, 90.0 - std::abs(dec)));
+            }
+            refs[ri++] = LineRef{body, kind, ra, dec, bound};
+        }
+    }
+
+    AstrocartographyCrossingSet out;
+    out.gast_deg = base->gast_deg;
+    out.max_abs_latitude_deg = max_lat;
+    out.scan_step_deg = options.scan_step_deg;
+
+    for (std::size_t i = 0; i < refs.size(); ++i) {
+        for (std::size_t j = i + 1; j < refs.size(); ++j) {
+            const LineRef& a = refs[i];
+            const LineRef& b = refs[j];
+            if (a.body == b.body) {
+                continue;  // 只计两颗不同星体线交点（同一星自身极圈相切点不算 Crossings）
+            }
+            const double lo = std::max(-a.lat_bound, -b.lat_bound);
+            const double hi = std::min(a.lat_bound, b.lat_bound);
+            if (hi - lo <= 1e-9) {
+                continue;
+            }
+            ++out.pair_count_checked;
+            const int n_steps = std::max(
+                1, static_cast<int>(std::ceil((hi - lo) / options.scan_step_deg)));
+            std::vector<double> ds(static_cast<std::size_t>(n_steps) + 1);
+            for (int k = 0; k <= n_steps; ++k) {
+                const double phi = lo + (hi - lo) * static_cast<double>(k) /
+                                        static_cast<double>(n_steps);
+                ds[static_cast<std::size_t>(k)] = acg_norm180_half_open(
+                    acg_line_longitude_at(a.kind, a.ra, a.dec, phi, base->gast_deg) -
+                    acg_line_longitude_at(b.kind, b.ra, b.dec, phi, base->gast_deg));
+            }
+            std::vector<double> roots;
+            for (int k = 0; k < n_steps; ++k) {
+                const double d0 = ds[static_cast<std::size_t>(k)];
+                const double d1 = ds[static_cast<std::size_t>(k + 1)];
+                const double phi0 = lo + (hi - lo) * static_cast<double>(k) /
+                                            static_cast<double>(n_steps);
+                const double phi1 = lo + (hi - lo) * static_cast<double>(k + 1) /
+                                            static_cast<double>(n_steps);
+                if (std::abs(d0) <= 1e-13) {
+                    roots.push_back(phi0);
+                }
+                // 真变号（排除 ±180° 回绕造成的假异号跳变）
+                if (((d0 < 0.0 && d1 > 0.0) || (d0 > 0.0 && d1 < 0.0)) &&
+                    std::abs(d1 - d0) < 180.0) {
+                    double left = phi0, right = phi1;
+                    double d_left = d0;
+                    for (int it = 0; it < 45; ++it) {
+                        const double mid = 0.5 * (left + right);
+                        const double dm = acg_norm180_half_open(
+                            acg_line_longitude_at(a.kind, a.ra, a.dec, mid, base->gast_deg) -
+                            acg_line_longitude_at(b.kind, b.ra, b.dec, mid, base->gast_deg));
+                        if (std::abs(dm) < 1e-13) {
+                            left = right = mid;
+                            break;
+                        }
+                        if ((d_left < 0.0 && dm > 0.0) || (d_left > 0.0 && dm < 0.0)) {
+                            right = mid;
+                        } else {
+                            left = mid;
+                            d_left = dm;
+                        }
+                    }
+                    roots.push_back(0.5 * (left + right));
+                }
+            }
+            if (std::abs(ds.back()) <= 1e-13) {
+                roots.push_back(hi);
+            }
+            if (roots.empty()) {
+                continue;
+            }
+            std::sort(roots.begin(), roots.end());
+            double prev_kept_phi = -1000.0;
+            for (const double phi_root : roots) {
+                if (phi_root - prev_kept_phi <= options.dedup_arc_deg) {
+                    continue;
+                }
+                const double la = acg_line_longitude_at(
+                    a.kind, a.ra, a.dec, phi_root, base->gast_deg);
+                const double lb = acg_line_longitude_at(
+                    b.kind, b.ra, b.dec, phi_root, base->gast_deg);
+                if (std::abs(acg_norm180_half_open(la - lb)) > 1e-5) {
+                    continue;
+                }
+                AstrocartographyCrossing cross;
+                cross.first_body = a.body;
+                cross.first_kind = a.kind;
+                cross.second_body = b.body;
+                cross.second_kind = b.kind;
+                cross.latitude_deg = phi_root;
+                cross.longitude_deg = acg_norm180_half_open(
+                    la + 0.5 * acg_norm180_half_open(lb - la));
+                if (std::abs(cross.longitude_deg) <= 180.0 &&
+                    cross.longitude_deg != -180.0) {
+                    out.crossings.push_back(cross);
+                    prev_kept_phi = phi_root;
+                } else if (cross.longitude_deg > 180.0) {
+                    cross.longitude_deg = 180.0;
+                    out.crossings.push_back(cross);
+                    prev_kept_phi = phi_root;
+                }
+            }
+        }
+    }
+    return out;
+}
+
 }  // namespace qizheng::western
