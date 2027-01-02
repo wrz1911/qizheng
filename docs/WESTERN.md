@@ -3573,6 +3573,16 @@ start_jd_tdb, end_jd_tdb, options)` 在目标日期范围内查找单个太阳�
 `second`、`opposite` 字段）及各自 `Set`，几何与三体系宫头/映点版一致，错误前缀
 含 `to midpoints`。见 [ADR-0566](adr/0566-western-meridian-topocentric-koch-midpoint-directions.md)。
 
+### 主限：Meridian、Topocentric 与 Koch 十曜至十二宫头映点
+
+`western::primary_directions_to_house_cusp_antiscia_meridian`、`_topocentric` 与
+`_koch`（`western.hpp`，`qizheng_core`）求十曜至十二宫头的映点与对映点（24 个
+黄纬为 0 的方向点）共固定 240 条主限，排序 `body` → `house`（1..12）→ `kind`
+（映点、对映点），含宫头 1 与 10 的映点。方向点取 `house_cusp_antiscia` 黄经，
+返回 `PrimaryDirection*HouseCuspAntiscion`（`body`、`house`、`kind`）与各自 `Set`，
+错误前缀含 `to house cusp antiscia`。见
+[ADR-0567](adr/0567-western-meridian-topocentric-koch-house-cusp-antiscia-directions.md)。
+
 ### 界限分布（distributions through the bounds）
 
 `western::term_distribution(chart, options)`（声明在 `western.hpp`，位于

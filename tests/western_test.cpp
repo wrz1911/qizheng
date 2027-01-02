@@ -53641,6 +53641,126 @@ int main() {
                  "midpoint error prefixes mismatch");
     }
 
+    // ADR-0567：三体系十曜至十二宫头映点与对映点主限（240 条）。
+    {
+        using namespace qizheng::western;
+        const auto check_hca = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "HCAVAR TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double pi = std::numbers::pi;
+        const auto norm_d = [](double v) {
+            double r = std::fmod(v, 360.0);
+            return r < 0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest hreq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{39.9, 116.4}};
+        Chart hc{
+            hreq, qizheng::EarthOrientation{0.0, 100.0, 23.4392911},
+            Angles{31.0, 288.0}, HouseCusps{}, {}, {}};
+        const double hlons[10] = {11.0, 78.0, 52.0, 115.0, 198.0,
+                                  246.0, 312.0, 167.0, 332.0, 191.0};
+        const double hlats[10] = {0.0, 1.2, 2.0, -3.0, 1.5,
+                                  -1.0, 0.5, 0.0, 0.0, 0.0};
+        for (int i = 0; i < 10; ++i) {
+            hc.bodies[i].body = kBodyOrder[i];
+            hc.bodies[i].ecliptic.longitude_deg = hlons[i];
+            hc.bodies[i].ecliptic.latitude_deg = hlats[i];
+        }
+        for (int i = 0; i < 12; ++i) {
+            hc.houses.cusp_longitudes_deg[i] = norm_d(31.0 + 30.0 * i);
+        }
+        PrimaryDirectionOptions opt;
+        const auto mr = primary_directions_to_house_cusp_antiscia_meridian(hc, opt);
+        const auto tr = primary_directions_to_house_cusp_antiscia_topocentric(hc, opt);
+        const auto kr = primary_directions_to_house_cusp_antiscia_koch(hc, opt);
+        check_hca(mr && tr && kr, "three house cusp antiscion calls must succeed");
+        if (mr && tr && kr) {
+            const double eps = hc.orientation.true_obliquity_deg * pi / 180.0;
+            const double ramc = norm_d(hc.orientation.gast_deg + hc.request.location.longitude_deg);
+            const double lat_deg = hc.request.location.latitude_deg;
+            const double tan_phi = std::tan(lat_deg * pi / 180.0);
+            const auto ra_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return norm_d(std::atan2(std::cos(b) * std::sin(l) * std::cos(eps) -
+                                             std::sin(b) * std::sin(eps),
+                                         std::cos(b) * std::cos(l)) * 180.0 / pi);
+            };
+            const auto dec_fn = [&](double lon, double lat) {
+                const double l = lon * pi / 180.0, b = lat * pi / 180.0;
+                return std::asin(std::sin(b) * std::cos(eps) +
+                                 std::cos(b) * std::sin(eps) * std::sin(l)) * 180.0 / pi;
+            };
+            const auto pole_of = [&](double ra, double dec, int kind) {
+                if (kind == 0) return 0.0;
+                if (kind == 2) {
+                    return std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? lat_deg : -lat_deg;
+                }
+                const double ad = std::asin(std::tan(dec * pi / 180.0) * tan_phi) * 180.0 / pi;
+                const double dsa = 90.0 + ad, nsa = 90.0 - ad;
+                const double ha = std::fmod(ramc - ra + 540.0, 360.0) - 180.0;
+                const double sa = std::abs(ha) < dsa ? dsa : nsa;
+                const double md = std::abs(ha) < dsa ? std::abs(ha) : 180.0 - std::abs(ha);
+                const double east = std::sin((ra - ramc) * pi / 180.0) >= 0.0 ? 1.0 : -1.0;
+                return std::atan(east * tan_phi * (md / sa)) * 180.0 / pi;
+            };
+            const auto w_fn = [&](double ra, double dec, double pole_deg) {
+                return norm_d(ra - std::asin(std::tan(pole_deg * pi / 180.0) *
+                                             std::tan(dec * pi / 180.0)) * 180.0 / pi);
+            };
+            bool ok = mr->directions.size() == 240 && tr->directions.size() == 240 &&
+                      kr->directions.size() == 240;
+            std::size_t idx = 0;
+            for (int b = 0; b < 10 && ok; ++b) {
+                const double ra_s = ra_fn(hlons[b], hlats[b]);
+                const double dec_s = dec_fn(hlons[b], hlats[b]);
+                const double ps_t = pole_of(ra_s, dec_s, 1);
+                const double ps_k = pole_of(ra_s, dec_s, 2);
+                for (int c = 0; c < 12 && ok; ++c) {
+                    const double clon = hc.houses.cusp_longitudes_deg[c];
+                    for (int kd = 0; kd < 2; ++kd, ++idx) {
+                        const auto& dm = mr->directions[idx];
+                        const auto& dt = tr->directions[idx];
+                        const auto& dk = kr->directions[idx];
+                        if (dm.body != kBodyOrder[b] || dm.house != c + 1 ||
+                            dm.kind != static_cast<AntiscionKind>(kd) ||
+                            dt.house != c + 1 || dk.kind != static_cast<AntiscionKind>(kd)) {
+                            ok = false; break;
+                        }
+                        const double lon_p = kd == 0 ? norm_d(180.0 - clon) : norm_d(-clon);
+                        const double ra_p = ra_fn(lon_p, 0.0), dec_p = dec_fn(lon_p, 0.0);
+                        const double da_m = norm_d(ra_p - ra_s), ca_m = norm_d(ra_s - ra_p);
+                        if (std::abs(dm.direct_arc_deg - da_m) > 1e-6 ||
+                            std::abs(dm.converse_arc_deg - ca_m) > 1e-6) { ok = false; break; }
+                        const double pp_t = pole_of(ra_p, dec_p, 1);
+                        const double pp_k = pole_of(ra_p, dec_p, 2);
+                        const double da_t = norm_d(w_fn(ra_p, dec_p, ps_t) - w_fn(ra_s, dec_s, ps_t));
+                        const double ca_t = norm_d(w_fn(ra_s, dec_s, pp_t) - w_fn(ra_p, dec_p, pp_t));
+                        if (std::abs(dt.direct_arc_deg - da_t) > 1e-6 ||
+                            std::abs(dt.converse_arc_deg - ca_t) > 1e-6) { ok = false; break; }
+                        const double da_k = norm_d(w_fn(ra_p, dec_p, ps_k) - w_fn(ra_s, dec_s, ps_k));
+                        const double ca_k = norm_d(w_fn(ra_s, dec_s, pp_k) - w_fn(ra_p, dec_p, pp_k));
+                        if (std::abs(dk.direct_arc_deg - da_k) > 1e-6 ||
+                            std::abs(dk.converse_arc_deg - ca_k) > 1e-6) { ok = false; break; }
+                    }
+                }
+            }
+            check_hca(ok, "independent 240 house-cusp antiscion arcs mismatch");
+        }
+        PrimaryDirectionOptions zero;
+        zero.arc_deg_per_year = 0.0;
+        const auto em = primary_directions_to_house_cusp_antiscia_meridian(hc, zero);
+        const auto et = primary_directions_to_house_cusp_antiscia_topocentric(hc, zero);
+        const auto ek = primary_directions_to_house_cusp_antiscia_koch(hc, zero);
+        check_hca(!em && !et && !ek &&
+                      em.error().find("Meridian primary directions to house cusp antiscia") != std::string::npos &&
+                      et.error().find("Topocentric primary directions to house cusp antiscia") != std::string::npos &&
+                      ek.error().find("Koch primary directions to house cusp antiscia") != std::string::npos,
+                  "house cusp antiscia error prefixes mismatch");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

@@ -3118,6 +3118,65 @@ make_western_koch_midpoint_directions_view_model(
         *set, "Koch 主限弧");
 }
 
+namespace {
+template <typename View, typename Set>
+View build_hc_antiscion_variant_view(const Set& set, std::string_view tail) {
+    View view;
+    view.entries.reserve(set.directions.size());
+    for (const auto& d : set.directions) {
+        std::string text{body_display_name(d.body)};
+        text += "→第";
+        text += std::to_string(static_cast<unsigned>(d.house));
+        text += "宫 ";
+        text += western::antiscion_kind_name(d.kind);
+        text += " 直接 " + fixed(d.direct_arc_deg, 3) + "° " +
+                fixed(d.direct_years, 3) + " 年";
+        text += " 逆向 " + fixed(d.converse_arc_deg, 3) + "° " +
+                fixed(std::abs(d.converse_years), 3) + " 年";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "十曜 · 24 宫头映点 · " +
+                   std::to_string(view.entries.size()) + " 条 " +
+                   std::string(tail);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+}  // namespace
+
+std::expected<WesternMeridianHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_meridian_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusp_antiscia_meridian(chart, options);
+    if (!set) return std::unexpected("Meridian house cusp antiscion direction view: " + set.error());
+    return build_hc_antiscion_variant_view<WesternMeridianHouseCuspAntiscionDirectionsViewModel>(
+        *set, "Meridian 主限弧");
+}
+
+std::expected<WesternTopocentricHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_topocentric_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusp_antiscia_topocentric(chart, options);
+    if (!set) return std::unexpected("Topocentric house cusp antiscion direction view: " + set.error());
+    return build_hc_antiscion_variant_view<WesternTopocentricHouseCuspAntiscionDirectionsViewModel>(
+        *set, "Topocentric 主限弧");
+}
+
+std::expected<WesternKochHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_koch_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options) {
+    const auto set = western::primary_directions_to_house_cusp_antiscia_koch(chart, options);
+    if (!set) return std::unexpected("Koch house cusp antiscion direction view: " + set.error());
+    return build_hc_antiscion_variant_view<WesternKochHouseCuspAntiscionDirectionsViewModel>(
+        *set, "Koch 主限弧");
+}
+
+
 
 
 std::expected<WesternFirdariaViewModel, std::string>

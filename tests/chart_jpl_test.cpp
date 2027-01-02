@@ -47227,6 +47227,40 @@ int main() {
         }
     }
 
+    // ADR-0567：真实 DE440s 三体系宫头映点主限（240 条）。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wc = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wc) {
+            std::puts("hc antiscia directions JPL build failed");
+            ++failures;
+        } else {
+            const auto m = qizheng::western::primary_directions_to_house_cusp_antiscia_meridian(*wc);
+            const auto t = qizheng::western::primary_directions_to_house_cusp_antiscia_topocentric(*wc);
+            const auto k = qizheng::western::primary_directions_to_house_cusp_antiscia_koch(*wc);
+            bool ok = m && t && k && m->directions.size() == 240 &&
+                      t->directions.size() == 240 && k->directions.size() == 240;
+            if (ok) {
+                for (std::size_t i = 0; i < 240; ++i) {
+                    if (m->directions[i].body != t->directions[i].body ||
+                        m->directions[i].house != k->directions[i].house ||
+                        m->directions[i].kind != m->directions[i].kind ||
+                        k->directions[i].kind != m->directions[i].kind ||
+                        !(m->directions[i].direct_arc_deg >= 0.0 &&
+                          m->directions[i].direct_arc_deg < 360.0)) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (!ok) {
+                std::puts("hc antiscia directions JPL mismatch");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

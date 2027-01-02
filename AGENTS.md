@@ -1596,6 +1596,15 @@ ctest --test-dir build-app --output-on-failure
   Topocentric/Koch 用位置圈 `W`（含 `tan P·tan δ` 赤纬项），对点赤纬相反使该对点的两点 direct 弧
   不再互补——测试已按独立三角重算 3960 条弧验证；见
   [ADR-0566](docs/adr/0566-western-meridian-topocentric-koch-midpoint-directions.md)；
+- 已实现 Meridian、Topocentric 与 Koch 十曜至十二宫头映点与对映点主限（ADR-0567）：领域新增
+  `primary_directions_to_house_cusp_antiscia_meridian`/`_topocentric`/`_koch`（固定 240 条，`body`×
+  `house(1..12)`×`kind`，取 `house_cusp_antiscia` 黄经黄纬 0，复用共享求值器）。应用新增三组视图与
+  6 个只读 LAP `state.meridian_house_cusp_antiscion_directions` 等（及 `_list`）。另在本轮 ADR-0567
+  “背景与公开调研记录”中沉淀了 Sepharial 1921《Directional Astrology》“directions under poles”
+  学派的公版出处与已验证极公式（`prop=90·MD/SA`、`AD_p=MD−prop`、`tan P=sin AD_p/tan|δ|`）及未仓促
+  实现的原因（其后半套还有赤纬换黄经、OD/OA 半圆切换与冲相 `+180°` 约定，需原书 pp.71–80 全表
+  建立算例基准后再做，勿凭截断片段硬编码）；见
+  [ADR-0567](docs/adr/0567-western-meridian-topocentric-koch-house-cusp-antiscia-directions.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

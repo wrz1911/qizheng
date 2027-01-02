@@ -7505,6 +7505,88 @@ primary_directions_to_midpoints_koch(
     const Chart& chart,
     const PrimaryDirectionOptions& options = {});
 
+/// Meridian/Topocentric/Koch 十曜至十二宫头映点与对映点主限（24 个方向点，
+/// 固定 240 条，排序 body → house(1..12) → kind（映点/对映点））。见 ADR-0567。
+struct PrimaryDirectionMeridianHouseCuspAntiscion {
+    Body body = Body::Sun;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionMeridianHouseCuspAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionMeridianHouseCuspAntiscion> directions;
+};
+
+struct PrimaryDirectionTopocentricHouseCuspAntiscion {
+    Body body = Body::Sun;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionTopocentricHouseCuspAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionTopocentricHouseCuspAntiscion> directions;
+};
+
+struct PrimaryDirectionKochHouseCuspAntiscion {
+    Body body = Body::Sun;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc_deg = 0.0;
+    double converse_arc_deg = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd_tdb = 0.0;
+    double converse_jd_tdb = 0.0;
+};
+
+struct PrimaryDirectionKochHouseCuspAntiscionSet {
+    double natal_jd_tdb = 0.0;
+    double ramc_deg = 0.0;
+    double arc_deg_per_year = 0.0;
+    double year_days = 0.0;
+    PrimaryDirectionFrame frame = PrimaryDirectionFrame::InMundo;
+    std::vector<PrimaryDirectionKochHouseCuspAntiscion> directions;
+};
+
+/// 方向点取 `house_cusp_antiscia` 十二宫头的映点/对映点黄经（黄纬 0），几何与
+/// 宫头/映点版一致；含宫头 1（上升）与 10（中天）映点（按宫头来源报告）。
+[[nodiscard]] std::expected<PrimaryDirectionMeridianHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_meridian(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionTopocentricHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_topocentric(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
+[[nodiscard]] std::expected<PrimaryDirectionKochHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_koch(
+    const Chart& chart,
+    const PrimaryDirectionOptions& options = {});
+
 /// 主限黄道平行族的类型。
 enum class PrimaryDirectionParallelKind : std::uint8_t {
     /// 平行：等效黄道度数取源星赤纬（同号）。

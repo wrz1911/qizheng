@@ -7005,6 +7005,37 @@ int main() {
             qizheng::app::make_western_koch_midpoint_directions_view_model(chart, zero_rate)) {
             std::puts("midpoint variant view accepted zero rate"); ++failures;
         }
+        // ADR-0567：三体系宫头映点主限视图（240 条）。
+        struct HCARow { qizheng::Body body; unsigned house; qizheng::western::AntiscionKind kind; double da, ca, dy, cy; };
+        for (int kind = 0; kind < 3; ++kind) {
+            std::vector<HCARow> rows;
+            if (kind == 0) { if (auto s = qizheng::western::primary_directions_to_house_cusp_antiscia_meridian(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.house, d.kind, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            else if (kind == 1) { if (auto s = qizheng::western::primary_directions_to_house_cusp_antiscia_topocentric(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.house, d.kind, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            else { if (auto s = qizheng::western::primary_directions_to_house_cusp_antiscia_koch(chart)) for (const auto& d : s->directions) rows.push_back({d.body, d.house, d.kind, d.direct_arc_deg, d.converse_arc_deg, d.direct_years, d.converse_years}); }
+            std::vector<std::string> v_entries; std::string v_summary, v_text;
+            if (kind == 0) { auto v = qizheng::app::make_western_meridian_house_cusp_antiscion_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else if (kind == 1) { auto v = qizheng::app::make_western_topocentric_house_cusp_antiscion_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            else { auto v = qizheng::app::make_western_koch_house_cusp_antiscion_directions_view_model(chart); if (v) { v_entries=v->entries; v_summary=v->summary; v_text=v->entries_text; } }
+            if (rows.size() != 240 || v_entries.size() != 240) { std::puts("hc antiscion variant view count failed"); ++failures; continue; }
+            std::string exp_text;
+            bool ok = true;
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                const auto& d = rows[i];
+                std::string e{std::string(bname(d.body)) + "→第" + std::to_string(d.house) + "宫 " + std::string(qizheng::western::antiscion_kind_name(d.kind)) + " 直接 " + fixed3(d.da) + "° " + fixed3(d.dy) + " 年 逆向 " + fixed3(d.ca) + "° " + fixed3(std::abs(d.cy)) + " 年"};
+                if (v_entries[i] != e) { ok = false; break; }
+                if (i != 0) exp_text += " · ";
+                exp_text += e;
+            }
+            const std::string tail = kind == 0 ? "Meridian 主限弧" : (kind == 1 ? "Topocentric 主限弧" : "Koch 主限弧");
+            if (!ok || v_text != exp_text || v_summary != "十曜 · 24 宫头映点 · 240 条 " + tail) {
+                std::puts("hc antiscion variant view content mismatch"); ++failures;
+            }
+        }
+        if (qizheng::app::make_western_meridian_house_cusp_antiscion_directions_view_model(chart, zero_rate) ||
+            qizheng::app::make_western_topocentric_house_cusp_antiscion_directions_view_model(chart, zero_rate) ||
+            qizheng::app::make_western_koch_house_cusp_antiscion_directions_view_model(chart, zero_rate)) {
+            std::puts("hc antiscion variant view accepted zero rate"); ++failures;
+        }
     }
     {
         const auto& chart = western_view->chart;

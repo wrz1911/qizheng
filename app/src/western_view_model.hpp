@@ -463,6 +463,23 @@ struct WesternKochMidpointDirectionsViewModel {
     std::string entries_text;
 };
 
+/// Meridian / Topocentric / Koch 十曜至宫头映点主限语义视图（ADR-0567）。
+struct WesternMeridianHouseCuspAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternTopocentricHouseCuspAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+struct WesternKochHouseCuspAntiscionDirectionsViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用相位格局语义视图。
 ///
 /// `patterns` 按 `aspect_patterns` 顺序保存每条格局文本（如
@@ -2359,6 +2376,12 @@ struct WesternViewModel {
         topocentric_midpoint_directions;
     std::optional<WesternKochMidpointDirectionsViewModel>
         koch_midpoint_directions;
+    std::optional<WesternMeridianHouseCuspAntiscionDirectionsViewModel>
+        meridian_house_cusp_antiscion_directions;
+    std::optional<WesternTopocentricHouseCuspAntiscionDirectionsViewModel>
+        topocentric_house_cusp_antiscion_directions;
+    std::optional<WesternKochHouseCuspAntiscionDirectionsViewModel>
+        koch_house_cusp_antiscion_directions;
     /// 相位格局语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternAspectPatternViewModel> aspect_patterns;
     /// 宫头参与（22 点）相位格局的语义汇总；仅本命视图由主程序填充，
@@ -3084,6 +3107,18 @@ make_western_topocentric_midpoint_directions_view_model(
     const western::PrimaryDirectionOptions& options = {});
 [[nodiscard]] std::expected<WesternKochMidpointDirectionsViewModel, std::string>
 make_western_koch_midpoint_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternMeridianHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_meridian_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternTopocentricHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_topocentric_house_cusp_antiscion_directions_view_model(
+    const western::Chart& chart,
+    const western::PrimaryDirectionOptions& options = {});
+[[nodiscard]] std::expected<WesternKochHouseCuspAntiscionDirectionsViewModel, std::string>
+make_western_koch_house_cusp_antiscion_directions_view_model(
     const western::Chart& chart,
     const western::PrimaryDirectionOptions& options = {});
 

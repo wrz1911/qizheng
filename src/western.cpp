@@ -27184,6 +27184,51 @@ std::expected<std::vector<MidpointArcRaw>, std::string> compute_to_midpoint_vari
     return out;
 }
 
+
+struct HCAntiscionArcRaw {
+    Body body = Body::Sun;
+    std::uint8_t house = 1;
+    AntiscionKind kind = AntiscionKind::Antiscion;
+    double direct_arc = 0.0;
+    double converse_arc = 0.0;
+    double direct_years = 0.0;
+    double converse_years = 0.0;
+    double direct_jd = 0.0;
+    double converse_jd = 0.0;
+};
+
+std::expected<std::vector<HCAntiscionArcRaw>, std::string> compute_to_hc_antiscion_variant(
+    const Chart& chart, const PrimaryDirectionOptions& options,
+    CuspVariantKind kind, std::string_view feature) {
+    const auto ants = house_cusp_antiscia(chart);
+    if (!ants) {
+        return std::unexpected(std::string(feature) + " house cusp antiscia: " +
+                               ants.error());
+    }
+    std::vector<double> target_lons;
+    std::vector<std::pair<std::uint8_t, AntiscionKind>> meta;
+    target_lons.reserve(kHouseCount * 2);
+    meta.reserve(kHouseCount * 2);
+    for (const auto& p : ants->positions) {
+        target_lons.push_back(p.antiscion_longitude_deg);
+        meta.emplace_back(p.house, AntiscionKind::Antiscion);
+        target_lons.push_back(p.contra_antiscion_longitude_deg);
+        meta.emplace_back(p.house, AntiscionKind::ContraAntiscion);
+    }
+    const auto rows = compute_to_target_longitudes(
+        chart, options, kind, feature, target_lons, "house cusp antiscion");
+    if (!rows) return std::unexpected(rows.error());
+    std::vector<HCAntiscionArcRaw> out;
+    out.reserve(rows->size());
+    for (const auto& r : *rows) {
+        out.push_back(HCAntiscionArcRaw{
+            r.body, meta[r.target_index].first, meta[r.target_index].second,
+            r.direct_arc, r.converse_arc, r.direct_years, r.converse_years,
+            r.direct_jd, r.converse_jd});
+    }
+    return out;
+}
+
 }  // namespace
 
 std::expected<PrimaryDirectionMeridianCuspSet, std::string>
@@ -27519,6 +27564,75 @@ primary_directions_to_midpoints_koch(
                                        PrimaryDirectionKochMidpointSet>(
         *rows, chart, options);
 }
+
+namespace {
+
+template <typename Item, typename Set>
+Set fill_hc_antiscion_direction_set(const std::vector<HCAntiscionArcRaw>& rows,
+                                    const Chart& chart,
+                                    const PrimaryDirectionOptions& options) {
+    Set r;
+    r.natal_jd_tdb = chart.request.jd_tdb;
+    r.ramc_deg = qizheng::local_apparent_sidereal_time_deg(
+        chart.orientation.gast_deg, chart.request.location);
+    r.arc_deg_per_year = options.arc_deg_per_year;
+    r.year_days = options.year_days;
+    r.frame = options.frame;
+    r.directions.reserve(rows.size());
+    for (const auto& x : rows) {
+        Item item;
+        item.body = x.body;
+        item.house = x.house;
+        item.kind = x.kind;
+        item.direct_arc_deg = x.direct_arc;
+        item.converse_arc_deg = x.converse_arc;
+        item.direct_years = x.direct_years;
+        item.converse_years = x.converse_years;
+        item.direct_jd_tdb = x.direct_jd;
+        item.converse_jd_tdb = x.converse_jd;
+        r.directions.push_back(item);
+    }
+    return r;
+}
+
+}  // namespace
+
+std::expected<PrimaryDirectionMeridianHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_meridian(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_hc_antiscion_variant(
+        chart, options, CuspVariantKind::Meridian,
+        "Meridian primary directions to house cusp antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_hc_antiscion_direction_set<PrimaryDirectionMeridianHouseCuspAntiscion,
+                                           PrimaryDirectionMeridianHouseCuspAntiscionSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionTopocentricHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_topocentric(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_hc_antiscion_variant(
+        chart, options, CuspVariantKind::Topocentric,
+        "Topocentric primary directions to house cusp antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_hc_antiscion_direction_set<PrimaryDirectionTopocentricHouseCuspAntiscion,
+                                           PrimaryDirectionTopocentricHouseCuspAntiscionSet>(
+        *rows, chart, options);
+}
+
+std::expected<PrimaryDirectionKochHouseCuspAntiscionSet, std::string>
+primary_directions_to_house_cusp_antiscia_koch(
+    const Chart& chart, const PrimaryDirectionOptions& options) {
+    const auto rows = compute_to_hc_antiscion_variant(
+        chart, options, CuspVariantKind::Koch,
+        "Koch primary directions to house cusp antiscia");
+    if (!rows) return std::unexpected(rows.error());
+    return fill_hc_antiscion_direction_set<PrimaryDirectionKochHouseCuspAntiscion,
+                                           PrimaryDirectionKochHouseCuspAntiscionSet>(
+        *rows, chart, options);
+}
+
 
 
 }  // namespace qizheng::western
