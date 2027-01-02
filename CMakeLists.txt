@@ -22,6 +22,7 @@ add_library(qizheng_core STATIC
     src/ganzhi.cpp
     src/four_pillars.cpp
     src/solar_terms.cpp
+    src/dayun.cpp
     src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp

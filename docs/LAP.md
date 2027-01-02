@@ -361,6 +361,8 @@ host 的 grant 提供：
 | `state.four_pillars_basis_list` | 四柱基准 4 条文本（`年柱 … · 月柱 … · 日柱 … · 时柱 …`）；视图不可用时为空 |
 | `state.solar_terms` | 当前节气表年份的区间摘要（`节气 · <year> 年 · 上一节 … · 下一节 … · 节气月支 … · 时区 …`）；视图不可用时为空（ADR-0573） |
 | `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
+| `state.dayun` | 八字大运起运与顺逆摘要（`大运 · 顺行|逆行 · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …`）；视图不可用时为空（ADR-0574） |
+| `state.dayun_list` | 各步大运干支、折算起运岁与比例映射日期列表（`第1运 …`）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -1022,6 +1024,14 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `state.solar_terms` 与 `state.solar_terms_list` 对应 `make_solar_terms_view_model` 的二十四节气精确
 时刻表（星历地心视黄经驱动，显示时区由 `--solar-term-zone` 指定，默认 `Asia/Shanghai`，见
 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.dayun` 与 `state.dayun_list` 对应 `make_dayun_view_model` 的八字大运结果（ADR-0574），四柱基准取
+`--pillar-basis`/`--pillar-zone`/`--pillar-late-zi`，顺逆性别取 `--dayun-gender`（默认 `male`），比例映射年长
+取 `--dayun-year-days`（默认 365.2422），步数取 `--dayun-steps`（默认 8），交运日期按 `--solar-term-zone`
+显示（见 [ADR-0574](adr/0574-dayun-onset-and-cycles.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+注：使用 `observe.snapshot` 的 `include` 过滤参数时，LAP 0.3 返回结果的节点列表字段名为 `result.nodes`
+（解析脚本宜写 `res.get("objects") or res.get("nodes") or []` 兼容两种键）。
 
 客户端调用 `observe.snapshot` 时，若只需少量状态节点，应传 `include` 过滤参数（例如 `--params '{"include": {"node_ids": ["qizheng:object:state.solar_terms", "qizheng:object:state.solar_terms_list"]}}'` 或 `prefixes`）按需拉取：libliui LAP 对单次响应有 4 MiB 上限（超过返回错误码 `-32002`），本应用发布大量只读列表后全量快照已会超过该上限。
 

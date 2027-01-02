@@ -26143,6 +26143,57 @@ int main() {
         }
     }
 
+    // ADR-0574：八字大运应用视图模型核对（解析太阳 Mock）。
+    {
+        struct DayunAppMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double jd_tdb) const override {
+                if (b != qizheng::Body::Sun) return std::unexpected("mock sun only");
+                const double pi = 3.14159265358979323846;
+                const double days = jd_tdb - 2451544.5;
+                double lon = std::fmod(280.46 + 0.98564736 * days +
+                                       1.9 * std::sin(2.0 * pi * days / 365.25), 360.0);
+                if (lon < 0) lon += 360.0;
+                qizheng::EclipticPosition p; p.longitude_deg = lon; return p;
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } mock;
+        const double jd = western_view->chart.request.jd_tdb;
+        qizheng::app::DayunViewOptions opt_m, opt_f;
+        opt_m.gender = qizheng::DaYunGender::Male;
+        opt_f.gender = qizheng::DaYunGender::Female;
+        opt_m.step_count = opt_f.step_count = 8;
+        const auto vm_m = qizheng::app::make_dayun_view_model(mock, jd, opt_m);
+        const auto vm_f = qizheng::app::make_dayun_view_model(mock, jd, opt_f);
+        bool ok = vm_m && vm_f && vm_m->entries.size() == 8 && vm_f->entries.size() == 8 &&
+                  vm_m->summary.find("大运 · ") == 0 &&
+                  vm_m->summary != vm_f->summary &&
+                  vm_m->direction != vm_f->direction;
+        if (ok) {
+            std::string joined;
+            for (std::size_t i = 0; i < vm_m->entries.size(); ++i) {
+                if (vm_m->entries[i].find("第" + std::to_string(i + 1) + "运 ") != 0) ok = false;
+                if (i != 0) joined += " · ";
+                joined += vm_m->entries[i];
+            }
+            if (joined != vm_m->entries_text) ok = false;
+        }
+        qizheng::app::DayunViewOptions bad = opt_m;
+        bad.year_days = 0.0;
+        if (qizheng::app::make_dayun_view_model(mock, jd, bad).has_value()) ok = false;
+        bad = opt_m;
+        bad.pillar_zone_name = "../etc";
+        bad.pillar_basis = qizheng::FourPillarsTimeBasis::LocalZoneCivil;
+        if (qizheng::app::make_dayun_view_model(mock, jd, bad).has_value()) ok = false;
+        if (!ok) {
+            std::puts("dayun view model mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

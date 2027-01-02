@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/dayun.hpp"
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/iana_time.hpp"
 #include "qizheng/ayanamsa.hpp"
@@ -47651,6 +47652,65 @@ int main() {
         // 4) 星历覆盖年份之外的日期应显式报错而不崩溃。
         jcheck(!year_solar_terms(*ephemeris, 1600).has_value(),
                "out-of-ephemeris-range years return error");
+    }
+
+    // ADR-0574：真实 DE440s 八字大运（甲辰年己巳月公开案例“论节不论气”）。
+    {
+        using namespace qizheng;
+        const auto sh = IanaTimeZone::load_named("Asia/Shanghai");
+        const auto birth = four_pillars_from_zone_local(
+            *sh, {1964, 5, 16, 4, 0, 0.0}, FourPillarsTimeBasis::BeijingStandard);
+        const auto dcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "dayun JPL test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        dcheck(birth.has_value(), "1964-05-16 birth astro computed");
+        if (birth && sh) {
+            // 该时刻年柱甲辰（阳年）、月柱己巳。
+            dcheck(birth->four_pillars.pillars.year.stem == HeavenlyStem::Jia &&
+                   birth->four_pillars.pillars.month.branch == EarthlyBranch::Si,
+                   "1964-05-16 pillars year Jia month Si");
+            const double jd = birth->astro.jd_tdb;
+            // 阳年男顺行：数未来节芒种（跳过中气小满！），从月柱己巳下一干支庚午起。
+            const auto male_fwd = dayun(*ephemeris, jd,
+                                        HeavenlyStem::Jia,
+                                        {HeavenlyStem::Ji, EarthlyBranch::Si},
+                                        DaYunGender::Male, 4);
+            dcheck(male_fwd && male_fwd->direction == DaYunDirection::Forward &&
+                   male_fwd->anchor_jie.kind == SolarTermKind::MangZhong &&
+                   male_fwd->interval_days > 15.0 && male_fwd->interval_days < 25.0,
+                   "yang-male forward counts to MangZhong (not XiaoMan zhongqi)");
+            if (male_fwd) {
+                dcheck(pillar_name(male_fwd->steps[0].pillar) == "庚午" &&
+                       pillar_name(male_fwd->steps[1].pillar) == "辛未" &&
+                       pillar_name(male_fwd->steps[2].pillar) == "壬申" &&
+                       pillar_name(male_fwd->steps[3].pillar) == "癸酉" &&
+                       std::abs(male_fwd->folded_years - 7.0) < 1.0,
+                       "forward steps GengWu..GuiYou and ~7 years onset");
+            }
+            // 阳年女逆行：数已往节立夏（跳过中气谷雨！），月柱己巳逆排戊辰、丁卯、丙寅。
+            const auto female_rev = dayun(*ephemeris, jd,
+                                          HeavenlyStem::Jia,
+                                          {HeavenlyStem::Ji, EarthlyBranch::Si},
+                                          DaYunGender::Female, 3);
+            dcheck(female_rev && female_rev->direction == DaYunDirection::Reverse &&
+                   female_rev->anchor_jie.kind == SolarTermKind::LiXia,
+                   "yang-female reverse counts to LiXia (not GuYu zhongqi)");
+            if (female_rev) {
+                dcheck(pillar_name(female_rev->steps[0].pillar) == "戊辰" &&
+                       pillar_name(female_rev->steps[1].pillar) == "丁卯" &&
+                       pillar_name(female_rev->steps[2].pillar) == "丙寅",
+                       "reverse steps WuChen, DingMao, BingYin");
+            }
+            std::printf("DAYUN_1964 forward anchor=%.*s interval=%.3fd years=%.3f; reverse anchor=%.*s years=%.3f\n",
+                        8, solar_term_name(male_fwd ? male_fwd->anchor_jie.kind : SolarTermKind::LiChun).data(),
+                        male_fwd ? male_fwd->interval_days : 0.0,
+                        male_fwd ? male_fwd->folded_years : 0.0,
+                        8, solar_term_name(female_rev ? female_rev->anchor_jie.kind : SolarTermKind::LiXia).data(),
+                        female_rev ? female_rev->folded_years : 0.0);
+        }
     }
 
     if (failures != 0) {

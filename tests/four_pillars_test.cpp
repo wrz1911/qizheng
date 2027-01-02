@@ -10,6 +10,7 @@
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
 #include "qizheng/solar_terms.hpp"
+#include "qizheng/dayun.hpp"
 #include "qizheng/iana_time.hpp"
 
 namespace {
@@ -660,6 +661,120 @@ int main() {
                !solar_term_moment(mock, 2025, static_cast<SolarTermKind>(99)).has_value() &&
                !solar_term_interval_at(mock, std::numeric_limits<double>::quiet_NaN()).has_value(),
                "invalid inputs rejected");
+    }
+
+    // ADR-0574：八字大运原典折算算例、顺逆矩阵与六十甲子序列（纯 Core Mock）。
+    {
+        using namespace qizheng;
+        struct DayunSolarMock final : qizheng::EphemerisProvider {
+            std::expected<StateVector, std::string>
+            barycentric_state(Body, double) const override { return StateVector{}; }
+            std::expected<EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(Body body, double jd_tdb) const override {
+                if (body != Body::Sun) return std::unexpected("mock sun only");
+                const double pi = 3.14159265358979323846;
+                const double days = jd_tdb - 2451544.5;
+                double lon = std::fmod(280.46 + 0.98564736 * days +
+                                       1.9 * std::sin(2.0 * pi * days / 365.25), 360.0);
+                if (lon < 0) lon += 360.0;
+                EclipticPosition p; p.longitude_deg = lon; return p;
+            }
+            std::expected<LunarPoints, std::string>
+            lunar_points(double) const override { return LunarPoints{}; }
+        } mock;
+
+        const auto dcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "dayun test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+
+        // 顺逆矩阵：阳男阴女顺行、阴男阳女逆行（论节不论气）。
+        const auto ref_iv = solar_term_interval_at(mock, 2451544.5 + 20.0); // 2000-01-21 左右（大寒后）
+        dcheck(ref_iv.has_value(), "reference interval computed");
+        if (ref_iv) {
+            const double t_birth = ref_iv->jd_tdb;
+            const auto a1 = dayun(mock, t_birth, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin}, DaYunGender::Male);
+            const auto a2 = dayun(mock, t_birth, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin}, DaYunGender::Female);
+            const auto a3 = dayun(mock, t_birth, HeavenlyStem::Yi, {HeavenlyStem::Ji, EarthlyBranch::Mao}, DaYunGender::Male);
+            const auto a4 = dayun(mock, t_birth, HeavenlyStem::Yi, {HeavenlyStem::Ji, EarthlyBranch::Mao}, DaYunGender::Female);
+            dcheck(a1 && a2 && a3 && a4, "four gender/stem combinations computed");
+            if (a1 && a2 && a3 && a4) {
+                dcheck(a1->direction == DaYunDirection::Forward &&
+                       a2->direction == DaYunDirection::Reverse &&
+                       a3->direction == DaYunDirection::Reverse &&
+                       a4->direction == DaYunDirection::Forward,
+                       "yang-male/yin-female forward, yin-male/yang-female reverse");
+                dcheck(solar_term_is_jie(a1->anchor_jie.kind) &&
+                       solar_term_is_jie(a1->anchor_jie.kind) &&
+                       a1->interval_days >= 0.0 && a2->interval_days >= 0.0,
+                       "anchor is a jie (not zhongqi) and distance non-negative");
+            }
+        }
+
+        // 原典算例精确核对（以锚点节时刻反推精确间隔的出生时刻）：
+        // 1) 3 天整 -> 一岁全；2) 3 天多 1 时辰(1/12 天) -> 1岁0月10日（零一旬）；
+        // 3) 1 天 -> 0岁4月；4) 5 天 3 时辰(5.25天) -> 630 折算日 = 1岁9月。
+        const auto lc = solar_term_moment(mock, 2025, SolarTermKind::LiChun);
+        dcheck(lc.has_value(), "Lichun moment for fold tests");
+        if (lc) {
+            // 顺行出生在其前（下一节即立春）
+            struct FoldCase { double days; int y, m, d; };
+            const FoldCase cases[] = {
+                {3.0, 1, 0, 0},
+                {3.0 + 1.0 / 12.0, 1, 0, 10},
+                {1.0, 0, 4, 0},
+                {5.25, 1, 9, 0},
+            };
+            for (const auto& c : cases) {
+                const double jd_b = lc->jd_tdb - c.days;
+                const auto r = dayun(mock, jd_b, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin},
+                                     DaYunGender::Male, 8, 365.2422);
+                dcheck(r && r->direction == DaYunDirection::Forward &&
+                       r->anchor_jie.kind == SolarTermKind::LiChun &&
+                       std::abs(r->interval_days - c.days) < 2e-9 &&
+                       std::abs(r->folded_years - c.days / 3.0) < 1e-9 &&
+                       r->folded_years_whole == c.y &&
+                       r->folded_months == c.m && r->folded_days == c.d,
+                       "classic folding case matches exact expected y/m/d");
+            }
+        }
+
+        // 公开干支序列例：月柱辛丑顺排 壬寅、癸卯、甲辰；逆排 庚子、己亥、戊戌。
+        const auto s1 = dayun(mock, 2451545.0, HeavenlyStem::Jia,
+                              {HeavenlyStem::Xin, EarthlyBranch::Chou}, DaYunGender::Male, 6);
+        const auto s2 = dayun(mock, 2451545.0, HeavenlyStem::Jia,
+                              {HeavenlyStem::Xin, EarthlyBranch::Chou}, DaYunGender::Female, 6);
+        dcheck(s1 && s2 && s1->direction == DaYunDirection::Forward &&
+               s2->direction == DaYunDirection::Reverse, "XinChou forward/reverse direction");
+        if (s1 && s2) {
+            dcheck(pillar_name(s1->steps[0].pillar) == "壬寅" &&
+                   pillar_name(s1->steps[1].pillar) == "癸卯" &&
+                   pillar_name(s1->steps[2].pillar) == "甲辰" &&
+                   pillar_name(s2->steps[0].pillar) == "庚子" &&
+                   pillar_name(s2->steps[1].pillar) == "己亥" &&
+                   pillar_name(s2->steps[2].pillar) == "戊戌",
+                   "XinChou month forward/ reverse pillars match published example");
+            bool cont = true;
+            for (std::size_t i = 0; i < s1->steps.size(); ++i) {
+                if (std::abs((s1->steps[i].end_age_years - s1->steps[i].start_age_years) - 10.0) > 1e-12) cont = false;
+                if (i + 1 < s1->steps.size() &&
+                    s1->steps[i].end_jd_tdb != s1->steps[i + 1].start_jd_tdb) cont = false;
+            }
+            dcheck(cont, "10-year ages and continuous TDB boundaries");
+        }
+
+        // 参数校验。
+        dcheck(!dayun(mock, 2451545.0, HeavenlyStem::Jia, {HeavenlyStem::Jia, EarthlyBranch::Chou}, DaYunGender::Male).has_value() &&
+               !dayun(mock, std::numeric_limits<double>::quiet_NaN(), HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin}, DaYunGender::Male).has_value() &&
+               !dayun(mock, 2451545.0, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin}, DaYunGender::Male, 37).has_value() &&
+               !dayun(mock, 2451545.0, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin}, DaYunGender::Male, 8, 0.0).has_value(),
+               "invalid dayun parameters rejected");
+        const auto zero_steps = dayun(mock, 2451545.0, HeavenlyStem::Jia, {HeavenlyStem::Bing, EarthlyBranch::Yin},
+                                      DaYunGender::Male, 0);
+        dcheck(zero_steps && zero_steps->steps.empty() && zero_steps->folded_years > 0.0,
+               "step_count=0 returns onset only");
     }
 
     if (failures != 0) {

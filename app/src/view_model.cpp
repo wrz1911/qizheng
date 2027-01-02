@@ -1381,4 +1381,83 @@ make_solar_terms_view_model(const EphemerisProvider& provider,
     return view;
 }
 
+
+std::expected<DayunViewModel, std::string>
+make_dayun_view_model(const EphemerisProvider& provider, double jd_tdb,
+                      const DayunViewOptions& options) {
+    // 先求同一基准下的年干与月柱（复用基准四柱领域接口）。
+    std::expected<qizheng::FourPillarsAtEpoch, std::string> fp =
+        std::unexpected(std::string{"uninitialized"});
+    if (options.pillar_basis == qizheng::FourPillarsTimeBasis::LocalZoneCivil) {
+        const auto zone =
+            qizheng::IanaTimeZone::load_named(options.pillar_zone_name);
+        if (!zone) {
+            return std::unexpected("dayun view pillar zone: " + zone.error());
+        }
+        fp = qizheng::four_pillars_for_epoch_in_zone(
+            jd_tdb, *zone, options.pillar_basis, options.longitude_deg,
+            options.four_pillars);
+    } else {
+        fp = qizheng::four_pillars_for_epoch(
+            jd_tdb, options.pillar_basis, options.longitude_deg,
+            options.four_pillars);
+    }
+    if (!fp) {
+        return std::unexpected("dayun view: " + fp.error());
+    }
+    const auto chart = qizheng::dayun(
+        provider, jd_tdb, fp->pillars.year.stem, fp->pillars.month,
+        options.gender, options.step_count, options.year_days);
+    if (!chart) {
+        return std::unexpected("dayun view: " + chart.error());
+    }
+    std::optional<qizheng::IanaTimeZone> disp_zone;
+    const auto z = qizheng::IanaTimeZone::load_named(options.display_zone_name);
+    if (z) {
+        disp_zone = *z;
+    }
+
+    DayunViewModel view;
+    view.gender = chart->gender;
+    view.direction = chart->direction;
+    view.month_pillar = chart->month_pillar;
+    view.folded_years = chart->folded_years;
+
+    char age_buf[32];
+    std::snprintf(age_buf, sizeof age_buf, "%.3f", chart->folded_years);
+    view.summary = "大运 · " + std::string(qizheng::dayun_direction_name(chart->direction)) +
+                   " · 月柱 " + qizheng::pillar_name(chart->month_pillar) +
+                   " · 起运 " + std::to_string(chart->folded_years_whole) +
+                   "岁" + std::to_string(chart->folded_months) +
+                   "月" + std::to_string(chart->folded_days) +
+                   "日（折算 " + age_buf + " 岁） · 基准 " +
+                   std::string(qizheng::four_pillars_time_basis_name(options.pillar_basis));
+
+    view.entries.reserve(chart->steps.size());
+    for (const auto& step : chart->steps) {
+        char sa[32];
+        std::snprintf(sa, sizeof sa, "%.3f", step.start_age_years);
+        std::string text = "第" + std::to_string(step.index) + "运 " +
+                           qizheng::pillar_name(step.pillar) + " " + sa +
+                           "岁起";
+        if (disp_zone.has_value()) {
+            const auto loc = qizheng::iana_astro_time_from_tdb(step.start_jd_tdb, *disp_zone);
+            if (loc && loc->local.year >= 2 && loc->local.year <= 3000) {
+                char dbuf[20];
+                std::snprintf(dbuf, sizeof dbuf, "%04d-%02d-%02d",
+                              loc->local.year, loc->local.month, loc->local.day);
+                text += "（约 " + std::string(dbuf) + "）";
+            }
+        }
+        view.entries.push_back(std::move(text));
+    }
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

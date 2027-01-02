@@ -166,6 +166,33 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 `state.solar_terms`/`state.solar_terms_list`（显示时区由 `--solar-term-zone` 指定，默认
 `Asia/Shanghai`），见 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)。
 
+## 八字大运起运折算与干支序列（ADR-0574）
+
+`include/qizheng/dayun.hpp`（`qizheng_core`，与七政“大限” `limit.hpp` 完全不同体系）
+按《三命通会·论大运》公版规则（[维基文库](https://zh.wikisource.org/wiki/%E6%AC%BD%E5%AE%9A%E5%8F%A4%E4%BB%8A%E5%9C%96%E6%9B%B8%E9%9B%86%E6%88%90/%E5%8D%9A%E7%89%A9%E5%BD%99%E7%B7%A8/%E8%97%9D%E8%A1%93%E5%85%B8/%E7%AC%AC598%E5%8D%B7)）
+提供八字大运计算：
+
+- 顺逆：年干甲丙戊庚壬为阳、乙丁己辛癸为阴；阳男阴女顺行、阴男阳女逆行
+  （`forward = (yang_stem == (gender == Male))`，性别显式输入）；
+- 数节论节不论气：顺行取出生之后最近的未来十二“节” `next_jie`，逆行取不晚于出生的
+  上一“节” `previous_jie`（精确交接时刻取自 ADR-0573 `solar_term_interval_at`，
+  跳过中气）；
+- 三日一岁折算：`folded_years = interval_days / 3.0`；按 1 折算岁 = 360 折算日、
+  1 折算月 = 30 折算日拆分（`interval_days × 120` 折算日，对应三日一岁、一日四月、
+  一时辰十日），同时返回精确的岁/月/日整数拆分（月 0..11、日 0..29）与小数折算日余量；
+- 六十甲子序列：从月柱六十甲子序起，顺行取 `m_idx + k`、逆行取 `m_idx - k`（模 60），
+  第 `k` 步（1 起）起止折算岁为 `folded_years + 10*(k-1)` 至 `+10`；
+- 交运日期比例映射（显式参数）：`start_jd_tdb`/`end_jd_tdb` 按
+  `jd_birth_tdb + age_years * year_days`（默认 `year_days = 365.2422` 可覆盖）线性映射，
+  与古法农历闰月退补日期明确区分，不混同。
+
+接口：`dayun(provider, jd_birth_tdb, year_stem, month_pillar, gender, step_count = 8, year_days = 365.2422)`，
+与 `four_pillars_from_zone_local`（由当地出生钟表时间求同一瞬间 `astro.jd_tdb` 与基准四柱）
+可直接串联。应用新增 `make_dayun_view_model`（选项 `DayunViewOptions`）与只读 LAP
+`state.dayun`/`state.dayun_list`（大运四柱基准跟随 `--pillar-basis` 等参数，性别与年长由
+`--dayun-gender`、`--dayun-year-days`、`--dayun-steps` 指定），见
+[ADR-0574](adr/0574-dayun-onset-and-cycles.md)。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份
@@ -262,7 +289,7 @@ lunar_month_number(const CivilDateTime& civil) noexcept;
   `four_pillars_from_zone_local` 以及按星盘同刻的只读 LAP 对照已由 ADR-0571
   与 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)
   提供；面板原“四柱用时”字段仍保持 ADR-0020 的北京时口径不变）。
-- 大运/流年等其他历法功能；本文件聚焦四柱、节气月与农历日期换算，
-  而独立的通用节气精确时刻与节气区间查询已由 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)
-  提供（见下节）。
+- 流年等其他历法功能，以及大运古法交运日期的“实历累加 + 农历闰月退补”
+  公历映射；八字大运的顺逆数节、三日一岁折算与六十甲子干支序列已由
+  [ADR-0574](adr/0574-dayun-onset-and-cycles.md) 提供（见下节）。
 - 公元 1 年的时间边界；见“年份边界”。

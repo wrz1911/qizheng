@@ -18,6 +18,7 @@
 #include "qizheng/mansion.hpp"
 #include "qizheng/shensha.hpp"
 #include "qizheng/solar_terms.hpp"
+#include "qizheng/dayun.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -78,6 +79,37 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 八字大运起运与序列视图选项（与七政大限是不同体系）。
+struct DayunViewOptions {
+    FourPillarsTimeBasis pillar_basis = FourPillarsTimeBasis::BeijingStandard;
+    double longitude_deg = 120.0;
+    std::string pillar_zone_name = "Asia/Shanghai";
+    FourPillarsOptions four_pillars{};
+    DaYunGender gender = DaYunGender::Male;
+    double year_days = 365.2422;
+    std::size_t step_count = 8;
+    std::string display_zone_name = "Asia/Shanghai";
+};
+
+/// 八字大运语义视图（只读文本，不改视觉）。
+struct DayunViewModel {
+    DaYunGender gender = DaYunGender::Male;
+    DaYunDirection direction = DaYunDirection::Forward;
+    Pillar month_pillar{};
+    double folded_years = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 按四柱时间基准求当前 `jd_tdb` 的年干与月柱，再求八字大运并格式化视图。
+/// 交运参考日期按 `year_days` 线性比例映射到 TDB 后转为 `display_zone_name`
+/// 的当地日期（若超出民用年份范围则该条仅显示折算起运岁）。失败前缀
+/// `dayun view`。见 ADR-0574。
+[[nodiscard]] std::expected<DayunViewModel, std::string>
+make_dayun_view_model(const EphemerisProvider& provider, double jd_tdb,
+                      const DayunViewOptions& options = {});
 
 /// 二十四节气精确时刻表语义视图（星历视黄经驱动，只读文本不改视觉）。
 struct SolarTermsViewModel {
@@ -306,6 +338,7 @@ struct ChartViewModel {
     std::optional<TimeZoneAstroViewModel> time_zone_astro;
     std::optional<FourPillarsBasisViewModel> four_pillars_basis;
     std::optional<SolarTermsViewModel> solar_terms;
+    std::optional<DayunViewModel> dayun;
     std::string pillars_huayao_text;
 };
 

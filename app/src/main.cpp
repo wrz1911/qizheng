@@ -228,6 +228,9 @@ struct Options {
     qizheng::LateZiRule pillar_late_zi = qizheng::LateZiRule::NextDay;
     std::string pillar_zone = "Asia/Shanghai";
     std::string solar_term_zone = "Asia/Shanghai";
+    qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
+    double dayun_year_days = 365.2422;
+    std::size_t dayun_steps = 8;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -275,6 +278,9 @@ void print_usage(const char* program) {
         "  --pillar-zone NAME  zone 基准使用的 IANA 时区名（默认 Asia/Shanghai）\n"
         "  --pillar-late-zi R  晚子时换日规则：next-day（默认 23 点换日）或 same-day（0 点换日，时干按次日起）\n"
         "  --solar-term-zone N 二十四节气表的显示 IANA 时区名（默认 Asia/Shanghai）\n"
+        "  --dayun-gender G    八字大运性别：male（默认）或 female（决定阳男阴女顺逆）\n"
+        "  --dayun-year-days D 八字大运交运比例映射年长天数（默认 365.2422，须 > 0）\n"
+        "  --dayun-steps N     八字大运展示步数（0..36，默认 8）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1260,6 +1266,43 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--dayun-gender") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            if (value == "male") {
+                options.dayun_gender = qizheng::DaYunGender::Male;
+            } else if (value == "female") {
+                options.dayun_gender = qizheng::DaYunGender::Female;
+            } else {
+                return false;
+            }
+        } else if (argument == "--dayun-year-days") {
+            if (++index >= argc ||
+                !parse_double(argv[index], options.dayun_year_days) ||
+                !(options.dayun_year_days > 0.0)) {
+                return false;
+            }
+        } else if (argument == "--dayun-steps") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view raw_steps{argv[index]};
+            if (raw_steps.empty()) {
+                return false;
+            }
+            std::size_t consumed = 0;
+            long long parsed = 0;
+            try {
+                parsed = std::stoll(std::string(raw_steps), &consumed);
+            } catch (...) {
+                return false;
+            }
+            if (consumed != raw_steps.size() || parsed < 0 || parsed > 36) {
+                return false;
+            }
+            options.dayun_steps = static_cast<std::size_t>(parsed);
         } else if (argument == "--solar-term-zone") {
             if (++index >= argc ||
                 !qizheng::validate_iana_time_zone_name(argv[index])) {
@@ -1571,6 +1614,28 @@ struct LapPump {
                              std::string_view suffix) noexcept {
     return text.size() >= suffix.size() &&
            text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void fill_dayun_view(
+    qizheng::app::ChartViewModel& target,
+    const qizheng::EphemerisProvider& provider, const Options& options) {
+    qizheng::app::DayunViewOptions dy_opts;
+    dy_opts.pillar_basis = options.pillar_basis;
+    dy_opts.longitude_deg = options.location.longitude_deg;
+    dy_opts.pillar_zone_name = options.pillar_zone;
+    dy_opts.four_pillars.late_zi = options.pillar_late_zi;
+    dy_opts.gender = options.dayun_gender;
+    dy_opts.year_days = options.dayun_year_days;
+    dy_opts.step_count = options.dayun_steps;
+    dy_opts.display_zone_name = options.solar_term_zone;
+    const auto vm = qizheng::app::make_dayun_view_model(
+        provider, target.chart.request.jd_tdb, dy_opts);
+    if (!vm) {
+        std::fprintf(stderr, "八字大运视图失败: %s\n", vm.error().c_str());
+        target.dayun.reset();
+        return;
+    }
+    target.dayun = *vm;
 }
 
 void fill_solar_terms_view(
@@ -4624,6 +4689,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->entries_text
                         : std::string{}));
+    add_state("state.dayun", "八字大运",
+              store(views.qizheng != nullptr && views.qizheng->dayun
+                        ? views.qizheng->dayun->summary
+                        : std::string{}));
+    add_state("state.dayun_list", "八字大运列表",
+              store(views.qizheng != nullptr && views.qizheng->dayun
+                        ? views.qizheng->dayun->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -6351,6 +6424,7 @@ int main(int argc, char** argv) {
     fill_time_zone_astro_view(*view, options.time_zones);
     fill_four_pillars_basis_view(*view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
+    fill_dayun_view(*view, *ephemeris, options);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -8955,6 +9029,7 @@ int main(int argc, char** argv) {
         fill_time_zone_astro_view(*next, options.time_zones);
         fill_four_pillars_basis_view(*next, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
+        fill_dayun_view(*next, *ephemeris, options);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -11573,6 +11648,7 @@ int main(int argc, char** argv) {
         fill_time_zone_astro_view(*next_view, options.time_zones);
         fill_four_pillars_basis_view(*next_view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
+        fill_dayun_view(*next_view, *ephemeris, options);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
         western_relocation_view = std::move(next_relocation_view);

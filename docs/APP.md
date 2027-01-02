@@ -3282,6 +3282,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 `jd_tdb` 填充（失败打印 stderr 留空），不改页面/盘种/布局；见
 [ADR-0573](adr/0573-solar-term-moments-and-intervals.md)。
 
+`make_dayun_view_model(provider, jd_tdb, options)`（`DayunViewOptions`）按指定四柱时间基准求当前 `jd_tdb`
+的年干与月柱后计算八字大运（顺逆、数节、三日一岁折算岁/月/日与每步六十甲子干支），输出摘要
+`大运 · <顺行|逆行> · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …` 与 `第k运 干支 岁起（约 日期）` 列表；
+`ChartViewModel` 新增可选字段 `dayun`（构造函数零 IO），主程序在初始与两处重建共 3 处按 `--pillar-basis`、
+`--pillar-zone`、`--pillar-late-zi`、`--longitude` 以及 `--dayun-gender`（默认 `male`）、`--dayun-year-days`
+（默认 365.2422）、`--dayun-steps`（默认 8）填充；只读展示八字大运，不影响七政大限与视觉；见
+[ADR-0574](adr/0574-dayun-onset-and-cycles.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

@@ -7817,6 +7817,18 @@ ctest --test-dir build-app --output-on-failure
   （`include` 支持 `node_ids`/`prefixes`/`fields` 等键，源码 `libliui/src/core/detail/agency/protocol.cpp`），
   过滤后响应仅数百字节。
 
+- 已实现八字大运起运折算与干支序列（ADR-0574，`qizheng_core` `dayun.hpp/.cpp`）：原典依据《三命通会·论大运》
+  公版（维基文库艺术典卷 598）与《醉醒子》。阳男阴女顺、阴男阳女逆（`forward = (yang_stem == is_male)`，年干
+  `Jia=0` 偶索引为阳）；论节不论气，顺取 `interval.next_jie`、逆取 `interval.previous_jie`（来自 ADR-0573）；
+  **折算总日数 = `interval_days × 120`**（3 天=360 折算日=1 岁、1 天=120 日=4 月、1 时辰=10 日），用整数部分
+  加 `1e-9` 微容差（抵消 double JD ~2.46e6 处 ULP≈40μs 舍入抖动，测试浮点精度断言勿写 1e-12 岁级别硬线）
+  做整数除法拆 `岁/月/日`（原典算例：5.25 天→630 日→`1岁9月`，3+1/12 天→370 日→`1岁0月10日`）。干支从月柱
+  `sixty_cycle_index` 顺加逆减 mod 60（`stem=c%10, branch=c%12`）。交运 `start_jd_tdb` 仅为参数化比例映射
+  （`year_days` 默认 365.2422），**不冒充古法闰月退补实历加日**。应用新增 `--dayun-gender`/`--dayun-year-days`/
+  `--dayun-steps` 与只读 LAP `state.dayun`/`_list`（大运四柱基准跟 `--pillar-basis`，与七政大限分开）。
+  **LAP 过滤返回键提醒**：带 `include` 的 `observe.snapshot` 返回列表在 `result.nodes` 下，解析写
+  `res.get('objects') or res.get('nodes') or []`；见 [ADR-0574](docs/adr/0574-dayun-onset-and-cycles.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；
