@@ -3260,6 +3260,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 （失败打印日志并留空），不改页面/盘种/布局；见
 [ADR-0570](adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)。
 
+`make_time_zone_astro_view_model(jd_tdb, zone_names, path_options)`（`view_model.hpp`，`qizheng_app_view`）
+把给定 TDB 时刻换算为一组 IANA 时区的本地民用时（毫秒显示、偏移含历史秒级、DST 标记与 UTC 闰秒/UT1 近似基准标记），
+生成摘要 `IANA 时区对照 · N 个时区` 及条目列表；`ChartViewModel` 新增可选字段 `time_zone_astro`（构造函数零 IO），
+主程序在初始构建与两处视图整体重建时按 `options.time_zones`（启动参数 `--time-zones LIST`，默认 8 个常用时区，
+非法名称直接拒绝启动）与当前 `jd_tdb` 填充；不改页面、盘种或布局；见
+[ADR-0571](adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

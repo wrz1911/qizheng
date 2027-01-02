@@ -13,6 +13,7 @@
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/huayao.hpp"
+#include "qizheng/iana_time.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/mansion.hpp"
 #include "qizheng/shensha.hpp"
@@ -58,6 +59,27 @@ struct BodyRow {
     /// 加授时历入宿度还原到黄道上。
     double wheel_longitude_deg = 0.0;
 };
+
+/// 默认 IANA 时区对照列表（常用公开时区名）。
+[[nodiscard]] std::vector<std::string>
+default_time_zone_astro_names();
+
+/// IANA 时区本命时刻对照视图（纯语义文本，不改视觉）。
+struct TimeZoneAstroViewModel {
+    std::vector<std::string> zone_names;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由 TDB 儒略日与 IANA 时区名称列表构建各时区本地民用时对照视图。
+/// `zone_names` 必须非空；每个名称独立经 `IanaTimeZone::load_named` 与
+/// `iana_astro_time_from_tdb` 换算，任一失败整体返回错误（前缀
+/// `time zone astro view`），不静默跳过。见 ADR-0571。
+[[nodiscard]] std::expected<TimeZoneAstroViewModel, std::string>
+make_time_zone_astro_view_model(
+    double jd_tdb, const std::vector<std::string>& zone_names,
+    const qizheng::IanaZonePathOptions& path_options = {});
 
 /// 应用首版的纯视图数据。不依赖 libliui，可在无窗口环境中测试。
 struct ChartViewModel {
@@ -244,6 +266,7 @@ struct ChartViewModel {
     /// 未启用四柱用时或桥接失败时为空。
     std::vector<std::string> pillars_huayao_lines;
     /// `pillars_huayao_lines` 以 ` · ` 连接；未启用或失败时为空。
+    std::optional<TimeZoneAstroViewModel> time_zone_astro;
     std::string pillars_huayao_text;
 };
 

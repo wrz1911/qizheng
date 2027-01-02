@@ -355,6 +355,8 @@ host 的 grant 提供：
 | `state.topocentric_fixed_star_directions_list` | 上述 Topocentric 列表文本；视图不可用时为空 |
 | `state.koch_fixed_star_directions` | Koch 十曜至固定恒星主限摘要（`… 条 Koch 主限弧`）；视图不可用时为空（ADR-0570） |
 | `state.koch_fixed_star_directions_list` | 上述 Koch 列表文本；视图不可用时为空 |
+| `state.time_zone_astro` | 本命 TDB 时刻在选定 IANA 时区下的对照摘要（`IANA 时区对照 · N 个时区`）；视图不可用时为空（ADR-0571） |
+| `state.time_zone_astro_list` | 各时区本地民用时/偏移/DST/基准列表文本（以 ` · ` 连接）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -1001,6 +1003,11 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 位置圈无定义的恒星/星对跳过（摘要 `N` 为实际条数，最多 600），按 `--primary-direction-time-key` 构建
 （见 [ADR-0570](adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)）。
 只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.time_zone_astro` 与 `state.time_zone_astro_list` 对应本命 TDB 时刻的 IANA 时区对照
+（`make_time_zone_astro_view_model`）：时区名列表由 `--time-zones` 指定（默认 8 个常用时区），显示各时区本地
+民用时（含毫秒）、偏移、DST 与 UTC 闰秒（1972 起）/UT1 近似（1972 前）基准（见
+[ADR-0571](adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.aspect_patterns` 对应本命视图的相位格局语义汇总，由默认
 `AspectPatternOptions` 调用 `aspect_patterns` 得到；格式为

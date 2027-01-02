@@ -1208,4 +1208,72 @@ std::string child_limit_text(const ChartViewModel& view, int age) {
     return "童限 " + node_name(branch_name(*palace));
 }
 
+
+std::vector<std::string> default_time_zone_astro_names() {
+    return {"UTC",          "Asia/Shanghai",    "Asia/Tokyo",
+            "Europe/London", "America/New_York", "America/Los_Angeles",
+            "Australia/Sydney", "Pacific/Auckland"};
+}
+
+std::expected<TimeZoneAstroViewModel, std::string>
+make_time_zone_astro_view_model(
+    double jd_tdb, const std::vector<std::string>& zone_names,
+    const qizheng::IanaZonePathOptions& path_options) {
+    if (zone_names.empty()) {
+        return std::unexpected(
+            "time zone astro view: zone list must not be empty");
+    }
+    TimeZoneAstroViewModel view;
+    view.zone_names = zone_names;
+    view.entries.reserve(zone_names.size());
+    const auto format_civil = [](const qizheng::CivilDateTime& c) {
+        char buf[48];
+        std::snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d:%06.3f",
+                      c.year, c.month, c.day, c.hour, c.minute, c.second);
+        return std::string{buf};
+    };
+    const auto format_offset = [](int seconds) {
+        const char sign = seconds < 0 ? '-' : '+';
+        int abs_s = seconds < 0 ? -seconds : seconds;
+        const int h = abs_s / 3600;
+        const int m = (abs_s % 3600) / 60;
+        const int s = abs_s % 60;
+        char buf[24];
+        if (s != 0) {
+            std::snprintf(buf, sizeof buf, "%c%02d:%02d:%02d", sign, h, m, s);
+        } else {
+            std::snprintf(buf, sizeof buf, "%c%02d:%02d", sign, h, m);
+        }
+        return std::string{buf};
+    };
+    for (const auto& name : zone_names) {
+        const auto zone = qizheng::IanaTimeZone::load_named(name, path_options);
+        if (!zone) {
+            return std::unexpected("time zone astro view for " + name +
+                                   ": " + zone.error());
+        }
+        const auto astro = qizheng::iana_astro_time_from_tdb(jd_tdb, *zone);
+        if (!astro) {
+            return std::unexpected("time zone astro view for " + name +
+                                   ": " + astro.error());
+        }
+        std::string text = name + " 本地 " + format_civil(astro->local) +
+                           " 偏移 " + format_offset(astro->offset_seconds) +
+                           (astro->daylight_saving ? " 夏令时" : " 标准时") +
+                           " 基准" +
+                           std::string(qizheng::iana_julian_basis_name(
+                               astro->julian_basis));
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = "IANA 时区对照 · " +
+                   std::to_string(view.entries.size()) + " 个时区";
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

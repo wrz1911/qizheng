@@ -49,8 +49,18 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 - UTC→UT1：`ut1_jd_from_civil` 的 `Utc` 分支先用闰秒表把 UTC 转为 TT，
   再用上述 ΔT 年表迭代求 UT1；这是离线 ΔT 模型，不能替代 IERS 发布的
   UT1−UTC。
-- 未做：本地时区/DST 规则（由应用或调用方在进入库前处理）、IERS
-  EOP/DUT1。
+- 本地时区/DST 与 IANA TZif：显式规则转换（ADR-0277 `local_time_to_utc`/
+  `utc_to_local_time`）与 TZif 文件句柄（ADR-0295 `IanaTimeZone`）已提供；
+  ADR-0571 进一步提供 IANA 时区名安全解析（`validate_iana_time_zone_name`/
+  `resolve_iana_time_zone_path`/`IanaTimeZone::load_named`，canonical 目录
+  不逃逸与 `TZif` magic 校验）、时区名列表（`list_iana_time_zone_names`，
+  跳过 `posix/`/`right/`/`localtime`/`posixrules`）以及本地民用时与天文儒略日
+  双向桥接（`iana_local_to_astro_time`/`iana_astro_time_from_tdb`：1972 起走
+  闰秒表 UTC，1972 前显式标记 `Ut1Approximation` 不冒充 UTC；反演保留小数秒）。
+  不读取环境变量或系统时钟，不随附时区数据库；见
+  [ADR-0571](adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)。
+- 未做：IERS EOP/DUT1 实时数据、随附时区数据库与历史时区库自动更新、
+  城市经纬度库。
 
 ## 已锁定/已实现
 
@@ -86,7 +96,7 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
 
 ## 尚未实现
 
-- IERS EOP/DUT1；本地时区/DST 规则；
+- IERS EOP/DUT1（离线 ΔT 之外）；随附时区数据库与城市经纬度库（本地时区/DST 规则、IANA 时区名解析与 TZif 已分别由 ADR-0277/0295/0571 提供）；
 - Topocentric 视差、观测者高程；
 - 外行星中心修正（Jupiter/Saturn 等）与更精细的月球质心归一化；
 - 基于距星另行定义的宿制（如“今宿制”）；

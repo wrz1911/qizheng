@@ -1,4 +1,6 @@
+#include <chrono>
 #include <cmath>
+#include <set>
 #include <cstdio>
 #include <cstdint>
 #include <filesystem>
@@ -1050,6 +1052,247 @@ int main() {
             }
         }
     }
+    // ADR-0571：IANA 时区名安全解析、目录枚举与天文儒略日桥接。
+    {
+        using namespace qizheng;
+        const auto tcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "IANA TZ bridge test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        const auto stamp = std::chrono::steady_clock::now()
+                               .time_since_epoch().count();
+        const auto root = std::filesystem::temp_directory_path() /
+            ("qizheng-iana-bridge-" + std::to_string(stamp));
+        struct Cleanup {
+            std::filesystem::path p;
+            ~Cleanup() { std::error_code ec; std::filesystem::remove_all(p, ec); }
+        } cleanup{root};
+        std::error_code ec;
+        std::filesystem::create_directories(root / "zones/Area", ec);
+        std::filesystem::create_directories(root / "zones/B", ec);
+        std::filesystem::create_directories(root / "zones/posix/Area", ec);
+        std::filesystem::create_directories(root / "zones/right", ec);
+        std::filesystem::create_directories(root / "outside", ec);
+        std::filesystem::create_directories(root / "zones/Alias", ec);
+
+        // 自行构造最小合法 TZif v2 文件（timecnt=0、typecnt=1 固定偏移）。
+        const auto write_fixed_tzif = [](const std::filesystem::path& path,
+                                         int offset_seconds) {
+            std::vector<unsigned char> buf;
+            const auto u32 = [&](std::uint32_t v) {
+                buf.push_back(static_cast<unsigned char>((v >> 24) & 0xFF));
+                buf.push_back(static_cast<unsigned char>((v >> 16) & 0xFF));
+                buf.push_back(static_cast<unsigned char>((v >> 8) & 0xFF));
+                buf.push_back(static_cast<unsigned char>(v & 0xFF));
+            };
+            const auto header = [&]() {
+                const char h[20] = {'T', 'Z', 'i', 'f', '2'};
+                for (int k = 0; k < 20; ++k) {
+                    buf.push_back(static_cast<unsigned char>(h[k]));
+                }
+                const std::uint32_t counts[6] = {0, 0, 0, 0, 1, 4};
+                for (std::uint32_t v : counts) {
+                    u32(v);
+                }
+            };
+            const auto data_block = [&]() {
+                const std::uint32_t off = static_cast<std::uint32_t>(
+                    static_cast<std::int32_t>(offset_seconds));
+                u32(off);  // gmtoff 恒为 4 字节
+                buf.push_back(0);  // isdst
+                buf.push_back(0);  // abbrind
+                buf.push_back('T'); buf.push_back('S'); buf.push_back('T');
+                buf.push_back(0);
+            };
+            header();
+            data_block();
+            header();
+            data_block();
+            // POSIX TZ 偏移字段为 UTC - local（与 ttinfo 的 local - UTC 符号相反）。
+            std::string posix = "TST";
+            int posix_off = -offset_seconds;
+            posix += posix_off > 0 ? "+" : "-";
+            int ap = posix_off < 0 ? -posix_off : posix_off;
+            posix += std::to_string(ap / 3600);
+            const int rem_min = (ap % 3600) / 60;
+            if (rem_min != 0 || ap % 60 != 0) {
+                posix += ":" + (rem_min < 10 ? std::string("0") : "") +
+                         std::to_string(rem_min);
+            }
+            if (ap % 60 != 0) {
+                posix += ":" + std::to_string(ap % 60);
+            }
+            posix += "\n";
+            buf.push_back('\n');
+            for (char ch : posix) {
+                buf.push_back(static_cast<unsigned char>(ch));
+            }
+            std::ofstream out(path, std::ios::binary);
+            out.write(reinterpret_cast<const char*>(buf.data()),
+                      static_cast<std::streamsize>(buf.size()));
+        };
+        write_fixed_tzif(root / "zones/Area/East8", 28800);
+        write_fixed_tzif(root / "zones/B/Offset-330", -12600);
+        write_fixed_tzif(root / "zones/posix/Area/East8", 0);
+        write_fixed_tzif(root / "zones/right/UTC", 0);
+        write_fixed_tzif(root / "zones/localtime", 0);
+        write_fixed_tzif(root / "zones/posixrules", 0);
+        write_fixed_tzif(root / "outside/Escape", 3600);
+        std::ofstream(root / "zones/tzdata.zi") << "text not tzif\n";
+        std::ofstream(root / "zones/README.txt") << "readme\n";
+        ec.clear();
+        std::filesystem::create_symlink(root / "zones/Area/East8",
+                                        root / "zones/Alias/LinkToEast8", ec);
+        ec.clear();
+        std::filesystem::create_symlink(root / "outside/Escape",
+                                        root / "zones/Area/EscapeLink", ec);
+        ec.clear();
+
+        tcheck(validate_iana_time_zone_name("UTC").has_value(), "UTC valid");
+        tcheck(validate_iana_time_zone_name("Asia/Shanghai").has_value(), "Asia/Shanghai valid");
+        tcheck(validate_iana_time_zone_name("Etc/GMT+8").has_value(), "Etc/GMT+8 valid");
+        tcheck(validate_iana_time_zone_name("GMT0").has_value(), "GMT0 valid");
+        tcheck(validate_iana_time_zone_name("EST5EDT").has_value(), "EST5EDT valid");
+        tcheck(validate_iana_time_zone_name("America/Argentina/Buenos_Aires").has_value(), "long segment valid");
+        for (const char* bad : {"", "/Asia/Shanghai", "Asia/Shanghai/", "Asia//Shanghai",
+                                "../etc", "Asia/../UTC", ".", "..", "./UTC", ".hidden/X",
+                                "-GMT/UTC", "Asia/Bad\\Name", "Asia/Bad Name",
+                                "Asia/Bad:Name", "A/B/C/D/E/F/G/H/I"}) {
+            tcheck(!validate_iana_time_zone_name(bad).has_value(), bad);
+        }
+        tcheck(!validate_iana_time_zone_name("Asia/Shanghai", 5).has_value(), "max length enforced");
+
+        IanaZonePathOptions po;
+        po.search_dirs = {(root / "zones").string()};
+        const auto resolved = resolve_iana_time_zone_path("Area/East8", po);
+        tcheck(resolved.has_value(), "resolve Area/East8 in custom dir");
+        tcheck(!resolve_iana_time_zone_path("Area/EscapeLink", po).has_value(),
+               "symlink escape must be rejected");
+        tcheck(!resolve_iana_time_zone_path("../outside/Escape", po).has_value(),
+               "dotdot escape must be rejected");
+        tcheck(!resolve_iana_time_zone_path("tzdata.zi", po).has_value(),
+               "non-TZif file must be rejected");
+
+        const auto named = IanaTimeZone::load_named("Area/East8", po);
+        tcheck(named.has_value(), "load_named custom East8");
+        if (named) {
+            const auto c = named->utc_to_local({2025, 6, 15, 4, 0, 0.0});
+            tcheck(c && c->local.hour == 12 && c->offset_seconds == 28800,
+                   "custom East8 offset works");
+        }
+
+        const auto list = list_iana_time_zone_names(po);
+        tcheck(list.has_value(), "list custom zones");
+        if (list) {
+            std::set<std::string> s(list->begin(), list->end());
+            tcheck(s.count("Area/East8") == 1 && s.count("B/Offset-330") == 1 &&
+                   s.count("Alias/LinkToEast8") == 1,
+                   "expected zones and alias symlink included");
+            tcheck(s.count("posix/Area/East8") == 0 && s.count("right/UTC") == 0 &&
+                   s.count("localtime") == 0 && s.count("posixrules") == 0 &&
+                   s.count("tzdata.zi") == 0 && s.count("README.txt") == 0 &&
+                   s.count("Area/EscapeLink") == 0,
+                   "posix/right/localtime/non-tzif/escape excluded");
+            tcheck(std::is_sorted(list->begin(), list->end()), "list sorted");
+        }
+        IanaZonePathOptions bad_po;
+        bad_po.search_dirs = {};
+        tcheck(!list_iana_time_zone_names(bad_po).has_value(), "empty search_dirs rejected");
+        IanaZonePathOptions missing_po;
+        missing_po.search_dirs = {(root / "does_not_exist_dir").string()};
+        tcheck(!list_iana_time_zone_names(missing_po).has_value(), "all missing dirs rejected");
+
+        if (named) {
+            const CivilDateTime loc_in{2025, 6, 15, 12, 30, 45.25};
+            const auto a = iana_local_to_astro_time(*named, loc_in);
+            tcheck(a && a->offset_seconds == 28800 &&
+                   a->julian_basis == IanaJulianBasis::UtcLeapSeconds, "local to astro East8");
+            if (a) {
+                const auto back = iana_astro_time_from_tdb(a->jd_tdb, *named);
+                tcheck(back && back->offset_seconds == 28800 &&
+                       back->local.year == loc_in.year &&
+                       back->local.month == loc_in.month &&
+                       back->local.day == loc_in.day &&
+                       back->local.hour == loc_in.hour &&
+                       back->local.minute == loc_in.minute &&
+                       std::abs(back->local.second - loc_in.second) < 1e-3,
+                       "round trip keeps fractional seconds");
+            }
+            const auto pre = iana_local_to_astro_time(*named, {1920, 5, 1, 8, 0, 15.5});
+            tcheck(pre && pre->julian_basis == IanaJulianBasis::Ut1Approximation,
+                   "pre-1972 marked Ut1Approximation");
+            if (pre) {
+                const auto pback = iana_astro_time_from_tdb(pre->jd_tdb, *named);
+                tcheck(pback && pback->julian_basis == IanaJulianBasis::Ut1Approximation &&
+                       pback->local.year == 1920 && pback->local.month == 5 &&
+                       pback->local.day == 1 && pback->local.hour == 8 &&
+                       std::abs(pback->local.second - 15.5) < 1e-3,
+                       "pre-1972 round trip consistent");
+            }
+        }
+
+        std::error_code sys_ec;
+        const bool has_sys = std::filesystem::is_directory("/usr/share/zoneinfo", sys_ec) && !sys_ec;
+        if (has_sys) {
+            const auto sys_list = list_iana_time_zone_names();
+            tcheck(sys_list && sys_list->size() > 100, "system zoneinfo list populated");
+            if (sys_list) {
+                std::set<std::string> names(sys_list->begin(), sys_list->end());
+                tcheck(names.count("UTC") == 1 && names.count("Asia/Shanghai") == 1 &&
+                       names.count("America/New_York") == 1 && names.count("localtime") == 0,
+                       "system list has canonical zones without localtime");
+            }
+            const auto sh = IanaTimeZone::load_named("Asia/Shanghai");
+            tcheck(sh.has_value(), "load Asia/Shanghai");
+            if (sh) {
+                const auto dst1988 = iana_local_to_astro_time(*sh, {1988, 6, 1, 12, 0, 0.0});
+                tcheck(dst1988 && dst1988->offset_seconds == 32400 && dst1988->daylight_saving,
+                       "Shanghai 1988 summer DST +09:00");
+                const auto std1988 = iana_local_to_astro_time(*sh, {1988, 12, 1, 12, 0, 0.0});
+                tcheck(std1988 && std1988->offset_seconds == 28800 && !std1988->daylight_saving,
+                       "Shanghai 1988 winter standard +08:00");
+            }
+            const auto ny = IanaTimeZone::load_named("America/New_York");
+            tcheck(ny.has_value(), "load America/New_York");
+            if (ny) {
+                tcheck(!iana_local_to_astro_time(*ny, {2025, 11, 2, 1, 30, 0.0}).has_value(),
+                       "ambiguous default rejected");
+                LocalTimeOptions earlier_o;
+                earlier_o.ambiguity = LocalTimeAmbiguity::Earlier;
+                LocalTimeOptions later_o;
+                later_o.ambiguity = LocalTimeAmbiguity::Later;
+                const auto e = iana_local_to_astro_time(*ny, {2025, 11, 2, 1, 30, 0.0}, earlier_o);
+                const auto l = iana_local_to_astro_time(*ny, {2025, 11, 2, 1, 30, 0.0}, later_o);
+                tcheck(e && l && e->offset_seconds == -14400 && e->daylight_saving &&
+                       l->offset_seconds == -18000 && !l->daylight_saving &&
+                       std::abs((l->jd_tdb - e->jd_tdb) * 86400.0 - 3600.0) < 1e-4,
+                       "NY fold earlier/later differ by 3600s");
+                if (e && l) {
+                    const auto eb = iana_astro_time_from_tdb(e->jd_tdb, *ny);
+                    const auto lb = iana_astro_time_from_tdb(l->jd_tdb, *ny);
+                    tcheck(eb && lb && eb->local.hour == 1 && eb->local.minute == 30 &&
+                           lb->local.hour == 1 && lb->local.minute == 30 &&
+                           eb->offset_seconds == -14400 && lb->offset_seconds == -18000,
+                           "NY fold instants map back to correct offsets");
+                }
+                tcheck(!iana_local_to_astro_time(*ny, {2025, 3, 9, 2, 30, 0.0}).has_value(),
+                       "gap default rejected");
+                LocalTimeOptions gap_o;
+                gap_o.gap = LocalTimeGap::ShiftForward;
+                const auto g = iana_local_to_astro_time(*ny, {2025, 3, 9, 2, 30, 0.0}, gap_o);
+                tcheck(g && g->local.hour == 3 && g->local.minute == 30,
+                       "gap ShiftForward moves local to 03:30");
+                if (g) {
+                    const auto gb = iana_astro_time_from_tdb(g->jd_tdb, *ny);
+                    tcheck(gb && gb->local.hour == 3 && gb->local.minute == 30,
+                           "gap shifted instant maps back to 03:30");
+                }
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d time-scale test(s) failed\n", failures);
         return 1;

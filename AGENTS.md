@@ -7775,6 +7775,18 @@ ctest --test-dir build-app --output-on-failure
   各 490 条）。至此三体系十曜主限方向点族（含虚点与固定恒星）全部补齐；见
   [ADR-0570](docs/adr/0570-western-meridian-topocentric-koch-fixed-star-directions.md)；
 
+- 已实现 IANA 时区名安全解析、时区枚举与本地/天文儒略日桥接（ADR-0571，`qizheng_core` `iana_time.hpp/.cpp`）：
+  公开依据 IANA Theory <https://data.iana.org/time-zones/theory.html>（≤14 字符/纯字母建议仅针对新命名，实际库含
+  `GMT0`/`Etc/GMT+8`/`EST5EDT` 兼容名，故白名单取兼容超集：段首字母数字、段内字母数字与 `._+-`、段长 ≤64、
+  禁 `.` 开头段）与 RFC 8536/9636（`TZif` 4 字节 magic；POSIX TZ 偏移为 `UTC−local`）。新增
+  `validate_iana_time_zone_name`、`resolve_iana_time_zone_path`、`list_iana_time_zone_names`（跳过 `posix/`、`right/`、
+  `localtime`/`posixrules`；用 `lexically_relative` 纯词法相对路径保留 symlink 别名，`std::filesystem::relative` 会解析
+  symlink 导致别名折叠已修正）、`IanaTimeZone::load_named`、`iana_local_to_astro_time` 与 `iana_astro_time_from_tdb`
+  （1972 起经不动点迭代精确反解闰秒表 UTC 并保留小数秒；1972 前显式标 `Ut1Approximation` 不冒充 UTC）。应用侧
+  `ChartViewModel` 可选字段 `time_zone_astro`（构造函数零 IO，主程序初始+两处重建显式填充）与只读 LAP
+  `state.time_zone_astro`/`_list`，启动参数 `--time-zones LIST`（非法名退出码 2 拒绝启动），默认 8 时区；不随附时区库、
+  不改视觉；见 [ADR-0571](docs/adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

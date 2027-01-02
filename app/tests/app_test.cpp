@@ -26007,6 +26007,46 @@ int main() {
         }
     }
 
+    // ADR-0571：IANA 时区对照应用视图模型核对。
+    {
+        const double jd = western_view->chart.request.jd_tdb;
+        const auto names = qizheng::app::default_time_zone_astro_names();
+        const auto vm = qizheng::app::make_time_zone_astro_view_model(jd, names);
+        bool ok = vm.has_value() && vm->entries.size() == names.size() &&
+                  !vm->entries_text.empty() &&
+                  vm->summary == "IANA 时区对照 · 8 个时区";
+        if (ok) {
+            std::string joined;
+            for (std::size_t i = 0; i < names.size(); ++i) {
+                if (vm->entries[i].find(names[i] + " 本地 ") != 0 ||
+                    vm->entries[i].find(" 偏移 ") == std::string::npos) {
+                    ok = false;
+                    break;
+                }
+                if (i != 0) joined += " · ";
+                joined += vm->entries[i];
+            }
+            if (joined != vm->entries_text) ok = false;
+        }
+        if (vm) {
+            const auto two = qizheng::app::make_time_zone_astro_view_model(
+                jd, {"UTC", "Asia/Shanghai"});
+            if (!two || two->entries.size() != 2 ||
+                two->entries[1].find(" 偏移 +") == std::string::npos) {
+                ok = false;
+            }
+        }
+        if (qizheng::app::make_time_zone_astro_view_model(jd, {}).has_value() ||
+            qizheng::app::make_time_zone_astro_view_model(jd, {"../etc/passwd"}).has_value() ||
+            qizheng::app::make_time_zone_astro_view_model(jd, {"NoSuchZone/NoSuchCity"}).has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("time zone astro view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

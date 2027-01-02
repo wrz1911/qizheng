@@ -221,6 +221,8 @@ struct Options {
     qizheng::western::PrimaryDirectionTimeKey
         primary_direction_time_key =
             qizheng::western::PrimaryDirectionTimeKey::Ptolemy;
+    std::vector<std::string> time_zones =
+        qizheng::app::default_time_zone_astro_names();
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -263,6 +265,7 @@ void print_usage(const char* program) {
         "  --dynamic-ayanamsa NAME 命名动态 ayanamsa：true-citra、true-revati、true-pushya、true-mula、true-sheoran、gc-0-sag、gc-0-cap、gil-brand、dhruva、gal-equ-iau1958、gal-equ 或 gal-equ-mula（默认关闭）\n"
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
         "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）、naibod（太阳平均日运动，约 0.9856°/年）或 cardan（59′12″/年，约 0.9867°/年）\n"
+        "  --time-zones LIST  只读 IANA 时区对照列表（逗号分隔名称，如 Asia/Shanghai,UTC；默认 8 个常用时区）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1248,6 +1251,39 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--time-zones") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view raw{argv[index]};
+            std::vector<std::string> zones;
+            std::size_t pos = 0;
+            while (pos <= raw.size()) {
+                const std::size_t comma = raw.find(',', pos);
+                const std::size_t end = comma == std::string_view::npos
+                                            ? raw.size()
+                                            : comma;
+                std::string_view item = raw.substr(pos, end - pos);
+                while (!item.empty() && item.front() == ' ') {
+                    item.remove_prefix(1);
+                }
+                while (!item.empty() && item.back() == ' ') {
+                    item.remove_suffix(1);
+                }
+                if (item.empty() ||
+                    !qizheng::validate_iana_time_zone_name(item)) {
+                    return false;
+                }
+                zones.emplace_back(item);
+                if (comma == std::string_view::npos) {
+                    break;
+                }
+                pos = comma + 1;
+            }
+            if (zones.empty()) {
+                return false;
+            }
+            options.time_zones = std::move(zones);
         } else if (argument == "--primary-direction-time-key") {
             if (++index >= argc ||
                 !parse_primary_direction_time_key(
@@ -1486,6 +1522,20 @@ struct LapPump {
                              std::string_view suffix) noexcept {
     return text.size() >= suffix.size() &&
            text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void fill_time_zone_astro_view(
+    qizheng::app::ChartViewModel& target,
+    const std::vector<std::string>& names) {
+    const auto vm = qizheng::app::make_time_zone_astro_view_model(
+        target.chart.request.jd_tdb, names);
+    if (!vm) {
+        std::fprintf(stderr, "IANA 时区对照视图失败: %s\n",
+                     vm.error().c_str());
+        target.time_zone_astro.reset();
+        return;
+    }
+    target.time_zone_astro = *vm;
 }
 
 void publish_lap_objects(libliui_canvas_agency* bridge,
@@ -4464,6 +4514,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                         ? views.western->solar_time
                               ->rows_text
                         : std::string{}));
+    add_state("state.time_zone_astro", "IANA 时区对照",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->time_zone_astro
+                        ? views.qizheng->time_zone_astro->summary
+                        : std::string{}));
+    add_state("state.time_zone_astro_list", "IANA 时区对照列表",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->time_zone_astro
+                        ? views.qizheng->time_zone_astro->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -6188,6 +6248,7 @@ int main(int argc, char** argv) {
     view->footer = footer_prefix + view->footer;
     qizheng::app::fill_pillars_bridge_fields(
         *view, input_current.four_pillars);
+    fill_time_zone_astro_view(*view, options.time_zones);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -8789,6 +8850,7 @@ int main(int argc, char** argv) {
             input_current.four_pillars.has_value();
         qizheng::app::fill_pillars_bridge_fields(
             *next, input_current.four_pillars);
+        fill_time_zone_astro_view(*next, options.time_zones);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -11404,6 +11466,7 @@ int main(int argc, char** argv) {
         jd_ut1 = request.jd_ut1;
         time_source = std::move(next_time_source);
         footer_prefix = std::move(next_footer_prefix);
+        fill_time_zone_astro_view(*next_view, options.time_zones);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
         western_relocation_view = std::move(next_relocation_view);
