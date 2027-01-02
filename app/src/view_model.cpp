@@ -1680,4 +1680,61 @@ make_ganzhi_relations_view_model(const FourPillars& pillars) {
     return view;
 }
 
+
+std::expected<StemLongevityViewModel, std::string>
+make_stem_longevity_view_model(const FourPillars& pillars, LongLifeRule rule) {
+    const auto dm_stages =
+        qizheng::four_pillars_day_master_longevity(pillars, pillars.day.stem, rule);
+    if (!dm_stages) {
+        return std::unexpected("stem longevity view: " + dm_stages.error());
+    }
+    StemLongevityViewModel view;
+    view.rule = rule;
+    view.entries.reserve(11);
+
+    const std::array<qizheng::LongLifeStage, 5> keys{{
+        qizheng::LongLifeStage::ChangSheng, qizheng::LongLifeStage::LinGuan,
+        qizheng::LongLifeStage::DiWang, qizheng::LongLifeStage::Mu,
+        qizheng::LongLifeStage::Si}};
+    const std::array<std::string_view, 5> key_names{{"长生", "临官", "帝旺", "墓", "死"}};
+    for (int s = 0; s < 10; ++s) {
+        const auto stem = static_cast<HeavenlyStem>(s);
+        std::string text = std::string(qizheng::heavenly_stem_name(stem)) + "：";
+        for (std::size_t k = 0; k < keys.size(); ++k) {
+            const auto br = qizheng::stem_long_life_stage_branch(stem, keys[k], rule);
+            if (!br) {
+                return std::unexpected("stem longevity view: stage branch failed");
+            }
+            if (k != 0) text += " ";
+            text += key_names[k] + std::string(qizheng::branch_name(*br));
+        }
+        view.entries.push_back(std::move(text));
+    }
+
+    const std::array<std::string_view, 4> pos_names{{"年", "月", "日", "时"}};
+    std::string last_text = "日主" +
+                            std::string(qizheng::heavenly_stem_name(pillars.day.stem)) + "坐支 ";
+    for (std::size_t i = 0; i < 4; ++i) {
+        if (i != 0) last_text += " ";
+        last_text += std::string(pos_names[i]) +
+                     std::string(qizheng::long_life_stage_name((*dm_stages)[i]));
+    }
+    view.entries.push_back(std::move(last_text));
+
+    view.summary = "十干十二长生 · " + std::string(qizheng::long_life_rule_name(rule)) +
+                   " · 日主" + std::string(qizheng::heavenly_stem_name(pillars.day.stem)) +
+                   "坐年/月/日/时支：" +
+                   std::string(qizheng::long_life_stage_name((*dm_stages)[0])) + "/" +
+                   std::string(qizheng::long_life_stage_name((*dm_stages)[1])) + "/" +
+                   std::string(qizheng::long_life_stage_name((*dm_stages)[2])) + "/" +
+                   std::string(qizheng::long_life_stage_name((*dm_stages)[3]));
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

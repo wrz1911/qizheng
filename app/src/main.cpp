@@ -228,6 +228,7 @@ struct Options {
     qizheng::LateZiRule pillar_late_zi = qizheng::LateZiRule::NextDay;
     std::string pillar_zone = "Asia/Shanghai";
     std::string solar_term_zone = "Asia/Shanghai";
+    qizheng::LongLifeRule long_life_rule = qizheng::LongLifeRule::YinYangSeparate;
     qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
@@ -291,6 +292,7 @@ void print_usage(const char* program) {
         "  --obs-refraction on|off  地面观测位置的大气折射开关（默认 off）\n"
         "  --obs-pressure HPA       大气折射气压（默认 1010 hPa，0..1200）\n"
         "  --obs-temp C             大气折射温度（默认 10 °C）\n"
+        "  --long-life-rule R   十干十二长生规则：yin-yang（默认阳生阴死）或 wuxing（五行同生顺行）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1276,6 +1278,18 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--long-life-rule") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            if (value == "yin-yang") {
+                options.long_life_rule = qizheng::LongLifeRule::YinYangSeparate;
+            } else if (value == "wuxing") {
+                options.long_life_rule = qizheng::LongLifeRule::WuXingShared;
+            } else {
+                return false;
+            }
         } else if (argument == "--obs-aberration" ||
                    argument == "--obs-refraction") {
             if (++index >= argc) {
@@ -1729,6 +1743,23 @@ void fill_solar_terms_view(
         return;
     }
     target.solar_terms = *vm;
+}
+
+void fill_stem_longevity_view(
+    qizheng::app::ChartViewModel& target,
+    qizheng::LongLifeRule rule) {
+    if (!target.four_pillars_basis.has_value()) {
+        target.stem_longevity.reset();
+        return;
+    }
+    const auto vm = qizheng::app::make_stem_longevity_view_model(
+        target.four_pillars_basis->pillars, rule);
+    if (!vm) {
+        std::fprintf(stderr, "十干十二长生视图失败: %s\n", vm.error().c_str());
+        target.stem_longevity.reset();
+        return;
+    }
+    target.stem_longevity = *vm;
 }
 
 void fill_ganzhi_relations_view(
@@ -4807,6 +4838,14 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->ganzhi_relations
                         ? views.qizheng->ganzhi_relations->entries_text
                         : std::string{}));
+    add_state("state.stem_longevity", "十干十二长生",
+              store(views.qizheng != nullptr && views.qizheng->stem_longevity
+                        ? views.qizheng->stem_longevity->summary
+                        : std::string{}));
+    add_state("state.stem_longevity_list", "十干十二长生表",
+              store(views.qizheng != nullptr && views.qizheng->stem_longevity
+                        ? views.qizheng->stem_longevity->entries_text
+                        : std::string{}));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6577,6 +6616,7 @@ int main(int argc, char** argv) {
     fill_four_pillars_basis_view(*view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
     fill_ten_gods_view(*view);
     fill_ganzhi_relations_view(*view);
+    fill_stem_longevity_view(*view, options.long_life_rule);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9196,6 +9236,7 @@ int main(int argc, char** argv) {
         fill_four_pillars_basis_view(*next, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_ten_gods_view(*next);
         fill_ganzhi_relations_view(*next);
+        fill_stem_longevity_view(*next, options.long_life_rule);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -11829,6 +11870,7 @@ int main(int argc, char** argv) {
         fill_four_pillars_basis_view(*next_view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_ten_gods_view(*next_view);
         fill_ganzhi_relations_view(*next_view);
+        fill_stem_longevity_view(*next_view, options.long_life_rule);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

@@ -7879,6 +7879,14 @@ ctest --test-dir build-app --output-on-failure
   ±180° 归一歧义），闭式算例误差 7e-15°。应用 `make_western_acg_crossings_view_model` + 只读 LAP `state.acg_crossings`/`_list`；
   见 [ADR-0579](docs/adr/0579-western-astrocartography-crossings.md)；
 
+- 已实现干支五行阴阳与十干十二长生双口径（ADR-0580，`qizheng_core` `ganzhi_nature.hpp/.cpp`）：复用 `shensha.hpp` 的
+  `LongLifeStage` 枚举（但**不要与 `shensha.long_life` 混用**——后者是按地支索引的神煞纳音长生数组！）。两派显式枚举：
+  `YinYangSeparate`（《三命通会》阳生阴死：长生口诀甲亥乙午丙戊寅丁己酉庚巳辛子壬申癸卯，阳顺阴逆）与 `WuXingShared`
+  （《滴天髓》任氏五行四长生：甲乙亥、丙丁戊己寅、庚辛巳、壬癸申，全顺行）。好测试不变量：**`YinYangSeparate` 下十干
+  「临官」(stage=3) 恒等于本干禄位**（甲寅乙卯丙巳丁午戊巳己午庚申辛酉壬亥癸子），而混用四长生则阴干临官不在禄（原典原话）。
+  **区分**：地支本身阴阳（午为阳支）≠ 本气藏干阴阳（午藏丁阴干）！应用 `--long-life-rule` 与只读 LAP
+  `state.stem_longevity`/`_list`；见 [ADR-0580](docs/adr/0580-ganzhi-nature-and-stem-longevity.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

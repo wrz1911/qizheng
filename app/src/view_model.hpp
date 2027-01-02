@@ -22,6 +22,7 @@
 #include "qizheng/topocentric.hpp"
 #include "qizheng/ten_gods.hpp"
 #include "qizheng/ganzhi_relations.hpp"
+#include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -82,6 +83,22 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 十干十二长生表与日主坐支十二运视图（只读文本，不改视觉）。
+struct StemLongevityViewModel {
+    LongLifeRule rule = LongLifeRule::YinYangSeparate;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 构建十干十二长生视图：固定 11 条（前 10 条为十天干各自的关键五阶段地支：
+/// `<干>：长生<X> 临官<Y> 帝旺<Z> 墓<W> 死<V>`，末条为日主坐年/月/日/时支四阶段），
+/// 条目内不含列表连接符 `" · "`。失败前缀 `stem longevity view`。见 ADR-0580。
+[[nodiscard]] std::expected<StemLongevityViewModel, std::string>
+make_stem_longevity_view_model(
+    const FourPillars& pillars,
+    LongLifeRule rule = LongLifeRule::YinYangSeparate);
 
 /// 四柱纳音与柱间干支合冲害刑关系视图（只读文本，不改视觉）。
 struct GanZhiRelationsViewModel {
@@ -406,6 +423,7 @@ struct ChartViewModel {
     std::optional<ObservedPositionsViewModel> observed_positions;
     std::optional<TenGodsViewModel> ten_gods;
     std::optional<GanZhiRelationsViewModel> ganzhi_relations;
+    std::optional<StemLongevityViewModel> stem_longevity;
     std::string pillars_huayao_text;
 };
 

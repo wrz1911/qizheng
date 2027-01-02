@@ -26,6 +26,7 @@ add_library(qizheng_core STATIC
     src/topocentric.cpp
     src/ten_gods.cpp
     src/ganzhi_relations.cpp
+    src/ganzhi_nature.cpp
     src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp

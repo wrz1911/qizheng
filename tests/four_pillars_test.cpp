@@ -15,6 +15,7 @@
 #include "qizheng/topocentric.hpp"
 #include "qizheng/ten_gods.hpp"
 #include "qizheng/ganzhi_relations.hpp"
+#include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
 
@@ -1239,6 +1240,93 @@ int main() {
         rcheck(f1.harm && !f1.liu_he && !f1.clash && !f1.punish &&
                f2.liu_he && !f2.harm && f3.same_san_he,
                "representative two-branch relation flags");
+    }
+
+    // ADR-0580：干支五行阴阳属性与十干十二长生双规则核对（纯 Core）。
+    {
+        using namespace qizheng;
+        const auto lcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "stem longevity test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        // 地支五行与阴阳（区分支自身阴阳与藏干阴阳：午阳火支藏丁阴干）。
+        const WuXing b_wx[12] = {
+            WuXing::Water, WuXing::Earth, WuXing::Wood, WuXing::Wood,
+            WuXing::Earth, WuXing::Fire, WuXing::Fire, WuXing::Earth,
+            WuXing::Metal, WuXing::Metal, WuXing::Earth, WuXing::Water};
+        bool bw_ok = true;
+        for (int b = 0; b < 12; ++b) {
+            WuXing got = WuXing::Wood;
+            const auto is_y = earthly_branch_is_yang(static_cast<EarthlyBranch>(b));
+            if (!earthly_branch_wuxing(static_cast<EarthlyBranch>(b), got) ||
+                got != b_wx[b] || !is_y || *is_y != (b % 2 == 0)) {
+                bw_ok = false;
+            }
+        }
+        lcheck(bw_ok, "earthly branch wuxing and self yin/yang match published table");
+        WuXing dummy;
+        lcheck(!earthly_branch_wuxing(static_cast<EarthlyBranch>(20), dummy) &&
+               !heavenly_stem_is_yang(static_cast<HeavenlyStem>(20)).has_value() &&
+               !earthly_branch_is_yang(static_cast<EarthlyBranch>(12)).has_value(),
+               "invalid branch/stem rejected");
+
+        // 两派阳干表完全一致；禄位不变量：临官（stage 3）地支恒为日干之禄。
+        const EarthlyBranch lu_branches[10] = {
+            EarthlyBranch::Yin, EarthlyBranch::Mao, EarthlyBranch::Si, EarthlyBranch::Wu,
+            EarthlyBranch::Si, EarthlyBranch::Wu, EarthlyBranch::Shen, EarthlyBranch::You,
+            EarthlyBranch::Hai, EarthlyBranch::Zi};
+        const EarthlyBranch start_yin_yang[10] = {
+            EarthlyBranch::Hai, EarthlyBranch::Wu, EarthlyBranch::Yin, EarthlyBranch::You,
+            EarthlyBranch::Yin, EarthlyBranch::You, EarthlyBranch::Si, EarthlyBranch::Zi,
+            EarthlyBranch::Shen, EarthlyBranch::Mao};
+        bool yy_ok = true, shared_yang_same = true;
+        for (int s = 0; s < 10; ++s) {
+            const auto stem = static_cast<HeavenlyStem>(s);
+            if (long_life_start_branch(stem, LongLifeRule::YinYangSeparate) != start_yin_yang[s]) {
+                yy_ok = false;
+            }
+            for (int b = 0; b < 12; ++b) {
+                const auto br = static_cast<EarthlyBranch>(b);
+                const bool is_yang = (s % 2 == 0);
+                const int sign = is_yang ? 1 : -1;
+                int expect_s = ((b - static_cast<int>(start_yin_yang[s])) * sign) % 12;
+                if (expect_s < 0) expect_s += 12;
+                const auto got_s = stem_long_life_stage_at(stem, br, LongLifeRule::YinYangSeparate);
+                if (!got_s || static_cast<int>(*got_s) != expect_s ||
+                    stem_long_life_stage_branch(stem, *got_s, LongLifeRule::YinYangSeparate) != br) {
+                    yy_ok = false;
+                }
+                if (is_yang) {
+                    const auto got_sh = stem_long_life_stage_at(stem, br, LongLifeRule::WuXingShared);
+                    if (!got_sh || *got_sh != *got_s) shared_yang_same = false;
+                }
+            }
+            // 临官即禄：两派阳干临官都在禄位；YinYangSeparate 下阴干临官也在禄位！
+            const auto lg_yang_sep = stem_long_life_stage_branch(stem, LongLifeStage::LinGuan, LongLifeRule::YinYangSeparate);
+            if (!lg_yang_sep || *lg_yang_sep != lu_branches[s]) yy_ok = false;
+        }
+        lcheck(yy_ok, "YinYangSeparate 120 cells and Lu-lin-guan identity for all 10 stems");
+        lcheck(shared_yang_same, "yang stems identical between WuXingShared and YinYangSeparate");
+
+        // 五行同生派：乙与甲同生亥顺行（阳生阴死派乙生午逆行，两派乙在亥分别为沐浴 vs 长生）。
+        const auto yi_at_hai_sep = stem_long_life_stage_at(HeavenlyStem::Yi, EarthlyBranch::Hai, LongLifeRule::YinYangSeparate);
+        const auto yi_at_hai_sh = stem_long_life_stage_at(HeavenlyStem::Yi, EarthlyBranch::Hai, LongLifeRule::WuXingShared);
+        lcheck(yi_at_hai_sep == LongLifeStage::Si && yi_at_hai_sh == LongLifeStage::ChangSheng,
+               "Yi at Hai is Si (death in YinYangSeparate) vs ChangSheng (in WuXingShared)");
+
+        // 四柱日主十二长生：戊日主见卯沐浴、子胎、午帝旺、戌墓。
+        const FourPillars fp{
+            {HeavenlyStem::Ji, EarthlyBranch::Mao},
+            {HeavenlyStem::Bing, EarthlyBranch::Zi},
+            {HeavenlyStem::Wu, EarthlyBranch::Wu},
+            {HeavenlyStem::Ren, EarthlyBranch::Xu},
+        };
+        const auto dm_st = four_pillars_day_master_longevity(fp, HeavenlyStem::Wu, LongLifeRule::YinYangSeparate);
+        lcheck(dm_st && (*dm_st)[0] == LongLifeStage::MuYu && (*dm_st)[1] == LongLifeStage::Tai &&
+               (*dm_st)[2] == LongLifeStage::DiWang && (*dm_st)[3] == LongLifeStage::Mu,
+               "Wu day master at Mao/Zi/Wu/Xu = MuYu/Tai/DiWang/Mu");
     }
 
     if (failures != 0) {

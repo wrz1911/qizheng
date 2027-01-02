@@ -3320,6 +3320,11 @@ provider，纯几何），并发布只读 LAP `state.acg_crossings`/`_list`；�
 `four_pillars_basis` 的基准四柱在初始与两处重建共 3 处填充，只读展示不改视觉；见
 [ADR-0578](adr/0578-ganzhi-relations-and-nayin-names.md)。
 
+`make_stem_longevity_view_model(pillars, rule)` 生成十干关键五阶段地支与日主坐四支十二运共 11 条文本；
+`ChartViewModel` 新增可选字段 `stem_longevity`，规则由 `--long-life-rule`（`yin-yang` 默认或 `wuxing`）控制，
+复用 `four_pillars_basis` 基准四柱在初始与两处重建共 3 处填充，并发布只读 LAP `state.stem_longevity`/`_list`；
+不改页面视觉；见 [ADR-0580](adr/0580-ganzhi-nature-and-stem-longevity.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

@@ -26374,6 +26374,37 @@ int main() {
         }
     }
 
+    // ADR-0580：十干十二长生视图核对。
+    {
+        using namespace qizheng;
+        const FourPillars fp{
+            {HeavenlyStem::Ji, EarthlyBranch::Mao},
+            {HeavenlyStem::Bing, EarthlyBranch::Zi},
+            {HeavenlyStem::Wu, EarthlyBranch::Wu},
+            {HeavenlyStem::Ren, EarthlyBranch::Xu},
+        };
+        const auto vm1 = qizheng::app::make_stem_longevity_view_model(fp, LongLifeRule::YinYangSeparate);
+        const auto vm2 = qizheng::app::make_stem_longevity_view_model(fp, LongLifeRule::WuXingShared);
+        bool ok = vm1 && vm2 && vm1->entries.size() == 11 &&
+                  vm1->entries[0] == "甲：长生亥 临官寅 帝旺卯 墓未 死午" &&
+                  vm1->entries[1] == "乙：长生午 临官卯 帝旺寅 墓戌 死亥" &&
+                  vm1->summary == "十干十二长生 · 阳生阴死 · 日主戊坐年/月/日/时支：沐浴/胎/帝旺/墓" &&
+                  vm1->summary != vm2->summary && vm1->entries[1] != vm2->entries[1] &&
+                  vm1->entries[0] == vm2->entries[0];
+        if (vm1) {
+            for (const auto& e : vm1->entries) {
+                if (e.find(" · ") != std::string::npos) ok = false;
+            }
+        }
+        if (qizheng::app::make_stem_longevity_view_model(fp, static_cast<LongLifeRule>(9)).has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("stem longevity view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

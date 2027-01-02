@@ -238,6 +238,27 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 `--pillar-basis` 基准四柱给出四柱纳音与柱间六对地支关系（见
 [ADR-0578](adr/0578-ganzhi-relations-and-nayin-names.md)）。
 
+## 干支五行阴阳与十干十二长生（ADR-0580）
+
+`include/qizheng/ganzhi_nature.hpp`（`qizheng_core`）补齐干支基础属性与按天干起的十二长生：
+
+- 基础属性：`heavenly_stem_is_yang`、`earthly_branch_wuxing`（寅卯木、巳午火、申酉金、亥子水、
+  辰戌丑未土）、`earthly_branch_is_yang`（子寅辰午申戌阳、丑卯巳未酉亥阴）。注意地支本身的
+  阴阳（如午阳火支）与本气藏干阴阳（午藏丁阴干）不同：地支十神按本气干算，支自身属性用本接口；
+- 十干十二长生（复用 `LongLifeStage` 枚举；与 `shensha.long_life` 神煞纳音长生数组不同）提供
+  `LongLifeRule` 两种公开口径：
+  - `YinYangSeparate`（默认，阳生阴死、阳顺阴逆，《三命通会》口径）：甲亥、乙午、丙戊寅、
+    丁己酉、庚巳、辛子、壬申、癸卯起长生，阳顺阴逆（此口径下十干临官恰均在本干禄位）；
+  - `WuXingShared`（五行四长生、阴阳同生顺行，《滴天髓》任氏口径）：木甲乙同生亥、火土丙丁戊己
+    同生寅、金庚辛同生巳、水壬癸同生申，全部顺行。
+- 查询接口：`long_life_start_branch`、`stem_long_life_stage_at`（干在支之阶段）、
+  `stem_long_life_stage_branch`（阶段所在支，互逆）、`stem_long_life_table` 与
+  `four_pillars_day_master_longevity`（日主坐年/月/日/时支四阶段）。
+
+应用 `make_stem_longevity_view_model` 与只读 LAP `state.stem_longevity`/`_list` 复用
+`--pillar-basis` 基准四柱，规则由 `--long-life-rule yin-yang|wuxing` 指定（见
+[ADR-0580](adr/0580-ganzhi-nature-and-stem-longevity.md)）。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份
