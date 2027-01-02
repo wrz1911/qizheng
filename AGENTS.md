@@ -7891,6 +7891,12 @@ ctest --test-dir build-app --output-on-failure
   **原典红线**：① 原书正文 27 宿略算法与经后附**含牛 28 宿《大唐月建图》**（正月朔虚、二月朔室）是两套不同表，严禁混用；② **闰月**配宿原书正文无统一规则，`is_leap_month=true` 必须显式报错（不可静默按平月）；③ 传本对业宿吉凶记载相反（“所作皆吉祥” vs “所作善恶亦不成就”），**不做吉凶断语**。
   **工程坑（已踩并验证）**：应用 `ChartRequest` 的 `jd_tdb` 与 `jd_ut1` 分别存储——**只传 `--jd-tdb` 时 `request.jd_ut1` 不会自动同步**（保留默认 `2461000.5`=2025-11-21），导致读 `civil_from_ut1_jd(request.jd_ut1)` 的旧代码（如 `view_model.cpp` 的 `birth_lunar_text`）拿到的是默认日期而非 `--jd-tdb` 日期！需要盘时刻公历/农历日期时应像 `fill_suyao_view` 一样用 `ut1_jd_from_tdb(target.chart.request.jd_tdb)` 显式推导 UT1。应用 `--suyao-natal` 与只读 LAP `state.suyao`/`_list`；见 [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)；
 
+- 已实现行星合日/冲日、内行星上下合与日月朔望搜索（ADR-0582，`qizheng_core` `planetary_sun.hpp/.cpp`）：`find_sun_elongation_events`（支持除太阳外九颗十曜）
+  用连续展开相对坐标差 + 二分 60 次；上/下合分类用**黄经相对角速度** `d(λp−λsun)/dt`（`>0` 上合、`<0` 下合，跨坐标口径不变），内行星不搜冲类目标。
+  **关键天文/历表口径调研结论（务必记住）**：① `apparent_geocentric_ecliptic` 是含周年光行差（κ≈20.5″）与光行时的**视位置**，In-The-Sky 等预报表多用**几何位置**，两者合冲时刻相差约 **+4~8 分钟**（正常，非 bug！）；② **赤经合≠黄经合**：黄纬投影调制可使赤经差曲线在零轴擦边或偏移，两口径事件数在窗口边界附近可差 1，且大黄纬时时刻可差数日——实测 2025-03 金星下合（黄纬 −8.41°）赤经下合比黄经下合**早 2.30 天**；③ 公开网页抓数据防坑：In-The-Sky 搜索列表存在时区标签与缓存错位的行（如把 BST 标成 GMT 差 1 小时），Gulf 等新闻里的时刻可能是“拍摄时刻”——**只取多个带明确偏移量的时区标注（如 JST/GMT-03/CEST）换算后完全一致的 UTC 值**，外部断言容差设 ±15 分钟，内部残差断言 <1e-8°。
+  **Python 写文件脚本纪律**：向待写列表 `out` 追加文件时绝不用 `out[-1] = ...` 覆盖（本轮曾因此把 `main.cpp` 项覆盖成 `app_test` 导致主程序静默漏改）！统一 `out.append(...)`，落盘前 `assert len({p for p,_ in out}) == len(out)`，改完 grep 验证 `main.cpp` 确实含新符号。
+  应用 `--sun-elongation-body`/`--sun-elongation-frame` 与只读 LAP `state.sun_elongation`/`_list`；见 [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

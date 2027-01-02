@@ -20,6 +20,7 @@
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/ganzhi.hpp"
 #include "qizheng/suyao.hpp"
+#include "qizheng/planetary_sun.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
@@ -26455,6 +26456,80 @@ int main() {
         }
         if (!ok) {
             std::puts("suyao view mismatch");
+            ++failures;
+        }
+    }
+
+    // ADR-0582：行星合冲视图模型测试（自包含正弦相对运动 Mock）
+    {
+        struct SunElongAppMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double jd_tdb) const override {
+                const double pi = 3.14159265358979323846;
+                const double tr = jd_tdb - 2451545.0;
+                const double s_lon = 100.0 + 0.98564736 * tr;
+                double lon = s_lon;
+                double lat = 0.0;
+                double dist = 1.0;
+                if (b == qizheng::Body::Mercury || b == qizheng::Body::Venus) {
+                    double d = std::fmod(s_lon + 20.0 * std::sin(2.0 * pi * tr / 40.0), 360.0);
+                    if (d < 0.0) d += 360.0;
+                    lon = d; lat = 4.0; dist = 0.8 * 149597870.7;
+                } else if (b == qizheng::Body::Mars) {
+                    double d = std::fmod(s_lon + 90.0 + 6.0 * tr, 360.0);
+                    if (d < 0.0) d += 360.0;
+                    lon = d; lat = -2.0; dist = 1.1 * 149597870.7;
+                } else if (b == qizheng::Body::Moon) {
+                    double d = std::fmod(s_lon + 10.0 * tr, 360.0);
+                    if (d < 0.0) d += 360.0;
+                    lon = d; dist = 0.00257 * 149597870.7;
+                }
+                return qizheng::EclipticPosition{lon, lat, dist};
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } smock;
+        const double jd0 = 2451545.0;
+        const auto vm = qizheng::app::make_sun_elongation_view_model(smock, jd0);
+        bool ok = vm.has_value() && !vm->entries.empty() &&
+                  vm->summary.find("行星合冲 · 水星 黄经口径") == 0 &&
+                  vm->summary.find("上合") != std::string::npos &&
+                  vm->summary.find("下合") != std::string::npos;
+        std::string joined;
+        if (vm) {
+            for (std::size_t i = 0; i < vm->entries.size(); ++i) {
+                if (vm->entries[i].find("水星 ") != 0) ok = false;
+                if (vm->entries[i].find("UT1") == std::string::npos) ok = false;
+                if (vm->entries[i].find(" · ") != std::string::npos) ok = false;
+                if (i != 0) joined += " · ";
+                joined += vm->entries[i];
+            }
+            if (joined != vm->entries_text) ok = false;
+        }
+
+        qizheng::app::SunElongationViewOptions o_mars;
+        o_mars.body = qizheng::Body::Mars;
+        const auto vm_mars = qizheng::app::make_sun_elongation_view_model(smock, jd0, o_mars);
+        qizheng::app::SunElongationViewOptions o_ra;
+        o_ra.frame = qizheng::SunElongationFrame::RightAscension;
+        const auto vm_ra = qizheng::app::make_sun_elongation_view_model(smock, jd0, o_ra);
+
+        qizheng::app::SunElongationViewOptions bad_body; bad_body.body = qizheng::Body::Sun;
+        qizheng::app::SunElongationViewOptions bad_win; bad_win.half_window_days = 0.0;
+        const auto b1 = qizheng::app::make_sun_elongation_view_model(smock, jd0, bad_body);
+        const auto b2 = qizheng::app::make_sun_elongation_view_model(smock, jd0, bad_win);
+        if (!vm_mars || vm_mars->summary.find("行星合冲 · 火星") != 0 ||
+            !vm_ra || vm_ra->summary.find("赤经口径") == std::string::npos ||
+            vm_ra->entries_text == vm->entries_text ||
+            b1.has_value() || b2.has_value() ||
+            b1.error().rfind("sun elongation view: ", 0) != 0 ||
+            b2.error().rfind("sun elongation view: ", 0) != 0) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("sun elongation view mismatch");
             ++failures;
         }
     }

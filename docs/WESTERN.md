@@ -5194,6 +5194,8 @@ second, rows, footer}`。每盘独立计算星体、宫位、上升/中天、盘
 `western::lunar_phase_times(provider, start_jd_tdb, end_jd_tdb)` 在核心库
 按日月视黄经差求主要月相：
 
+补充行星合日/冲日、内行星上合/下合与日月朔望搜索（[ADR-0582](adr/0582-planetary-sun-conjunctions-elongation-events.md)）：领域函数 `qizheng::find_sun_elongation_events(provider, body, start_jd_tdb, end_jd_tdb, options)`（`qizheng_core`，头文件 `planetary_sun.hpp`）支持除太阳外的九颗十曜星体；水星与金星返回 `SuperiorConjunction`（上合，`d(λp−λsun)/dt > 0`）与 `InferiorConjunction`（下合，`< 0`）且严格交替，外行星返回合日 `Conjunction` 与冲日 `Opposition`，月球返回朔（日月合）与望（日月冲，与 `lunar_phase_times` 精确一致）。`SunElongationFrame` 可选 `EclipticLongitude`（默认视黄经差）或 `RightAscension`（赤道赤经差，按当日真黄赤交角换算）；事件附带经纬/赤经坐标、球面视位置角距 `separation_deg`、相对角速度与地心距 AU。注意视位置（含周年光行差 κ≈20.5″）与纯几何黄经星历表时刻有约 4~8 分钟差异，大黄纬时赤经合与黄经合可偏移数日（金星 2025-03 下合实测赤经下合比黄经下合早约 2.30 天）。应用视图 `make_sun_elongation_view_model`、参数 `--sun-elongation-body` / `--sun-elongation-frame` 与只读 LAP `state.sun_elongation`/`_list` 同步提供；不改视觉。
+
 - 相位角为 `moon.longitude - sun.longitude` 归一到 `[0, 360)`，两者取自
   `provider.apparent_geocentric_ecliptic`；0° 为新月、90° 为上弦、180°
   为满月、270° 为下弦；

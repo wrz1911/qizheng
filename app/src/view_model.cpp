@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstddef>
 #include <iomanip>
 #include <sstream>
@@ -1816,6 +1817,98 @@ make_suyao_view_model(const CivilDateTime& birth_civil,
                "为" + std::string(qizheng::suyao_relation_name(day_rel->relation));
     view.summary = std::move(summary);
 
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
+
+std::expected<SunElongationViewModel, std::string>
+make_sun_elongation_view_model(const EphemerisProvider& provider, double jd_tdb,
+                               const SunElongationViewOptions& options) {
+    if (!std::isfinite(jd_tdb) || !std::isfinite(options.half_window_days) ||
+        options.half_window_days <= 0.0 || options.half_window_days > 1000.0) {
+        return std::unexpected("sun elongation view: 基准时刻或搜索半窗宽非法");
+    }
+    qizheng::SunElongationOptions domain_opts;
+    domain_opts.frame = options.frame;
+    const auto ev = qizheng::find_sun_elongation_events(
+        provider, options.body, jd_tdb - options.half_window_days,
+        jd_tdb + options.half_window_days, domain_opts);
+    if (!ev) {
+        return std::unexpected("sun elongation view: " + ev.error());
+    }
+
+    const auto body_zh = [](Body b) -> std::string {
+        switch (b) {
+            case Body::Moon: return "月球";
+            case Body::Mercury: return "水星";
+            case Body::Venus: return "金星";
+            case Body::Mars: return "火星";
+            case Body::Jupiter: return "木星";
+            case Body::Saturn: return "土星";
+            case Body::Uranus: return "天王星";
+            case Body::Neptune: return "海王星";
+            case Body::Pluto: return "冥王星";
+            default: return "星体";
+        }
+    };
+    const std::string body_name = body_zh(options.body);
+    const std::string frame_name =
+        options.frame == SunElongationFrame::EclipticLongitude ? "黄经" : "赤经";
+
+    const auto fmt_utmoment = [](double tdb) -> std::string {
+        const auto ut1 = qizheng::ut1_jd_from_tdb(tdb);
+        if (!ut1) return {};
+        const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+        if (!civil) return {};
+        char buf[40];
+        std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d",
+                      civil->year, civil->month, civil->day, civil->hour, civil->minute);
+        return std::string(buf);
+    };
+
+    SunElongationViewModel view;
+    view.entries.reserve(ev->size());
+    std::size_t n_sup = 0, n_inf = 0, n_c = 0, n_o = 0;
+    for (const auto& e : *ev) {
+        const std::string tstr = fmt_utmoment(e.jd_tdb);
+        if (tstr.empty()) {
+            return std::unexpected("sun elongation view: 时刻 UT1 格式化失败");
+        }
+        switch (e.kind) {
+            case SunElongationEventKind::SuperiorConjunction: ++n_sup; break;
+            case SunElongationEventKind::InferiorConjunction: ++n_inf; break;
+            case SunElongationEventKind::Conjunction: ++n_c; break;
+            case SunElongationEventKind::Opposition: ++n_o; break;
+        }
+        std::ostringstream line;
+        line << std::fixed << std::setprecision(2);
+        std::string lbl = qizheng::sun_elongation_event_label(e.body, e.kind);
+        if (e.body == Body::Moon) {
+            // 月球标签去掉括号内的长说明，保持紧凑一致
+            lbl = (e.kind == SunElongationEventKind::Conjunction) ? "朔(合日)" : "望(冲日)";
+        }
+        line << body_name << " " << lbl << " " << tstr << " UT1"
+             << " 经度 " << e.longitude_deg << "°"
+             << " 角距 " << e.separation_deg << "°"
+             << " 地心距 " << std::setprecision(3) << e.distance_au << " AU";
+        view.entries.push_back(line.str());
+    }
+
+    std::string summary = "行星合冲 · " + body_name + " " + frame_name +
+                          "口径 · ±" + std::to_string(static_cast<int>(options.half_window_days)) +
+                          "天 " + std::to_string(ev->size()) + " 次";
+    if (options.body == Body::Mercury || options.body == Body::Venus) {
+        summary += "(上合" + std::to_string(n_sup) + " 下合" + std::to_string(n_inf) + ")";
+    } else if (options.body == Body::Moon) {
+        summary += "(朔" + std::to_string(n_c) + " 望" + std::to_string(n_o) + ")";
+    } else {
+        summary += "(合日" + std::to_string(n_c) + " 冲日" + std::to_string(n_o) + ")";
+    }
+    view.summary = std::move(summary);
     for (std::size_t i = 0; i < view.entries.size(); ++i) {
         if (i != 0) view.entries_text += " · ";
         view.entries_text += view.entries[i];

@@ -28,6 +28,7 @@ add_library(qizheng_core STATIC
     src/ganzhi_relations.cpp
     src/ganzhi_nature.cpp
     src/suyao.cpp
+    src/planetary_sun.cpp
     src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp

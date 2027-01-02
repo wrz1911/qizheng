@@ -24,6 +24,7 @@
 #include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/suyao.hpp"
+#include "qizheng/planetary_sun.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -84,6 +85,27 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 行星合日/冲日与内行星上合/下合视图选项（只读文本，不改视觉）。
+struct SunElongationViewOptions {
+    Body body = Body::Mercury;                  ///< 搜索星体（除太阳外的九颗星体，默认水星）
+    SunElongationFrame frame = SunElongationFrame::EclipticLongitude;  ///< 黄经或赤经口径
+    double half_window_days = 90.0;             ///< 盘时刻前后各搜索天数，默认 ±90 天
+};
+
+/// 行星合冲事件视图（entries 为窗口内全部事件，按时间升序）。
+struct SunElongationViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 构建行星合冲视图：以 `jd_tdb` 为中心前后各 `half_window_days` 天内调用
+/// `find_sun_elongation_events`（时刻格式化为 UT1 文本），每条不含 `" · "`。
+/// 失败前缀 `sun elongation view`。见 ADR-0582。
+[[nodiscard]] std::expected<SunElongationViewModel, std::string>
+make_sun_elongation_view_model(const EphemerisProvider& provider, double jd_tdb,
+                               const SunElongationViewOptions& options = {});
 
 /// 十干十二长生表与日主坐支十二运视图（只读文本，不改视觉）。
 struct StemLongevityViewModel {
@@ -452,6 +474,7 @@ struct ChartViewModel {
     std::optional<GanZhiRelationsViewModel> ganzhi_relations;
     std::optional<StemLongevityViewModel> stem_longevity;
     std::optional<SuyaoViewModel> suyao;
+    std::optional<SunElongationViewModel> sun_elongation;
     std::string pillars_huayao_text;
 };
 

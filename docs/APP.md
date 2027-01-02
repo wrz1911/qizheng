@@ -3327,6 +3327,8 @@ provider，纯几何），并发布只读 LAP `state.acg_crossings`/`_list`；�
 
 宿曜经二十七宿本命与三九关系视图（[ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)）：`make_suyao_view_model(birth_civil, options)` 按农历生日（或 `options.natal_mansion` 显式指定的 0..26 本命宿）生成 11 条关系类别星宿列表（`命宿：…`、`业宿：…` … `亲宿：…`），摘要附本命宿来源、农历月日及当日值日宿对本命宿的押宿关系；`ChartViewModel` 新增可选字段 `suyao`，启动参数 `--suyao-natal` 接受 27 宿单字名（如 `氐`、`毕`）或 `1..27` 序号（默认按盘时刻 `jd_tdb` 对应的农历生日；非法值退出码 2；闰月未显式指定本命宿时不生成该视图）。在初始与两处重建共 3 处填充，并发布只读 LAP `state.suyao`/`state.suyao_list`；不改页面视觉。
 
+行星合日/冲日、内行星上合/下合视图（[ADR-0582](adr/0582-planetary-sun-conjunctions-elongation-events.md)）：`make_sun_elongation_view_model(provider, jd_tdb, options)` 在盘时刻前后各 `half_window_days`（默认 90 天）内调用 `find_sun_elongation_events`，生成按时间升序的事件列表（如 `水星 下合 2025-03-24 19:48 UT1 经度 4.42° 角距 3.18° 地心距 0.606 AU`，条目内不含 ` · `）与按类别计数的摘要。启动参数 `--sun-elongation-body` 选择星体（`mercury` 默认、`venus`、`moon`/`月亮`、`mars`、`jupiter`、`saturn`、`uranus`、`neptune`、`pluto` 或对应中文名，拒绝 `sun`/`earth`），`--sun-elongation-frame` 选择 `ecliptic`（默认黄经）或 `ra`（赤道赤经）口径，非法值退出码 2。`ChartViewModel` 新增可选字段 `sun_elongation`，初始与两处重建共 3 处填充，只读 LAP `state.sun_elongation`/`_list` 同步发布；不改视觉。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

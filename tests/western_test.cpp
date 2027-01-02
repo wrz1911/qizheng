@@ -17,6 +17,8 @@
 #include "qizheng/map_projection.hpp"
 #include "qizheng/sidereal.hpp"
 #include "qizheng/western.hpp"
+#include "qizheng/planetary_sun.hpp"
+#include "qizheng/sidereal.hpp"
 
 namespace {
 
@@ -54155,6 +54157,161 @@ int main() {
         bad_opt.scan_step_deg = 0.0;
         acheck(!astrocartography_crossings(chart, bad_opt).has_value(),
                "zero scan step rejected");
+    }
+
+    // ADR-0582：行星合日/冲日与内行星上合/下合解析闭式验证（纯 Qizheng::Core）
+    {
+        struct OscProvider final : qizheng::EphemerisProvider {
+            // 模式由 body 区分：
+            // 内行星（水/金）：λp = λs + 25 sin(2π (t-base) / 60)，D=25 sin(ω t_rel)
+            //   k=1 (t_rel=30) 导数负 => 下合 Inferior；k=2 (60) 导数正 => 上合 Superior；k=3 (90) 下合；k=4 (120) 上合。
+            // 外行星（火）：λp = λs + 90 + 8 t_rel，冲日在 t_rel=11.25（D=180），合日在 t_rel=33.75（D=360），冲日在 t_rel=56.25（D=540）。
+            // 月球：匀速相对运动模拟，仅用于验证接口标签。
+            double base = kStubBaseJd;
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override {
+                return std::unexpected("mock barycentric unused");
+            }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body body, double jd_tdb) const override {
+                const double tr = jd_tdb - base;
+                const double s_lon = normalize_degrees(100.0 + 1.0 * tr);
+                double lon = s_lon;
+                double lat = 0.0;
+                double dist = 1.0;
+                if (body == qizheng::Body::Mercury || body == qizheng::Body::Venus) {
+                    lon = normalize_degrees(s_lon + 25.0 * std::sin(2.0 * 3.14159265358979323846 * tr / 60.0));
+                    lat = 5.0;  // 非零黄纬：使赤经合与黄经合发生可测分离
+                    dist = body == qizheng::Body::Mercury ? 0.9 : 1.2;
+                } else if (body == qizheng::Body::Mars) {
+                    lon = normalize_degrees(s_lon + 90.0 + 8.0 * tr);
+                    lat = -3.0;
+                    dist = 0.8;
+                } else if (body == qizheng::Body::Moon) {
+                    lon = normalize_degrees(s_lon + 180.0 + 12.0 * tr);  // t_rel=15 时 D=360（朔），t_rel=0 时望
+                    lat = 2.0;
+                    dist = 0.00257;
+                }
+                return qizheng::EclipticPosition{lon, lat, dist};
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override {
+                return qizheng::LunarPoints{};
+            }
+        };
+        const OscProvider osc;
+        auto pcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "sun elongation mock test failed: %s\n", what);
+                ++failures;
+            }
+        };
+        const double b0 = kStubBaseJd;
+        using SEK = qizheng::SunElongationEventKind;
+        using SEF = qizheng::SunElongationFrame;
+
+        // 1. 水星上下合精确闭式时刻与交替类型
+        const auto merc = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mercury, b0 + 1.0, b0 + 125.0);
+        bool m_ok = merc.has_value() && merc->size() == 4;
+        if (m_ok) {
+            const double exp_t[4] = {b0 + 30.0, b0 + 60.0, b0 + 90.0, b0 + 120.0};
+            const SEK exp_k[4] = {SEK::InferiorConjunction, SEK::SuperiorConjunction,
+                                  SEK::InferiorConjunction, SEK::SuperiorConjunction};
+            for (int i = 0; i < 4; ++i) {
+                if (std::abs((*merc)[i].jd_tdb - exp_t[i]) > 1e-9 ||
+                    (*merc)[i].kind != exp_k[i] ||
+                    std::abs(std::remainder((*merc)[i].longitude_deg - (*merc)[i].sun_longitude_deg, 360.0)) > 1e-9) {
+                    m_ok = false;
+                }
+            }
+            for (int i = 0; i < 4; ++i) {
+                const double expected_omega_sign = (i % 2 == 0) ? -1.0 : 1.0;
+                if ((*merc)[i].angular_speed_diff_deg_per_day * expected_omega_sign <= 0.0) m_ok = false;
+            }
+        }
+        pcheck(m_ok, "Mercury inferior/superior exact closed-form times and alternating kinds");
+
+        // 2. 外行星（火星）合日/冲日闭式时刻：11.25 冲、33.75 合、56.25 冲
+        const auto mars = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0);
+        bool r_ok = mars.has_value() && mars->size() == 3;
+        if (r_ok) {
+            const double t1 = b0 + 11.25, t2 = b0 + 33.75, t3 = b0 + 56.25;
+            r_ok = std::abs((*mars)[0].jd_tdb - t1) < 1e-9 && (*mars)[0].kind == SEK::Opposition &&
+                   std::abs((*mars)[1].jd_tdb - t2) < 1e-9 && (*mars)[1].kind == SEK::Conjunction &&
+                   std::abs((*mars)[2].jd_tdb - t3) < 1e-9 && (*mars)[2].kind == SEK::Opposition &&
+                   std::abs((*mars)[1].separation_deg - 3.0) < 1e-4;  // 黄纬差 3° 的真实角距，不混淆经度差
+        }
+        pcheck(r_ok, "Mars opposition/conjunction closed-form times and 3D separation");
+
+        // 3. 开关过滤：只冲 / 只合
+        qizheng::SunElongationOptions only_conj;
+        only_conj.include_oppositions = false;
+        const auto mc = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, only_conj);
+        qizheng::SunElongationOptions only_opp;
+        only_opp.include_conjunctions = false;
+        const auto mo = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, only_opp);
+        pcheck(mc.has_value() && mc->size() == 1 && (*mc)[0].kind == SEK::Conjunction &&
+               mo.has_value() && mo->size() == 2 && (*mo)[0].kind == SEK::Opposition &&
+               (*mo)[1].kind == SEK::Opposition, "conjunction/opposition include filters");
+
+        // 4. 赤经口径：根满足赤经差为 0（用 earth_orientation 独立验算），且与黄经口径时刻分离
+        qizheng::SunElongationOptions ra_opt;
+        ra_opt.frame = SEF::RightAscension;
+        const auto m_ra = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mercury, b0 + 1.0, b0 + 125.0, ra_opt);
+        bool ra_ok = m_ra.has_value() && m_ra->size() == 4 && merc.has_value();
+        double max_ra_res = 0.0;
+        double max_time_shift = 0.0;
+        if (ra_ok) {
+            for (std::size_t i = 0; i < m_ra->size(); ++i) {
+                const auto& e = (*m_ra)[i];
+                const auto pp = osc.apparent_geocentric_ecliptic(qizheng::Body::Mercury, e.jd_tdb);
+                const auto sp = osc.apparent_geocentric_ecliptic(qizheng::Body::Sun, e.jd_tdb);
+                if (!pp || !sp) { ra_ok = false; break; }
+                const auto ori = qizheng::earth_orientation(e.jd_tdb, e.jd_tdb);
+                if (!ori) { ra_ok = false; break; }
+                const double eps = ori->true_obliquity_deg * 3.14159265358979323846 / 180.0;
+                const auto to_ra = [&](double lam_deg, double beta_deg) {
+                    const double l = lam_deg * 3.14159265358979323846 / 180.0;
+                    const double b = beta_deg * 3.14159265358979323846 / 180.0;
+                    return std::atan2(std::sin(l) * std::cos(eps) - std::tan(b) * std::sin(eps), std::cos(l)) * 180.0 / 3.14159265358979323846;
+                };
+                const double d_ra = std::remainder(to_ra(pp->longitude_deg, pp->latitude_deg) -
+                                                       to_ra(sp->longitude_deg, sp->latitude_deg), 360.0);
+                max_ra_res = std::max(max_ra_res, std::abs(d_ra));
+                max_time_shift = std::max(max_time_shift, std::abs(e.jd_tdb - (*merc)[i].jd_tdb));
+                // 上下合物理分类仍按黄经相对速度判定，与黄经口径下对应序号一致
+                if (e.kind != (*merc)[i].kind) ra_ok = false;
+            }
+        }
+        pcheck(ra_ok && max_ra_res < 1e-8 && max_time_shift > 0.01,
+               "RightAscension frame roots satisfy RA equality and differ from ecliptic roots due to latitude");
+
+        // 5. 参数与错误前缀校验
+        qizheng::SunElongationOptions bad_step; bad_step.step_days = 0.0;
+        qizheng::SunElongationOptions big_step; big_step.step_days = 2.0;
+        qizheng::SunElongationOptions zero_max; zero_max.max_events = 0;
+        qizheng::SunElongationOptions neither; neither.include_conjunctions = false; neither.include_oppositions = false;
+        qizheng::SunElongationOptions bad_frame; bad_frame.frame = static_cast<SEF>(9);
+        qizheng::SunElongationOptions tiny_max; tiny_max.max_events = 1;
+        const auto e1 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Sun, b0, b0 + 10.0);
+        const auto e2 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Earth, b0, b0 + 10.0);
+        const auto e3 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0 + 10.0, b0);
+        const auto e4 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 4000.0);
+        const auto e5 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, bad_step);
+        const auto e6 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, big_step);
+        const auto e7 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, zero_max);
+        const auto e8 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, neither);
+        const auto e9 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, bad_frame);
+        const auto e10 = qizheng::find_sun_elongation_events(osc, qizheng::Body::Mars, b0, b0 + 70.0, tiny_max);
+        pcheck(!e1 && !e2 && !e3 && !e4 && !e5 && !e6 && !e7 && !e8 && !e9 && !e10 &&
+               e1.error().rfind("sun elongation search: ", 0) == 0 &&
+               e10.error().rfind("sun elongation search: ", 0) == 0,
+               "invalid inputs rejected with sun elongation search: prefix");
+        pcheck(qizheng::sun_elongation_event_label(qizheng::Body::Moon, SEK::Conjunction) == "朔(日月合)" &&
+               qizheng::sun_elongation_event_label(qizheng::Body::Moon, SEK::Opposition) == "望(日月冲)" &&
+               qizheng::sun_elongation_event_label(qizheng::Body::Mars, SEK::Conjunction) == "合日" &&
+               qizheng::sun_elongation_event_kind_name(static_cast<SEK>(9)).empty(),
+               "event labels for inner/outer/moon bodies");
     }
 
     if (failures != 0) {

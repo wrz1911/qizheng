@@ -749,6 +749,8 @@ tyme4cpp 1.3.0 提供（署名 GoodStar）。数据许可与修改记录见
 
 - [x] 《宿曜经》二十七宿（不含牛）三九关系与农历本命宿/值日宿：领域新增 `suyao.hpp/.cpp`（`qizheng_core`）提供 27 宿环序、11 类 `SuyaoRelation` 押宿/三九表、月望宿与农历值日宿（逆顺数与加十三略算恒等）、公历民用日转农历本命宿接口（闰月显式拒绝、不混含牛《大唐月建图》、不断吉凶），应用新增 `--suyao-natal` 参数、11 条三九视图与只读 LAP `state.suyao`/`_list`；不改视觉；见 [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)；
 
+- [x] 行星合日/冲日、内行星上合/下合与日月朔望精确搜索：领域新增 `planetary_sun.hpp/.cpp`（`qizheng_core`）提供黄经/赤经双口径连续展开二分求根、物理黄经相对角速度上/下合分类与球面角距/地心距参数，应用新增 `--sun-elongation-body`、`--sun-elongation-frame` 参数、合冲事件视图与只读 LAP `state.sun_elongation`/`_list`；不改视觉；见 [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)；
+
 当前已公开的最小 API：
 
 - `qizheng::EphemerisProvider`：质心 ICRF 状态接口；
@@ -2062,6 +2064,7 @@ log 库（`liblibliui_log.so`，上游下沉日志总线后由 core/ui/canvas_ag
 - [ADR-0579](docs/adr/0579-western-astrocartography-crossings.md)：ACG 地理线交点（Crossings）精确解析求根与只读 LAP
 - [ADR-0580](docs/adr/0580-ganzhi-nature-and-stem-longevity.md)：干支五行阴阳属性与十干十二长生（双显式规则）
 - [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)：《宿曜经》二十七宿（除牛）三九关系与农历本命宿/值日宿
+- [ADR-0582](docs/adr/0582-planetary-sun-conjunctions-elongation-events.md)：行星合日/冲日、内行星上合/下合与日月朔望精确搜索（黄经/赤经双口径）
 - [ADR-0490](docs/adr/0490-western-transit-house-cusp-aspect-search.md)：西洋流年宫头相位范围搜索
 - [ADR-0491](docs/adr/0491-app-transit-house-cusp-aspects-view-lap-state.md)：应用流年宫头相位语义视图及只读 LAP 状态
 - [ADR-0492](docs/adr/0492-western-transit-pair-aspect-search.md)：西洋流年星体之间相位范围搜索

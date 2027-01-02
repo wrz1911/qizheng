@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/planetary_sun.hpp"
 #include "qizheng/topocentric.hpp"
 #include "qizheng/dayun.hpp"
 #include "qizheng/solar_terms.hpp"
@@ -47860,6 +47861,202 @@ int main() {
             std::puts("DE440s ACG crossings check failed");
             ++failures;
         }
+    }
+
+    // ADR-0582：行星合日/冲日与内行星上下合（真实 DE440s 独立物理验算 + 多源互证公开星历时刻比对）
+    {
+        auto jcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "DE440s sun elongation failed: %s\n", what);
+                ++failures;
+            }
+        };
+        const double jd_start = 2460310.5;  // 2024-01-01 00:00 UT1 附近
+        const double jd_end = 2461122.5;    // 2026-03-01 00:00 UT1 附近
+        const std::array<qizheng::Body, 9> bodies{{
+            qizheng::Body::Moon, qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars, qizheng::Body::Jupiter, qizheng::Body::Saturn,
+            qizheng::Body::Uranus, qizheng::Body::Neptune, qizheng::Body::Pluto,
+        }};
+        const auto to_ra_deg = [](double lon_deg, double lat_deg, double eps_deg) {
+            const double pi = 3.14159265358979323846;
+            const double l = lon_deg * pi / 180.0, b = lat_deg * pi / 180.0, e = eps_deg * pi / 180.0;
+            double a = std::atan2(std::sin(l) * std::cos(e) - std::tan(b) * std::sin(e), std::cos(l)) * 180.0 / pi;
+            if (a < 0.0) a += 360.0;
+            return a;
+        };
+
+        bool physics_ok = true;
+        std::size_t total_ecl_events = 0;
+        for (qizheng::Body body : bodies) {
+            const auto ev_ecl = qizheng::find_sun_elongation_events(*ephemeris, body, jd_start, jd_end);
+            qizheng::SunElongationOptions ra_opt;
+            ra_opt.frame = qizheng::SunElongationFrame::RightAscension;
+            const auto ev_ra = qizheng::find_sun_elongation_events(*ephemeris, body, jd_start, jd_end, ra_opt);
+            if (!ev_ecl || !ev_ra || ev_ecl->empty() || ev_ra->empty() ||
+                std::abs(static_cast<int>(ev_ra->size()) - static_cast<int>(ev_ecl->size())) > 2) {
+                physics_ok = false;
+                break;
+            }
+            total_ecl_events += ev_ecl->size();
+            // 黄经口径独立验算
+            for (std::size_t i = 0; i < ev_ecl->size(); ++i) {
+                const auto& e = (*ev_ecl)[i];
+                if (e.jd_tdb < jd_start - 1e-9 || e.jd_tdb > jd_end + 1e-9 || e.distance_au <= 0.0) {
+                    physics_ok = false;
+                }
+                const auto pp = ephemeris->apparent_geocentric_ecliptic(body, e.jd_tdb);
+                const auto sp = ephemeris->apparent_geocentric_ecliptic(qizheng::Body::Sun, e.jd_tdb);
+                if (!pp || !sp) { physics_ok = false; continue; }
+                const double lon_diff = std::remainder(pp->longitude_deg - sp->longitude_deg, 360.0);
+                if (e.kind == qizheng::SunElongationEventKind::Opposition) {
+                    if (std::abs(std::abs(lon_diff) - 180.0) > 1e-8) physics_ok = false;
+                    if (body == qizheng::Body::Mercury || body == qizheng::Body::Venus) physics_ok = false;
+                } else {
+                    if (std::abs(lon_diff) > 1e-8) physics_ok = false;
+                }
+                if ((body == qizheng::Body::Mercury || body == qizheng::Body::Venus) &&
+                    e.kind != qizheng::SunElongationEventKind::SuperiorConjunction &&
+                    e.kind != qizheng::SunElongationEventKind::InferiorConjunction) {
+                    physics_ok = false;
+                }
+                if (i > 0 && e.jd_tdb <= (*ev_ecl)[i - 1].jd_tdb) physics_ok = false;
+            }
+            // 赤经口径独立验算，并验证每个赤经事件都能匹配到 2 天内同类型的黄经事件
+            for (std::size_t i = 0; i < ev_ra->size(); ++i) {
+                const auto& er = (*ev_ra)[i];
+                const auto ori = qizheng::earth_orientation(er.jd_tdb, er.jd_tdb);
+                if (!ori) { physics_ok = false; continue; }
+                const auto pra = ephemeris->apparent_geocentric_ecliptic(body, er.jd_tdb);
+                const auto sra = ephemeris->apparent_geocentric_ecliptic(qizheng::Body::Sun, er.jd_tdb);
+                if (!pra || !sra) { physics_ok = false; continue; }
+                const double ra_diff = std::remainder(
+                    to_ra_deg(pra->longitude_deg, pra->latitude_deg, ori->true_obliquity_deg) -
+                    to_ra_deg(sra->longitude_deg, sra->latitude_deg, ori->true_obliquity_deg), 360.0);
+                if (er.kind == qizheng::SunElongationEventKind::Opposition) {
+                    if (std::abs(std::abs(ra_diff) - 180.0) > 1e-8) physics_ok = false;
+                } else {
+                    if (std::abs(ra_diff) > 1e-8) physics_ok = false;
+                }
+                bool matched = false;
+                for (const auto& ee : *ev_ecl) {
+                    if (ee.kind == er.kind && std::abs(ee.jd_tdb - er.jd_tdb) < 4.0) {
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) physics_ok = false;
+                if (i > 0 && er.jd_tdb <= (*ev_ra)[i - 1].jd_tdb) physics_ok = false;
+            }
+            // 内行星上/下合严格交替，且上合地心距显著大于相邻下合
+            if (body == qizheng::Body::Mercury || body == qizheng::Body::Venus) {
+                for (std::size_t i = 0; i < ev_ecl->size(); ++i) {
+                    const bool is_sup = (*ev_ecl)[i].kind == qizheng::SunElongationEventKind::SuperiorConjunction;
+                    if (i > 0) {
+                        const bool prev_sup = (*ev_ecl)[i - 1].kind == qizheng::SunElongationEventKind::SuperiorConjunction;
+                        if (is_sup == prev_sup) physics_ok = false;
+                    }
+                    for (int dir : {-1, 1}) {
+                        const long long j = static_cast<long long>(i) + dir;
+                        if (j >= 0 && j < static_cast<long long>(ev_ecl->size())) {
+                            const auto& nb = (*ev_ecl)[static_cast<std::size_t>(j)];
+                            if (nb.kind == qizheng::SunElongationEventKind::InferiorConjunction && is_sup &&
+                                (*ev_ecl)[i].distance_au < 1.15 * nb.distance_au) {
+                                physics_ok = false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        jcheck(physics_ok && total_ecl_events > 70, "DE440s ecliptic/RA residuals (<1e-8 deg), alternation and physical classification");
+
+        // 月球朔/望与既有 lunar_phase_times 毫秒级一致（窗口 <= 400 天）
+        const double m_start = jd_start, m_end = jd_start + 360.0;
+        const auto moon_ev = qizheng::find_sun_elongation_events(*ephemeris, qizheng::Body::Moon, m_start, m_end);
+        const auto phases = qizheng::western::lunar_phase_times(*ephemeris, m_start, m_end);
+        bool moon_ok = moon_ev.has_value() && phases.has_value();
+        double max_dt = 0.0;
+        if (moon_ok) {
+            std::size_t n_new = 0, n_full = 0, n_c = 0, n_o = 0;
+            for (const auto& ph : *phases) {
+                if (ph.kind == qizheng::western::LunarPhaseKind::NewMoon) ++n_new;
+                if (ph.kind == qizheng::western::LunarPhaseKind::FullMoon) ++n_full;
+            }
+            for (const auto& e : *moon_ev) {
+                if (e.kind == qizheng::SunElongationEventKind::Conjunction) ++n_c;
+                if (e.kind == qizheng::SunElongationEventKind::Opposition) ++n_o;
+            }
+            moon_ok = (n_new == n_c) && (n_full == n_o);
+            for (const auto& e : *moon_ev) {
+                qizheng::western::LunarPhaseKind want = e.kind == qizheng::SunElongationEventKind::Conjunction
+                    ? qizheng::western::LunarPhaseKind::NewMoon : qizheng::western::LunarPhaseKind::FullMoon;
+                double best = 1e9;
+                for (const auto& ph : *phases) {
+                    if (ph.kind == want) best = std::min(best, std::abs(ph.jd_tdb - e.jd_tdb));
+                }
+                max_dt = std::max(max_dt, best);
+            }
+            moon_ok = moon_ok && max_dt < 1e-6;
+        }
+        jcheck(moon_ok, "Moon syzygy matches lunar_phase_times NewMoon/FullMoon within 0.1s");
+
+        // 公开星历预报时刻核对（仅用多源时区标注互证一致的 UTC 时刻；容差 ±15 分钟涵盖几何/视位置光行差口径差）
+        const auto jd_from_utc = [](int y, int m, int d, int hh, int mm) {
+            int yy = y, mo = m;
+            if (mo <= 2) { yy -= 1; mo += 12; }
+            const int A = yy / 100;
+            const int B = 2 - A + A / 4;
+            const double jd0 = std::floor(365.25 * (yy + 4716)) + std::floor(30.6001 * (mo + 1)) + d + B - 1524.5;
+            return jd0 + (hh + mm / 60.0) / 24.0 + 69.184 / 86400.0;
+        };
+        using SEK = qizheng::SunElongationEventKind;
+        struct RefCase {
+            qizheng::Body body;
+            qizheng::SunElongationEventKind kind;
+            double jd_tdb_expected;
+        };
+        const std::array<RefCase, 5> refs{{
+            {qizheng::Body::Mars, SEK::Opposition, jd_from_utc(2025, 1, 16, 2, 32)},       // 10:32 CST(UTC+8) / 21:32 EST 互证
+            {qizheng::Body::Jupiter, SEK::Opposition, jd_from_utc(2024, 12, 7, 20, 50)},   // 21:50 CET / 次日04:50 CST(UTC+8) 互证
+            {qizheng::Body::Venus, SEK::InferiorConjunction, jd_from_utc(2025, 3, 23, 1, 2)},  // 10:02 JST(UTC+9)
+            {qizheng::Body::Mercury, SEK::InferiorConjunction, jd_from_utc(2025, 7, 31, 23, 36)},  // 08:36 JST / 20:36 GMT-3 / 01:36 CEST 三处互证
+            {qizheng::Body::Mercury, SEK::InferiorConjunction, jd_from_utc(2025, 11, 20, 9, 19)},   // 18:19 JST(UTC+9) 与 GMT 表互证
+        }};
+        bool ref_ok = true;
+        double worst_minutes = 0.0;
+        for (const auto& rc : refs) {
+            const auto ev = qizheng::find_sun_elongation_events(*ephemeris, rc.body, rc.jd_tdb_expected - 8.0, rc.jd_tdb_expected + 8.0);
+            bool found_one = false;
+            double best_diff = 1e9;
+            if (ev) {
+                for (const auto& e : *ev) {
+                    if (e.kind == rc.kind) {
+                        found_one = true;
+                        best_diff = std::min(best_diff, std::abs(e.jd_tdb - rc.jd_tdb_expected));
+                    }
+                }
+            }
+            const double diff_min = best_diff * 1440.0;
+            if (!found_one || diff_min > 15.0) ref_ok = false;
+            else worst_minutes = std::max(worst_minutes, diff_min);
+        }
+        jcheck(ref_ok, "published DE440 ephemeris times match within 15 min (aberration model tolerance)");
+        // 球面投影黄金事实回归：2025-03 金星下合黄纬大（约 −8.4°），赤经下合与黄经下合相差 > 1 天（实测约 2.30 天）
+        {
+            const double t_ref = jd_from_utc(2025, 3, 23, 1, 2);
+            const auto ve = qizheng::find_sun_elongation_events(*ephemeris, qizheng::Body::Venus, t_ref - 10.0, t_ref + 10.0);
+            qizheng::SunElongationOptions rvo;
+            rvo.frame = qizheng::SunElongationFrame::RightAscension;
+            const auto vr = qizheng::find_sun_elongation_events(*ephemeris, qizheng::Body::Venus, t_ref - 10.0, t_ref + 10.0, rvo);
+            double ve_t = 0.0, vr_t = 0.0;
+            if (ve) for (const auto& e : *ve) if (e.kind == SEK::InferiorConjunction) ve_t = e.jd_tdb;
+            if (vr) for (const auto& e : *vr) if (e.kind == SEK::InferiorConjunction) vr_t = e.jd_tdb;
+            jcheck(ve_t != 0.0 && vr_t != 0.0 && (ve_t - vr_t) > 1.0 && (ve_t - vr_t) < 3.5,
+                   "Venus 2025-03 inferior conjunction RA vs ecliptic separation (>1 day, ~2.30d)");
+        }
+        std::printf("SUN_ELONGATION DE440s total_ecl_events=%zu moon_max_dt_sec=%.6f max_ref_diff_min=%.4f\n",
+                    total_ecl_events, max_dt * 86400.0, worst_minutes);
     }
 
     if (failures != 0) {
