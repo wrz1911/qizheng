@@ -3325,6 +3325,8 @@ provider，纯几何），并发布只读 LAP `state.acg_crossings`/`_list`；�
 复用 `four_pillars_basis` 基准四柱在初始与两处重建共 3 处填充，并发布只读 LAP `state.stem_longevity`/`_list`；
 不改页面视觉；见 [ADR-0580](adr/0580-ganzhi-nature-and-stem-longevity.md)。
 
+宿曜经二十七宿本命与三九关系视图（[ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)）：`make_suyao_view_model(birth_civil, options)` 按农历生日（或 `options.natal_mansion` 显式指定的 0..26 本命宿）生成 11 条关系类别星宿列表（`命宿：…`、`业宿：…` … `亲宿：…`），摘要附本命宿来源、农历月日及当日值日宿对本命宿的押宿关系；`ChartViewModel` 新增可选字段 `suyao`，启动参数 `--suyao-natal` 接受 27 宿单字名（如 `氐`、`毕`）或 `1..27` 序号（默认按盘时刻 `jd_tdb` 对应的农历生日；非法值退出码 2；闰月未显式指定本命宿时不生成该视图）。在初始与两处重建共 3 处填充，并发布只读 LAP `state.suyao`/`state.suyao_list`；不改页面视觉。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

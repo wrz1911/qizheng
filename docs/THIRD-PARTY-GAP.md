@@ -197,7 +197,7 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 | 七政：十二宫、二十八宿与宿度、命身度主、神煞、化曜、大限/小限/月限、返照、合盘 | [qizheng](https://moonviewstars.com/qizheng) | 有且更广 | 神煞 99 表、化曜 18+24 表、星格 144+244 实例，见第 4 节 |
 | 七政：今宿与古宿（按距星实测的宿制） | 同上 | 缺 | [MANSIONS.md](MANSIONS.md) 记录当前不提供古宿制/校正古宿制/今宿制开关；口径需先做公开文献调研 |
 | 七政：天星择日 | 同上 | 缺 | [ADR-0001](adr/0001-license-ephemeris-data.md) 已列为未做 |
-| 宿曜经二十七宿三九关系与每日值日宿 | [about](https://moonviewstars.com/about) | 缺 | 全仓库文档无对应实现 |
+| 宿曜经二十七宿三九关系与每日值日宿 | [about](https://moonviewstars.com/about) | 部分 | 正文 27 宿（除牛）三九 11 类关系、单向押宿、月望宿与农历值日/本命宿及公历农历桥接已实现（[ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)），含视图与只读 LAP；闰月统一配宿、天象三合（前合/并合/随合）校正与吉凶断语按原典异文边界未做 |
 | 农历、干支、节气、月相 | 同上 | 有 | 四柱与节气月（[ADR-0019](adr/0019-four-pillars-and-solar-month.md)）、八字大运起运与干支序列（[ADR-0574](adr/0574-dayun-onset-and-cycles.md)，交运比例映射）、精确节气时刻与区间查询（[ADR-0573](adr/0573-solar-term-moments-and-intervals.md)）、月相时刻（[ADR-0173](adr/0173-western-lunar-phase-times.md)）、月相照明（[ADR-0409](adr/0409-western-moon-illumination.md)） |
 | 日月食、行星入座、留 | 同上 | 有 | 日食与月食已完整实现（[ADR-0411](adr/0411-western-lunar-eclipse.md) 至 [ADR-0425](adr/0425-app-lunar-eclipse-danjon-view-lap-state.md)，含视图与 LAP）；行星入座（ingress）与留（station）搜索 API 与应用视图/只读 LAP 由 [ADR-0553](adr/0553-western-planetary-motion-events.md) 提供（独立天象页面未做） |
 | 公元 1–2400 年、历史时区（含夏令时）、城市库 | [about](https://moonviewstars.com/about)、[western](https://moonviewstars.com/western) | 部分 | 历法支持 1..3000 年但 UTC 仅 1972 起；时区为显式规则（[ADR-0277](adr/0277-local-time-rule-conversion.md)）、IANA TZif 适配（[ADR-0295](adr/0295-qizheng-iana-tzif-time-zone-adapter.md)）与 IANA 时区名解析/儒略日桥接（[ADR-0571](adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)），四柱支持地方时区/平太阳时/真太阳时基准（[ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)），不随附时区库与城市库，见 2.1 节输入与观测条 |
@@ -206,8 +206,8 @@ Java 端参照主要是七政四余，其可见盘面与交互侧仍有以下 qi
 ### 8.2 与既有缺口的衔接
 
 - 已在 2.1 节记录、本节只是再次确认：阿拉伯点 177 项全表、时区数据库与城市库、宫制在应用选择器上的缺口。
-- 新增、2.1 节与 25 域表均未覆盖的缺口：主限的 Placidus 极点下独立变体与 Campanus、Alcabitius 体系（Topocentric/Koch/Meridian 的星体间、十二宫头、三体系纯黄道方向点族（星体间/宫头/七赫点/四点/映点/宫头映点/中点/扩展中点/月球虚点/固定恒星）已由 ADR-0551/0555/0563–0570 全部补齐）、绕行的非黄经释放星/寿命截断扩展、七政今宿/古宿、天星择日、宿曜经三九关系、吠陀体系。
-- 按第 5 节的分档：界限分布、绕行（黄经起推点已由 ADR-0554、ADR-0560 补齐）、阿拉伯点扩展与“复用已有宫制几何的主限新体系”不需要新星历，归 P1；今宿/古宿、天星择日、宿曜经与吠陀需要先做公开口径或数据调研，归 P2。
+- 新增、2.1 节与 25 域表均未覆盖的缺口：主限的 Placidus 极点下独立变体与 Campanus、Alcabitius 体系（Topocentric/Koch/Meridian 的星体间、十二宫头、三体系纯黄道方向点族（星体间/宫头/七赫点/四点/映点/宫头映点/中点/扩展中点/月球虚点/固定恒星）已由 ADR-0551/0555/0563–0570 全部补齐）、绕行的非黄经释放星/寿命截断扩展、七政今宿/古宿、天星择日、宿曜经闰月配宿与天象三合校正（正文 27 宿三九关系与农历值日/本命宿已由 ADR-0581 补齐）、吠陀体系。
+- 按第 5 节的分档：界限分布、绕行（黄经起推点已由 ADR-0554、ADR-0560 补齐）、阿拉伯点扩展与“复用已有宫制几何的主限新体系”不需要新星历，归 P1；今宿/古宿、天星择日、宿曜经闰月/天象三合细则与吠陀需要先做公开口径或数据调研，归 P2。
 - 本节不改变第 1 节的 25 域与 12 块计数，也不改变第 6 节的合规边界；新增缺口的具体算法、分段、容许度与精度仍由本仓库按公开标准自行定义。
 
 ### 8.3 合规提醒

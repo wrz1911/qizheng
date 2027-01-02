@@ -1737,4 +1737,90 @@ make_stem_longevity_view_model(const FourPillars& pillars, LongLifeRule rule) {
     return view;
 }
 
+
+std::expected<SuyaoViewModel, std::string>
+make_suyao_view_model(const CivilDateTime& birth_civil,
+                      const SuyaoViewOptions& options) {
+    int natal = -1;
+    int lunar_month = 0;
+    int lunar_day = 0;
+    std::string natal_source;
+    if (options.natal_mansion.has_value()) {
+        if (!qizheng::is_valid_suyao_mansion(*options.natal_mansion)) {
+            return std::unexpected("suyao view: 指定本命宿索引须在 0..26 之间");
+        }
+        natal = *options.natal_mansion;
+        natal_source = "指定";
+    }
+    const auto cb = qizheng::suyao_birth_mansion_from_civil(birth_civil);
+    if (cb) {
+        lunar_month = cb->lunar_month;
+        lunar_day = cb->lunar_day;
+        if (natal < 0) {
+            natal = cb->mansion_index;
+            natal_source = "农历生日";
+        }
+    } else {
+        if (natal < 0) {
+            return std::unexpected("suyao view: " + cb.error());
+        }
+        // 已显式指定本命宿时，若农历转换因闰月失败，仍允许计算本命三九（月日信息省略）。
+        lunar_month = 0;
+        lunar_day = 0;
+    }
+
+    const int day_mansion =
+        (lunar_month >= 1 && lunar_month <= 12 && lunar_day >= 1 && lunar_day <= 30)
+            ? qizheng::suyao_lunar_day_mansion(lunar_month, lunar_day).value_or(natal)
+            : natal;
+    const auto day_rel = qizheng::suyao_relation_between(natal, day_mansion);
+    const auto table = qizheng::suyao_three_nine_table(natal);
+    if (!day_rel || !table) {
+        return std::unexpected("suyao view: 三九关系计算失败");
+    }
+
+    SuyaoViewModel view;
+    view.natal_mansion = natal;
+    view.natal_mansion_name = std::string(qizheng::suyao_mansion_name(natal));
+    view.lunar_month = lunar_month;
+    view.lunar_day = lunar_day;
+    view.day_mansion = day_mansion;
+    view.day_relation = day_rel->relation;
+
+    const std::array<SuyaoRelation, 11> rel_order{{
+        SuyaoRelation::Ming, SuyaoRelation::Ye, SuyaoRelation::Tai,
+        SuyaoRelation::Rong, SuyaoRelation::Shuai, SuyaoRelation::An,
+        SuyaoRelation::Wei, SuyaoRelation::Cheng, SuyaoRelation::Huai,
+        SuyaoRelation::You, SuyaoRelation::Qin,
+    }};
+    view.entries.reserve(rel_order.size());
+    for (const SuyaoRelation rel : rel_order) {
+        std::string line(qizheng::suyao_relation_name(rel));
+        line += "：";
+        bool first = true;
+        for (const auto& item : *table) {
+            if (item.relation != rel) continue;
+            if (!first) line += "、";
+            first = false;
+            line += qizheng::suyao_mansion_name(item.target_mansion);
+        }
+        view.entries.push_back(std::move(line));
+    }
+
+    std::string summary = "宿曜三九 · 本命" + view.natal_mansion_name + "宿(" + natal_source + ")";
+    if (lunar_month > 0) {
+        summary += "(农历" + std::to_string(lunar_month) + "月" +
+                   std::to_string(lunar_day) + "日)";
+    }
+    summary += " · 值日" + std::string(qizheng::suyao_mansion_name(day_mansion)) +
+               "为" + std::string(qizheng::suyao_relation_name(day_rel->relation));
+    view.summary = std::move(summary);
+
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) view.entries_text += " · ";
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

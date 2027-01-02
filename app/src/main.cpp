@@ -229,6 +229,7 @@ struct Options {
     std::string pillar_zone = "Asia/Shanghai";
     std::string solar_term_zone = "Asia/Shanghai";
     qizheng::LongLifeRule long_life_rule = qizheng::LongLifeRule::YinYangSeparate;
+    int suyao_natal_mansion = -1;  // -1 未显式指定，0..26 指定本命宿
     qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
@@ -293,6 +294,7 @@ void print_usage(const char* program) {
         "  --obs-pressure HPA       大气折射气压（默认 1010 hPa，0..1200）\n"
         "  --obs-temp C             大气折射温度（默认 10 °C）\n"
         "  --long-life-rule R   十干十二长生规则：yin-yang（默认阳生阴死）或 wuxing（五行同生顺行）\n"
+        "  --suyao-natal M     宿曜三九本命宿：27 宿名汉字（如氐、毕）或 1..27 序号（默认按农历生日）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1290,6 +1292,26 @@ void print_usage(const char* program) {
             } else {
                 return false;
             }
+        } else if (argument == "--suyao-natal") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            const int by_name = qizheng::suyao_mansion_index_from_name(value);
+            if (by_name >= 0) {
+                options.suyao_natal_mansion = by_name;
+            } else {
+                int number = 0;
+                try {
+                    std::size_t consumed = 0;
+                    number = std::stoi(std::string(value), &consumed);
+                    if (consumed != value.size()) return false;
+                } catch (...) {
+                    return false;
+                }
+                if (number < 1 || number > 27) return false;
+                options.suyao_natal_mansion = number - 1;
+            }
         } else if (argument == "--obs-aberration" ||
                    argument == "--obs-refraction") {
             if (++index >= argc) {
@@ -1760,6 +1782,34 @@ void fill_stem_longevity_view(
         return;
     }
     target.stem_longevity = *vm;
+}
+
+void fill_suyao_view(
+    qizheng::app::ChartViewModel& target,
+    int suyao_natal_mansion) {
+    // 统一由星盘 jd_tdb 推导 UT1（ChartRequest 中 jd_ut1 在仅传 --jd-tdb 时保留构造默认值），
+    // 保证农历生日与当前星盘时刻严格一致。
+    const auto ut1 = qizheng::ut1_jd_from_tdb(target.chart.request.jd_tdb);
+    if (!ut1) {
+        target.suyao.reset();
+        return;
+    }
+    const auto civil = qizheng::civil_from_ut1_jd(*ut1);
+    if (!civil) {
+        target.suyao.reset();
+        return;
+    }
+    qizheng::app::SuyaoViewOptions soptions;
+    if (suyao_natal_mansion >= 0) {
+        soptions.natal_mansion = suyao_natal_mansion;
+    }
+    const auto vm = qizheng::app::make_suyao_view_model(*civil, soptions);
+    if (!vm) {
+        std::fprintf(stderr, "宿曜三九视图失败: %s\n", vm.error().c_str());
+        target.suyao.reset();
+        return;
+    }
+    target.suyao = *vm;
 }
 
 void fill_ganzhi_relations_view(
@@ -4846,6 +4896,15 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->stem_longevity
                         ? views.qizheng->stem_longevity->entries_text
                         : std::string{}));
+
+    add_state("state.suyao", "宿曜三九",
+              store(views.qizheng != nullptr && views.qizheng->suyao
+                        ? views.qizheng->suyao->summary
+                        : ""));
+    add_state("state.suyao_list", "宿曜三九列表",
+              store(views.qizheng != nullptr && views.qizheng->suyao
+                        ? views.qizheng->suyao->entries_text
+                        : ""));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6617,6 +6676,7 @@ int main(int argc, char** argv) {
     fill_ten_gods_view(*view);
     fill_ganzhi_relations_view(*view);
     fill_stem_longevity_view(*view, options.long_life_rule);
+    fill_suyao_view(*view, options.suyao_natal_mansion);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9237,6 +9297,7 @@ int main(int argc, char** argv) {
         fill_ten_gods_view(*next);
         fill_ganzhi_relations_view(*next);
         fill_stem_longevity_view(*next, options.long_life_rule);
+        fill_suyao_view(*next, options.suyao_natal_mansion);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -11871,6 +11932,7 @@ int main(int argc, char** argv) {
         fill_ten_gods_view(*next_view);
         fill_ganzhi_relations_view(*next_view);
         fill_stem_longevity_view(*next_view, options.long_life_rule);
+        fill_suyao_view(*next_view, options.suyao_natal_mansion);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

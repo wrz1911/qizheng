@@ -16,6 +16,7 @@
 #include "qizheng/ten_gods.hpp"
 #include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/ganzhi_nature.hpp"
+#include "qizheng/suyao.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
 
@@ -1327,6 +1328,167 @@ int main() {
         lcheck(dm_st && (*dm_st)[0] == LongLifeStage::MuYu && (*dm_st)[1] == LongLifeStage::Tai &&
                (*dm_st)[2] == LongLifeStage::DiWang && (*dm_st)[3] == LongLifeStage::Mu,
                "Wu day master at Mao/Zi/Wu/Xu = MuYu/Tai/DiWang/Mu");
+    }
+
+    // ADR-0581：《宿曜经》二十七宿三九关系与农历本命宿/值日宿
+    {
+        auto scheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "suyao test failed: %s\n", what);
+                ++failures;
+            }
+        };
+        const std::array<std::string_view, 27> kExpectedMansions{{
+            "角", "亢", "氐", "房", "心", "尾", "箕", "斗", "女",
+            "虚", "危", "室", "壁", "奎", "娄", "胃", "昴", "毕",
+            "觜", "参", "井", "鬼", "柳", "星", "张", "翼", "轸",
+        }};
+        bool names_ok = !qizheng::is_valid_suyao_mansion(-1) &&
+                        !qizheng::is_valid_suyao_mansion(27) &&
+                        qizheng::suyao_mansion_name(-1).empty() &&
+                        qizheng::suyao_mansion_index_from_name("牛") == -1 &&
+                        qizheng::suyao_mansion_index_from_name("") == -1;
+        for (int i = 0; i < 27; ++i) {
+            if (!qizheng::is_valid_suyao_mansion(i) ||
+                qizheng::suyao_mansion_name(i) != kExpectedMansions[i] ||
+                qizheng::suyao_mansion_index_from_name(kExpectedMansions[i]) != i) {
+                names_ok = false;
+            }
+        }
+        scheck(names_ok, "27 mansion names in fixed order, no Niu mansion");
+
+        // 原书《三九秘宿品》毕宿起算完整 27 项原表逐字比对
+        const std::array<std::string_view, 27> kBiTableMansions{{
+            "毕", "觜", "参", "井", "鬼", "柳", "星", "张", "翼",
+            "轸", "角", "亢", "氐", "房", "心", "尾", "箕", "斗",
+            "女", "虚", "危", "室", "壁", "奎", "娄", "胃", "昴",
+        }};
+        using SR = qizheng::SuyaoRelation;
+        const std::array<SR, 27> kBiTableRelations{{
+            SR::Ming, SR::Rong, SR::Shuai, SR::An, SR::Wei, SR::Cheng, SR::Huai, SR::You, SR::Qin,
+            SR::Ye, SR::Rong, SR::Shuai, SR::An, SR::Wei, SR::Cheng, SR::Huai, SR::You, SR::Qin,
+            SR::Tai, SR::Rong, SR::Shuai, SR::An, SR::Wei, SR::Cheng, SR::Huai, SR::You, SR::Qin,
+        }};
+        const int bi_idx = qizheng::suyao_mansion_index_from_name("毕");
+        scheck(bi_idx == 17, "Bi mansion index is 17");
+        const auto bi_table = qizheng::suyao_three_nine_table(bi_idx);
+        bool bi_ok = bi_table.has_value();
+        if (bi_table) {
+            for (int k = 0; k < 27; ++k) {
+                const auto& e = (*bi_table)[static_cast<std::size_t>(k)];
+                if (qizheng::suyao_mansion_name(e.target_mansion) != kBiTableMansions[k] ||
+                    e.relation != kBiTableRelations[k] ||
+                    e.offset != k || e.row != k / 9 + 1 || e.position_in_row != k % 9 + 1 ||
+                    qizheng::suyao_relation_name(e.relation).empty()) {
+                    bi_ok = false;
+                }
+            }
+        }
+        scheck(bi_ok, "Bi-start 27-entry table matches canonical text verbatim");
+
+        // 全部 27 个本命宿的三九表：排列不变量与类别计数（命/业/胎各 1，其余各 3）
+        bool table_ok = true;
+        for (int m = 0; m < 27; ++m) {
+            const auto t = qizheng::suyao_three_nine_table(m);
+            if (!t) { table_ok = false; break; }
+            std::array<int, 27> seen_m{};
+            std::array<int, 11> rel_count{};
+            for (int k = 0; k < 27; ++k) {
+                const auto& e = (*t)[static_cast<std::size_t>(k)];
+                const auto single = qizheng::suyao_relation_between(m, e.target_mansion);
+                if (!single || single->relation != e.relation || single->row != e.row ||
+                    e.offset != k || e.row != k / 9 + 1 || e.position_in_row != k % 9 + 1 ||
+                    e.target_mansion < 0 || e.target_mansion >= 27) {
+                    table_ok = false;
+                }
+                ++seen_m[static_cast<std::size_t>(e.target_mansion)];
+                int ri = -1;
+                switch (e.relation) {
+                    case SR::Ming: ri = 0; break;
+                    case SR::Ye: ri = 1; break;
+                    case SR::Tai: ri = 2; break;
+                    case SR::Rong: ri = 3; break;
+                    case SR::Shuai: ri = 4; break;
+                    case SR::An: ri = 5; break;
+                    case SR::Wei: ri = 6; break;
+                    case SR::Cheng: ri = 7; break;
+                    case SR::Huai: ri = 8; break;
+                    case SR::You: ri = 9; break;
+                    case SR::Qin: ri = 10; break;
+                }
+                if (ri < 0) { table_ok = false; } else { ++rel_count[static_cast<std::size_t>(ri)]; }
+            }
+            for (int v : seen_m) if (v != 1) table_ok = false;
+            for (int i = 0; i < 11; ++i) {
+                const int expect = (i < 3) ? 1 : 3;
+                if (rel_count[static_cast<std::size_t>(i)] != expect) table_ok = false;
+            }
+            // 押宿方向非对称抽查（除 k=0 外镜像偏移 27-k 一般不是同关系）
+            const auto rev = qizheng::suyao_relation_between((*t)[1].target_mansion, m);
+            if (!rev || rev->relation != SR::Qin) table_ok = false;  // 对方荣我，我视对方为亲（对称互补：k=1 与 k=26 互为 26%9=8 亲）
+        }
+        scheck(table_ok, "all 27 natal tables form permutation with exact class counts");
+
+        // 12 个月望宿表（景风注唐之正月至十二月）
+        const std::array<int, 13> kExpectedWang{{-1, 25, 0, 2, 4, 6, 8, 11, 14, 16, 18, 21, 23}};
+        bool wang_ok = true;
+        for (int m = 1; m <= 12; ++m) {
+            const auto w = qizheng::suyao_wang_mansion(m);
+            if (!w || *w != kExpectedWang[static_cast<std::size_t>(m)]) wang_ok = false;
+        }
+        scheck(wang_ok, "monthly wang mansion table for lunar months 1..12");
+
+        // 原书内嵌算例逐条核对：二月望宿角(0)
+        scheck(qizheng::suyao_lunar_day_mansion(2, 13).value_or(-1) == 25 &&
+               qizheng::suyao_lunar_day_mansion(2, 14).value_or(-1) == 26 &&
+               qizheng::suyao_lunar_day_mansion(2, 15).value_or(-1) == 0 &&
+               qizheng::suyao_lunar_day_mansion(2, 16).value_or(-1) == 1 &&
+               qizheng::suyao_lunar_day_mansion(2, 17).value_or(-1) == 2 &&
+               qizheng::suyao_birth_mansion(2, 17).value_or(-1) == 2 &&
+               qizheng::suyao_birth_mansion(2, 5).value_or(-1) == 17,  // 三九品“二月五日生属毕”
+               "canonical worked examples: 2nd month days 13/14/15/16/17 and day 5 Bi");
+
+        // 全部 12×30 = 360 个非闰农历日：逆顺数法与加十三略算法恒等，本命宿=当日值日宿
+        bool identity_ok = true;
+        for (int m = 1; m <= 12; ++m) {
+            for (int d = 1; d <= 30; ++d) {
+                const auto a = qizheng::suyao_lunar_day_mansion(m, d);
+                const auto b = qizheng::suyao_lunar_day_mansion_jia13(m, d);
+                const auto c = qizheng::suyao_birth_mansion(m, d);
+                if (!a || !b || !c || *a != *b || *a != *c) {
+                    identity_ok = false;
+                }
+            }
+        }
+        scheck(identity_ok, "all 360 lunar day/month pairs: reverse/forward count == jia-13 == birth mansion");
+
+        // 非法输入与闰月显式拒绝
+        scheck(!qizheng::suyao_lunar_day_mansion(0, 15).has_value() &&
+               !qizheng::suyao_lunar_day_mansion(13, 15).has_value() &&
+               !qizheng::suyao_lunar_day_mansion(2, 0).has_value() &&
+               !qizheng::suyao_lunar_day_mansion(2, 31).has_value() &&
+               !qizheng::suyao_lunar_day_mansion(2, 15, true).has_value() &&
+               !qizheng::suyao_lunar_day_mansion_jia13(5, 20, true).has_value() &&
+               !qizheng::suyao_wang_mansion(0).has_value() &&
+               !qizheng::suyao_wang_mansion(13).has_value() &&
+               !qizheng::suyao_relation_between(-1, 0).has_value() &&
+               !qizheng::suyao_relation_between(0, 27).has_value() &&
+               !qizheng::suyao_three_nine_table(27).has_value() &&
+               qizheng::suyao_lunar_day_mansion(2, 15, true).error().rfind("suyao: ", 0) == 0,
+               "invalid month/day/index and leap month rejected with suyao: prefix");
+
+        // 公历民用日期桥接（2024-02-10 为甲辰年正月初一；立春年前后不影响农历正月初一）
+        CivilDateTime c2024{};
+        c2024.year = 2024; c2024.month = 2; c2024.day = 10;
+        c2024.hour = 8; c2024.minute = 0; c2024.second = 0;
+        const auto cb = qizheng::suyao_birth_mansion_from_civil(c2024);
+        scheck(cb.has_value() && cb->lunar_month == 1 && cb->lunar_day == 1 &&
+               !cb->is_leap_month && cb->mansion_index == 11,  // 室宿(11)
+               "civil 2024-02-10 maps to lunar 1/1 and Shi(11) birth mansion");
+        CivilDateTime bad_c{};
+        bad_c.year = 1; bad_c.month = 2; bad_c.day = 10;
+        scheck(!qizheng::suyao_birth_mansion_from_civil(bad_c).has_value(),
+               "out-of-range civil year rejected");
     }
 
     if (failures != 0) {

@@ -365,6 +365,8 @@ host 的 grant 提供：
 | `state.ganzhi_relations_list` | 10 条干支纳音与柱间地支关系文本（以 ` · ` 连接）；视图不可用时为空 |
 | `state.stem_longevity` | 十干十二长生摘要（含规则与日主坐支四阶段）；视图不可用时为空（ADR-0580） |
 | `state.stem_longevity_list` | 11 条十干关键长生位置与日主坐支阶段文本（以 ` · ` 连接）；视图不可用时为空 |
+| `state.suyao` | 宿曜本命宿与值日押宿摘要（含来源、农历月日与值日关系）；视图不可用时为空（ADR-0581） |
+| `state.suyao_list` | 11 条宿曜三九各关系类别对应的星宿列表（`命宿：…` 等，以 ` · ` 连接）；视图不可用时为空 |
 | `state.solar_terms` | 当前节气表年份的区间摘要（`节气 · <year> 年 · 上一节 … · 下一节 … · 节气月支 … · 时区 …`）；视图不可用时为空（ADR-0573） |
 | `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dayun` | 八字大运起运与顺逆摘要（`大运 · 顺行|逆行 · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …`）；视图不可用时为空（ADR-0574） |
@@ -1044,6 +1046,8 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `state.stem_longevity` 与 `state.stem_longevity_list` 对应 `make_stem_longevity_view_model`
 （规则取 `--long-life-rule yin-yang|wuxing`，默认 `yin-yang` 阳生阴死，见
 [ADR-0580](adr/0580-ganzhi-nature-and-stem-longevity.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.suyao` 与 `state.suyao_list` 对应 `make_suyao_view_model`（默认按星盘 `jd_tdb` 推导 UT1 后换算的农历生日求本命宿，可用 `--suyao-natal` 指定 27 宿单字名或 1..27 序号覆盖本命宿，见 [ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)）。只读；视图缺失（如闰月未指定本命宿）或失败为空；不改页面、盘种或视觉。
 
 `state.solar_terms` 与 `state.solar_terms_list` 对应 `make_solar_terms_view_model` 的二十四节气精确
 时刻表（星历地心视黄经驱动，显示时区由 `--solar-term-zone` 指定，默认 `Asia/Shanghai`，见

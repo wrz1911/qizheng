@@ -23,6 +23,7 @@
 #include "qizheng/ten_gods.hpp"
 #include "qizheng/ganzhi_relations.hpp"
 #include "qizheng/ganzhi_nature.hpp"
+#include "qizheng/suyao.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -99,6 +100,32 @@ struct StemLongevityViewModel {
 make_stem_longevity_view_model(
     const FourPillars& pillars,
     LongLifeRule rule = LongLifeRule::YinYangSeparate);
+
+/// 宿曜经二十七宿本命宿与三九关系视图选项（只读文本，不改视觉）。
+struct SuyaoViewOptions {
+    /// 显式指定本命宿索引（0=角…26=轸）；无值时按 `birth_civil` 的农历生日自动计算。
+    std::optional<int> natal_mansion;
+};
+
+/// 宿曜经本命宿与三九关系视图。
+struct SuyaoViewModel {
+    int natal_mansion = 0;                  ///< 本命宿索引 0..26
+    std::string natal_mansion_name;         ///< 本命宿单字名
+    int lunar_month = 1;                    ///< 农历月 1..12（供对照）
+    int lunar_day = 1;                      ///< 农历日 1..30（供对照）
+    int day_mansion = 0;                    ///< 该农历日值日宿索引
+    SuyaoRelation day_relation = SuyaoRelation::Ming;  ///< 当日值日宿相对本命宿的三九关系
+    std::string summary;
+    std::vector<std::string> entries;       ///< 固定 11 条（命/业/胎/荣/衰/安/危/成/坏/友/亲）
+    std::string entries_text;
+};
+
+/// 构建宿曜三九视图：由 `birth_civil` 求农历月日（默认据此定本命宿；若闰月且未显式指定
+/// `options.natal_mansion` 则返回带 `suyao view` 前缀的错误），固定输出 11 条各关系类别
+/// 对应的星宿列表，条目内不含 `" · "`。见 ADR-0581。
+[[nodiscard]] std::expected<SuyaoViewModel, std::string>
+make_suyao_view_model(const CivilDateTime& birth_civil,
+                      const SuyaoViewOptions& options = {});
 
 /// 四柱纳音与柱间干支合冲害刑关系视图（只读文本，不改视觉）。
 struct GanZhiRelationsViewModel {
@@ -424,6 +451,7 @@ struct ChartViewModel {
     std::optional<TenGodsViewModel> ten_gods;
     std::optional<GanZhiRelationsViewModel> ganzhi_relations;
     std::optional<StemLongevityViewModel> stem_longevity;
+    std::optional<SuyaoViewModel> suyao;
     std::string pillars_huayao_text;
 };
 

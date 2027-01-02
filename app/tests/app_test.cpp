@@ -19,6 +19,7 @@
 #include "libliui/xun.hpp"
 #include "qizheng/ayanamsa.hpp"
 #include "qizheng/ganzhi.hpp"
+#include "qizheng/suyao.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
@@ -26401,6 +26402,59 @@ int main() {
         }
         if (!ok) {
             std::puts("stem longevity view mismatch");
+            ++failures;
+        }
+    }
+
+    // ADR-0581：宿曜三九视图模型测试
+    {
+        qizheng::CivilDateTime c{};
+        c.year = 2024; c.month = 2; c.day = 10;  // 农历正月初一，本命宿室(11)
+        c.hour = 12;
+        const auto vm = qizheng::app::make_suyao_view_model(c);
+        bool ok = vm.has_value() && vm->natal_mansion == 11 &&
+                  vm->natal_mansion_name == "室" && vm->lunar_month == 1 && vm->lunar_day == 1 &&
+                  vm->day_mansion == 11 && vm->day_relation == qizheng::SuyaoRelation::Ming &&
+                  vm->entries.size() == 11 &&
+                  vm->entries[0] == "命宿：室" &&
+                  vm->summary.find("本命室宿(农历生日)(农历1月1日)") != std::string::npos &&
+                  vm->summary.find("值日室为命宿") != std::string::npos;
+        if (vm) {
+            ok = vm->entries.size() == 11 &&
+                 vm->entries[0] == "命宿：室" &&
+                 vm->entries[1] == "业宿：井" &&
+                 vm->entries[2] == "胎宿：氐";
+            for (const auto& e : vm->entries) {
+                if (e.find(" · ") != std::string::npos) ok = false;
+            }
+        }
+
+        // 显式覆盖本命宿：本命角(0)，农历正月初一值日宿为室(11)，k=11 属于二九第3位(11%9=2 衰宿)
+        qizheng::app::SuyaoViewOptions ov;
+        ov.natal_mansion = 0;
+        const auto vm2 = qizheng::app::make_suyao_view_model(c, ov);
+        if (!vm2 || vm2->natal_mansion != 0 || vm2->entries[0] != "命宿：角" ||
+            vm2->day_mansion != 11 ||
+            vm2->day_relation != qizheng::SuyaoRelation::Shuai ||
+            vm2->summary.find("值日室为衰宿") == std::string::npos ||
+            vm->summary == vm2->summary) {
+            ok = false;
+        }
+
+        // 非法覆盖与非法民用日期报错（前缀 suyao view）
+        qizheng::app::SuyaoViewOptions bad_ov;
+        bad_ov.natal_mansion = 27;
+        const auto bad1 = qizheng::app::make_suyao_view_model(c, bad_ov);
+        qizheng::CivilDateTime badc{};
+        badc.year = 0; badc.month = 1; badc.day = 1;
+        const auto bad2 = qizheng::app::make_suyao_view_model(badc);
+        if (bad1.has_value() || bad2.has_value() ||
+            bad1.error().rfind("suyao view: ", 0) != 0 ||
+            bad2.error().rfind("suyao view: ", 0) != 0) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("suyao view mismatch");
             ++failures;
         }
     }

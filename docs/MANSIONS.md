@@ -24,6 +24,17 @@
   只采用 `Standard` 距星集，不改变授时历宿度；见下节与
   [ADR-0301](adr/0301-qizheng-modern-360-mansion-scheme.md)。
 
+## 《宿曜经》二十七宿（除牛）三九关系与配宿
+
+《文殊师利菩萨及诸仙所说吉凶时日善恶宿曜经》（不空译、杨景风注）使用**不含牛宿的二十七宿**（角起，斗后接女，27 宿循环），与本页前文的二十八宿距星/宿度天文计算是不同体系。领域接口位于 `include/qizheng/suyao.hpp`（`qizheng_core`）：
+
+- **二十七宿固定环序**：`0` 角、`1` 亢、`2` 氐、`3` 房、`4` 心、`5` 尾、`6` 箕、`7` 斗、`8` 女、`9` 虚、`10` 危、`11` 室、`12` 壁、`13` 奎、`14` 娄、`15` 胃、`16` 昴、`17` 毕、`18` 觜、`19` 参、`20` 井、`21` 鬼、`22` 柳、`23` 星、`24` 张、`25` 翼、`26` 轸；用 `is_valid_suyao_mansion`、`suyao_mansion_name`、`suyao_mansion_index_from_name` 互查。
+- **三九关系**：以本命宿为起点顺数偏移 `k = (t − m) mod 27`，`k=0/9/18` 分别为命/业/胎，其余按 `k%9` 依次为荣、衰、安、危、成、坏、友、亲，共 `SuyaoRelation` 十一类。`suyao_relation_between(ben_ming, other)` 返回单向押宿结果（含 `row` 1..3 与行内位次 1..9），`suyao_three_nine_table` 返回 27 项完整有序表。
+- **月望宿与值日/本命宿**：农历正月..十二月的望宿依次为翼、角、氐、心、箕、女、室、娄、昴、觜、鬼、星（景风注唐之各月，`suyao_wang_mansion`）。农历日 `d` 的值日宿 = `(W + d − 15) mod 27`（逆顺数法 `suyao_lunar_day_mansion`），与“加十三顺除”略算法（`suyao_lunar_day_mansion_jia13`，前进 `d + 12` 步）数学恒等。原书“以生日为宿直、为命宿”，故 `suyao_birth_mansion` 与生日值日宿相同；`suyao_birth_mansion_from_civil` 可直接由公历民用日（`CivilDateTime`）转农历求本命宿。
+- **明确不做的部分**：① 不混用经后所附**含牛宿的二十八宿《大唐月建图》**（该图正月朔为虚、二月朔为室，与正文 27 宿略算法正月朔为室、二月朔为奎不同表）；② **闰月**配宿在原书正文中无统一规定，传入 `is_leap_month=true` 或转换结果遇闰月时显式报错；③ **不输出吉凶宜忌断语**（不同传本对业宿吉凶记载相反，结交“五善”是否含安宿亦有异文）。
+
+应用层视图 `make_suyao_view_model`（参数 `--suyao-natal` 可指定本命宿，默认按盘时刻 `jd_tdb` 对应农历生日）与只读 LAP `state.suyao`/`state.suyao_list` 见 [ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)。
+
 ## 授时历黄道宿度
 
 数据来自 GoodStar `qizheng-data` v1.0.0 的 `shoushi-mansions.json`，

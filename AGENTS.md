@@ -7887,6 +7887,10 @@ ctest --test-dir build-app --output-on-failure
   **区分**：地支本身阴阳（午为阳支）≠ 本气藏干阴阳（午藏丁阴干）！应用 `--long-life-rule` 与只读 LAP
   `state.stem_longevity`/`_list`；见 [ADR-0580](docs/adr/0580-ganzhi-nature-and-stem-longevity.md)；
 
+- 已实现《宿曜经》二十七宿三九关系与农历本命宿/值日宿（ADR-0581，`qizheng_core` `suyao.hpp/.cpp`）：27 宿环（**不含牛宿**：斗7 后接女8）用 `int 0..26` 索引（避免危/胃/尾同音枚举重名）；三九偏移 `k=(t−m)%27` 的 `0/9/18` 为命/业/胎，其余 `k%9=1..8` 为荣衰安危成坏友亲。农历望宿写死 12 项表（正月翼25、二月角0……十二月星23），值日/本命宿 `(W+d−15)%27` 与加十三 `(W+d+12)%27` 恒等。
+  **原典红线**：① 原书正文 27 宿略算法与经后附**含牛 28 宿《大唐月建图》**（正月朔虚、二月朔室）是两套不同表，严禁混用；② **闰月**配宿原书正文无统一规则，`is_leap_month=true` 必须显式报错（不可静默按平月）；③ 传本对业宿吉凶记载相反（“所作皆吉祥” vs “所作善恶亦不成就”），**不做吉凶断语**。
+  **工程坑（已踩并验证）**：应用 `ChartRequest` 的 `jd_tdb` 与 `jd_ut1` 分别存储——**只传 `--jd-tdb` 时 `request.jd_ut1` 不会自动同步**（保留默认 `2461000.5`=2025-11-21），导致读 `civil_from_ut1_jd(request.jd_ut1)` 的旧代码（如 `view_model.cpp` 的 `birth_lunar_text`）拿到的是默认日期而非 `--jd-tdb` 日期！需要盘时刻公历/农历日期时应像 `fill_suyao_view` 一样用 `ut1_jd_from_tdb(target.chart.request.jd_tdb)` 显式推导 UT1。应用 `--suyao-natal` 与只读 LAP `state.suyao`/`_list`；见 [ADR-0581](docs/adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；
