@@ -1530,6 +1530,26 @@ ctest --test-dir build-app --output-on-failure
   凭证默认自由写。真实 LAP 0.3 冒烟（含 `command chart.set_kind`、`act`/`input.inject`
   驱动四柱桥接与绕行状态）通过；见
   [ADR-0561](docs/adr/0561-upstream-libliui-lap03-adaptation.md)；
+- 已实现固定传统阿拉伯点表（Al-Biruni §476 精选 28 项，ADR-0562）：`western.hpp/.cpp`
+  （`qizheng_core`）新增 `TraditionalLotKind`（28 项）/`TraditionalLotSpec`/`TraditionalLotPosition`/
+  `TraditionalLotSet` 与 `traditional_lot_specs`、`traditional_lot_name`/`_id`、
+  `traditional_lot_formula(kind, day_chart)`、`traditional_lots(chart)`；公式复用 `custom_lot`
+  三元式求值（`sect_flip=false` 显式展开昼夜两式）。应用新增 `WesternTraditionalLotsViewModel`
+  与只读 LAP `state.traditional_lots`/`_list`（摘要 `<昼盘|夜盘> · 28 个传统阿拉伯点（比鲁尼 §476）`，
+  28 条文本），不改 `hermetic_lots`、页面或视觉。合规与口径调研（详见
+  [ADR-0562](docs/adr/0562-western-traditional-lots-biruni.md)）：
+  ① 公式事实出自 Al-Biruni《Tafhim》§476（转引 Abū Maʿshar 的 97 lots，Wright 1934 英译），
+  三位置记法 `place3 + place2 − place1`（从 place1 到 place2 距离投到 place3），S=昼夜同式、
+  R=夜生交换（[原典数字化与建议引用格式](https://www.skyscript.co.uk/albiruni_elements.html)、
+  [§476 公式转录核对页](https://www.skyscript.co.uk/alparts.html)，仅取数学公式事实不抄注释文字；
+  背景另参 [Haddad/Pingree/Kennedy 比鲁尼 lots 专论](https://www.jphogendijk.nl/biruni/Haddad.pdf)）——
+  对应本项目用 `CustomLotFormula{base, plus, minus, false}` 展开表达；
+  ② §476 中有些条目含 §477–§481 条件替代（如土星距日 15° 内父母点改用木星）、宫主星/固定星座度/
+  宫头/歧义符号，或与本仓库 ADR-0159 同名不同式（如 Friendship and love vs Eros）——对应本项目
+  只选 28 个纯 `LotOperand` 无条件点并避开同名混称，中文名自定义并标注流派；
+  ③ 硬合规红线：未采用 Moira（含同名衍生仓 `TheDaniel166/moira` 的 lots 表）或 GPL/AGPL 表
+  （如 `libephemeris` 代码，仅借其公开方法论文档得知原典链接），不追 177 项全表；见
+  [ADR-0562](docs/adr/0562-western-traditional-lots-biruni.md)；
 - 已实现 Meridian、Topocentric 与 Koch 星体间主限及应用视图/只读 LAP：
   `include/qizheng/western.hpp` 与 `src/western.cpp` 新增
   `primary_directions_between_bodies_meridian`/`_topocentric`/`_koch` 与

@@ -7748,6 +7748,37 @@ make_western_custom_lot_view_model(
     return view;
 }
 
+std::expected<WesternTraditionalLotsViewModel, std::string>
+make_western_traditional_lots_view_model(
+    const western::Chart& chart) {
+    const auto set = western::traditional_lots(chart);
+    if (!set) {
+        return std::unexpected("traditional lots view: " + set.error());
+    }
+    WesternTraditionalLotsViewModel view;
+    view.day_chart = set->day_chart;
+    view.entries.reserve(set->positions.size());
+    for (const auto& p : set->positions) {
+        std::string text{western::traditional_lot_name(p.kind)};
+        text += ' ';
+        text += sign_degree_text(p.longitude_deg);
+        text += ' ';
+        text += std::to_string(static_cast<unsigned>(p.house));
+        text += "宫";
+        view.entries.push_back(std::move(text));
+    }
+    view.summary = std::string{set->day_chart ? "昼盘" : "夜盘"} +
+                   " · " + std::to_string(view.entries.size()) +
+                   " 个传统阿拉伯点（比鲁尼 §476）";
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 std::expected<WesternReceptionViewModel, std::string>
 make_western_reception_view_model(
     const western::Chart& chart,

@@ -399,6 +399,8 @@ host 的 grant 提供：
 | `state.hermetic_lots` | 七赫尔墨斯点摘要（`昼盘/夜盘 · 7 个赫尔墨斯点`）；视图不可用时为空 |
 | `state.hermetic_lots_list` | 7 个赫尔墨斯点（`点名 星座 度数 落宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.custom_lot` | 自定义阿拉伯点摘要（`昼盘/夜盘 · 自定义阿拉伯点 黄经° 星座 度数 落宫`；应用固定福点公式）；视图不可用时为空 |
+| `state.traditional_lots` | 固定传统阿拉伯点摘要（`昼盘 · 28 个传统阿拉伯点（比鲁尼 §476）` 或 `夜盘 …`）；视图不可用时为空（ADR-0562） |
+| `state.traditional_lots_list` | 28 个传统阿拉伯点文本（`<中文名> 星座 度数°分′ N宫`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.receptions` | 古典行星接纳摘要（`昼盘/夜盘 · 接纳 N 条 · 互惠 M 对`）；视图不可用时为空 |
 | `state.receptions_list` | 有向接纳（`接收者 接纳 被接收者 尊贵类别`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.mutual_receptions` | 互惠接纳对（`first ↔ second`，以 ` · ` 连接）；视图不可用时为空 |
@@ -1326,8 +1328,13 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点的名�
 `state.hermetic_lots_list` 为 7 条（如 `福点 狮子 20°18′ 12宫`）。
 `state.custom_lot` 对应应用自定义阿拉伯点视图：主程序以福点公式
 `{上升, 月亮, 太阳}`、`sect_flip=true` 调用 `custom_lot`，摘要如
-`夜盘 · 自定义阿拉伯点 140.300° 狮子 20°18′ 12宫`。三份状态只读；本命视图
-缺失或计算失败时为空；不改变页面、盘种或视觉。
+`夜盘 · 自定义阿拉伯点 140.300° 狮子 20°18′ 12宫`。
+`state.traditional_lots` 与 `_list` 对应固定传统阿拉伯点视图：调用领域
+`traditional_lots(chart)`（Al-Biruni §476 精选 28 项无条件公式，昼夜按太阳
+几何高度判定），摘要为 `<昼盘或夜盘> · 28 个传统阿拉伯点（比鲁尼 §476）`，
+列表为 28 条 `<中文名> 星座 度数°分′ N宫`（以 ` · ` 连接），公式对照见
+[ADR-0562](adr/0562-western-traditional-lots-biruni.md)。
+以上状态均只读；本命视图缺失或计算失败时为空；不改变页面、盘种或视觉。
 
 `state.receptions` 对应应用古典行星接纳语义视图：以默认
 `ReceptionOptions{}`（`DignityOptions{}`、不要求成相）调用

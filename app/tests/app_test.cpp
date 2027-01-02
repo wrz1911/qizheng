@@ -6786,6 +6786,60 @@ int main() {
         }
     }
     {
+        // ADR-0562：28 个传统阿拉伯点语义视图。
+        const auto sign_degree_fmt = [](double longitude_deg) {
+            const auto position = qizheng::western::zodiac_position(longitude_deg);
+            if (!position) return std::string{};
+            int total_minutes = static_cast<int>(std::floor(position->degree_in_sign * 60.0 + 1e-9));
+            total_minutes = std::clamp(total_minutes, 0, 1799);
+            std::string text{qizheng::western::zodiac_sign_name(position->sign)};
+            text += ' ';
+            text += std::to_string(total_minutes / 60);
+            text += "°";
+            if (total_minutes % 60 < 10) text += '0';
+            text += std::to_string(total_minutes % 60);
+            text += "′";
+            return text;
+        };
+        const auto& chart = western_view->chart;
+        const auto domain = qizheng::western::traditional_lots(chart);
+        const auto view = qizheng::app::make_western_traditional_lots_view_model(chart);
+        if (!domain || !view || view->day_chart != domain->day_chart ||
+            view->entries.size() != 28 || view->entries.size() != domain->positions.size()) {
+            std::puts("traditional lots view failed");
+            ++failures;
+        } else {
+            const std::string expected_summary =
+                std::string{domain->day_chart ? "昼盘" : "夜盘"} +
+                " · 28 个传统阿拉伯点（比鲁尼 §476）";
+            bool ok = view->summary == expected_summary;
+            std::string joined;
+            for (std::size_t i = 0; i < 28 && ok; ++i) {
+                const auto& row = domain->positions[i];
+                std::string text{qizheng::western::traditional_lot_name(row.kind)};
+                text += ' ';
+                text += sign_degree_fmt(row.longitude_deg);
+                text += ' ';
+                text += std::to_string(static_cast<unsigned>(row.house));
+                text += "宫";
+                if (view->entries[i] != text) ok = false;
+                if (i != 0) joined += " · ";
+                joined += text;
+            }
+            if (!ok || view->entries_text != joined) {
+                std::puts("traditional lots view text mismatch");
+                ++failures;
+            }
+        }
+        auto bad = chart;
+        bad.houses.cusp_longitudes_deg[0] = std::nan("");
+        const auto bad_view = qizheng::app::make_western_traditional_lots_view_model(bad);
+        if (bad_view || !std::string_view(bad_view.error()).starts_with("traditional lots view: ")) {
+            std::puts("traditional lots view accepted NaN cusp or wrong prefix");
+            ++failures;
+        }
+    }
+    {
         const auto& chart = western_view->chart;
         const auto fixed3 = [](double v) { char b[32]; std::snprintf(b, sizeof b, "%.3f", v); return std::string{b}; };
         const auto bname = [](qizheng::Body b) -> std::string_view {

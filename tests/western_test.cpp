@@ -52884,6 +52884,188 @@ int main() {
         }
     }
 
+    // ADR-0562：固定传统阿拉伯点（Al-Biruni §476 28 项无条件三元式）。
+    {
+        using namespace qizheng::western;
+        const auto check_tl = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "TL TEST: %s\n", msg);
+                ++failures;
+            }
+        };
+        const auto nrm = [](double d) {
+            double r = std::fmod(d, 360.0);
+            return r < 0.0 ? r + 360.0 : r;
+        };
+        const qizheng::western::ChartRequest treq{
+            2451545.0, 2451545.0, 2451545.0, qizheng::GeoLocation{0.0, 0.0}};
+        Chart tchart{treq, qizheng::EarthOrientation{0.0, 0.0, 23.4392911},
+                     Angles{100.0, 10.0}, HouseCusps{}, {}, {}};
+        const qizheng::Body tl_bodies[10] = {
+            qizheng::Body::Sun,     qizheng::Body::Moon,
+            qizheng::Body::Mercury, qizheng::Body::Venus,
+            qizheng::Body::Mars,    qizheng::Body::Jupiter,
+            qizheng::Body::Saturn,  qizheng::Body::Uranus,
+            qizheng::Body::Neptune, qizheng::Body::Pluto};
+        const double tl_lons[10] = {0.0, 90.0, 10.0, 20.0, 30.0,
+                                    40.0, 50.0, 60.0, 70.0, 80.0};
+        for (std::size_t i = 0; i < 10; ++i) {
+            tchart.bodies[i].body = tl_bodies[i];
+            tchart.bodies[i].ecliptic.longitude_deg = tl_lons[i];
+            tchart.bodies[i].ecliptic.latitude_deg = 0.0;
+        }
+        for (std::size_t i = 0; i < 12; ++i) {
+            tchart.houses.cusp_longitudes_deg[i] = nrm(100.0 + 30.0 * i);
+        }
+
+        // 下标：0..9 行星(Sun,Moon,Mercury,Venus,Mars,Jupiter,Saturn..)，
+        // 10=Asc, 11=MC, 12=Fortune, 13=Spirit。昼三元 (base, plus, minus)。
+        const int day_t[28][3] = {
+            {10, 6, 5},   // Life
+            {10, 2, 6},   // Debt
+            {10, 3, 2},   // Treasure
+            {10, 5, 6},   // Brothers
+            {10, 4, 6},   // Ancestors
+            {10, 6, 3},   // Agriculture
+            {10, 5, 4},   // ChildrenTime
+            {10, 3, 1},   // FemaleOffspring
+            {10, 1, 2},   // Servants
+            {10, 3, 6},   // MarriageMenHermes
+            {10, 4, 1},   // MarriageWomenValens
+            {10, 1, 0},   // MarriageTime
+            {10, 5, 4},   // Lawsuits
+            {2, 4, 6},    // MurderSickness (base = Mercury!)
+            {10, 0, 6},   // Wisdom
+            {10, 5, 0},   // Tradition
+            {10, 2, 1},   // Timidity
+            {10, 6, 0},   // SovereignVictory
+            {10, 6, 4},   // Armies
+            {10, 3, 2},   // Merchants
+            {10, 1, 3},   // Mothers
+            {10, 2, 5},   // Hope
+            {10, 5, 12},  // Success
+            {10, 3, 5},   // Praise
+            {10, 12, 13}, // BadLuck
+            {10, 13, 2},  // Trickery
+            {10, 4, 6},   // NecessityWish
+            {10, 2, 12},  // DesireRealization
+        };
+        const bool is_s[28] = {
+            false, false, true, true, false, true, true,
+            true, true, true, true, true, false, false,
+            false, false, false, false, false, false,
+            false, false, false, false, true, false,
+            true, true,
+        };
+
+        const auto coord_val = [&](int idx, bool day) {
+            if (idx < 10) return tl_lons[idx];
+            if (idx == 10) return 100.0;
+            if (idx == 11) return 10.0;
+            if (idx == 12) return nrm(day ? 100.0 + 90.0 : 100.0 - 90.0);
+            return nrm(day ? 100.0 - 90.0 : 100.0 + 90.0);
+        };
+        const auto check_one_set = [&](const Chart& c, bool day) {
+            const auto set = traditional_lots(c);
+            check_tl(set && set->day_chart == day, "traditional_lots day flag or error");
+            if (!set) return;
+            for (std::size_t i = 0; i < kTraditionalLotCount; ++i) {
+                const int b = day_t[i][0];
+                const int p = day || is_s[i] ? day_t[i][1] : day_t[i][2];
+                const int m = day || is_s[i] ? day_t[i][2] : day_t[i][1];
+                const double exp_lon = nrm(coord_val(b, day) + coord_val(p, day) -
+                                           coord_val(m, day));
+                const auto& pos = set->positions[i];
+                const auto h = house_of_longitude(c.houses, exp_lon);
+                check_tl(pos.kind == static_cast<TraditionalLotKind>(i) &&
+                             std::abs(pos.longitude_deg - exp_lon) < 1e-9 &&
+                             h && pos.house == *h &&
+                             static_cast<int>(pos.zodiac.sign) ==
+                                 static_cast<int>(exp_lon / 30.0),
+                         "traditional lot longitude/house/zodiac mismatch");
+            }
+        };
+        check_one_set(tchart, true);
+        Chart night_c = tchart;
+        night_c.orientation.gast_deg = 180.0;
+        check_one_set(night_c, false);
+
+        // 手算精确锚点。
+        const auto dset = traditional_lots(tchart);
+        const auto nset = traditional_lots(night_c);
+        check_tl(dset && nset &&
+                     std::abs(dset->positions[0].longitude_deg - 110.0) < 1e-9 &&
+                     std::abs(nset->positions[0].longitude_deg - 90.0) < 1e-9 &&
+                     std::abs(dset->positions[1].longitude_deg - 60.0) < 1e-9 &&
+                     std::abs(nset->positions[1].longitude_deg - 140.0) < 1e-9 &&
+                     std::abs(dset->positions[11].longitude_deg - 190.0) < 1e-9 &&
+                     std::abs(nset->positions[11].longitude_deg - 190.0) < 1e-9 &&
+                     std::abs(dset->positions[13].longitude_deg - 350.0) < 1e-9 &&
+                     std::abs(nset->positions[13].longitude_deg - 30.0) < 1e-9 &&
+                     std::abs(dset->positions[22].longitude_deg - 310.0) < 1e-9 &&
+                     std::abs(nset->positions[22].longitude_deg - 70.0) < 1e-9,
+                 "hand-computed anchors mismatch");
+        const auto hlots_day = hermetic_lots(tchart);
+        const auto hlots_night = hermetic_lots(night_c);
+        check_tl(hlots_day && hlots_night &&
+                     std::abs(hlots_day->positions[0].longitude_deg - 190.0) < 1e-9 &&
+                     std::abs(hlots_night->positions[0].longitude_deg - 10.0) < 1e-9,
+                 "fortune baseline mismatch for MarriageTime contrast");
+
+        // 元数据与 custom_lot 交叉一致性。
+        const auto& specs = traditional_lot_specs();
+        bool meta_ok = specs.size() == kTraditionalLotCount;
+        for (std::size_t i = 0; i < kTraditionalLotCount && meta_ok; ++i) {
+            const auto k = static_cast<TraditionalLotKind>(i);
+            meta_ok = specs[i].kind == k &&
+                      traditional_lot_name(k) == specs[i].name &&
+                      traditional_lot_id(k) == specs[i].id &&
+                      !specs[i].id.empty() && !specs[i].name.empty() &&
+                      !specs[i].source_ref.empty() &&
+                      !specs[i].day_formula.sect_flip &&
+                      !specs[i].night_formula.sect_flip;
+            for (std::size_t j = 0; j < i; ++j) {
+                if (specs[i].id == specs[j].id) meta_ok = false;
+            }
+            for (int d = 0; d < 2 && meta_ok; ++d) {
+                const auto f = traditional_lot_formula(k, d != 0);
+                const Chart& c = d != 0 ? tchart : night_c;
+                const auto ref = traditional_lots(c);
+                if (!f || !ref) {
+                    meta_ok = false;
+                    break;
+                }
+                const auto cr = custom_lot(c, *f);
+                meta_ok = cr &&
+                          std::abs(cr->longitude_deg - ref->positions[i].longitude_deg) < 1e-12 &&
+                          cr->house == ref->positions[i].house;
+            }
+        }
+        check_tl(meta_ok, "metadata or custom_lot cross-check mismatch");
+        check_tl(traditional_lot_name(static_cast<TraditionalLotKind>(99)).empty() &&
+                     traditional_lot_id(static_cast<TraditionalLotKind>(99)).empty() &&
+                     !traditional_lot_formula(static_cast<TraditionalLotKind>(99), true) &&
+                     traditional_lot_formula(static_cast<TraditionalLotKind>(99), true).error().find("traditional lot") != std::string::npos,
+                 "invalid kind handling mismatch");
+
+        // 错误路径：缺 Saturn 位置、太阳黄纬 NaN、宫头 NaN。
+        Chart miss_sat = tchart;
+        miss_sat.bodies[6].body = qizheng::Body::Pluto; // 覆盖掉唯一的 Saturn
+        const auto r_miss = traditional_lots(miss_sat);
+        check_tl(!r_miss && r_miss.error().find("traditional lot") != std::string::npos,
+                 "missing Saturn should fail with context");
+        Chart nan_sunlat = tchart;
+        nan_sunlat.bodies[0].ecliptic.latitude_deg = std::nan("");
+        const auto r_slat = traditional_lots(nan_sunlat);
+        check_tl(!r_slat && r_slat.error().find("traditional lot") != std::string::npos,
+                 "NaN Sun latitude should fail with context");
+        Chart nan_cusp = tchart;
+        nan_cusp.houses.cusp_longitudes_deg[3] = std::nan("");
+        const auto r_cusp = traditional_lots(nan_cusp);
+        check_tl(!r_cusp && r_cusp.error().find("traditional lot") != std::string::npos,
+                 "NaN house cusp should fail with context");
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d western test(s) failed\n",
                      failures);

@@ -27259,3 +27259,196 @@ std::expected<CircumambulationSet, std::string> circumambulations(
 }
 
 }  // namespace qizheng::western
+
+namespace qizheng::western {
+namespace {
+
+using TLK = TraditionalLotKind;
+
+[[nodiscard]] LotOperand tl_point(ChartPoint p) noexcept {
+    LotOperand o;
+    o.kind = LotOperandKind::ChartPoint;
+    o.point = p;
+    return o;
+}
+
+[[nodiscard]] LotOperand tl_lot(LotKind l) noexcept {
+    LotOperand o;
+    o.kind = LotOperandKind::Lot;
+    o.lot = l;
+    return o;
+}
+
+[[nodiscard]] CustomLotFormula tl_formula(LotOperand base, LotOperand plus,
+                                          LotOperand minus) noexcept {
+    return CustomLotFormula{base, plus, minus, false};
+}
+
+[[nodiscard]] TraditionalLotSpec tl_spec(
+    TLK kind, std::string_view id, std::string_view name,
+    std::string_view ref, LotOperand base, LotOperand plus,
+    LotOperand minus, bool reverse_night) noexcept {
+    TraditionalLotSpec s;
+    s.kind = kind;
+    s.id = id;
+    s.name = name;
+    s.source_ref = ref;
+    s.day_formula = tl_formula(base, plus, minus);
+    s.night_formula = reverse_night
+                          ? tl_formula(base, minus, plus)
+                          : s.day_formula;
+    return s;
+}
+
+const std::array<TraditionalLotSpec, kTraditionalLotCount>
+    kTraditionalLotTable = [] {
+        const auto asc = [] { return tl_point(ChartPoint::Ascendant); };
+        const auto p = [](ChartPoint x) { return tl_point(x); };
+        const auto fort = [] { return tl_lot(LotKind::Fortune); };
+        const auto spir = [] { return tl_lot(LotKind::Spirit); };
+        return std::array<TraditionalLotSpec, kTraditionalLotCount>{{
+            // 公式来自 Al-Biruni §476（转引 Abu Ma'shar）的纯加减规则事实，
+            // R 表示夜生交换 plus/minus，S 表示昼夜同式。
+            tl_spec(TLK::Life, "life", "生命点",
+                    "Al-Biruni §476 第1宫 Life (R)", asc(), p(ChartPoint::Saturn),
+                    p(ChartPoint::Jupiter), true),
+            tl_spec(TLK::Debt, "debt", "债务点",
+                    "Al-Biruni §476 第2宫 Debt (R)", asc(), p(ChartPoint::Mercury),
+                    p(ChartPoint::Saturn), true),
+            tl_spec(TLK::Treasure, "treasure", "藏宝点",
+                    "Al-Biruni §476 第2宫 Treasure Trove (S)", asc(),
+                    p(ChartPoint::Venus), p(ChartPoint::Mercury), false),
+            tl_spec(TLK::Brothers, "brothers", "兄弟点",
+                    "Al-Biruni §476 第3宫 Brothers (S)", asc(),
+                    p(ChartPoint::Jupiter), p(ChartPoint::Saturn), false),
+            tl_spec(TLK::Ancestors, "ancestors", "先祖点",
+                    "Al-Biruni §476 第4宫 Ancestors (R)", asc(), p(ChartPoint::Mars),
+                    p(ChartPoint::Saturn), true),
+            tl_spec(TLK::Agriculture, "agriculture", "农耕点",
+                    "Al-Biruni §476 第4宫 Agriculture (S)", asc(),
+                    p(ChartPoint::Saturn), p(ChartPoint::Venus), false),
+            tl_spec(TLK::ChildrenTime, "children_time", "子嗣数时点",
+                    "Al-Biruni §476 第5宫 Time and number of sexes (S)", asc(),
+                    p(ChartPoint::Jupiter), p(ChartPoint::Mars), false),
+            tl_spec(TLK::FemaleOffspring, "female_offspring", "女嗣状况点",
+                    "Al-Biruni §476 第5宫 Condition of females (S)", asc(),
+                    p(ChartPoint::Venus), p(ChartPoint::Moon), false),
+            tl_spec(TLK::Servants, "servants", "奴仆点",
+                    "Al-Biruni §476 第6宫 Slaves (S)", asc(), p(ChartPoint::Moon),
+                    p(ChartPoint::Mercury), false),
+            tl_spec(TLK::MarriageMenHermes, "marriage_men_hermes",
+                    "男婚点（赫尔墨斯）", "Al-Biruni §476 第7宫 Marriage of men a/t Hermes (S)",
+                    asc(), p(ChartPoint::Venus), p(ChartPoint::Saturn), false),
+            tl_spec(TLK::MarriageWomenValens, "marriage_women_valens",
+                    "女婚点（瓦伦斯）", "Al-Biruni §476 第7宫 Marriage of women (Valens) (S)",
+                    asc(), p(ChartPoint::Mars), p(ChartPoint::Moon), false),
+            tl_spec(TLK::MarriageTime, "marriage_time", "婚时点",
+                    "Al-Biruni §476 第7宫 Time of marriage (Hermes) (S)", asc(),
+                    p(ChartPoint::Moon), p(ChartPoint::Sun), false),
+            tl_spec(TLK::Lawsuits, "lawsuits", "诉讼点",
+                    "Al-Biruni §476 第7宫 Lawsuits (R)", asc(),
+                    p(ChartPoint::Jupiter), p(ChartPoint::Mars), true),
+            tl_spec(TLK::MurderSickness, "murder_sickness", "病伤凶险点",
+                    "Al-Biruni §476 第8宫 Place of murder and sickness (R)",
+                    p(ChartPoint::Mercury), p(ChartPoint::Mars),
+                    p(ChartPoint::Saturn), true),
+            tl_spec(TLK::Wisdom, "wisdom", "智慧点",
+                    "Al-Biruni §476 第9宫 Understanding and wisdom (R)", asc(),
+                    p(ChartPoint::Sun), p(ChartPoint::Saturn), true),
+            tl_spec(TLK::Tradition, "learning_tradition", "传承学识点",
+                    "Al-Biruni §476 第9宫 Traditions, knowledge of affairs (R)", asc(),
+                    p(ChartPoint::Jupiter), p(ChartPoint::Sun), true),
+            tl_spec(TLK::Timidity, "timidity", "隐怯点",
+                    "Al-Biruni §476 第9宫 Timidity and hiding (R)", asc(),
+                    p(ChartPoint::Mercury), p(ChartPoint::Moon), true),
+            tl_spec(TLK::SovereignVictory, "sovereign_victory", "王权征服点",
+                    "Al-Biruni §476 第10宫 Sultan's victory, conquest (R)", asc(),
+                    p(ChartPoint::Saturn), p(ChartPoint::Sun), true),
+            tl_spec(TLK::Armies, "armies", "军旅点",
+                    "Al-Biruni §476 第10宫 Armies and police (R)", asc(),
+                    p(ChartPoint::Saturn), p(ChartPoint::Mars), true),
+            tl_spec(TLK::Merchants, "merchants", "商旅点",
+                    "Al-Biruni §476 第10宫 Merchants and their work (R)", asc(),
+                    p(ChartPoint::Venus), p(ChartPoint::Mercury), true),
+            tl_spec(TLK::Mothers, "mothers", "母亲点",
+                    "Al-Biruni §476 第10宫 Mothers (R)", asc(), p(ChartPoint::Moon),
+                    p(ChartPoint::Venus), true),
+            tl_spec(TLK::Hope, "hope", "希望点",
+                    "Al-Biruni §476 第11宫 Hope (R)", asc(), p(ChartPoint::Mercury),
+                    p(ChartPoint::Jupiter), true),
+            tl_spec(TLK::Success, "success", "成就点",
+                    "Al-Biruni §476 第11宫 Success (R)", asc(), p(ChartPoint::Jupiter),
+                    fort(), true),
+            tl_spec(TLK::Praise, "praise", "称誉点",
+                    "Al-Biruni §476 第11宫 Praise and acceptation (R)", asc(),
+                    p(ChartPoint::Venus), p(ChartPoint::Jupiter), true),
+            tl_spec(TLK::BadLuck, "bad_luck", "厄运点",
+                    "Al-Biruni §476 第12宫 Bad luck (S)", asc(), fort(), spir(), false),
+            tl_spec(TLK::Trickery, "trickery", "诡诈点",
+                    "Al-Biruni §476 非星宫十类 Trickery and deceit (R)", asc(),
+                    spir(), p(ChartPoint::Mercury), true),
+            tl_spec(TLK::NecessityWish, "necessity_wish", "急需愿望点",
+                    "Al-Biruni §476 非星宫十类 Necessity and wish (S)", asc(),
+                    p(ChartPoint::Mars), p(ChartPoint::Saturn), false),
+            tl_spec(TLK::DesireRealization, "desire_realization", "愿求实现点",
+                    "Al-Biruni §476 非星宫十类 Realisation of needs and desires (S)",
+                    asc(), p(ChartPoint::Mercury), fort(), false),
+        }};
+    }();
+
+}  // namespace
+
+const std::array<TraditionalLotSpec, kTraditionalLotCount>&
+traditional_lot_specs() noexcept {
+    return kTraditionalLotTable;
+}
+
+std::string_view traditional_lot_name(TraditionalLotKind kind) noexcept {
+    const auto index = static_cast<std::size_t>(kind);
+    return index < kTraditionalLotCount ? kTraditionalLotTable[index].name
+                                        : std::string_view{};
+}
+
+std::string_view traditional_lot_id(TraditionalLotKind kind) noexcept {
+    const auto index = static_cast<std::size_t>(kind);
+    return index < kTraditionalLotCount ? kTraditionalLotTable[index].id
+                                        : std::string_view{};
+}
+
+std::expected<CustomLotFormula, std::string>
+traditional_lot_formula(TraditionalLotKind kind, bool day_chart) {
+    const auto index = static_cast<std::size_t>(kind);
+    if (index >= kTraditionalLotCount ||
+        kTraditionalLotTable[index].kind != kind) {
+        return std::unexpected("traditional lot: invalid kind");
+    }
+    return day_chart ? kTraditionalLotTable[index].day_formula
+                     : kTraditionalLotTable[index].night_formula;
+}
+
+std::expected<TraditionalLotSet, std::string>
+traditional_lots(const Chart& chart) {
+    // 先求第 0 项确定统一昼夜标志（custom_lot 的太阳几何高度判据），
+    // 再按该标志逐项求值，保证整个集合共享同一昼夜前提。
+    const auto first = custom_lot(chart, kTraditionalLotTable[0].day_formula);
+    if (!first) {
+        return std::unexpected("traditional lot: " + first.error());
+    }
+    const bool day_chart = first->day_chart;
+    TraditionalLotSet result;
+    result.day_chart = day_chart;
+    for (std::size_t i = 0; i < kTraditionalLotCount; ++i) {
+        const auto& spec = kTraditionalLotTable[i];
+        const auto r = custom_lot(
+            chart, day_chart ? spec.day_formula : spec.night_formula);
+        if (!r) {
+            return std::unexpected("traditional lot " +
+                                   std::string(spec.id) + ": " + r.error());
+        }
+        result.positions[i] = TraditionalLotPosition{
+            spec.kind, r->longitude_deg, r->zodiac, r->house};
+    }
+    return result;
+}
+
+}  // namespace qizheng::western

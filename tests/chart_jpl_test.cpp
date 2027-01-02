@@ -47026,6 +47026,57 @@ int main() {
         }
     }
 
+    // ADR-0562：真实 DE440s 盘上的传统阿拉伯点一致性检查。
+    {
+        const qizheng::western::ChartRequest wreq{
+            kJd, kJd, kJd, qizheng::GeoLocation{39.9042, 116.4074}};
+        const auto wchart = qizheng::western::build_chart(*ephemeris, wreq);
+        if (!wchart) {
+            std::puts("traditional lot JPL build_chart failed");
+            ++failures;
+        } else {
+            const auto set = qizheng::western::traditional_lots(*wchart);
+            bool ok = set && set->positions.size() == 28;
+            if (ok) {
+                for (std::size_t i = 0; i < 28; ++i) {
+                    const auto k = static_cast<qizheng::western::TraditionalLotKind>(i);
+                    const auto f = qizheng::western::traditional_lot_formula(k, set->day_chart);
+                    if (!f || set->positions[i].kind != k ||
+                        !(set->positions[i].longitude_deg >= 0.0 &&
+                          set->positions[i].longitude_deg < 360.0) ||
+                        set->positions[i].house < 1 || set->positions[i].house > 12) {
+                        ok = false;
+                        break;
+                    }
+                    const auto one = qizheng::western::custom_lot(*wchart, *f);
+                    if (!one ||
+                        std::abs(one->longitude_deg - set->positions[i].longitude_deg) > 1e-9 ||
+                        one->house != set->positions[i].house) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (ok) {
+                // 无条件恒等式：MarriageTime（S，恒为 Asc+Moon-Sun）在昼盘等于福点、
+                // 在夜盘等于精神点（Spirit 夜式亦为 Asc+Moon-Sun）。
+                const auto hl = qizheng::western::hermetic_lots(*wchart);
+                const double expected_mt =
+                    hl ? (set->day_chart ? hl->positions[0].longitude_deg
+                                         : hl->positions[1].longitude_deg)
+                        : -1.0;
+                if (!hl || hl->day_chart != set->day_chart ||
+                    std::abs(set->positions[11].longitude_deg - expected_mt) > 1e-9) {
+                    ok = false;
+                }
+            }
+            if (!ok) {
+                std::puts("traditional lot JPL verification failed");
+                ++failures;
+            }
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d chart JPL test(s) failed\n", failures);
         return 1;

@@ -915,6 +915,14 @@ struct WesternCustomLotViewModel {
     std::string text;
 };
 
+/// 应用固定传统阿拉伯点（Al-Biruni §476 精选 28 项）语义视图。
+struct WesternTraditionalLotsViewModel {
+    bool day_chart = false;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
 /// 应用古典行星接纳语义视图。
 ///
 /// `day_chart` 沿用领域 `ReceptionSet::day_chart`；`summary` 含昼夜、
@@ -2284,6 +2292,8 @@ struct WesternViewModel {
     /// 自定义阿拉伯点（应用固定福点公式）语义汇总；仅本命视图由主程序
     /// 填充，其他盘种或失败时为空。
     std::optional<WesternCustomLotViewModel> custom_lot;
+    /// 固定传统阿拉伯点（28 项）语义汇总；仅本命视图由主程序填充。
+    std::optional<WesternTraditionalLotsViewModel> traditional_lots;
     std::optional<WesternAuxiliaryPointViewModel> auxiliary_points;
     /// 固定恒星视位置语义汇总；仅本命视图由主程序填充，其他盘种或失败时为空。
     std::optional<WesternFixedStarViewModel> fixed_stars;
@@ -3741,6 +3751,13 @@ make_western_hermetic_lot_view_model(
 make_western_custom_lot_view_model(
     const western::Chart& chart,
     const western::CustomLotFormula& formula);
+
+/// 以 `traditional_lots(chart)` 生成 28 个传统阿拉伯点文本
+/// （`<中文名> <星座度数> <宫>宫`），摘要 `昼盘|夜盘 · 28 个传统阿拉伯点（比鲁尼 §476）`；
+/// 失败前缀 `traditional lots view: `。见 ADR-0562。
+[[nodiscard]] std::expected<WesternTraditionalLotsViewModel, std::string>
+make_western_traditional_lots_view_model(
+    const western::Chart& chart);
 
 /// 由已建本命盘构建古典行星接纳语义视图。
 ///

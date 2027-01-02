@@ -3201,6 +3201,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.western->custom_lot
                         ? views.western->custom_lot->summary
                         : std::string{}));
+    add_state("state.traditional_lots", "传统阿拉伯点",
+              store(views.western != nullptr &&
+                            views.western->traditional_lots
+                        ? views.western->traditional_lots->summary
+                        : std::string{}));
+    add_state("state.traditional_lots_list", "传统阿拉伯点列表",
+              store(views.western != nullptr &&
+                            views.western->traditional_lots
+                        ? views.western->traditional_lots->entries_text
+                        : std::string{}));
     add_state("state.receptions", "古典行星接纳",
               store(views.western != nullptr &&
                             views.western->receptions
@@ -6474,6 +6484,16 @@ int main(int argc, char** argv) {
             western_result->custom_lot =
                 std::move(*custom_lot);
         }
+        const auto traditional_lots_view =
+            qizheng::app::make_western_traditional_lots_view_model(
+                western_result->chart);
+        if (!traditional_lots_view) {
+            std::fprintf(stderr, "传统阿拉伯点视图失败: %s\n",
+                         traditional_lots_view.error().c_str());
+        } else {
+            western_result->traditional_lots =
+                std::move(*traditional_lots_view);
+        }
         const auto receptions =
             qizheng::app::make_western_reception_view_model(
                 western_result->chart);
@@ -8852,6 +8872,16 @@ int main(int argc, char** argv) {
             } else {
                 next_western_result->custom_lot =
                     std::move(*custom_lot);
+            }
+            const auto traditional_lots_view =
+                qizheng::app::make_western_traditional_lots_view_model(
+                    next_western_result->chart);
+            if (!traditional_lots_view) {
+                std::fprintf(stderr, "传统阿拉伯点视图失败: %s\n",
+                             traditional_lots_view.error().c_str());
+            } else {
+                next_western_result->traditional_lots =
+                    std::move(*traditional_lots_view);
             }
             const auto receptions =
                 qizheng::app::

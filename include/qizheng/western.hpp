@@ -758,6 +758,94 @@ struct CustomLotResult {
 [[nodiscard]] std::expected<CustomLotResult, std::string>
 custom_lot(const Chart& chart, const CustomLotFormula& formula);
 
+/// 固定传统阿拉伯点（Al-Biruni《Book of Instruction》§476 转录 Abū Maʿshar
+/// 97 表中的 28 个无条件三元式点）枚举；顺序与 `traditional_lot_specs()` 一致。
+enum class TraditionalLotKind : std::uint8_t {
+    Life,
+    Debt,
+    Treasure,
+    Brothers,
+    Ancestors,
+    Agriculture,
+    ChildrenTime,
+    FemaleOffspring,
+    Servants,
+    MarriageMenHermes,
+    MarriageWomenValens,
+    MarriageTime,
+    Lawsuits,
+    MurderSickness,
+    Wisdom,
+    Tradition,
+    Timidity,
+    SovereignVictory,
+    Armies,
+    Merchants,
+    Mothers,
+    Hope,
+    Success,
+    Praise,
+    BadLuck,
+    Trickery,
+    NecessityWish,
+    DesireRealization,
+};
+
+inline constexpr std::size_t kTraditionalLotCount = 28;
+
+/// 固定传统阿拉伯点的公式元数据：稳定 id、中文名、出处与昼/夜公式。
+/// `day_formula` 与 `night_formula` 均把三元项完整展开且 `sect_flip=false`
+/// （S 类昼夜两式相同；R 类夜式为昼式的正项/减项交换）。
+struct TraditionalLotSpec {
+    TraditionalLotKind kind = TraditionalLotKind::Life;
+    std::string_view id;
+    std::string_view name;
+    std::string_view source_ref;
+    CustomLotFormula day_formula{};
+    CustomLotFormula night_formula{};
+};
+
+/// 一个传统阿拉伯点结果：类型、黄经（[0,360)）、星座度数与按本命宫头落宫。
+struct TraditionalLotPosition {
+    TraditionalLotKind kind = TraditionalLotKind::Life;
+    double longitude_deg = 0.0;
+    ZodiacPosition zodiac{};
+    std::uint8_t house = 1;
+};
+
+/// 28 个传统阿拉伯点结果；`day_chart` 与 `part_of_fortune`/`custom_lot` 使用
+/// 同一太阳几何高度判据（高度 > 0 为昼）。
+struct TraditionalLotSet {
+    bool day_chart = false;
+    std::array<TraditionalLotPosition, kTraditionalLotCount> positions{};
+};
+
+/// 全部 28 条固定传统阿拉伯点元数据（只读静态表，顺序与 `TraditionalLotKind` 一致）。
+[[nodiscard]] const std::array<TraditionalLotSpec, kTraditionalLotCount>&
+traditional_lot_specs() noexcept;
+
+/// 中文点名（如“生命点”“藏宝点”）；未知枚举返回空串。
+[[nodiscard]] std::string_view traditional_lot_name(
+    TraditionalLotKind kind) noexcept;
+
+/// 稳定英文 id（如 `"life"`、`"treasure"`）；未知枚举返回空串。
+[[nodiscard]] std::string_view traditional_lot_id(
+    TraditionalLotKind kind) noexcept;
+
+/// 按给定昼夜标志返回该点的 `CustomLotFormula`（`sect_flip=false`），可直接交给
+/// `custom_lot` 计算单点；非法 `kind` 返回带 `traditional lot` 上下文的错误。
+[[nodiscard]] std::expected<CustomLotFormula, std::string>
+traditional_lot_formula(TraditionalLotKind kind, bool day_chart);
+
+/// 计算全部 28 个传统阿拉伯点（Al-Biruni §476 无条件三元式子集，不含 §477
+/// 日光下替换/宫主星/固定星座度等条件项，也不与既有 `hermetic_lots` 七点混名）。
+///
+/// 昼夜沿用太阳几何高度判据；求值直接复用 `custom_lot`（继承其输入与落宫
+/// 校验；其中成功/商旅/友谊类用到福点或精神点的条目亦继承 `hermetic_lots`
+/// 的前提）。不调用星历、不修改 `Chart`；失败错误带 `traditional lot` 前缀。
+[[nodiscard]] std::expected<TraditionalLotSet, std::string>
+traditional_lots(const Chart& chart);
+
 /// 一对锚点的中点轴：direct 是较短弧中点，opposite 是其 180° 对点。
 struct MidpointPosition {
     MidpointAnchor first = MidpointAnchor::Sun;

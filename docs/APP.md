@@ -2424,6 +2424,12 @@ node_model)`（默认 `NodeModel::TrueNode`），生成 6 个日月虚点（北�
 公式 `{上升, 月亮, 太阳}`、`sect_flip=true` 调用并写入
 `WesternViewModel::custom_lot`，只供只读 LAP 语义状态与测试使用，不改变
 页面、盘种或布局；不含界面公式编辑、其他公式或页面；
+`make_western_traditional_lots_view_model(chart)` 调用领域
+`traditional_lots(chart)` 生成固定 28 个传统阿拉伯点（Al-Biruni §476 无条件
+子集）文本（`<中文名> 星座 度数°分′ N宫`）与 `<昼盘|夜盘> · 28 个传统阿拉伯点（比鲁尼 §476）`
+摘要；主程序在本命初始与重建时构建并写入 `WesternViewModel::traditional_lots`
+（失败打印 `传统阿拉伯点视图失败` 并留空），只供只读 LAP 与测试使用，
+不改页面/盘种/布局；见 [ADR-0562](adr/0562-western-traditional-lots-biruni.md)；
 `make_western_reception_view_model` 以默认 `ReceptionOptions{}`（不要求
 成相）调用 `receptions(chart, options)`，生成七古典行星间的有向接纳
 文本（如 `太阳 接纳 金星 十度`）与互惠接纳对文本（如 `太阳 ↔ 金星`）；

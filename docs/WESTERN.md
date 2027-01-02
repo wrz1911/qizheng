@@ -1067,6 +1067,29 @@ provider 太阳视位置与该时刻真黄赤交角求太阳视赤纬、走五�
   177 项表、名称列表或解释文本；调用方可组合三项公式与昼夜翻转表达其他
   传统变体。见 [ADR-0437](adr/0437-western-custom-lot-formula.md)。
 
+### 固定传统阿拉伯点表（Al-Biruni §476 精选 28 项）
+
+`western::traditional_lots(chart)` 按比鲁尼《Book of Instruction》§476（转引
+Abū Maʿshar）的公开昼夜公式给出 28 个**无条件固定三元式**传统阿拉伯点
+（`TraditionalLotKind` 顺序固定）：
+
+- 每项返回 `TraditionalLotPosition`（`kind`、`longitude_deg`、`zodiac`、
+  按本命宫头的 `house`）；`TraditionalLotSet` 含共享的 `day_chart`（与
+  `part_of_fortune`/`custom_lot` 同一太阳几何高度判据，高度 > 0 为昼）与
+  固定 28 项 `positions` 数组；
+- 元数据查询：`traditional_lot_specs()` 返回 28 条 `TraditionalLotSpec`
+  （含稳定英文 `id`、中文 `name`、`source_ref` 及已展开且 `sect_flip=false`
+  的 `day_formula`/`night_formula`）；`traditional_lot_name`/`_id` 对无效
+  枚举返回空串；`traditional_lot_formula(kind, day_chart)` 返回可直接传给
+  `custom_lot` 的单点公式（非法 `kind` 报 `traditional lot` 错误）；
+- 求值直接复用 `custom_lot`：需要福点或精神点（成就点、厄运点、诡诈点、
+  愿求实现点）的条目继承 `hermetic_lots` 前提；所有条目均要求结果落宫
+  可求（十二宫头有限且覆盖）；不调用星历、不修改 `Chart`，错误带
+  `traditional lot` 前缀；
+- 本批只含纯 `LotOperand`（行星/上升 + 福点/精神点）无条件公式，不含 §477–§481
+  光线替换、宫主星、宫头、交点或固定星座度条目；完整 28 项昼夜公式对照表与出处见
+  [ADR-0562](adr/0562-western-traditional-lots-biruni.md)。
+
 ### 独立中点表（Midpoints）
 
 `western::chart_midpoints(chart)` 从已建西洋盘求独立中点表：
