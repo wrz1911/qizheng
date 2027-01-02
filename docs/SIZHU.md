@@ -18,9 +18,11 @@ API；留空时仍使用显式年柱/月支/时支。应用接入决定见
 
 - 输入为 `qizheng::CivilDateTime`，表示**不带时区**的民用日期时间；
   支持年份 2..3000。
-- 本层不做时区、夏令时或真太阳时换算。调用方应给出四柱计算所需的地方
-  民用时；年/月柱的节气时刻由 tyme4cpp 提供，沿用该库的北京时间
-  （UTC+8）口径。对非北京时区的输入，调用方需先转换到同一历法口径。
+- 本函数（`four_pillars`）本身不做时区、夏令时或真太阳时换算，输入视为
+  用于四柱的地方民用时标签，节气按 tyme4cpp 北京时间（UTC+8）口径比较。
+  需要显式处理非北京时区、夏令时或地方平/真太阳时时，请使用下节
+  `four_pillars_for_epoch` / `four_pillars_from_zone_local` 系列 API（ADR-0572），
+  不要在调用前自行把钟面改成真太阳时去对节气边界。
 - 秒以下截断为整秒；`second` 必须是有限值且在 `[0, 60)` 内，闰秒不接受。
 - 无效日期、非法月/时/分或其他历法错误以 `std::unexpected` 返回错误；
   公共函数不抛异常。
@@ -98,6 +100,44 @@ const auto late_zi = qizheng::four_pillars(
 年柱干支、节气月支及各自的时支/命宫支，因此晚子时 `LateZiRule` 不影响桥接
 结果。应用侧在“四柱用时”启用时以命盘命宫支填充只读桥接视图字段与 LAP
 `state.pillars_shensha_bridge(+_list)`、`state.pillars_huayao_bridge(+_list)`。
+
+## 时区、夏令时与地方太阳时时间基准（ADR-0572）
+
+公开口径（[维基百科「八字」换算方法](https://zh.wikipedia.org/wiki/%E5%85%AB%E5%AD%97)
+与 Fan Yafu 历法规则论文 <https://doi.org/10.5281/zenodo.24090180>）指出“四柱不是用
+同一把尺量出来的”：**立春与十二节是全球同一绝对瞬间**，先把钟面改成真太阳时再去
+对节气会把年/月柱推错；而时辰由出生地时间基准决定。因此本层把四柱拆成两个独立
+判定基准：
+
+- **年柱与月柱**：恒取目标绝对瞬间对应的东八区（UTC+8）民用时刻，对 tyme4cpp 东八区
+  节气表判定，全球同一时刻换年月柱，绝不按经度或真太阳时平移节气边界。
+- **日柱与时柱**：按 `FourPillarsTimeBasis` 选择的基准民用日期时间（截断整秒）与
+  `FourPillarsOptions::late_zi`（`NextDay` 23 点换日 / `SameDay` 0 点换日、时干按次日起）
+  判定：
+  - `BeijingStandard`：北京时间 UTC+8（与既有 `four_pillars` 逐柱完全一致）；
+  - `LocalZoneCivil`：指定 IANA 时区的当地法定民用时（含 TZif 历史夏令时/DST）；
+  - `LocalMeanSolar`：地方平太阳时（`UT1 + longitude_deg × 240 秒`）；
+  - `ApparentSolar`：地方真太阳时（地方平太阳时 + 均时差，均时差取太阳视黄经
+    `tyme::util::ShouXingUtil::sa_lon` + IAU 2006/2000B 恒星时计算）。
+
+公共函数（均在 `qizheng_core`，错误前缀 `four-pillars time basis` / `four-pillars zone local`）：
+
+- `four_pillars_for_epoch(jd_tdb, basis, longitude_deg = 120.0, options = {})`：计算非时区
+  句柄的三种基准（传 `LocalZoneCivil` 报错）；
+- `four_pillars_for_epoch_in_zone(jd_tdb, zone, basis = LocalZoneCivil, ...)`：传入已加载的
+  `IanaTimeZone` 句柄计算全部四种基准；
+- `four_pillars_from_zone_local(zone, local_civil_time, basis = ApparentSolar, longitude_deg = 120.0, dst_options = {}, options = {})`：
+  由 IANA 时区当地出生钟表时间与 DST 消歧选项（`Earlier`/`Later`/`ShiftForward`，默认拒绝
+  歧义与缺口），经 ADR-0571 `iana_local_to_astro_time` 求出唯一绝对瞬间，返回
+  `ZoneLocalFourPillars{four_pillars, astro}`——其中 `astro.jd_tdb` 可直接用于星历建盘，
+  `four_pillars` 即同一瞬间在选定基准下的四柱，从而在领域层打通了星盘时刻与四柱用时。
+
+返回 `FourPillarsAtEpoch` 还包含 `utc_civil`（1972 前为 UT1 近似基准，不冒充精确 UTC）、
+`beijing_civil`、`pillar_civil`、`offset_seconds_from_utc`、`daylight_saving` 与
+`equation_of_time_seconds` 回显。应用侧新增只读对照视图 `make_four_pillars_basis_view_model`
+及只读 LAP `state.four_pillars_basis`/`_list`，由启动参数 `--pillar-basis`、`--pillar-zone`、
+`--pillar-late-zi` 控制（默认 `beijing`/`Asia/Shanghai`/`next-day`；太阳时经度取 `--longitude`），
+详见 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)。
 
 ## 年份边界
 
@@ -189,9 +229,12 @@ lunar_month_number(const CivilDateTime& civil) noexcept;
 
 ## 尚未实现
 
-- 非北京时区的节气边界偏移、时区/夏令时、真太阳时与城市库；当前四柱
-  历法沿用 tyme4cpp 的北京时间口径；应用内星盘时刻与四柱用时仍是两个
-  独立输入。
+- 城市经纬度库与随附时区数据库；应用输入面板中的 IANA 时区选择器与直接
+  以当地民用时间输入并联动改盘（非北京时区节气瞬时判定、夏令时/IANA 时区与
+  地方平/真太阳时基准的领域 API、由当地民用时一次求建盘 `jd_tdb` 与四柱的
+  `four_pillars_from_zone_local` 以及按星盘同刻的只读 LAP 对照已由 ADR-0571
+  与 [ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)
+  提供；面板原“四柱用时”字段仍保持 ADR-0020 的北京时口径不变）。
 - 单独的通用节气查询 API、大运/流年等其他历法功能；本文件只覆盖
   四柱、节气月与农历日期换算。
 - 公元 1 年的时间边界；见“年份边界”。

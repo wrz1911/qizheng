@@ -26047,6 +26047,44 @@ int main() {
         }
     }
 
+    // ADR-0572：四柱地方时间基准视图模型核对。
+    {
+        const double jd = western_view->chart.request.jd_tdb;
+        const double lon = western_view->chart.request.location.longitude_deg;
+        using qizheng::FourPillarsTimeBasis;
+        const auto bj = qizheng::app::make_four_pillars_basis_view_model(
+            jd, FourPillarsTimeBasis::BeijingStandard, lon, "Asia/Shanghai");
+        const auto app = qizheng::app::make_four_pillars_basis_view_model(
+            jd, FourPillarsTimeBasis::ApparentSolar, lon, "Asia/Shanghai");
+        const auto loc = qizheng::app::make_four_pillars_basis_view_model(
+            jd, FourPillarsTimeBasis::LocalZoneCivil, lon, "America/New_York");
+        bool ok = bj && app && loc &&
+                  bj->entries.size() == 4 && app->entries.size() == 4 && loc->entries.size() == 4;
+        if (ok) {
+            const auto& p = bj->pillars;
+            const std::string expected_summary =
+                "四柱 · 北京时间 · " + std::string(qizheng::pillar_name(p.year)) +
+                " " + std::string(qizheng::pillar_name(p.month)) +
+                " " + std::string(qizheng::pillar_name(p.day)) +
+                " " + std::string(qizheng::pillar_name(p.hour));
+            ok = bj->summary == expected_summary &&
+                 bj->entries[0] == "年柱 " + std::string(qizheng::pillar_name(p.year)) &&
+                 bj->entries_text.find(" · ") != std::string::npos &&
+                 loc->summary.find("当地民用时") != std::string::npos &&
+                 app->summary.find("地方真太阳时") != std::string::npos;
+        }
+        if (qizheng::app::make_four_pillars_basis_view_model(
+                jd, FourPillarsTimeBasis::LocalZoneCivil, lon, "../etc").has_value() ||
+            qizheng::app::make_four_pillars_basis_view_model(
+                jd, FourPillarsTimeBasis::ApparentSolar, 200.0).has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("four pillars basis view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

@@ -223,6 +223,10 @@ struct Options {
             qizheng::western::PrimaryDirectionTimeKey::Ptolemy;
     std::vector<std::string> time_zones =
         qizheng::app::default_time_zone_astro_names();
+    qizheng::FourPillarsTimeBasis pillar_basis =
+        qizheng::FourPillarsTimeBasis::BeijingStandard;
+    qizheng::LateZiRule pillar_late_zi = qizheng::LateZiRule::NextDay;
+    std::string pillar_zone = "Asia/Shanghai";
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -266,6 +270,9 @@ void print_usage(const char* program) {
         "  --ayanamsa-anchor JD:DEG 自定义 ayanamsa 锚点（默认关闭；配合 --ayanamsa-kind）\n"
         "  --primary-direction-time-key NAME 主限时间键：ptolemy（默认，1°/年）、naibod（太阳平均日运动，约 0.9856°/年）或 cardan（59′12″/年，约 0.9867°/年）\n"
         "  --time-zones LIST  只读 IANA 时区对照列表（逗号分隔名称，如 Asia/Shanghai,UTC；默认 8 个常用时区）\n"
+        "  --pillar-basis NAME 星盘同刻四柱时间基准：beijing（默认）、zone（当地民用时）、mean-solar（地方平太阳时）或 apparent-solar（地方真太阳时）\n"
+        "  --pillar-zone NAME  zone 基准使用的 IANA 时区名（默认 Asia/Shanghai）\n"
+        "  --pillar-late-zi R  晚子时换日规则：next-day（默认 23 点换日）或 same-day（0 点换日，时干按次日起）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1251,6 +1258,40 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--pillar-basis") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            if (value == "beijing") {
+                options.pillar_basis = qizheng::FourPillarsTimeBasis::BeijingStandard;
+            } else if (value == "zone") {
+                options.pillar_basis = qizheng::FourPillarsTimeBasis::LocalZoneCivil;
+            } else if (value == "mean-solar") {
+                options.pillar_basis = qizheng::FourPillarsTimeBasis::LocalMeanSolar;
+            } else if (value == "apparent-solar") {
+                options.pillar_basis = qizheng::FourPillarsTimeBasis::ApparentSolar;
+            } else {
+                return false;
+            }
+        } else if (argument == "--pillar-zone") {
+            if (++index >= argc ||
+                !qizheng::validate_iana_time_zone_name(argv[index])) {
+                return false;
+            }
+            options.pillar_zone = argv[index];
+        } else if (argument == "--pillar-late-zi") {
+            if (++index >= argc) {
+                return false;
+            }
+            const std::string_view value{argv[index]};
+            if (value == "next-day") {
+                options.pillar_late_zi = qizheng::LateZiRule::NextDay;
+            } else if (value == "same-day") {
+                options.pillar_late_zi = qizheng::LateZiRule::SameDay;
+            } else {
+                return false;
+            }
         } else if (argument == "--time-zones") {
             if (++index >= argc) {
                 return false;
@@ -1522,6 +1563,24 @@ struct LapPump {
                              std::string_view suffix) noexcept {
     return text.size() >= suffix.size() &&
            text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void fill_four_pillars_basis_view(
+    qizheng::app::ChartViewModel& target,
+    qizheng::FourPillarsTimeBasis basis, qizheng::LateZiRule late_zi,
+    double longitude_deg, const std::string& zone_name) {
+    qizheng::FourPillarsOptions fp_opts;
+    fp_opts.late_zi = late_zi;
+    const auto vm = qizheng::app::make_four_pillars_basis_view_model(
+        target.chart.request.jd_tdb, basis,
+        longitude_deg, zone_name, fp_opts);
+    if (!vm) {
+        std::fprintf(stderr, "四柱时间基准对照视图失败: %s\n",
+                     vm.error().c_str());
+        target.four_pillars_basis.reset();
+        return;
+    }
+    target.four_pillars_basis = *vm;
 }
 
 void fill_time_zone_astro_view(
@@ -4524,6 +4583,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
                             views.qizheng->time_zone_astro
                         ? views.qizheng->time_zone_astro->entries_text
                         : std::string{}));
+    add_state("state.four_pillars_basis", "四柱地方时间基准",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->four_pillars_basis
+                        ? views.qizheng->four_pillars_basis->summary
+                        : std::string{}));
+    add_state("state.four_pillars_basis_list", "四柱地方时间基准列表",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->four_pillars_basis
+                        ? views.qizheng->four_pillars_basis->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -6249,6 +6318,7 @@ int main(int argc, char** argv) {
     qizheng::app::fill_pillars_bridge_fields(
         *view, input_current.four_pillars);
     fill_time_zone_astro_view(*view, options.time_zones);
+    fill_four_pillars_basis_view(*view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -8851,6 +8921,7 @@ int main(int argc, char** argv) {
         qizheng::app::fill_pillars_bridge_fields(
             *next, input_current.four_pillars);
         fill_time_zone_astro_view(*next, options.time_zones);
+        fill_four_pillars_basis_view(*next, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -11467,6 +11538,7 @@ int main(int argc, char** argv) {
         time_source = std::move(next_time_source);
         footer_prefix = std::move(next_footer_prefix);
         fill_time_zone_astro_view(*next_view, options.time_zones);
+        fill_four_pillars_basis_view(*next_view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
         western_relocation_view = std::move(next_relocation_view);

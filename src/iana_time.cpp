@@ -16,6 +16,7 @@
 #include <string>
 #include <utility>
 
+#include "tyme/time/time.h"
 #include "tyme/time/tzif.h"
 
 namespace qizheng {
@@ -40,6 +41,55 @@ namespace {
         value.year, value.month, value.day,
         value.hour, value.minute, value.second,
     };
+}
+
+// 直接调用 qizheng_core 已链接的 tyme::time（而非 qizheng_ephemeris 的
+// qizheng/time.hpp 包装），保证仅链接 Qizheng::Core 时静态自包含。
+[[nodiscard]] std::expected<double, std::string>
+core_ut1_jd_from_civil(const CivilDateTime& c,
+                       tyme::time::CivilTimeBasis basis) {
+    return tyme::time::ut1_jd_from_civil(to_tyme(c), basis);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_tt_jd_from_civil_utc(const CivilDateTime& c) {
+    return tyme::time::tt_jd_from_civil(
+        to_tyme(c), tyme::time::CivilTimeBasis::Utc);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_tdb_jd_from_civil_utc(const CivilDateTime& c) {
+    return tyme::time::tdb_jd_from_civil(
+        to_tyme(c), tyme::time::CivilTimeBasis::Utc);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_tt_jd_from_ut1(double jd) {
+    return tyme::time::tt_jd_from_ut1(jd);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_tdb_jd_from_ut1(double jd) {
+    return tyme::time::tdb_jd_from_ut1(jd);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_ut1_jd_from_tdb(double jd) {
+    return tyme::time::ut1_jd_from_tdb(jd);
+}
+
+[[nodiscard]] std::expected<double, std::string>
+core_tt_jd_from_tdb(double jd) {
+    return tyme::time::tt_jd_from_tdb(jd);
+}
+
+[[nodiscard]] std::expected<CivilDateTime, std::string>
+core_civil_from_ut1_jd(double jd) {
+    const auto r = tyme::time::civil_from_ut1_jd(jd);
+    if (!r) {
+        return std::unexpected(r.error());
+    }
+    return from_tyme(*r);
 }
 
 [[nodiscard]] tyme::time::LocalTimeAmbiguity to_tyme(
@@ -206,19 +256,19 @@ CivilDateTime shift_civil_exact(const CivilDateTime& source,
     const double f = f_total - f_floor;  // [0, 1)
     base.second = 0.0;
 
-    const auto base_jd = ut1_jd_from_civil(base, CivilTimeBasis::Ut1);
+    const auto base_jd = core_ut1_jd_from_civil(base, tyme::time::CivilTimeBasis::Ut1);
     if (!base_jd) {
         return source;
     }
     const double target_jd = *base_jd + static_cast<double>(w) / 86400.0;
-    const auto initial = civil_from_ut1_jd(target_jd);
+    const auto initial = core_civil_from_ut1_jd(target_jd);
     if (!initial) {
         return source;
     }
     CivilDateTime cur = *initial;
     cur.second = static_cast<double>(std::llround(cur.second));
     for (int it = 0; it < 4; ++it) {
-        const auto cjd = ut1_jd_from_civil(cur, CivilTimeBasis::Ut1);
+        const auto cjd = core_ut1_jd_from_civil(cur, tyme::time::CivilTimeBasis::Ut1);
         if (!cjd) {
             break;
         }
@@ -227,7 +277,7 @@ CivilDateTime shift_civil_exact(const CivilDateTime& source,
             break;
         }
         const auto next =
-            civil_from_ut1_jd(*cjd + std::round(err_sec) / 86400.0);
+            core_civil_from_ut1_jd(*cjd + std::round(err_sec) / 86400.0);
         if (!next) {
             break;
         }
@@ -421,9 +471,9 @@ std::expected<IanaAstroTime, std::string> iana_local_to_astro_time(
     out.daylight_saving = conv->daylight_saving;
     if (conv->utc.year >= 1972) {
         out.julian_basis = IanaJulianBasis::UtcLeapSeconds;
-        const auto u = ut1_jd_from_civil(conv->utc, CivilTimeBasis::Utc);
-        const auto t = tt_jd_from_civil(conv->utc, CivilTimeBasis::Utc);
-        const auto d = tdb_jd_from_civil(conv->utc, CivilTimeBasis::Utc);
+        const auto u = core_ut1_jd_from_civil(conv->utc, tyme::time::CivilTimeBasis::Utc);
+        const auto t = core_tt_jd_from_civil_utc(conv->utc);
+        const auto d = core_tdb_jd_from_civil_utc(conv->utc);
         if (!u || !t || !d) {
             return fail(!u ? u.error() : (!t ? t.error() : d.error()));
         }
@@ -432,12 +482,12 @@ std::expected<IanaAstroTime, std::string> iana_local_to_astro_time(
         out.jd_tdb = *d;
     } else {
         out.julian_basis = IanaJulianBasis::Ut1Approximation;
-        const auto u = ut1_jd_from_civil(conv->utc, CivilTimeBasis::Ut1);
+        const auto u = core_ut1_jd_from_civil(conv->utc, tyme::time::CivilTimeBasis::Ut1);
         if (!u) {
             return fail(u.error());
         }
-        const auto t = tt_jd_from_ut1(*u);
-        const auto d = tdb_jd_from_ut1(*u);
+        const auto t = core_tt_jd_from_ut1(*u);
+        const auto d = core_tdb_jd_from_ut1(*u);
         if (!t || !d) {
             return fail(!t ? t.error() : d.error());
         }
@@ -456,18 +506,18 @@ std::expected<IanaAstroTime, std::string> iana_astro_time_from_tdb(
     if (!std::isfinite(jd_tdb)) {
         return fail("jd_tdb must be finite");
     }
-    const auto ut1_jd = ut1_jd_from_tdb(jd_tdb);
-    const auto tt_jd = tt_jd_from_tdb(jd_tdb);
+    const auto ut1_jd = core_ut1_jd_from_tdb(jd_tdb);
+    const auto tt_jd = core_tt_jd_from_tdb(jd_tdb);
     if (!ut1_jd || !tt_jd) {
         return fail(!ut1_jd ? ut1_jd.error() : tt_jd.error());
     }
-    const auto u0_opt = civil_from_ut1_jd(*ut1_jd);
+    const auto u0_opt = core_civil_from_ut1_jd(*ut1_jd);
     if (!u0_opt) {
         return fail("cannot derive civil date for target instant");
     }
     CivilDateTime u0_int = *u0_opt;
     u0_int.second = std::floor(u0_int.second);
-    const auto u0_jd = ut1_jd_from_civil(u0_int, CivilTimeBasis::Ut1);
+    const auto u0_jd = core_ut1_jd_from_civil(u0_int, tyme::time::CivilTimeBasis::Ut1);
     CivilDateTime u_precise = u0_int;
     if (u0_jd) {
         const double frac = (*ut1_jd - *u0_jd) * 86400.0;
@@ -484,7 +534,7 @@ std::expected<IanaAstroTime, std::string> iana_astro_time_from_tdb(
         bool converged = false;
         CivilDateTime utc_civil{};
         for (int it = 0; it < 12; ++it) {
-            auto cand_tt = tt_jd_from_civil(guess, CivilTimeBasis::Utc);
+            auto cand_tt = core_tt_jd_from_civil_utc(guess);
             if (!cand_tt) {
                 if (it == 0) {
                     guess = CivilDateTime{1972, 1, 1, 0, 0, 0.0};

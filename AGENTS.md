@@ -7787,6 +7787,20 @@ ctest --test-dir build-app --output-on-failure
   `state.time_zone_astro`/`_list`，启动参数 `--time-zones LIST`（非法名退出码 2 拒绝启动），默认 8 时区；不随附时区库、
   不改视觉；见 [ADR-0571](docs/adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)；
 
+- 已实现四柱多时区/夏令时与地方平/真太阳时基准（ADR-0572，`qizheng_core` `four_pillars.hpp/.cpp`）：
+  调研来源：维基百科「八字」换算方法（<https://zh.wikipedia.org/wiki/%E5%85%AB%E5%AD%97>：“四柱不是用同一把尺量出来
+  的……立春前后若先把钟面改成真太阳时再去对节气，年柱可能进错一年”）与 Fan Yafu 历法规则论文
+  <https://doi.org/10.5281/zenodo.24090180>。核心设计：**年/月柱恒按 `beijing_civil`（绝对瞬间的 UTC+8）对 tyme
+  节气表判定**，全球同瞬换柱；**日/时柱按 `pillar_civil`**（`BeijingStandard`/`LocalZoneCivil` 含 DST/
+  `LocalMeanSolar`/`ApparentSolar` 含均时差）判定。`four_pillars_from_zone_local` 一步把当地出生钟表时间（带 DST
+  消歧）同时解析成建星盘的 `jd_tdb` 与所选基准四柱。`qizheng.four_pillars`（仅链 `Qizheng::Core`）验证：纯 Core
+  链接、北京基准与旧函数 100% 一致、立春交界跨经度同瞬翻转、伦敦 fold 辰/巳跨时辰与 LocalZoneCivil 丑时对比。
+  应用新增 `--pillar-basis`/`--pillar-zone`/`--pillar-late-zi` 与只读 LAP `state.four_pillars_basis`/`_list`（不改原
+  面板四柱用时与视觉）。**重要维护记录**：本轮顺带修复了 ADR-0571 `src/iana_time.cpp` 调用 `qizheng::ut1_jd_from_tdb`
+  等符号（其实现在 `qizheng_ephemeris` 的 `src/ephemeris/time.cpp`）导致纯 `Qizheng::Core` 静态链接会 undefined
+  reference 的隐患——现 `iana_time.cpp` 直接调 `tyme::time`；凡在 `qizheng_core` 写代码均须注意 `time.hpp` 属于
+  `qizheng_ephemeris`；见 [ADR-0572](docs/adr/0572-four-pillars-time-zone-and-solar-time-basis.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

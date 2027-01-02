@@ -60,6 +60,24 @@ struct BodyRow {
     double wheel_longitude_deg = 0.0;
 };
 
+/// 星盘同一 TDB 瞬间按指定地方时间基准折算的四柱语义视图（只读对照，不改视觉）。
+struct FourPillarsBasisViewModel {
+    FourPillars pillars{};
+    FourPillarsTimeBasis basis = FourPillarsTimeBasis::BeijingStandard;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由 TDB 儒略日、基准、经度（东经）与 IANA 时区名（仅 `LocalZoneCivil` 使用）
+/// 构建四柱对照视图；失败带 `four pillars basis view` 前缀错误。见 ADR-0572。
+[[nodiscard]] std::expected<FourPillarsBasisViewModel, std::string>
+make_four_pillars_basis_view_model(
+    double jd_tdb, FourPillarsTimeBasis basis,
+    double longitude_deg = 120.0,
+    std::string_view zone_name = "Asia/Shanghai",
+    FourPillarsOptions options = {});
+
 /// 默认 IANA 时区对照列表（常用公开时区名）。
 [[nodiscard]] std::vector<std::string>
 default_time_zone_astro_names();
@@ -267,6 +285,7 @@ struct ChartViewModel {
     std::vector<std::string> pillars_huayao_lines;
     /// `pillars_huayao_lines` 以 ` · ` 连接；未启用或失败时为空。
     std::optional<TimeZoneAstroViewModel> time_zone_astro;
+    std::optional<FourPillarsBasisViewModel> four_pillars_basis;
     std::string pillars_huayao_text;
 };
 

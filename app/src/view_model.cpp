@@ -1276,4 +1276,51 @@ make_time_zone_astro_view_model(
     return view;
 }
 
+
+std::expected<FourPillarsBasisViewModel, std::string>
+make_four_pillars_basis_view_model(
+    double jd_tdb, FourPillarsTimeBasis basis, double longitude_deg,
+    std::string_view zone_name, FourPillarsOptions options) {
+    std::expected<FourPillarsAtEpoch, std::string> result =
+        std::unexpected(std::string{"uninitialized"});
+    if (basis == FourPillarsTimeBasis::LocalZoneCivil) {
+        const auto zone =
+            qizheng::IanaTimeZone::load_named(std::string(zone_name));
+        if (!zone) {
+            return std::unexpected(
+                "four pillars basis view zone: " + zone.error());
+        }
+        result = qizheng::four_pillars_for_epoch_in_zone(
+            jd_tdb, *zone, basis, longitude_deg, options);
+    } else {
+        result = qizheng::four_pillars_for_epoch(
+            jd_tdb, basis, longitude_deg, options);
+    }
+    if (!result) {
+        return std::unexpected("four pillars basis view: " + result.error());
+    }
+    FourPillarsBasisViewModel view;
+    view.pillars = result->pillars;
+    view.basis = result->basis;
+    view.entries = {
+        "年柱 " + qizheng::pillar_name(result->pillars.year),
+        "月柱 " + qizheng::pillar_name(result->pillars.month),
+        "日柱 " + qizheng::pillar_name(result->pillars.day),
+        "时柱 " + qizheng::pillar_name(result->pillars.hour),
+    };
+    view.summary = "四柱 · " +
+                   std::string(qizheng::four_pillars_time_basis_name(basis)) +
+                   " · " + qizheng::pillar_name(result->pillars.year) +
+                   " " + qizheng::pillar_name(result->pillars.month) +
+                   " " + qizheng::pillar_name(result->pillars.day) +
+                   " " + qizheng::pillar_name(result->pillars.hour);
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

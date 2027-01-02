@@ -1,5 +1,7 @@
 #include <array>
 #include <chrono>
+#include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <limits>
 #include <string>
@@ -7,6 +9,7 @@
 
 #include "qizheng/four_pillars.hpp"
 #include "qizheng/lunar.hpp"
+#include "qizheng/iana_time.hpp"
 
 namespace {
 
@@ -323,6 +326,204 @@ int main() {
                              civil.year, civil.month, civil.day);
                 ++failures;
             }
+        }
+    }
+
+    // ADR-0572：多时区/平太阳时/真太阳时基准四柱（验证纯 Qizheng::Core 自包含）。
+    {
+        using namespace qizheng;
+        const auto fcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "four-pillars basis test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        // 验证 IANA 时间桥（iana_time.o）在纯 Core 链接下可用。
+        const auto sh = IanaTimeZone::load_named("Asia/Shanghai");
+        fcheck(sh.has_value(), "load Asia/Shanghai in pure Core test");
+        if (sh) {
+            const auto probe_astro = iana_local_to_astro_time(*sh, {2000, 6, 15, 12, 0, 0.0});
+            fcheck(probe_astro.has_value(), "iana_local_to_astro_time links in pure Core");
+            if (probe_astro) {
+                const auto back_astro = iana_astro_time_from_tdb(probe_astro->jd_tdb, *sh);
+                fcheck(back_astro && std::abs(back_astro->local.second - probe_astro->local.second) < 1e-3,
+                       "iana_astro_time_from_tdb round trip in pure Core");
+            }
+        }
+
+        // 1) BeijingStandard 与旧 four_pillars 逐柱一致（NextDay / SameDay）。
+        if (sh) {
+            const CivilDateTime samples[] = {
+                {2025, 2, 3, 22, 9, 0.0}, {2025, 2, 3, 22, 12, 0.0},
+                {2025, 2, 4, 0, 30, 0.0}, {2025, 6, 21, 10, 42, 0.0},
+                {2025, 12, 31, 23, 15, 0.0}, {1990, 5, 20, 14, 30, 45.0},
+            };
+            bool same_all = true;
+            for (const auto& civil : samples) {
+                for (const auto rule : {LateZiRule::NextDay, LateZiRule::SameDay}) {
+                    FourPillarsOptions fo;
+                    fo.late_zi = rule;
+                    const auto old_fp = four_pillars(civil, fo);
+                    const auto via_local = four_pillars_from_zone_local(
+                        *sh, civil, FourPillarsTimeBasis::BeijingStandard, 120.0, {}, fo);
+                    if (!old_fp || !via_local) { same_all = false; break; }
+                    const auto at_tdb = four_pillars_for_epoch(
+                        via_local->astro.jd_tdb, FourPillarsTimeBasis::BeijingStandard, 120.0, fo);
+                    if (!at_tdb) { same_all = false; break; }
+                    if (pillar_name(at_tdb->pillars.year) != pillar_name(old_fp->year) ||
+                        pillar_name(at_tdb->pillars.month) != pillar_name(old_fp->month) ||
+                        pillar_name(at_tdb->pillars.day) != pillar_name(old_fp->day) ||
+                        pillar_name(at_tdb->pillars.hour) != pillar_name(old_fp->hour)) {
+                        same_all = false;
+                    }
+                }
+            }
+            fcheck(same_all, "BeijingStandard matches legacy four_pillars across late-zi rules");
+        }
+
+        // 2) 全球同一绝对瞬间年月柱一致，不随经度或真太阳时平移节气；
+        //    而地方太阳时日/时柱随经度改变。
+        if (sh) {
+            // 北京 2025-06-21 00:30（地方平太阳时在北京经度 116.4°E 约早 14 分钟到前一日 23:58 等）。
+            const auto base = four_pillars_from_zone_local(
+                *sh, {2025, 6, 21, 0, 30, 0.0}, FourPillarsTimeBasis::BeijingStandard, 120.0);
+            fcheck(base.has_value(), "june solstice base built");
+            if (base) {
+                const double jd = base->astro.jd_tdb;
+                const auto bj = four_pillars_for_epoch(jd, FourPillarsTimeBasis::BeijingStandard);
+                const auto ms_west = four_pillars_for_epoch(jd, FourPillarsTimeBasis::LocalMeanSolar, 76.0);
+                const auto app_west = four_pillars_for_epoch(jd, FourPillarsTimeBasis::ApparentSolar, 76.0);
+                const auto ms_east = four_pillars_for_epoch(jd, FourPillarsTimeBasis::LocalMeanSolar, 140.0);
+                fcheck(bj && ms_west && app_west && ms_east, "all non-zone bases built");
+                if (bj && ms_west && app_west && ms_east) {
+                    const bool ym_same =
+                        pillar_name(bj->pillars.year) == pillar_name(ms_west->pillars.year) &&
+                        pillar_name(bj->pillars.month) == pillar_name(ms_west->pillars.month) &&
+                        pillar_name(bj->pillars.year) == pillar_name(app_west->pillars.year) &&
+                        pillar_name(bj->pillars.month) == pillar_name(app_west->pillars.month) &&
+                        pillar_name(bj->pillars.year) == pillar_name(ms_east->pillars.year) &&
+                        pillar_name(bj->pillars.month) == pillar_name(ms_east->pillars.month);
+                    fcheck(ym_same, "year/month pillars invariant across longitude and solar-time basis");
+                    // 北京时间 00:30 为子时；西经 76°E 地方平太阳时为前一日 13:26 左右（午时前）。
+                    fcheck(bj->pillars.hour.branch == EarthlyBranch::Zi, "beijing 00:30 is Zi hour");
+                    fcheck(ms_west->pillars.hour.branch != EarthlyBranch::Zi &&
+                           ms_west->pillar_civil.day == bj->pillar_civil.day - 1,
+                           "western longitude mean solar shifts back to previous day and non-Zi hour");
+                }
+            }
+
+            // 3) 立春真实交界前后几秒：不同经度真太阳时与北京时间同时换年柱。
+            // 先粗定位立春：2025-02-03 22:10（北京时间立春在 22:10 前后）。
+            const auto lichun_probe = four_pillars_from_zone_local(
+                *sh, {2025, 2, 3, 22, 10, 0.0}, FourPillarsTimeBasis::BeijingStandard);
+            if (lichun_probe) {
+                const double jd0 = lichun_probe->astro.jd_tdb;
+                bool found_flip = false;
+                for (int step = -300; step <= 300; ++step) {
+                    const double t1 = jd0 + (step * 10.0 - 5.0) / 86400.0;
+                    const double t2 = jd0 + (step * 10.0 + 5.0) / 86400.0;
+                    const auto f1 = four_pillars_for_epoch(t1, FourPillarsTimeBasis::BeijingStandard);
+                    const auto f2 = four_pillars_for_epoch(t2, FourPillarsTimeBasis::BeijingStandard);
+                    if (f1 && f2 && pillar_name(f1->pillars.year) != pillar_name(f2->pillars.year)) {
+                        found_flip = true;
+                        const auto app1 = four_pillars_for_epoch(t1, FourPillarsTimeBasis::ApparentSolar, 80.0);
+                        const auto app2 = four_pillars_for_epoch(t2, FourPillarsTimeBasis::ApparentSolar, 80.0);
+                        fcheck(app1 && app2 &&
+                               pillar_name(app1->pillars.year) != pillar_name(app2->pillars.year) &&
+                               pillar_name(app1->pillars.year) == pillar_name(f1->pillars.year) &&
+                               pillar_name(app2->pillars.year) == pillar_name(f2->pillars.year),
+                               "apparent solar flips year pillar at same absolute Lichun instant");
+                        break;
+                    }
+                }
+                fcheck(found_flip, "located Lichun boundary in 2025-02-03 22:10 +/-50min window");
+            }
+
+            // 4) 均时差数值与公式自洽（2 月中旬约 -14 分钟，11 月初约 +16 分钟）。
+            const auto feb = four_pillars_from_zone_local(
+                *sh, {2025, 2, 12, 12, 0, 0.0}, FourPillarsTimeBasis::ApparentSolar, 116.4);
+            const auto nov = four_pillars_from_zone_local(
+                *sh, {2025, 11, 3, 12, 0, 0.0}, FourPillarsTimeBasis::ApparentSolar, 116.4);
+            fcheck(feb && nov &&
+                   feb->four_pillars.equation_of_time_seconds < -600.0 &&
+                   feb->four_pillars.equation_of_time_seconds > -1100.0 &&
+                   nov->four_pillars.equation_of_time_seconds > 900.0 &&
+                   nov->four_pillars.equation_of_time_seconds < 1100.0,
+                   "equation of time physical bounds in Feb and Nov");
+            if (feb) {
+                // 相对 UTC 偏移 = +8h 东八区偏移 + 相对 120° 经度差 + 均时差（±2 秒舍入包络）。
+                const int expected_approx = static_cast<int>(std::llround(
+                    8.0 * 3600.0 + (116.4 - 120.0) * 240.0 +
+                    feb->four_pillars.equation_of_time_seconds));
+                fcheck(std::llabs(feb->four_pillars.offset_seconds_from_utc -
+                                  expected_approx) <= 2,
+                       "pillar_civil offset consistent with longitude and EoT");
+            }
+            if (feb) {
+                const auto r_app = four_pillars_for_epoch(
+                    feb->astro.jd_tdb, FourPillarsTimeBasis::ApparentSolar, 116.4);
+                const auto r_mean = four_pillars_for_epoch(
+                    feb->astro.jd_tdb, FourPillarsTimeBasis::LocalMeanSolar, 116.4);
+                fcheck(r_app && r_mean, "feb both solar bases at same TDB");
+                if (r_app && r_mean) {
+                    const double h_app = r_app->pillar_civil.hour +
+                        r_app->pillar_civil.minute / 60.0 +
+                        r_app->pillar_civil.second / 3600.0;
+                    const double h_mean = r_mean->pillar_civil.hour +
+                        r_mean->pillar_civil.minute / 60.0 +
+                        r_mean->pillar_civil.second / 3600.0;
+                    double diff_h = h_app - h_mean;
+                    if (diff_h > 12.0) diff_h -= 24.0;
+                    if (diff_h < -12.0) diff_h += 24.0;
+                    fcheck(std::abs(diff_h * 3600.0 -
+                                    r_app->equation_of_time_seconds) <= 1.5,
+                           "apparent minus mean solar equals EoT within 1.5s");
+                }
+            }
+        }
+
+        // 5) 伦敦 DST 重复时消歧与 LocalZoneCivil / BeijingStandard 对比。
+        // 2025-10-26 01:30 伦敦本地时间重复两次：BST (UTC+1) -> 北京 08:30 辰时；
+        // GMT (UTC+0) -> 北京 09:30 巳时。
+        const auto ld = IanaTimeZone::load_named("Europe/London");
+        fcheck(ld.has_value(), "load Europe/London");
+        if (ld) {
+            fcheck(!four_pillars_from_zone_local(*ld, {2025, 10, 26, 1, 30, 0.0}).has_value(),
+                   "ambiguous default rejected in four_pillars_from_zone_local");
+            LocalTimeOptions early_o;
+            early_o.ambiguity = LocalTimeAmbiguity::Earlier;
+            LocalTimeOptions late_o;
+            late_o.ambiguity = LocalTimeAmbiguity::Later;
+            const auto e_bj = four_pillars_from_zone_local(
+                *ld, {2025, 10, 26, 1, 30, 0.0}, FourPillarsTimeBasis::BeijingStandard,
+                -0.1276, early_o);
+            const auto l_bj = four_pillars_from_zone_local(
+                *ld, {2025, 10, 26, 1, 30, 0.0}, FourPillarsTimeBasis::BeijingStandard,
+                -0.1276, late_o);
+            fcheck(e_bj && l_bj &&
+                   std::abs((l_bj->astro.jd_tdb - e_bj->astro.jd_tdb) * 86400.0 - 3600.0) < 1e-4 &&
+                   e_bj->four_pillars.pillars.hour.branch == EarthlyBranch::Chen &&
+                   l_bj->four_pillars.pillars.hour.branch == EarthlyBranch::Si,
+                   "London fold instants map to Beijing Chen and Si hours respectively");
+
+            const auto e_loc = four_pillars_from_zone_local(
+                *ld, {2025, 10, 26, 1, 30, 0.0}, FourPillarsTimeBasis::LocalZoneCivil,
+                -0.1276, early_o);
+            const auto l_loc = four_pillars_from_zone_local(
+                *ld, {2025, 10, 26, 1, 30, 0.0}, FourPillarsTimeBasis::LocalZoneCivil,
+                -0.1276, late_o);
+            fcheck(e_loc && l_loc &&
+                   e_loc->four_pillars.pillars.hour.branch == EarthlyBranch::Chou &&
+                   e_loc->four_pillars.daylight_saving && !l_loc->four_pillars.daylight_saving &&
+                   pillar_name(e_loc->four_pillars.pillars.hour) ==
+                       pillar_name(l_loc->four_pillars.pillars.hour),
+                   "LocalZoneCivil uses local wall clock with DST flag difference");
+
+            // 参数校验。
+            fcheck(!four_pillars_for_epoch(2451545.0, FourPillarsTimeBasis::LocalZoneCivil).has_value(),
+                   "four_pillars_for_epoch rejects LocalZoneCivil without zone");
+            fcheck(!four_pillars_for_epoch(2451545.0, FourPillarsTimeBasis::ApparentSolar, 190.0).has_value(),
+                   "longitude out of range rejected");
         }
     }
 

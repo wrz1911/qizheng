@@ -3267,6 +3267,14 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 非法名称直接拒绝启动）与当前 `jd_tdb` 填充；不改页面、盘种或布局；见
 [ADR-0571](adr/0571-iana-time-zone-name-and-astro-jd-bridge.md)。
 
+`make_four_pillars_basis_view_model(jd_tdb, basis, longitude_deg, zone_name, options)`（`view_model.hpp`）
+在星盘同一 TDB 瞬间按指定时间基准（`BeijingStandard`/`LocalZoneCivil`/`LocalMeanSolar`/`ApparentSolar`）计算四柱，
+输出摘要 `四柱 · <基准名> · 年 月 日 时` 与 4 条柱文本；`ChartViewModel` 新增可选字段 `four_pillars_basis`
+（构造函数零 IO），主程序在初始与两处视图重建共 3 处按启动参数 `--pillar-basis`（`beijing`/`zone`/`mean-solar`/
+`apparent-solar`，默认 `beijing`）、`--pillar-zone`（默认 `Asia/Shanghai`）、`--pillar-late-zi`（`next-day`/`same-day`）
+与 `--longitude` 填充；只读对照不改原“四柱用时”输入开关与页面视觉；见
+[ADR-0572](adr/0572-four-pillars-time-zone-and-solar-time-basis.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，
