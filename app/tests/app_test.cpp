@@ -26194,6 +26194,48 @@ int main() {
         }
     }
 
+    // ADR-0575：Topocentric 地面视位置视图模型核对（用 StubProvider 太阳/月亮距离非零时？检查 StubProvider 距离）。
+    {
+        // StubProvider 的 apparent_geocentric_ecliptic 可能 distance_km 非正，这里自带距离明确的 Mock。
+        struct TopoAppMock final : qizheng::EphemerisProvider {
+            std::expected<qizheng::StateVector, std::string>
+            barycentric_state(qizheng::Body, double) const override { return qizheng::StateVector{}; }
+            std::expected<qizheng::EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(qizheng::Body b, double) const override {
+                qizheng::EclipticPosition p;
+                p.longitude_deg = 15.0 * static_cast<int>(b);
+                p.latitude_deg = 1.0;
+                p.distance_km = (b == qizheng::Body::Moon) ? 380000.0 : 120000000.0;
+                return p;
+            }
+            std::expected<qizheng::LunarPoints, std::string>
+            lunar_points(double) const override { return qizheng::LunarPoints{}; }
+        } mock;
+        const double jd = western_view->chart.request.jd_tdb;
+        const auto v0 = qizheng::app::make_topocentric_positions_view_model(mock, jd, 39.9, 116.4, 0.0);
+        const auto v1 = qizheng::app::make_topocentric_positions_view_model(mock, jd, 39.9, 116.4, 5000.0);
+        bool ok = v0 && v1 && v0->entries.size() == 10 && v1->entries.size() == 10 &&
+                  v0->summary.find("地面视位置") != std::string::npos &&
+                  v0->entries[0].find("太阳 地面 ") == 0 &&
+                  v0->entries[1].find("月亮 地面 ") == 0;
+        if (ok) {
+            std::string joined;
+            for (std::size_t i = 0; i < v0->entries.size(); ++i) {
+                if (i != 0) joined += " · ";
+                joined += v0->entries[i];
+            }
+            if (joined != v0->entries_text) ok = false;
+        }
+        if (qizheng::app::make_topocentric_positions_view_model(mock, jd, 95.0, 116.4, 0.0).has_value() ||
+            qizheng::app::make_topocentric_positions_view_model(mock, jd, 39.9, 116.4, 500000.0).has_value()) {
+            ok = false;
+        }
+        if (!ok) {
+            std::puts("topocentric view mismatch");
+            ++failures;
+        }
+    }
+
     if (failures != 0) {
         std::fprintf(stderr, "%d app test(s) failed\n", failures);
         return 1;

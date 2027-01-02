@@ -7829,6 +7829,16 @@ ctest --test-dir build-app --output-on-failure
   **LAP 过滤返回键提醒**：带 `include` 的 `observe.snapshot` 返回列表在 `result.nodes` 下，解析写
   `res.get('objects') or res.get('nodes') or []`；见 [ADR-0574](docs/adr/0574-dayun-onset-and-cycles.md)；
 
+- 已实现 Topocentric 地面几何视差改正与观测者高程（ADR-0575，`qizheng_core` `topocentric.hpp/.cpp`）：依据 Meeus
+  《Astronomical Algorithms》第 40 章（原书算例数据公开转载于 <https://pkg.go.dev/github.com/jnflint/meeus/v3/parallax>）
+  与 WGS84 椭球参数。采用精确三维向量平移（不抄 Meeus 一阶近似式）：`apparent_geocentric_ecliptic` 地心视黄道位置转
+  日期真赤道向量后，减去测站向量 `P_obs`（卯酉圈半径 `N` + 高程，绕极轴旋转 `LAST = GAST + 地理经度`），再转回真黄道。
+  **不修改地心 `Chart`**，作为独立对照层（占星地心/地面流派不同）。纯坐标函数收 `elevation_m`（米，[-2000,100000]），
+  不改 `GeoLocation` 布局。原书算例核对误差均在 **0.05″ 内**（p.282 黄经 0.048″/黄纬 0.039″/半直径 0.039″；Example 40.a
+  赤经 0.0584″/赤纬 0.0422″）；真实 LAP 海拔 8848m 时月球视差角 1574.82″→1576.99″（+0.14% 比例合理）。应用新增
+  `--topo-elevation` 与只读 LAP `state.topocentric_positions`/`_list`（3 处 view 来源填）；见
+  [ADR-0575](docs/adr/0575-topocentric-geometric-parallax-and-elevation.md)；
+
 ## 工作方式
 
 - 每个可运行里程碑：构建/测试通过 → 更新文档 → `git commit` → `git push origin main`；

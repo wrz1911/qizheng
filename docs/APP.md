@@ -3290,6 +3290,13 @@ LAP 语义状态 `state.relocation` 与测试使用，不改变页面、盘种�
 （默认 365.2422）、`--dayun-steps`（默认 8）填充；只读展示八字大运，不影响七政大限与视觉；见
 [ADR-0574](adr/0574-dayun-onset-and-cycles.md)。
 
+`make_topocentric_positions_view_model(provider, jd_tdb, latitude_deg, longitude_deg, elevation_m)`
+（`view_model.hpp`）计算十曜在地面测站的 Topocentric 视黄经与相对地心视位置的偏移，输出摘要
+`地面视位置（Topocentric 视差） · 十曜 · 高程 … 米 · 最大黄经偏移 …` 与 10 条对照文本；`ChartViewModel`
+新增可选字段 `topocentric_positions`（构造函数零 IO），主程序在初始与两处重建共 3 处按 `--latitude`、
+`--longitude` 与 `--topo-elevation`（默认 0 米，允许 -2000..100000 米）填充；只读对照不改本命地心
+`Chart`、盘种或视觉；见 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md)。
+
 ## 验证
 
 - `qizheng.app`（应用开启时的第 19 项 CTest）使用测试 provider，

@@ -231,6 +231,7 @@ struct Options {
     qizheng::DaYunGender dayun_gender = qizheng::DaYunGender::Male;
     double dayun_year_days = 365.2422;
     std::size_t dayun_steps = 8;
+    double topo_elevation_m = 0.0;
     qizheng::GeoLocation location{};
     std::optional<qizheng::CivilDateTime> partner_civil_time;
     qizheng::CivilTimeBasis partner_civil_basis =
@@ -281,6 +282,7 @@ void print_usage(const char* program) {
         "  --dayun-gender G    八字大运性别：male（默认）或 female（决定阳男阴女顺逆）\n"
         "  --dayun-year-days D 八字大运交运比例映射年长天数（默认 365.2422，须 > 0）\n"
         "  --dayun-steps N     八字大运展示步数（0..36，默认 8）\n"
+        "  --topo-elevation M  地面 Topocentric 视位置对照的观测者海拔高程（米，-2000..100000，默认 0）\n"
         "  --partner-utc TIME 第二盘 UTC 民用时（组合盘；未给出时取第一盘时刻）\n"
         "  --partner-ut1 TIME 第二盘 UT1 民用时（与 --partner-utc 互斥）\n"
         "  --partner-jd-tdb VALUE 第二盘 TDB 儒略日（须与 --partner-jd-ut1 成对）\n"
@@ -1266,6 +1268,13 @@ void print_usage(const char* program) {
                                      options.ayanamsa_kind)) {
                 return false;
             }
+        } else if (argument == "--topo-elevation") {
+            if (++index >= argc ||
+                !parse_double(argv[index], options.topo_elevation_m) ||
+                options.topo_elevation_m < -2000.0 ||
+                options.topo_elevation_m > 100000.0) {
+                return false;
+            }
         } else if (argument == "--dayun-gender") {
             if (++index >= argc) {
                 return false;
@@ -1614,6 +1623,21 @@ struct LapPump {
                              std::string_view suffix) noexcept {
     return text.size() >= suffix.size() &&
            text.substr(text.size() - suffix.size()) == suffix;
+}
+
+void fill_topocentric_positions_view(
+    qizheng::app::ChartViewModel& target,
+    const qizheng::EphemerisProvider& provider,
+    double latitude_deg, double longitude_deg, double elevation_m) {
+    const auto vm = qizheng::app::make_topocentric_positions_view_model(
+        provider, target.chart.request.jd_tdb, latitude_deg, longitude_deg,
+        elevation_m);
+    if (!vm) {
+        std::fprintf(stderr, "地面视位置对照视图失败: %s\n", vm.error().c_str());
+        target.topocentric_positions.reset();
+        return;
+    }
+    target.topocentric_positions = *vm;
 }
 
 void fill_dayun_view(
@@ -4697,6 +4721,16 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->dayun
                         ? views.qizheng->dayun->entries_text
                         : std::string{}));
+    add_state("state.topocentric_positions", "地面视位置视差对照",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->topocentric_positions
+                        ? views.qizheng->topocentric_positions->summary
+                        : std::string{}));
+    add_state("state.topocentric_positions_list", "地面视位置视差对照列表",
+              store(views.qizheng != nullptr &&
+                            views.qizheng->topocentric_positions
+                        ? views.qizheng->topocentric_positions->entries_text
+                        : std::string{}));
     add_state("state.fixed_star_declination_aspects", "固定恒星赤纬相位",
               store(views.western != nullptr &&
                             views.western->fixed_star_declination_aspects
@@ -6425,6 +6459,7 @@ int main(int argc, char** argv) {
     fill_four_pillars_basis_view(*view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
+    fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
 
     const auto jd_tt = qizheng::tt_jd_from_tdb(jd_tdb);
     if (!jd_tt) {
@@ -9030,6 +9065,7 @@ int main(int argc, char** argv) {
         fill_four_pillars_basis_view(*next, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
+        fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
         *view = std::move(*next);
         scene = qizheng::app::build_scene();
         return true;
@@ -11649,6 +11685,7 @@ int main(int argc, char** argv) {
         fill_four_pillars_basis_view(*next_view, options.pillar_basis, options.pillar_late_zi, options.location.longitude_deg, options.pillar_zone);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
+        fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
         *view = std::move(*next_view);
         western_view = std::move(next_western_view);
         western_relocation_view = std::move(next_relocation_view);

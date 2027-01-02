@@ -11,6 +11,7 @@
 #include "qizheng/lunar.hpp"
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/dayun.hpp"
+#include "qizheng/topocentric.hpp"
 #include "qizheng/iana_time.hpp"
 
 namespace {
@@ -775,6 +776,136 @@ int main() {
                                       DaYunGender::Male, 0);
         dcheck(zero_steps && zero_steps->steps.empty() && zero_steps->folded_years > 0.0,
                "step_count=0 returns onset only");
+    }
+
+    // ADR-0575：Meeus《Astronomical Algorithms》第 40 章两道原书公开算例精确核对。
+    {
+        using namespace qizheng;
+        const auto tcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "topocentric Meeus example failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        const auto dms = [](double sign, double d, double m, double s) {
+            return sign * (d + m / 60.0 + s / 3600.0);
+        };
+
+        // 算例 1：Meeus p.282 习题（黄道直接公式原书精确输出到 0.1"）。
+        // 地心 λ=181°46'22.5", β=+2°17'26.2", s=16'15.5"；观测站 φ=50°05'07.8", h=0；
+        // ε=23°28'0.8", θ=209°46'07.9", π=59'27.7"（IAU1976 a=6378.14 km 反算距离）。
+        const double lam0 = dms(1, 181, 46, 22.5);
+        const double bet0 = dms(1, 2, 17, 26.2);
+        const double pi_arcsec = (59.0 * 60.0 + 27.7);
+        const double d_geo_km = 6378.14 / std::sin(pi_arcsec / 206264.80624709636);
+        const double lat0 = dms(1, 50, 5, 7.8);
+        const double eps0 = dms(1, 23, 28, 0.8);
+        const double theta0 = dms(1, 209, 46, 7.9);
+        const auto r_b = topocentric_parallax_from_ecliptic(
+            lam0, bet0, d_geo_km, lat0, 0.0, 0.0, theta0, eps0);
+        tcheck(r_b.has_value(), "Meeus p.282 exercise computed");
+        if (r_b) {
+            const double lam_want = dms(1, 181, 48, 5.0);
+            const double bet_want = dms(1, 1, 29, 7.1);
+            const double err_lon_as = std::abs(r_b->longitude_deg - lam_want) * 3600.0;
+            const double err_lat_as = std::abs(r_b->latitude_deg - bet_want) * 3600.0;
+            // 地面视半直径放大 = D_geo / D_topo = 1 / distance_ratio；原书 s' = 16'25.5"。
+            const double s_topo_arcsec = (16.0 * 60.0 + 15.5) / r_b->distance_ratio_topo_over_geo;
+            const double err_s_as = std::abs(s_topo_arcsec - (16.0 * 60.0 + 25.5));
+            std::printf("TOPO Meeus p282: lam=%.6f (err %.3f\"), bet=%.6f (err %.3f\"), s'=%.3f\" (err %.3f\")\n",
+                        r_b->longitude_deg, err_lon_as, r_b->latitude_deg, err_lat_as, s_topo_arcsec, err_s_as);
+            tcheck(err_lon_as < 0.1 && err_lat_as < 0.1 && err_s_as < 0.1,
+                   "Meeus p.282 longitude/latitude/semidiameter within 0.1 arcsec");
+        }
+
+        // 算例 2：Meeus Example 40.a (p.280)：α=339.530208°, δ=-15.771083°, Δ=0.37276 AU，
+        // ρsφ'=0.546861, ρcφ'=0.836339；原书输出 α'=22h38m8.54s, δ'=-15°46'30.0"。
+        // 先由 (ρsφ', ρcφ') 解出对应 WGS84 的 (latitude, elevation)：内层二分 h 使 z/a 匹配，
+        // 外层二分纬度使 r_cyl/a 匹配（两个量随 φ 在 0..80° 单调、解唯一）。
+        const double a1976 = 6378.14;  // 原书 ρ 以地球赤道半径为单位，采用原书椭球尺度
+        const double rs_target = 0.546861, rc_target = 0.836339;
+        double best_lat = 0.0, best_h = 0.0;
+        double lo_phi = 0.0, hi_phi = 80.0;
+        for (int iter = 0; iter < 60; ++iter) {
+            const double mid_phi = 0.5 * (lo_phi + hi_phi);
+            const double phi_r = mid_phi * std::numbers::pi / 180.0;
+            const double f = 1.0 / 298.257223563;
+            const double e2 = f * (2.0 - f);
+            const double a = a1976;
+            const double n = a / std::sqrt(1.0 - e2 * std::sin(phi_r) * std::sin(phi_r));
+            // 在该纬度求使 z/a == rs_target 的高程 h：z = (N(1-e2)+h) sinφ = rs_target*a
+            double h_km = (rs_target * a) / std::max(1e-12, std::sin(phi_r)) - n * (1.0 - e2);
+            if (h_km < -5.0 || mid_phi < 1.0) h_km = 0.0;
+            const double rc = (n + h_km) * std::cos(phi_r) / a;
+            // 若 z 拟合后 rc 偏大则纬度偏低？单调性：纬度升高 z 占主导，rc 随 φ 增大而减小
+            if (rc > rc_target) lo_phi = mid_phi; else hi_phi = mid_phi;
+        }
+        best_lat = 0.5 * (lo_phi + hi_phi);
+        {
+            const double phi_r = best_lat * std::numbers::pi / 180.0;
+            const double f = 1.0 / 298.257223563;
+            const double e2 = f * (2.0 - f);
+            const double n = a1976 / std::sqrt(1.0 - e2 * std::sin(phi_r) * std::sin(phi_r));
+            best_h = (rs_target * a1976) / std::sin(phi_r) - n * (1.0 - e2);
+        }
+        // 上式 h 由 rs 精确满足，rc 在二分下收敛到 rc_target（误差 <1e-12）；
+        // 但若原书 ρ 基于较旧椭球，迭代解出的 (lat, h) 仍严格复现 (rs, rc) 向量，
+        // 因此结果应与原书 α', δ' 完全一致。
+        // 地方恒星时 last = α' + H' = 22h38m8.54s - 4h44m50.28s（换算为度数）。
+        const double last_deg =
+            ((22.0 + 38.0 / 60.0 + 8.54 / 3600.0) - (4.0 + 44.0 / 60.0 + 50.28 / 3600.0)) * 15.0;
+        const double d_km_ex = a1976 * (0.37276 / std::sin(8.794 / 206264.80624709636));
+        const auto r_a = topocentric_parallax_from_equatorial(
+            339.530208, -15.771083, d_km_ex, best_lat, 0.0, best_h * 1000.0,
+            last_deg, 23.4392911);
+        tcheck(r_a.has_value(), "Meeus Example 40.a computed");
+        if (r_a) {
+            const double ra_want = (22.0 + 38.0 / 60.0 + 8.54 / 3600.0) * 15.0;
+            const double dec_want = -(15.0 + 46.0 / 60.0 + 30.0 / 3600.0);
+            const double err_ra_arcsec = std::abs(r_a->right_ascension_deg - ra_want) * 3600.0;
+            const double err_dec_arcsec = std::abs(r_a->declination_deg - dec_want) * 3600.0;
+            std::printf("TOPO Meeus 40.a: ra_err=%.4f\" dec_err=%.4f\" (lat=%.6f h=%.1fm)\n",
+                        err_ra_arcsec, err_dec_arcsec, best_lat, best_h * 1000.0);
+            tcheck(err_ra_arcsec < 0.1 && err_dec_arcsec < 0.1,
+                   "Meeus Example 40.a RA/Dec within 0.1 arcsec");
+        }
+
+        // 参数校验。
+        tcheck(!topocentric_parallax_from_ecliptic(100, 0, 384400, 95, 0, 0, 0, 23.4).has_value() &&
+               !topocentric_parallax_from_ecliptic(100, 0, 384400, 40, 0, 500000, 0, 23.4).has_value() &&
+               !topocentric_parallax_from_ecliptic(100, 0, 0, 40, 0, 0, 0, 23.4).has_value(),
+               "invalid topo inputs rejected");
+
+        // 纯 Core Mock provider 下的十曜批量接口。
+        struct GeoMock final : qizheng::EphemerisProvider {
+            std::expected<StateVector, std::string>
+            barycentric_state(Body, double) const override { return StateVector{}; }
+            std::expected<EclipticPosition, std::string>
+            apparent_geocentric_ecliptic(Body body, double) const override {
+                EclipticPosition p;
+                p.longitude_deg = 10.0 * static_cast<int>(body);
+                p.latitude_deg = (body == Body::Moon) ? 3.0 : 0.5;
+                p.distance_km = (body == Body::Moon) ? 384400.0 : 150000000.0;
+                return p;
+            }
+            std::expected<LunarPoints, std::string>
+            lunar_points(double) const override { return LunarPoints{}; }
+        } mock;
+        const auto set0 = topocentric_body_positions(mock, 2451545.0, 39.9, 116.4, 0.0);
+        const auto set_high = topocentric_body_positions(mock, 2451545.0, 39.9, 116.4, 8848.0);
+        tcheck(set0 && set_high && set0->positions.size() == 10,
+               "mock ten-body topocentric positions");
+        if (set0 && set_high) {
+            // 月球视差必须明显大于太阳视差（角秒）。
+            tcheck(set0->positions[1].topo.shift_arcsec >
+                       5.0 * set0->positions[0].topo.shift_arcsec,
+                   "Moon parallax much larger than Sun parallax");
+            // 地面与地心向量严格几何关系：高程抬高使月球距离变近（中天附近）时距离比略变，
+            // 且对无穷远近似天体差异很小（这里固定距离，检查函数有限合法）。
+            tcheck(std::isfinite(set_high->positions[1].topo.longitude_deg) &&
+                   std::abs(set0->positions[1].topo.longitude_deg - set_high->positions[1].topo.longitude_deg) < 1.0,
+                   "elevation change stays smooth and bounded");
+        }
     }
 
     if (failures != 0) {

@@ -1460,4 +1460,50 @@ make_dayun_view_model(const EphemerisProvider& provider, double jd_tdb,
     return view;
 }
 
+
+std::expected<TopocentricPositionsViewModel, std::string>
+make_topocentric_positions_view_model(
+    const EphemerisProvider& provider, double jd_tdb, double latitude_deg,
+    double longitude_deg, double elevation_m) {
+    const auto set = qizheng::topocentric_body_positions(
+        provider, jd_tdb, latitude_deg, longitude_deg, elevation_m);
+    if (!set) {
+        return std::unexpected("topocentric view: " + set.error());
+    }
+    static const std::array<std::string_view, 10> kNames{{
+        "太阳", "月亮", "水星", "金星", "火星",
+        "木星", "土星", "天王星", "海王星", "冥王星"}};
+    TopocentricPositionsViewModel view;
+    view.elevation_m = elevation_m;
+    std::string max_body_name;
+    for (std::size_t i = 0; i < set->positions.size() && i < kNames.size(); ++i) {
+        const auto& item = set->positions[i];
+        const double abs_shift = std::abs(item.topo.delta_longitude_deg);
+        if (i == 0 || abs_shift > std::abs(view.max_longitude_shift_deg)) {
+            view.max_longitude_shift_deg = item.topo.delta_longitude_deg;
+            max_body_name = std::string(kNames[i]);
+        }
+        char lon_buf[24], dlon_buf[24], par_buf[24];
+        std::snprintf(lon_buf, sizeof lon_buf, "%.3f", item.topo.longitude_deg);
+        std::snprintf(dlon_buf, sizeof dlon_buf, "%+.3f", item.topo.delta_longitude_deg);
+        std::snprintf(par_buf, sizeof par_buf, "%.2f", item.topo.shift_arcsec);
+        std::string text = std::string(kNames[i]) + " 地面 " + lon_buf +
+                           "° 偏移 " + dlon_buf + "° 视差角 " + par_buf + "\"";
+        view.entries.push_back(std::move(text));
+    }
+    char el_buf[24], mx_buf[24];
+    std::snprintf(el_buf, sizeof el_buf, "%.1f", elevation_m);
+    std::snprintf(mx_buf, sizeof mx_buf, "%+.3f", view.max_longitude_shift_deg);
+    view.summary = "地面视位置（Topocentric 视差） · 十曜 · 高程 " +
+                   std::string(el_buf) + " 米 · 最大黄经偏移 " +
+                   max_body_name + " " + mx_buf + "°";
+    for (std::size_t i = 0; i < view.entries.size(); ++i) {
+        if (i != 0) {
+            view.entries_text += " · ";
+        }
+        view.entries_text += view.entries[i];
+    }
+    return view;
+}
+
 }  // namespace qizheng::app

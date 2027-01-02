@@ -94,10 +94,32 @@ TT/TDB。返回值是 J2000/ICRF 质心位置与速度，以及地心视黄道�
   Skyfield 与 GoodStar ΔT 时间尺度参考值；
 - 当前视位置测试误差目标：2e-6 度（约 7 mas）。
 
+## Topocentric 地面几何视差与观测者高程（ADR-0575）
+
+`include/qizheng/topocentric.hpp`（`qizheng_core`）在既有地心视位置之上提供显式的地面测站
+视差改正（不改动本命 `Chart` 的地心口径）：
+
+- 几何方法：精确三维向量平移（非一阶近似）——地心视黄道位置先转日期真赤道向量，减去按
+  WGS84 椭球（`a = 6378.137` km，`1/f = 298.257223563`）与观测者大地纬度、海拔高程
+  （单位米）及地方恒星时 `LAST = GAST + 东经` 算出的测站向量，再转回日期真黄道；
+- 纯坐标函数：`topocentric_parallax_from_ecliptic`（地心黄经/黄纬/距离 km）与
+  `topocentric_parallax_from_equatorial`（地心赤经/赤纬/距离 km）；`elevation_m` 允许
+  `-2000..100000` 米；返回 `TopocentricCoordinates`（地面黄经/黄纬/赤经/赤纬、两地距离、
+  距离比、赤道水平视差、视角位移角秒与黄经/黄纬偏移量）；
+- 星历批量接口：`topocentric_body_position` 与 `topocentric_body_positions`（固定返回
+  十曜 10 项，拒绝 `Earth`），取 `provider.apparent_geocentric_ecliptic` 地心视位置并用
+  `earth_orientation` 求 GAST 与真黄赤交角，仅在 `qizheng_core` 内完成。
+
+精度经 Meeus《Astronomical Algorithms》第 40 章两道原书算例核对：p.282 黄道习题黄经误差
+`0.048″`、黄纬 `0.039″`、视半直径 `0.039″`；Example 40.a 赤经误差 `0.0584″`、赤纬 `0.0422″`。
+应用新增 `make_topocentric_positions_view_model` 与只读 LAP `state.topocentric_positions`/
+`_list`（高程由 `--topo-elevation` 指定），详见
+[ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md)。
+
 ## 尚未实现
 
 - IERS EOP/DUT1（离线 ΔT 之外）；随附时区数据库与城市经纬度库（本地时区/DST 规则、IANA 时区名解析与 TZif 已分别由 ADR-0277/0295/0571 提供）；
-- Topocentric 视差、观测者高程；
+- 地面位置的周日光行差、大气折射与极移精细修正（几何周日视差与观测者高程改正已由 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md) 提供为独立对照 API，不进入地心本命 `Chart`）；
 - 外行星中心修正（Jupiter/Saturn 等）与更精细的月球质心归一化；
 - 基于距星另行定义的宿制（如“今宿制”）；
 - 恒星的周年光行差、视差与相对论偏折（距星当前只到自行、岁差、章动的

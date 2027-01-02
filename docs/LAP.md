@@ -363,6 +363,8 @@ host 的 grant 提供：
 | `state.solar_terms_list` | 24 节气交接时刻列表（`小寒 … 节 · 大寒 … 中气 · …`，以 ` · ` 连接）；视图不可用时为空 |
 | `state.dayun` | 八字大运起运与顺逆摘要（`大运 · 顺行|逆行 · 月柱 … · 起运 y岁m月d日（折算 … 岁） · 基准 …`）；视图不可用时为空（ADR-0574） |
 | `state.dayun_list` | 各步大运干支、折算起运岁与比例映射日期列表（`第1运 …`）；视图不可用时为空 |
+| `state.topocentric_positions` | 地面 Topocentric 视位置摘要（含高程与最大黄经偏移星体）；视图不可用时为空（ADR-0575） |
+| `state.topocentric_positions_list` | 十曜地面视黄经、黄经偏移与视差角列表（10 条）；视图不可用时为空 |
 | `state.aspect_patterns` | 本命十曜相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.house_cusp_aspect_patterns` | 本命宫头参与（十曜 + 十二宫头，22 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `第N宫头`，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
 | `state.hermetic_lot_aspect_patterns` | 本命七赫尔墨斯点参与（十曜 + 七点，17 点）相位格局汇总（`N 条相位格局：格局名 [（星座）] 成员…`，成员可为 `福点` 等七点名，以 ` · ` 连接；无格局时为 `无相位格局`）；视图不可用时为空 |
@@ -1029,6 +1031,11 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `--pillar-basis`/`--pillar-zone`/`--pillar-late-zi`，顺逆性别取 `--dayun-gender`（默认 `male`），比例映射年长
 取 `--dayun-year-days`（默认 365.2422），步数取 `--dayun-steps`（默认 8），交运日期按 `--solar-term-zone`
 显示（见 [ADR-0574](adr/0574-dayun-onset-and-cycles.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
+
+`state.topocentric_positions` 与 `state.topocentric_positions_list` 对应 `make_topocentric_positions_view_model`
+的地面视位置对照：按 `--latitude`/`--longitude` 与海拔高程 `--topo-elevation`（默认 0 米）计算几何周日
+视差改正后的十曜位置（见 [ADR-0575](adr/0575-topocentric-geometric-parallax-and-elevation.md)）。只读；
+视图缺失或失败为空；不改地心本命盘、页面或视觉。
 
 注：使用 `observe.snapshot` 的 `include` 过滤参数时，LAP 0.3 返回结果的节点列表字段名为 `result.nodes`
 （解析脚本宜写 `res.get("objects") or res.get("nodes") or []` 兼容两种键）。

@@ -19,6 +19,7 @@
 #include "qizheng/shensha.hpp"
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/dayun.hpp"
+#include "qizheng/topocentric.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -79,6 +80,23 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 地面测站 Topocentric 十曜视位置与视差偏移视图（只读语义文本，不改本命盘与视觉）。
+struct TopocentricPositionsViewModel {
+    double elevation_m = 0.0;
+    double max_longitude_shift_deg = 0.0;
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由 provider 与测站经纬度（度，东经正）及海拔高程（米）构建十曜地面视位置对照视图。
+/// 条目（10 条）为 `<中文星名> 地面 <黄经>° 偏移 <带符号黄经差>° 最大视差角 <角秒>"`；
+/// 摘要含十曜中绝对黄经偏移最大者。失败前缀 `topocentric view`。见 ADR-0575。
+[[nodiscard]] std::expected<TopocentricPositionsViewModel, std::string>
+make_topocentric_positions_view_model(
+    const EphemerisProvider& provider, double jd_tdb, double latitude_deg,
+    double longitude_deg, double elevation_m = 0.0);
 
 /// 八字大运起运与序列视图选项（与七政大限是不同体系）。
 struct DayunViewOptions {
@@ -339,6 +357,7 @@ struct ChartViewModel {
     std::optional<FourPillarsBasisViewModel> four_pillars_basis;
     std::optional<SolarTermsViewModel> solar_terms;
     std::optional<DayunViewModel> dayun;
+    std::optional<TopocentricPositionsViewModel> topocentric_positions;
     std::string pillars_huayao_text;
 };
 

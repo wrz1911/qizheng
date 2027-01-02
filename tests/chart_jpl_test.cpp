@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "qizheng/topocentric.hpp"
 #include "qizheng/dayun.hpp"
 #include "qizheng/solar_terms.hpp"
 #include "qizheng/iana_time.hpp"
@@ -47710,6 +47711,74 @@ int main() {
                         male_fwd ? male_fwd->folded_years : 0.0,
                         8, solar_term_name(female_rev ? female_rev->anchor_jie.kind : SolarTermKind::LiXia).data(),
                         female_rev ? female_rev->folded_years : 0.0);
+        }
+    }
+
+    // ADR-0575：真实 DE440s Topocentric 十曜地面视位置与独立 Meeus 三角式核对。
+    {
+        using namespace qizheng;
+        const auto tcheck = [&failures](bool ok, const char* msg) {
+            if (!ok) {
+                std::fprintf(stderr, "topocentric JPL test failed: %s\n", msg);
+                ++failures;
+            }
+        };
+        const double jd = 2451545.0;
+        const double lat = 39.9042, lon = 116.4074;
+        const auto set = topocentric_body_positions(*ephemeris, jd, lat, lon, 50.0);
+        tcheck(set && set->positions.size() == 10, "DE440s ten topocentric positions computed");
+        if (set) {
+            double max_diff_ra_as = 0.0, max_diff_dec_as = 0.0;
+            const double pi = std::numbers::pi;
+            // 独立三角公式核对（Meeus 精确几何关系用 ρ sin φ' / ρ cos φ' 消元为球面三角形）：
+            // 时角 H = LAST - α_geo；由 P_geo - P_obs 在水平-赤道投影直接重算。
+            for (const auto& item : set->positions) {
+                const double g = item.topo.equatorial_horizontal_parallax_deg;
+                // 由地心位置算地面向量独立重算一次赤道坐标
+                const auto ut1_jd = ut1_jd_from_tdb(jd);
+                const auto tt_jd = tt_jd_from_tdb(jd);
+                tcheck(ut1_jd && tt_jd, "jd_ut1/jd_tt available");
+                if (!ut1_jd || !tt_jd) continue;
+                const auto eo_true = earth_orientation(*ut1_jd, *tt_jd);
+                tcheck(eo_true.has_value(), "earth_orientation available");
+                if (!eo_true) continue;
+                const double eps = eo_true->true_obliquity_deg * pi / 180.0;
+                const auto p_geo = ephemeris->apparent_geocentric_ecliptic(item.body, jd);
+                if (!p_geo) { tcheck(false, "geo re-fetch"); continue; }
+                const double last = (set->gast_deg + lon) * pi / 180.0;
+                const double f = 1.0 / 298.257223563;
+                const double e2 = f * (2.0 - f);
+                const double ph = lat * pi / 180.0;
+                const double n = 6378.137 / std::sqrt(1.0 - e2 * std::sin(ph) * std::sin(ph));
+                const double rc = n + 0.05;
+                const double obs_x = rc * std::cos(ph) * std::cos(last);
+                const double obs_y = rc * std::cos(ph) * std::sin(last);
+                const double obs_z = (n * (1.0 - e2) + 0.05) * std::sin(ph);
+                // 用 RA/Dec 独立构造 P_geo
+                const double lam = p_geo->longitude_deg * pi / 180.0;
+                const double bet = p_geo->latitude_deg * pi / 180.0;
+                const double ra = std::atan2(std::sin(lam) * std::cos(eps) - std::tan(bet) * std::sin(eps), std::cos(lam));
+                const double dec = std::asin(std::sin(bet) * std::cos(eps) + std::cos(bet) * std::sin(lam) * std::sin(eps));
+                const double d = p_geo->distance_km;
+                const double px = d * std::cos(dec) * std::cos(ra) - obs_x;
+                const double py = d * std::cos(dec) * std::sin(ra) - obs_y;
+                const double pz = d * std::sin(dec) - obs_z;
+                double dra = std::fmod(std::atan2(py, px) * 180.0 / pi - item.topo.right_ascension_deg + 540.0, 360.0) - 180.0;
+                const double ddec = std::abs(std::asin(pz / std::sqrt(px*px+py*py+pz*pz)) * 180.0 / pi - item.topo.declination_deg);
+                max_diff_ra_as = std::max(max_diff_ra_as, std::abs(dra) * 3600.0);
+                max_diff_dec_as = std::max(max_diff_dec_as, ddec * 3600.0);
+                (void)g;
+            }
+            // 月球地面视差角典型约 20'..62' 量级（在北京 40°N 非极大位置时也在数百到数千角秒）。
+            const double moon_shift = set->positions[1].topo.shift_arcsec;
+            std::printf("TOPO JPL moon shift arcsec=%.2f ra/dec cross-check max err=(%.3e,%.3e) arcsec\n",
+                        moon_shift, max_diff_ra_as, max_diff_dec_as);
+            tcheck(moon_shift > 500.0 && moon_shift < 3700.0 &&
+                   max_diff_ra_as < 1e-5 && max_diff_dec_as < 1e-5,
+                   "Moon parallax physical magnitude and independent vector formula match");
+            // 与地心盘黄经确有差别，但不改地心输入
+            const auto geo_set = topocentric_body_position(*ephemeris, Body::Earth, jd, lat, lon, 0.0);
+            tcheck(!geo_set.has_value(), "Body::Earth rejected");
         }
     }
 
