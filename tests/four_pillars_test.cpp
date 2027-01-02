@@ -18,6 +18,7 @@
 #include "qizheng/ganzhi_nature.hpp"
 #include "qizheng/suyao.hpp"
 #include "qizheng/ziping_shensha.hpp"
+#include "qizheng/stem_roots.hpp"
 #include "qizheng/life.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/iana_time.hpp"
@@ -1669,6 +1670,114 @@ int main() {
                !qizheng::ziping_shensha_report(p, qizheng::ZipingShenshaOptions{TianYiVariant(9)}).has_value() &&
                qizheng::ziping_shensha_report(p).has_value(),
                "ziping_shensha_report hit masks and year/day ref branch toggle");
+    }
+
+    // ADR-0585：天干通根与藏干透出测试（纯 Core，集合包含不变量与手工精确算例）
+    {
+        auto rcheck = [&failures](bool ok, const char* what) {
+            if (!ok) {
+                std::fprintf(stderr, "stem roots test failed: %s\n", what);
+                ++failures;
+            }
+        };
+        auto B = [](int v) { return static_cast<EarthlyBranch>(v); };
+        auto S = [](int v) { return static_cast<HeavenlyStem>(v); };
+
+        // 1. 全部 10 干 × 12 支（120 组合）：逻辑包含定理 exact ⊆ same 且 main_qi ⊆ same；
+        //    matching_hidden_stems 非空 ⟺ same_wuxing_root；无藏干属于该五行（如木干在申酉）时全部根为 false
+        bool inv_ok = true;
+        for (int s = 0; s < 10; ++s) {
+            qizheng::WuXing sw = qizheng::WuXing::Wood;
+            if (!qizheng::heavenly_stem_wuxing(S(s), sw)) inv_ok = false;
+            for (int b = 0; b < 12; ++b) {
+                const auto st = qizheng::stem_root_in_branch(S(s), B(b));
+                if (!st) { inv_ok = false; continue; }
+                if (st->exact_stem_root && !st->same_wuxing_root) inv_ok = false;
+                if (st->main_qi_root && !st->same_wuxing_root) inv_ok = false;
+                if (st->matching_hidden_stems.empty() != !st->same_wuxing_root) inv_ok = false;
+                // 独立重算藏干五行包含验证 same_wuxing_root 与 matching 列表
+                const auto hid = qizheng::earthly_branch_hidden_stems(B(b));
+                std::size_t cnt = 0;
+                bool ex = false, mq = false;
+                for (std::size_t i = 0; i < hid.size(); ++i) {
+                    qizheng::WuXing hw = qizheng::WuXing::Wood;
+                    if (!qizheng::heavenly_stem_wuxing(hid[i], hw)) inv_ok = false;
+                    if (hw == sw) { ++cnt; if (i == 0) mq = true; }
+                    if (hid[i] == S(s)) ex = true;
+                }
+                if (st->same_wuxing_root != (cnt > 0) || st->matching_hidden_stems.size() != cnt ||
+                    st->exact_stem_root != ex || st->main_qi_root != mq) inv_ok = false;
+            }
+        }
+        rcheck(inv_ok, "all 120 stem/branch combinations satisfy subset and independent recount invariants");
+
+        // 2. 《子平真诠》明文判例：“乙逢戌不作此论，以戌中无藏木也” vs “乙逢辰为余气/藏乙根”
+        const auto yi_xu = qizheng::stem_root_in_branch(qizheng::HeavenlyStem::Yi, B(10));  // 乙在戌
+        const auto yi_chen = qizheng::stem_root_in_branch(qizheng::HeavenlyStem::Yi, B(4));  // 乙在辰
+        const auto ding_chou = qizheng::stem_root_in_branch(qizheng::HeavenlyStem::Ding, B(1)); // 丁在丑（丑藏己辛癸无火）
+        const auto jia_hai = qizheng::stem_root_in_branch(qizheng::HeavenlyStem::Jia, B(11));   // 甲在亥（亥藏壬甲，本气壬非木）
+        const auto jia_mao = qizheng::stem_root_in_branch(qizheng::HeavenlyStem::Jia, B(3));    // 甲在卯（卯藏乙）
+        rcheck(yi_xu && !yi_xu->same_wuxing_root && !yi_xu->exact_stem_root && !yi_xu->main_qi_root &&
+               yi_chen && yi_chen->same_wuxing_root && yi_chen->exact_stem_root && !yi_chen->main_qi_root &&
+               ding_chou && !ding_chou->same_wuxing_root &&
+               jia_hai && jia_hai->exact_stem_root && jia_hai->same_wuxing_root && !jia_hai->main_qi_root &&
+               jia_mao && !jia_mao->exact_stem_root && jia_mao->main_qi_root && jia_mao->same_wuxing_root &&
+               jia_mao->matching_hidden_stems.size() == 1 && jia_mao->matching_hidden_stems[0] == S(1),
+               "Zi-ping Zhen-quan explicit root examples (Yi-Xu no wood, Yi-Chen, Jia-Hai, Jia-Mao)");
+        rcheck(!qizheng::stem_root_in_branch(S(10), B(0)).has_value() &&
+               !qizheng::stem_root_in_branch(S(0), B(12)).has_value() &&
+               qizheng::stem_root_in_branch(S(10), B(0)).error().rfind("stem roots: ", 0) == 0,
+               "stem_root_in_branch invalid input error prefix");
+
+        // 3. 构造多柱重复天干的地支透出精确掩码：
+        //    年柱 甲寅(0,2)、月柱 丙寅(2,2)、日柱 乙卯(1,3)、时柱 甲午(0,6)
+        //    - 年支寅藏干 {甲(0), 丙(2), 戊(4)}（寅藏干首项本气为甲）：
+        //      甲在年干和时干出现 → exposed_mask = bit0|bit3 = 1|8 = 9；排除本柱（年柱自身）→ other_mask = 8（时柱）；
+        //      丙在月干出现 → exposed_mask = bit1 = 2；排除本柱（年柱非丙，本就不含 bit0）→ other_mask = 2；
+        //      戊不在四柱天干 {甲,丙,乙,甲} 中 → exposed=false, 掩码均为 0。
+        //    - 月支寅藏甲：甲在年/时干 → exposed_mask = 9；排除本柱（月柱天干为丙非甲）→ other_mask 仍为 9（本柱位 bit1 本来就不在 9 里！
+        //      注意掩码位含义是“柱位”，排除第 b 位是清除掩码的第 b 位：若月干本身是甲才会清除 bit1，此处月干为丙所以第 1 位本来就 0，结果不变！）
+        //    - 为同时检验“本柱天干清除 bit_b”分支，另设一个四柱让月干也是甲：年甲寅、月甲寅、日乙卯、时甲午 → 月支藏甲 exposed_mask 应含 bit0|bit1|bit3 = 11，other_mask = 11 & ~2 = 9！
+        {
+            qizheng::FourPillars p{};
+            p.year = {S(0), B(2)};    // 甲寅
+            p.month = {S(0), B(2)};   // 甲寅（月干也为甲，检验本柱清除分支）
+            p.day = {S(1), B(3)};     // 乙卯
+            p.hour = {S(0), B(6)};    // 甲午
+            const auto rep = qizheng::four_pillars_roots_and_exposure(p);
+            bool ex_ok = rep.has_value() && rep->day_master == S(1);
+            if (rep) {
+                const auto& year_br = rep->branches[0];
+                const auto& month_br = rep->branches[1];
+                if (year_br.items.size() != 3 || month_br.items.size() != 3) ex_ok = false;
+                else {
+                    // 年支寅藏甲：四柱天干全有甲（年甲、月甲、时甲三位！）→ 甲只出现在年、月、时干，日干是乙！
+                    // 掩码应为 bit0|bit1|bit3 = 1 + 2 + 8 = 11；排除年柱自身 bit0 后 = 10（bit1 月 + bit3 时）。
+                    const auto& y_jia = year_br.items[0];
+                    if (y_jia.stem != S(0) || !y_jia.is_main_qi || y_jia.exposed_mask != 11u ||
+                        y_jia.other_pillars_exposed_mask != 10u || !y_jia.exposed) ex_ok = false;
+                    // 月支寅藏甲：排除月柱自身 bit1 → 保留 bit0（年甲）与 bit3（时甲）= 9！
+                    const auto& m_jia = month_br.items[0];
+                    if (m_jia.exposed_mask != 11u || m_jia.other_pillars_exposed_mask != 9u) ex_ok = false;
+                    // 年支寅藏丙（索引 1）：丙在四柱天干中不存在（天干为甲甲乙? 实际是 甲、甲、乙、甲 无丙！）→ 透出为假！
+                    if (year_br.items[1].stem != S(2) || year_br.items[1].exposed ||
+                        year_br.items[1].exposed_mask != 0u || year_br.items[1].other_pillars_exposed_mask != 0u) ex_ok = false;
+                    // 十神交叉验证：日主为乙木(1)，甲为劫财（BiJian=0 为比肩，甲对乙异阴阳为劫财 JieCai=1）：
+                    // 日主乙木阴，甲阳木 → 同我异阴阳为劫财 `JieCai`（ten_god_for_stems 校验）
+                    if (y_jia.ten_god != qizheng::ten_god_for_stems(S(1), S(0)).value_or(qizheng::TenGod(99))) ex_ok = false;
+                }
+                // 天干通根汇总：年干甲(0)对四支 寅、寅、卯、午：寅藏甲（本干根 true）、卯藏乙（本气同五行，非本干）、午藏丁己（无木）
+                // 故年干甲 exact_root_mask = bit0|bit1 = 3，main_qi_root_mask = bit0|bit1|bit2 = 7，same_wuxing_root_mask = 7
+                const auto& r0 = rep->stems[0];
+                if (r0.exact_root_mask != 3u || r0.main_qi_root_mask != 7u || r0.same_wuxing_root_mask != 7u) ex_ok = false;
+            }
+            rcheck(ex_ok, "multi-pillar exposed masks, self-pillar exclusion and stem root masks exact match");
+
+            qizheng::FourPillars badp = p;
+            badp.month.branch = B(12);
+            const auto badrep = qizheng::four_pillars_roots_and_exposure(badp);
+            rcheck(!badrep && badrep.error().rfind("stem roots: ", 0) == 0, "report rejects invalid pillar with stem roots: prefix");
+        }
     }
 
     if (failures != 0) {

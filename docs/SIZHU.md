@@ -267,6 +267,14 @@ GB/T 33661-2017 的定气法定义（24 个太阳地心视黄经为 15° 整数�
 - **四柱汇总报告**：`ziping_shensha_report(pillars, options)` 返回 `ZipingShenshaReport`：每个神煞的目标位置与 4 位命中掩码（`kShenshaHitYear/Month/Day/Hour`，`shensha_hit_labels` 转为“年、月”文字，无命中为“无”）。地支神煞查四支、月德查四干、天德按 `is_stem` 自动查四干或四支。三合系命中掩码按 `options.sanhe_ref_by_day_branch`（默认 `false` 传统年支起，`true` 今法日支起）计算，同时报告附带 `year_ref_*` 与 `day_ref_*` 两套目标支供对照。所有结果只做位置事实，不做吉凶断语。
 - **应用与只读 LAP**：视图 `make_ziping_shensha_view_model`（固定 16 条）复用 `--pillar-basis` 基准四柱；参数 `--shensha-tianyi-rule classic|jian`、`--shensha-tianyi-daynight both|day|night`、`--shensha-tiande-rule yuanhai|kaoyuan`、`--shensha-ref year|day`；只读 LAP `state.ziping_shensha`/`_list`。详见 [ADR-0584](adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)。
 
+## 天干通根与藏干透出（ADR-0585）
+
+基于 ADR-0577 的《渊海子平》藏干集合，提供纯集合事实的通根与透出结构（不做强弱分数或取格断语，避免《子平真诠》原注与徐乐吾评注在阴长生/根轻重上的异文）：
+
+- **通根三客观布尔量**（`stem_root_in_branch(stem, branch)` → `StemRootStatus`）：`exact_stem_root`（藏干含字面同一干）、`main_qi_root`（首项本气同五行）、`same_wuxing_root`（藏干含任意同五行干，对应《子平真诠》“以实际藏干论，戌中无藏木则乙逢戌不作此论”）与 `matching_hidden_stems`（具体提供根的藏干列表）。逻辑恒有：本干字根 ⊆ 同五行根、本气根 ⊆ 同五行根。
+- **四柱汇总**：`four_pillars_roots_and_exposure(pillars)` 返回 `FourPillarsRootsExposure`：`stems[0..3]` 为年/月/日/时四干各自在四支的 `PillarStemRoots`（含三类根的柱位掩码）；`branches[0..3]` 为四支藏干 `HiddenStemExposureItem` 列表（含是否本气 `is_main_qi`、相对日主十神 `ten_god`、字面透出掩码 `exposed_mask` 与排除本柱自身天干的 `other_pillars_exposed_mask`）。
+- **应用与只读 LAP**：`make_stem_roots_exposure_view_model` 固定输出 8 条（前 4 条四干通根、后 4 条四支藏干透出），复用 `--pillar-basis` 基准四柱填充；只读 LAP `state.stem_roots_exposure`/`_list`。见 [ADR-0585](adr/0585-stem-roots-and-hidden-stem-exposure.md)。
+
 ## 年份边界
 
 `qizheng::time` 的 `CivilDateTime` 支持 1..3000；四柱 API 的公开年份

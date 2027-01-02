@@ -27,6 +27,7 @@
 #include "qizheng/planetary_sun.hpp"
 #include "qizheng/planetary_phase.hpp"
 #include "qizheng/ziping_shensha.hpp"
+#include "qizheng/stem_roots.hpp"
 #include "qizheng/star_pattern.hpp"
 
 namespace qizheng::app {
@@ -87,6 +88,20 @@ make_four_pillars_basis_view_model(
     double longitude_deg = 120.0,
     std::string_view zone_name = "Asia/Shanghai",
     FourPillarsOptions options = {});
+
+/// 天干通根与藏干透出视图（只读文本，不改视觉；固定 8 条：前 4 条四天干通根、后 4 条四地支藏干透出）。
+struct StemRootsExposureViewModel {
+    std::string summary;
+    std::vector<std::string> entries;
+    std::string entries_text;
+};
+
+/// 由四柱构建天干通根与藏干透出视图：调用 `four_pillars_roots_and_exposure`，输出三个正交
+/// 通根事实（本干字根/本气同五行根/同五行根，含匹配藏干）与藏干透出（十神、本气标记、全四柱
+/// 透出柱位），不含强弱打分或吉凶断语，条目内不含 `" · "`。失败前缀 `stem roots view`。
+/// 见 ADR-0585。
+[[nodiscard]] std::expected<StemRootsExposureViewModel, std::string>
+make_stem_roots_exposure_view_model(const FourPillars& pillars);
 
 /// 子平神煞视图选项（只读文本，不改视觉；与七政 99 神煞表区分）。
 struct ZipingShenshaViewOptions {
@@ -522,6 +537,7 @@ struct ChartViewModel {
     std::optional<SunElongationViewModel> sun_elongation;
     std::optional<PlanetaryPhaseViewModel> planet_disk_phase;
     std::optional<ZipingShenshaViewModel> ziping_shensha;
+    std::optional<StemRootsExposureViewModel> stem_roots_exposure;
     std::string pillars_huayao_text;
 };
 

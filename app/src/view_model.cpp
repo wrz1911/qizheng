@@ -2101,4 +2101,110 @@ make_ziping_shensha_view_model(const FourPillars& pillars,
     return v;
 }
 
+
+std::expected<StemRootsExposureViewModel, std::string>
+make_stem_roots_exposure_view_model(const FourPillars& pillars) {
+    const auto r = qizheng::four_pillars_roots_and_exposure(pillars);
+    if (!r) return std::unexpected("stem roots view: " + r.error());
+
+    const std::array<const char*, 4> slot_names{{"年", "月", "日", "时"}};
+    const auto br_name = [](EarthlyBranch b) -> std::string {
+        return std::string(qizheng::branch_name(b));
+    };
+    const auto st_name = [](HeavenlyStem s) -> std::string {
+        return std::string(qizheng::heavenly_stem_name(s));
+    };
+    const auto join_stems = [](const std::vector<HeavenlyStem>& v) {
+        std::string s;
+        for (std::size_t i = 0; i < v.size(); ++i) {
+            if (i) s += "、";
+            s += qizheng::heavenly_stem_name(v[i]);
+        }
+        return s;
+    };
+
+    // 精确/本气/同五行命中柱位的紧凑列表（带上提供根的藏干说明，如 辰(藏乙)）
+    const auto mask_branches = [&](const qizheng::PillarStemRoots& sr, int kind) {
+        std::string s;
+        for (std::size_t b = 0; b < 4; ++b) {
+            unsigned flag = 0;
+            if (kind == 0) flag = sr.in_branches[b].exact_stem_root ? 1u : 0u;
+            else if (kind == 1) flag = sr.in_branches[b].main_qi_root ? 1u : 0u;
+            else flag = sr.in_branches[b].same_wuxing_root ? 1u : 0u;
+            if (!flag) continue;
+            if (!s.empty()) s += "、";
+            s += slot_names[b];
+            s += br_name(sr.in_branches[b].branch);
+            if (kind != 0) {
+                s += "(藏";
+                s += join_stems(sr.in_branches[b].matching_hidden_stems);
+                s += ")";
+            }
+        }
+        return s.empty() ? std::string("无") : s;
+    };
+
+    StemRootsExposureViewModel v;
+    v.entries.reserve(8);
+    for (std::size_t s = 0; s < 4; ++s) {
+        const auto& sr = r->stems[s];
+        std::string line = std::string(slot_names[s]) + "干" + st_name(sr.stem) + "通根";
+        line += " 本干[" + mask_branches(sr, 0) + "]";
+        line += " 本气[" + mask_branches(sr, 1) + "]";
+        line += " 同五行[" + mask_branches(sr, 2) + "]";
+        v.entries.push_back(std::move(line));
+    }
+    for (std::size_t b = 0; b < 4; ++b) {
+        const auto& be = r->branches[b];
+        std::string line = std::string(slot_names[b]) + "支" + br_name(be.branch) + "藏干：";
+        for (std::size_t j = 0; j < be.items.size(); ++j) {
+            const auto& it = be.items[j];
+            if (j != 0) line += "、";
+            line += st_name(it.stem) + "(";
+            if (it.is_main_qi) line += "本气·";
+            line += qizheng::ten_god_name(it.ten_god);
+            if (it.exposed) {
+                // 透出柱位列表
+                std::string cols;
+                for (std::size_t t = 0; t < 4; ++t) {
+                    if (it.exposed_mask & (1u << t)) {
+                        if (!cols.empty()) cols += "、";
+                        cols += slot_names[t];
+                    }
+                }
+                line += " 透" + cols;
+            } else {
+                line += " 不透";
+            }
+            line += ")";
+        }
+        v.entries.push_back(std::move(line));
+    }
+
+    const auto& dm_sr = r->stems[2];  // 日主自身的四支通根
+    const auto mask_to_names = [&](unsigned m) {
+        std::string s;
+        for (std::size_t b = 0; b < 4; ++b) {
+            if (m & (1u << b)) {
+                if (!s.empty()) s += "、";
+                s += slot_names[b];
+            }
+        }
+        return s.empty() ? std::string("无") : s;
+    };
+    // 月令（月支）本气藏干透出摘要
+    const auto& month_main = r->branches[1].items.front();
+    std::string mq_exposed = month_main.exposed ? "透" : "未透";
+    v.summary = "通根透出 · 日主" + st_name(r->day_master) + "本干根[" + mask_to_names(dm_sr.exact_root_mask) +
+                "] 同五行根[" + mask_to_names(dm_sr.same_wuxing_root_mask) + "] · 月令" +
+                br_name(r->branches[1].branch) + "本气" + st_name(month_main.stem) +
+                "(" + std::string(qizheng::ten_god_name(month_main.ten_god)) + ")" + mq_exposed;
+
+    for (std::size_t i = 0; i < v.entries.size(); ++i) {
+        if (i != 0) v.entries_text += " · ";
+        v.entries_text += v.entries[i];
+    }
+    return v;
+}
+
 }  // namespace qizheng::app

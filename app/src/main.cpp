@@ -1868,6 +1868,22 @@ void fill_stem_longevity_view(
     target.stem_longevity = *vm;
 }
 
+void fill_stem_roots_exposure_view(
+    qizheng::app::ChartViewModel& target) {
+    if (!target.four_pillars_basis.has_value()) {
+        target.stem_roots_exposure.reset();
+        return;
+    }
+    const auto vm = qizheng::app::make_stem_roots_exposure_view_model(
+        target.four_pillars_basis->pillars);
+    if (!vm) {
+        std::fprintf(stderr, "通根透出视图失败: %s\n", vm.error().c_str());
+        target.stem_roots_exposure.reset();
+        return;
+    }
+    target.stem_roots_exposure = *vm;
+}
+
 void fill_ziping_shensha_view(
     qizheng::app::ChartViewModel& target,
     const Options& options) {
@@ -5082,6 +5098,15 @@ void publish_lap_objects(libliui_canvas_agency* bridge,
               store(views.qizheng != nullptr && views.qizheng->ziping_shensha
                         ? views.qizheng->ziping_shensha->entries_text
                         : ""));
+
+    add_state("state.stem_roots_exposure", "天干通根与藏干透出",
+              store(views.qizheng != nullptr && views.qizheng->stem_roots_exposure
+                        ? views.qizheng->stem_roots_exposure->summary
+                        : ""));
+    add_state("state.stem_roots_exposure_list", "通根透出列表",
+              store(views.qizheng != nullptr && views.qizheng->stem_roots_exposure
+                        ? views.qizheng->stem_roots_exposure->entries_text
+                        : ""));
     add_state("state.solar_terms", "二十四节气表",
               store(views.qizheng != nullptr && views.qizheng->solar_terms
                         ? views.qizheng->solar_terms->summary
@@ -6857,6 +6882,7 @@ int main(int argc, char** argv) {
     fill_sun_elongation_view(*view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
     fill_planetary_phase_view(*view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
     fill_ziping_shensha_view(*view, options);
+    fill_stem_roots_exposure_view(*view);
     fill_solar_terms_view(*view, *ephemeris, options.solar_term_zone);
     fill_dayun_view(*view, *ephemeris, options);
     fill_topocentric_positions_view(*view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -9481,6 +9507,7 @@ int main(int argc, char** argv) {
         fill_sun_elongation_view(*next, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
         fill_planetary_phase_view(*next, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
         fill_ziping_shensha_view(*next, options);
+        fill_stem_roots_exposure_view(*next);
         fill_solar_terms_view(*next, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next, *ephemeris, options);
         fill_topocentric_positions_view(*next, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);
@@ -12119,6 +12146,7 @@ int main(int argc, char** argv) {
         fill_sun_elongation_view(*next_view, *ephemeris, options.sun_elongation_body, options.sun_elongation_frame);
         fill_planetary_phase_view(*next_view, *ephemeris, options.elongation_measure, options.greatest_elongation_half_days);
         fill_ziping_shensha_view(*next_view, options);
+        fill_stem_roots_exposure_view(*next_view);
         fill_solar_terms_view(*next_view, *ephemeris, options.solar_term_zone);
         fill_dayun_view(*next_view, *ephemeris, options);
         fill_topocentric_positions_view(*next_view, *ephemeris, options.location.latitude_deg, options.location.longitude_deg, options.topo_elevation_m);

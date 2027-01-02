@@ -23,6 +23,7 @@
 #include "qizheng/planetary_sun.hpp"
 #include "qizheng/planetary_phase.hpp"
 #include "qizheng/ziping_shensha.hpp"
+#include "qizheng/stem_roots.hpp"
 #include "qizheng/wuxing.hpp"
 #include "qizheng/dignity.hpp"
 #include "qizheng/four_pillars.hpp"
@@ -26643,6 +26644,36 @@ int main() {
         }
         if (!ok) {
             std::puts("ziping shensha view mismatch");
+            ++failures;
+        }
+    }
+
+    // ADR-0585：天干通根与藏干透出视图测试
+    {
+        qizheng::FourPillars p{};
+        p.year = {qizheng::HeavenlyStem(0), qizheng::EarthlyBranch(2)};    // 甲寅
+        p.month = {qizheng::HeavenlyStem(0), qizheng::EarthlyBranch(2)};   // 甲寅
+        p.day = {qizheng::HeavenlyStem(1), qizheng::EarthlyBranch(3)};     // 乙卯
+        p.hour = {qizheng::HeavenlyStem(0), qizheng::EarthlyBranch(6)};    // 甲午
+        // 日主乙木：年/月支寅藏甲(本气·劫财 透年、月、时)、丙(伤官 不透)、戊(正财 不透)；
+        // 日支卯藏乙(本气·比肩 透日)；
+        const auto vm = qizheng::app::make_stem_roots_exposure_view_model(p);
+        bool ok = vm.has_value() && vm->entries.size() == 8 &&
+                  vm->entries[0] == "年干甲通根 本干[年寅、月寅] 本气[年寅(藏甲)、月寅(藏甲)、日卯(藏乙)] 同五行[年寅(藏甲)、月寅(藏甲)、日卯(藏乙)]" &&
+                  vm->entries[4] == "年支寅藏干：甲(本气·劫财 透年、月、时)、丙(伤官 不透)、戊(正财 不透)" &&
+                  vm->entries[5] == "月支寅藏干：甲(本气·劫财 透年、月、时)、丙(伤官 不透)、戊(正财 不透)" &&
+                  vm->summary.find("通根透出 · 日主乙本干根[日] 同五行根[年、月、日] · 月令寅本气甲(劫财)透") == 0;
+        if (vm) {
+            for (const auto& e : vm->entries) {
+                if (e.find(" · ") != std::string::npos) ok = false;
+            }
+        }
+        qizheng::FourPillars badp = p;
+        badp.hour.stem = static_cast<qizheng::HeavenlyStem>(99);
+        const auto bad = qizheng::app::make_stem_roots_exposure_view_model(badp);
+        if (bad.has_value() || bad.error().rfind("stem roots view: ", 0) != 0) ok = false;
+        if (!ok) {
+            std::puts("stem roots view mismatch");
             ++failures;
         }
     }

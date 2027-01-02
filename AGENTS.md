@@ -7899,6 +7899,10 @@ ctest --test-dir build-app --output-on-failure
   **起例不武断**：三合系有传统年支起与今法日支起两派——基础函数吃 `ref_branch`，汇总报告同时给 `year_ref_*` 和 `day_ref_*` 目标支，掩码由 `sanhe_ref_by_day_branch` 选定；月德查四干，红鸾天喜孤辰寡宿专取年支（孤辰寡宿按**三会方**而非三合）。
   应用 `--shensha-*` 参数与只读 LAP `state.ziping_shensha`/`_list`；见 [ADR-0584](docs/adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)；
 
+- 已实现天干通根与藏干透出查询（ADR-0585，`qizheng_core` `stem_roots.hpp/.cpp`）：基于 `earthly_branch_hidden_stems`（首项本气、其余按干序）做纯集合运算。
+  **原典要点与避坑**：① 《子平真诠》明判「**乙逢戌、丁逢丑不作此论，以戌中无藏木、丑中无藏火也**」——通根必须按地支**实际藏干是否含同五行干**判，严禁把戌当木库给乙木直接通根（本气/余气细分因权重异文不打分，用 `exact_stem_root`（含本干字）/`main_qi_root`（首项本气同五行）/`same_wuxing_root`（含同五行藏干）三个客观布尔量无损表达，满足 `exact⊆same`、`main_qi⊆same`）；② 通根强弱与阴长生作根在《子平真诠》原文（“阴长生不作此论”）与徐乐吾评注间有明确异文，**绝不内置根强弱分数**；③ 透干按**藏干字面相等于四柱天干**判（不是透同五行），同时给 `exposed_mask`（四柱全干）与 `other_pillars_exposed_mask`（清掉本柱位 bit `~(1u<<b)`）消歧；④ 藏干顺序首项本气、其余按天干枚举序（所以戌藏干代码输出 `戊、丁、辛` 而非歌诀字序 `戊、辛、丁`——测试断言别按歌诀字序猜）。
+  只读 LAP `state.stem_roots_exposure`/`_list`（复用基准四柱，无新参数）；见 [ADR-0585](docs/adr/0585-stem-roots-and-hidden-stem-exposure.md)；
+
 - 已实现行星合日/冲日、内行星上下合与日月朔望搜索（ADR-0582，`qizheng_core` `planetary_sun.hpp/.cpp`）：`find_sun_elongation_events`（支持除太阳外九颗十曜）
   用连续展开相对坐标差 + 二分 60 次；上/下合分类用**黄经相对角速度** `d(λp−λsun)/dt`（`>0` 上合、`<0` 下合，跨坐标口径不变），内行星不搜冲类目标。
   **关键天文/历表口径调研结论（务必记住）**：① `apparent_geocentric_ecliptic` 是含周年光行差（κ≈20.5″）与光行时的**视位置**，In-The-Sky 等预报表多用**几何位置**，两者合冲时刻相差约 **+4~8 分钟**（正常，非 bug！）；② **赤经合≠黄经合**：黄纬投影调制可使赤经差曲线在零轴擦边或偏移，两口径事件数在窗口边界附近可差 1，且大黄纬时时刻可差数日——实测 2025-03 金星下合（黄纬 −8.41°）赤经下合比黄经下合**早 2.30 天**；③ 公开网页抓数据防坑：In-The-Sky 搜索列表存在时区标签与缓存错位的行（如把 BST 标成 GMT 差 1 小时），Gulf 等新闻里的时刻可能是“拍摄时刻”——**只取多个带明确偏移量的时区标注（如 JST/GMT-03/CEST）换算后完全一致的 UTC 值**，外部断言容差设 ±15 分钟，内部残差断言 <1e-8°。

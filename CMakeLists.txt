@@ -31,6 +31,7 @@ add_library(qizheng_core STATIC
     src/planetary_sun.cpp
     src/planetary_phase.cpp
     src/ziping_shensha.cpp
+    src/stem_roots.cpp
     src/lunar.cpp
     src/huayao.cpp
     src/shensha.cpp

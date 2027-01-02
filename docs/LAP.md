@@ -369,6 +369,8 @@ host 的 grant 提供：
 | `state.suyao_list` | 11 条宿曜三九各关系类别对应的星宿列表（`命宿：…` 等，以 ` · ` 连接）；视图不可用时为空 |
 | `state.ziping_shensha` | 子平四柱神煞摘要（三合参考支起法、天乙昼夜口径、日干天乙与月德命中）；视图不可用时为空（ADR-0584） |
 | `state.ziping_shensha_list` | 固定 16 条子平神煞目标与命中柱位文本（以 ` · ` 连接，与七政 99 神煞不同体系）；视图不可用时为空 |
+| `state.stem_roots_exposure` | 天干通根与藏干透出摘要（日主三类根柱位与月令本气透出情况）；视图不可用时为空（ADR-0585） |
+| `state.stem_roots_exposure_list` | 固定 8 条四天干通根与四地支藏干透出文本（以 ` · ` 连接）；视图不可用时为空 |
 | `state.sun_elongation` | 行星合冲摘要（星体、黄经/赤经口径、事件数与分类计数）；视图不可用时为空（ADR-0582） |
 | `state.sun_elongation_list` | 窗口内行星合日/冲日、上合/下合或朔望事件列表（含 UT1 时刻、经度、角距与地心距 AU，以 ` · ` 连接）；视图不可用时为空 |
 | `state.planet_disk_phase` | 行星圆面相位与大距总体摘要；视图不可用时为空（ADR-0583，区别于 `state.planetary_phases` 黄经相位） |
@@ -1058,6 +1060,8 @@ Koch 三体系的十曜至十二宫头主限视图：宫头取本命宫头黄经
 `state.suyao` 与 `state.suyao_list` 对应 `make_suyao_view_model`（默认按星盘 `jd_tdb` 推导 UT1 后换算的农历生日求本命宿，可用 `--suyao-natal` 指定 27 宿单字名或 1..27 序号覆盖本命宿，见 [ADR-0581](adr/0581-suyao-27-mansion-three-nine-and-birth-mansion.md)）。只读；视图缺失（如闰月未指定本命宿）或失败为空；不改页面、盘种或视觉。
 
 `state.ziping_shensha` 与 `state.ziping_shensha_list` 对应 `make_ziping_shensha_view_model`（复用基准四柱，受 `--shensha-*` 四个规则参数控制，见 [ADR-0584](adr/0584-ziping-shensha-separate-from-qizheng-99-tables.md)）。只读；视图缺失（如基准四柱不可用）或失败为空；不改页面、盘种或视觉。
+
+`state.stem_roots_exposure` 与 `state.stem_roots_exposure_list` 对应 `make_stem_roots_exposure_view_model`（复用基准四柱，见 [ADR-0585](adr/0585-stem-roots-and-hidden-stem-exposure.md)）。只读；视图缺失或失败为空；不改页面、盘种或视觉。
 
 `state.sun_elongation` 与 `state.sun_elongation_list` 对应 `make_sun_elongation_view_model`（由 `--sun-elongation-body` 与 `--sun-elongation-frame ecliptic|ra` 控制，见 [ADR-0582](adr/0582-planetary-sun-conjunctions-elongation-events.md)）。只读；视图不可用时为空；不改页面、盘种或视觉。
 
